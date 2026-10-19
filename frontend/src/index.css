@@ -1,1 +1,51 @@
 @import 'tailwindcss';
+
+/*
+ * Tokens de diseño PROVISIONALES (la identidad visual aún no está aprobada).
+ * Neutros + un acento institucional sobrio. Para cambiar la paleta, se cambian
+ * estos valores; los componentes usan solo estos nombres (bg-primario, etc.).
+ */
+@theme {
+  --color-fondo: #f5f6f8;
+  --color-superficie: #ffffff;
+  --color-borde: #d8dde4;
+  --color-texto: #1d2733;
+  --color-texto-suave: #556270;
+
+  --color-primario: #1f3d63;
+  --color-primario-hover: #183252;
+  --color-primario-suave: #e8eef6;
+  --color-sobre-primario: #ffffff;
+
+  --color-peligro: #b42318;
+  --color-peligro-suave: #fdecea;
+  --color-exito: #067647;
+  --color-exito-suave: #e7f6ee;
+  --color-aviso: #93370d;
+  --color-aviso-suave: #fef4e6;
+  --color-info: #1f3d63;
+  --color-info-suave: #e8eef6;
+
+  --font-sans: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+@layer base {
+  html {
+    color: var(--color-texto);
+    background: var(--color-fondo);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-primario);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

@@ -1,11 +1,34 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+
+import { ProveedorSesion } from './auth/ProveedorSesion'
+import { RutaProtegida, RutaSoloPublica } from './auth/Rutas'
+import { IngresarPage } from './features/acceso/IngresarPage'
+import { NuevaContrasenaPage } from './features/acceso/NuevaContrasenaPage'
+import { RecuperarPage } from './features/acceso/RecuperarPage'
+import { InicioPage } from './features/inicio/InicioPage'
+import { LayoutAutenticado } from './layouts/LayoutAutenticado'
+
 export default function App() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
-      <section className="max-w-md text-center">
-        <h1 className="text-2xl font-semibold text-slate-900">Asistencia QR</h1>
-        <p className="mt-2 text-slate-600">I. E. N.º 88021 «Alfonso Ugarte»</p>
-        <p className="mt-6 text-sm text-slate-500">Sistema en construcción.</p>
-      </section>
-    </main>
+    <BrowserRouter>
+      <ProveedorSesion>
+        <Routes>
+          <Route element={<RutaSoloPublica />}>
+            <Route path="/ingresar" element={<IngresarPage />} />
+            <Route path="/recuperar" element={<RecuperarPage />} />
+          </Route>
+          {/* Los enlaces de correo crean una sesión: estas rutas no redirigen. */}
+          <Route path="/activar" element={<NuevaContrasenaPage variante="activar" />} />
+          <Route path="/restablecer" element={<NuevaContrasenaPage variante="restablecer" />} />
+
+          <Route element={<RutaProtegida />}>
+            <Route element={<LayoutAutenticado />}>
+              <Route index element={<InicioPage />} />
+            </Route>
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </ProveedorSesion>
+    </BrowserRouter>
   )
 }
