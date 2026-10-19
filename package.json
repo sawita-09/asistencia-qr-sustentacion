@@ -8,7 +8,8 @@
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",
     "db:lint": "supabase db lint --schema app,api --level warning --fail-on warning",
-    "db:nueva": "supabase migration new"
+    "db:nueva": "supabase migration new",
+    "db:test:concurrencia": "for f in supabase/tests/concurrencia/*.sh; do bash \"$f\" || exit 1; done"
   },
   "devDependencies": {
     "supabase": "2.121.0"

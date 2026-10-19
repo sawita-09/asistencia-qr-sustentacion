@@ -61,6 +61,8 @@ jobs:
       - run: supabase db start
       - run: supabase db lint --schema app,api --level warning --fail-on warning
       - run: supabase test db
+      - name: Pruebas de concurrencia
+        run: for f in supabase/tests/concurrencia/*.sh; do bash "$f"; done
 
   secretos:
     name: Búsqueda de secretos
