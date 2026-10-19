@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.2 — 19 de octubre de 2026**.
+Versión documental: **2.3 — 19 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -225,7 +225,7 @@ Los identificadores son estables (los usa la Especificación). La columna **Cort
 | RF-ACC-03 | Asignaciones docentes (`CURSO` o `TUTORIA`) con vigencia dentro del año. Por defecto, todo el año. | C1 |
 | RF-ACC-04 | Inicio de sesión con correo y contraseña. Invitación y recuperación por enlace de un solo uso (correo mediante SMTP propio, Brevo). No revela si una cuenta existe. | C1 |
 | RF-ACC-05 | La sesión vence tras **una hora de inactividad humana**, comprobada en el servidor. Cuentan como actividad: clic, tecla, escaneo y envío de formulario. **No** cuentan el sondeo automático ni la renovación del token. | C1 |
-| RF-ACC-06 | Cambio de operador en laptops compartidas: botón visible de cerrar sesión que limpia la caché y los datos locales. | C1 |
+| RF-ACC-06 | Cambio de operador en laptops compartidas: botón visible «Cerrar sesión / cambiar operador» que limpia la caché y los datos locales; la pantalla de ingreso informa que la siguiente persona puede ingresar con su propia cuenta. | C1 |
 | RF-ACC-07 | La interfaz muestra solo lo permitido. La API y la base siguen negando aunque se invoque directamente. | C1 |
 
 ### 6.2 Organización escolar
@@ -437,7 +437,7 @@ Los identificadores son estables (los usa la Especificación). La columna **Cort
 
 | ID | Requisito y criterio mínimo |
 |---|---|
-| RF-APO-01 | El apoderado **se registra por su cuenta** (correo y contraseña, con confirmación por correo) en una cuenta de tipo familia. |
+| RF-APO-01 | El apoderado **se registra por su cuenta** (correo y contraseña, con confirmación por correo) en una cuenta de tipo familia. El botón «Crear cuenta nueva» de la maqueta de ingreso aparece recién en E3 y solo para apoderados. |
 | RF-APO-02 | Solicitud de vínculo con **ID de estudiante + grado + sección** (más los datos del solicitante, N-04). Si no coinciden con una asignación vigente, se rechaza con un mensaje genérico que no revela si el estudiante existe. |
 | RF-APO-03 | El administrador o el auxiliar **ven el intento y lo aprueban o rechazan**. Saber el ID por sí solo no da acceso. Pendiente sin acceso; orientación de cinco días hábiles; nunca se aprueba solo. |
 | RF-APO-04 | Cada vínculo es independiente; revocar uno no afecta a los demás. Un apoderado puede tener varios estudiantes y un estudiante varios apoderados (N-13). |
@@ -780,7 +780,7 @@ No se afirma el cumplimiento automático de la Ley N.º 29733. La institución v
 
 | Pieza | Servicio gratuito propuesto | Condición o mitigación |
 |---|---|---|
-| Base de datos y Auth | **Supabase Free** (PostgreSQL, Auth, `pg_cron`) | Pausa los proyectos inactivos durante unos 7 días: el uso diario lo evita; en vacaciones, un ping semanal programado (GitHub Actions). Unos 500 MB: ver la estimación de la sección 10. |
+| Base de datos y Auth | **Supabase Free** (PostgreSQL, Auth, `pg_cron`), región São Paulo | Pausa los proyectos inactivos durante unos 7 días: el uso diario lo evita; en vacaciones, un ping semanal programado (GitHub Actions). Unos 500 MB: ver la estimación de la sección 10. Creación y configuración: `docs/operacion/supabase-nube.md`. Migraciones con `supabase db push`; la configuración de Auth y de la API se hace en el panel (no con `config push`, que subiría la configuración local). Verificación de seguridad de solo lectura: `supabase/verificaciones/seguridad.sql`. |
 | Frontend | **Cloudflare Pages** (o Netlify o Vercel) | Sitio estático. *Rewrite* `/api/*` hacia el backend para tener un mismo origen y evitar CORS. |
 | Backend FastAPI | **Render Free** (o un equivalente con contenedor gratuito) | **Se duerme tras unos 15 minutos sin tráfico** y tarda en despertar (medio minuto o más). Mitigación: ping cada 10 minutos de 06:30 a 15:30 los días lectivos (cron-job.org o GitHub Actions). Las tareas programadas no dependen de este servicio (las ejecuta `pg_cron`). |
 | Correo | **Brevo Free** (unos 300 correos al día) como SMTP de Supabase Auth | Ya se usó antes. Configurar SPF y DKIM si hay dominio. |
@@ -808,7 +808,7 @@ Se usará la **última versión estable** de cada pieza al crear el repositorio 
 
 | Área | Elección |
 |---|---|
-| Frontend | React + TypeScript + Vite + Tailwind CSS + react-router; TanStack Query para la caché de lecturas (con limpieza por usuario al cerrar sesión) |
+| Frontend | React + TypeScript + Vite + Tailwind CSS + react-router + lucide-react (iconos). Lecturas con `useConsulta` y comandos con `useComando` (propios). TanStack Query **pospuesto** hasta que el número de consultas lo justifique |
 | Formularios y validación en el cliente | React Hook Form + Zod (solo validación de formato; la autoridad es el servidor) |
 | QR | `@zxing/browser` para la cámara; entrada por teclado para el lector USB; `qrcode` para generar |
 | PDF de carnets | Generación en el servidor (por ejemplo, ReportLab o WeasyPrint) o en el navegador. Se decide en la fase de carnets, conservando el formato validado de 54 × 86 mm |
@@ -869,8 +869,8 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 |---|---|---|
 | **F0 — Fundaciones** | Repositorio, estructura, ADR, herramientas, CI, Supabase local, plantilla de migración y prueba, `.env.example` | Proyecto vacío que compila y pasa la CI |
 | **F1 — Núcleo de datos y seguridad** | Esquemas `app` y `api`, `institucion`, fecha escolar, auditoría, `operacion_idempotente`, privilegios base, pruebas de exposición | pgTAP demuestra que `anon` y `authenticated` no tocan las tablas |
-| **F2 — Acceso** | Cuentas, roles, invitación (Brevo), inicio de sesión, inactividad, cambio de operador, regla del último administrador; interfaz de inicio y estructura de la aplicación | Matriz de acceso probada |
-| **F3 — Organización escolar** | Años (preparación y activo), aulas, calendario, horario versionado y excepciones, información institucional | Validaciones de horario y precedencia probadas |
+| **F2 — Acceso** | Cuentas, roles, invitación (Brevo), inicio de sesión, inactividad, cambio de operador, regla del último administrador; interfaz de inicio, estructura de la aplicación y administración del personal | Matriz de acceso probada ✅ (`docs/avances/F2-acceso.md`) |
+| **F3 — Organización escolar** | Años (preparación y activo), aulas, calendario, horario versionado y excepciones, información institucional, **asignaciones docentes** (movidas desde F2: dependen de las aulas) | Validaciones de horario y precedencia probadas |
 | **F4 — Estudiantes** | ID de estudiante, documentos, registro individual, asignaciones por fecha, traslados, retiros, búsqueda | Pruebas de superposición y de D/D-1 |
 | **F5 — Importación PDF** | Lector por caracteres con decodificación por fuente, vista previa, conteo contra el Resumen, confirmación | Las 4 nóminas reales se procesan bien (de forma local) |
 | **F6 — Carnets** | Token, emisión, lotes, PDF por aula, reposición selectiva | Impresión y lectura comprobadas en papel |
@@ -999,6 +999,15 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.3 — 19 de octubre de 2026
+
+- F2 terminada (`docs/avances/F2-acceso.md`). Las asignaciones docentes pasan a F3.
+- **Diseño de ingreso aprobado** (maqueta de Figma de la usuaria): foto de fondo (`frontend/public/images/fondo-acceso.jpg`; con autorización si aparecen menores reconocibles), tarjeta con franjas roja y amarilla, colores del escudo en *tokens* (`frontend/src/index.css`). La identidad del resto de la aplicación se ajusta progresivamente.
+- «Crear cuenta nueva» solo en E3, para apoderados.
+- Cambio de operador: aviso explícito en la pantalla de ingreso (RF-ACC-06).
+- Frontend sin TanStack Query por ahora (`useConsulta` y `useComando` propios).
+- Supabase en la nube: configuración en el panel y verificación de solo lectura (§12.1). Se descarta `supabase config push` para la nube.
 
 ### v2.2 — 19 de octubre de 2026
 
