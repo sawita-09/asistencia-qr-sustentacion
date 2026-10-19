@@ -1,0 +1,18 @@
+# Registro de decisiones de arquitectura (ADR)
+
+Cada decisión importante se registra en un archivo `ADR-NN-tema.md`. Una decisión no se edita para cambiarla: se crea un ADR nuevo que la sustituye y se marca la anterior como «sustituido por ADR-NN».
+
+| ADR | Decisión |
+|---|---|
+| [ADR-01](ADR-01-proyecto-nuevo.md) | Proyecto nuevo con reutilización selectiva |
+| [ADR-02](ADR-02-monolito-modular.md) | Monolito modular |
+| [ADR-03](ADR-03-postgresql-autoridad.md) | PostgreSQL como autoridad de las reglas transaccionales |
+| [ADR-04](ADR-04-identidad-del-actor.md) | Identidad del actor por el JWT del usuario |
+| [ADR-05](ADR-05-esquema-privado.md) | Tablas en un esquema privado |
+| [ADR-06](ADR-06-clasificacion-y-movimientos.md) | Clasificación diaria separada de los movimientos |
+| [ADR-07](ADR-07-idempotencia.md) | Idempotencia durable |
+| [ADR-08](ADR-08-cierre-mensual-versionado.md) | Cierre mensual con instantánea versionada |
+| [ADR-09](ADR-09-tareas-con-pg-cron.md) | Tareas programadas con pg_cron |
+| [ADR-10](ADR-10-canales-como-adaptadores.md) | Canales de notificación como adaptadores |
+| [ADR-11](ADR-11-migraciones-y-pgtap.md) | Migraciones con Supabase CLI y pruebas pgTAP |
+| [ADR-12](ADR-12-cuentas-separadas.md) | Cuentas separadas para personal y familia |
