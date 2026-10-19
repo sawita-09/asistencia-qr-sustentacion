@@ -1,0 +1,63 @@
+# ---------------------------------------------------------------------------
+# Datos personales y secretos: NUNCA se versionan.
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# Nóminas, fotos y exportaciones reales (pueden contener datos de menores).
+# Los fixtures de prueba sintéticos van en carpetas `fixtures/` y se agregan
+# de forma explícita con `git add -f` después de revisar que son ficticios.
+*.pdf
+*.xlsx
+*.xls
+*.csv
+*.jpg
+*.jpeg
+*.png
+!frontend/public/**/*.png
+Documentos*Sensibles/
+datos_reales/
+respaldos/
+*.dump
+*.backup
+*.sql.gz
+
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.coverage
+htmlcov/
+
+# ---------------------------------------------------------------------------
+# Node / frontend
+# ---------------------------------------------------------------------------
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.vite/
+
+# ---------------------------------------------------------------------------
+# Supabase local
+# ---------------------------------------------------------------------------
+supabase/.branches/
+supabase/.temp/
+
+# ---------------------------------------------------------------------------
+# Editores y sistema
+# ---------------------------------------------------------------------------
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.log
