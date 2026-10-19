@@ -6,6 +6,7 @@ import { Aviso } from '../../components/Aviso'
 import { Boton } from '../../components/Boton'
 import { Campo } from '../../components/Campo'
 import { supabase } from '../../lib/supabase'
+import { esCorreoValido, MENSAJE_CORREO_INVALIDO } from '../../lib/validaciones'
 import { PantallaAcceso } from './PantallaAcceso'
 
 /**
@@ -23,6 +24,10 @@ export function RecuperarPage() {
     setError(null)
     if (!correo.trim()) {
       setError('Ingresa tu correo.')
+      return
+    }
+    if (!esCorreoValido(correo)) {
+      setError(MENSAJE_CORREO_INVALIDO)
       return
     }
     setEnviando(true)

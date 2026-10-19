@@ -38,6 +38,17 @@ describe('IngresarPage', () => {
     expect(valor.ingresar).not.toHaveBeenCalled()
   })
 
+  test('rechaza un correo sin formato válido sin llamar al servidor', async () => {
+    const valor = renderizar()
+
+    await userEvent.type(screen.getByLabelText('Correo electrónico'), 'akjkdsd')
+    await userEvent.type(screen.getByLabelText('Contraseña'), 'Clave2026')
+    await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Escribe un correo válido')
+    expect(valor.ingresar).not.toHaveBeenCalled()
+  })
+
   test('muestra el error público y limpia la contraseña', async () => {
     renderizar({
       ingresar: vi.fn(async () => {
