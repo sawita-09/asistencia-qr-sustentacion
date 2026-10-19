@@ -1,3 +1,4 @@
+import { CircleHelp, LockKeyhole, LogIn, Mail } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 
@@ -7,6 +8,10 @@ import { Boton } from '../../components/Boton'
 import { Campo } from '../../components/Campo'
 import { PantallaAcceso } from './PantallaAcceso'
 
+/*
+ * «Crear cuenta nueva» (maqueta de Figma) se agregará en E3, solo para apoderados:
+ * el personal ingresa únicamente por invitación del administrador (Base Maestra §6.1, §6.13).
+ */
 export function IngresarPage() {
   const { sesion, ingresar } = useSesion()
   const navegar = useNavigate()
@@ -39,32 +44,43 @@ export function IngresarPage() {
   }
 
   return (
-    <PantallaAcceso titulo="Sistema de asistencia">
+    <PantallaAcceso titulo="Iniciar sesión">
       <form onSubmit={enviar} className="flex flex-col gap-4" noValidate>
-        {aviso && !error ? <Aviso tipo="aviso">{aviso}</Aviso> : null}
+        {aviso && !error ? <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso> : null}
         {error ? <Aviso tipo="error">{error}</Aviso> : null}
         <Campo
           etiqueta="Correo electrónico"
           type="email"
+          icono={Mail}
+          placeholder="correo@ejemplo.com"
           autoComplete="username"
           value={correo}
           onChange={(e) => setCorreo(e.target.value)}
           required
         />
-        <Campo
-          etiqueta="Contraseña"
-          type="password"
-          autoComplete="current-password"
-          value={contrasena}
-          onChange={(e) => setContrasena(e.target.value)}
-          required
-        />
-        <Boton type="submit" cargando={enviando}>
+        <div className="flex flex-col gap-2">
+          <Campo
+            etiqueta="Contraseña"
+            type="password"
+            icono={LockKeyhole}
+            placeholder="••••••••"
+            autoComplete="current-password"
+            value={contrasena}
+            onChange={(e) => setContrasena(e.target.value)}
+            required
+          />
+          <Link
+            to="/recuperar"
+            className="inline-flex items-center gap-1 self-end text-xs font-medium text-acento-rojo hover:underline"
+          >
+            <CircleHelp className="size-3.5" aria-hidden="true" />
+            ¿Olvidaste tu contraseña?
+          </Link>
+        </div>
+        <Boton type="submit" cargando={enviando} className="mt-2">
+          {enviando ? null : <LogIn className="size-4" aria-hidden="true" />}
           Ingresar
         </Boton>
-        <Link to="/recuperar" className="text-center text-sm text-primario hover:underline">
-          ¿Olvidaste tu contraseña?
-        </Link>
       </form>
     </PantallaAcceso>
   )

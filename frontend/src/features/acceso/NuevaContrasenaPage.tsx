@@ -1,3 +1,4 @@
+import { LockKeyhole } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 
@@ -110,6 +111,7 @@ export function NuevaContrasenaPage({ variante }: { variante: Variante }) {
           <Campo
             etiqueta="Contraseña nueva"
             type="password"
+            icono={LockKeyhole}
             autoComplete="new-password"
             ayuda="Mínimo 8 caracteres, con letras y números."
             value={contrasena}
@@ -119,6 +121,7 @@ export function NuevaContrasenaPage({ variante }: { variante: Variante }) {
           <Campo
             etiqueta="Repite la contraseña"
             type="password"
+            icono={LockKeyhole}
             autoComplete="new-password"
             value={confirmacion}
             onChange={(e) => setConfirmacion(e.target.value)}

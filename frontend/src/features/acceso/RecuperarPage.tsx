@@ -1,3 +1,4 @@
+import { Mail } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 
@@ -58,6 +59,8 @@ export function RecuperarPage() {
           <Campo
             etiqueta="Correo electrónico"
             type="email"
+            icono={Mail}
+            placeholder="correo@ejemplo.com"
             autoComplete="email"
             value={correo}
             onChange={(e) => setCorreo(e.target.value)}

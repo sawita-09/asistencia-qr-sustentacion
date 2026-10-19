@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { describe, expect, test, vi } from 'vitest'
 
-import { ContextoSesion, type ValorSesion } from '../../auth/contexto'
+import { ContextoSesion, MENSAJE_SESION_CERRADA, type ValorSesion } from '../../auth/contexto'
 import { IngresarPage } from './IngresarPage'
 
 function renderizar(cambios: Partial<ValorSesion> = {}) {
@@ -68,10 +68,36 @@ describe('IngresarPage', () => {
     renderizar({
       sesion: {
         estado: 'anonimo',
-        aviso: 'La sesión venció por inactividad. Inicia sesión nuevamente.',
+        aviso: {
+          tipo: 'aviso',
+          texto: 'La sesión venció por inactividad. Inicia sesión nuevamente.',
+        },
       },
     })
 
     expect(screen.getByRole('status')).toHaveTextContent('venció por inactividad')
+  })
+
+  test('tras cerrar sesión indica que puede ingresar otro operador', () => {
+    renderizar({
+      sesion: {
+        estado: 'anonimo',
+        aviso: { tipo: 'info', texto: MENSAJE_SESION_CERRADA },
+      },
+    })
+
+    expect(screen.getByRole('status')).toHaveTextContent('su propia cuenta')
+  })
+
+  test('permite mostrar y ocultar la contraseña', async () => {
+    renderizar()
+    const campo = screen.getByLabelText('Contraseña')
+    expect(campo).toHaveAttribute('type', 'password')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mostrar contraseña' }))
+    expect(campo).toHaveAttribute('type', 'text')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ocultar contraseña' }))
+    expect(campo).toHaveAttribute('type', 'password')
   })
 })

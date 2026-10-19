@@ -1,9 +1,9 @@
 @import 'tailwindcss';
 
 /*
- * Tokens de diseño PROVISIONALES (la identidad visual aún no está aprobada).
- * Neutros + un acento institucional sobrio. Para cambiar la paleta, se cambian
- * estos valores; los componentes usan solo estos nombres (bg-primario, etc.).
+ * Tokens de diseño. Base: maqueta de ingreso aprobada por la usuaria (Figma) y
+ * colores del escudo (azul marino, rojo y amarillo). La identidad se seguirá
+ * ajustando: los componentes usan solo estos nombres (bg-primario, etc.).
  */
 @theme {
   --color-fondo: #f5f6f8;
@@ -12,10 +12,15 @@
   --color-texto: #1d2733;
   --color-texto-suave: #556270;
 
-  --color-primario: #1f3d63;
-  --color-primario-hover: #183252;
-  --color-primario-suave: #e8eef6;
+  --color-primario: #1b2847;
+  --color-primario-hover: #121c33;
+  --color-primario-suave: #e8ecf4;
   --color-sobre-primario: #ffffff;
+
+  /* Acentos institucionales (escudo y bandera): solo para detalles, no para fondos grandes. */
+  --color-acento-rojo: #c62828;
+  --color-acento-amarillo: #f2c418;
+  --color-campo: #f4f6f9;
 
   --color-peligro: #b42318;
   --color-peligro-suave: #fdecea;
@@ -23,8 +28,8 @@
   --color-exito-suave: #e7f6ee;
   --color-aviso: #93370d;
   --color-aviso-suave: #fef4e6;
-  --color-info: #1f3d63;
-  --color-info-suave: #e8eef6;
+  --color-info: #1b2847;
+  --color-info-suave: #e8ecf4;
 
   --font-sans: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
