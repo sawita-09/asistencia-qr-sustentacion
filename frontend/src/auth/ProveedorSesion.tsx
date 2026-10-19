@@ -4,7 +4,12 @@ import { supabase } from '../lib/supabase'
 import { configurarApi, ErrorApi } from '../services/api'
 import { servicioSesion } from '../services/sesion'
 import { useActividadHumana } from './actividad'
-import { ContextoSesion, type EstadoSesion, type ValorSesion } from './contexto'
+import {
+  ContextoSesion,
+  MENSAJE_SESION_CERRADA,
+  type EstadoSesion,
+  type ValorSesion,
+} from './contexto'
 
 const MENSAJE_CREDENCIALES = 'Correo o contraseña incorrectos.'
 
@@ -39,11 +44,11 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     sesionRef.current = sesion
   }, [sesion])
 
-  const terminarSesion = useCallback(async (aviso: string | null) => {
+  const terminarSesion = useCallback(async (texto: string) => {
     if (sesionRef.current.estado !== 'autenticado') {
       return
     }
-    setSesion({ estado: 'anonimo', aviso })
+    setSesion({ estado: 'anonimo', aviso: { tipo: 'aviso', texto } })
     await cerrarSesionLocal()
   }, [])
 
@@ -75,7 +80,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
         (error.estado === 401 || error.estado === 403)
       ) {
         await cerrarSesionLocal()
-        setSesion({ estado: 'anonimo', aviso: error.message })
+        setSesion({ estado: 'anonimo', aviso: { tipo: 'aviso', texto: error.message } })
         return
       }
       setSesion({
@@ -141,7 +146,10 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
   const cerrarSesion = useCallback(async () => {
     // Primero el servidor (marca la sesión como cerrada); luego Auth en este navegador.
     await servicioSesion.cerrar().catch(() => {})
-    setSesion({ estado: 'anonimo', aviso: null })
+    setSesion({
+      estado: 'anonimo',
+      aviso: { tipo: 'info', texto: MENSAJE_SESION_CERRADA },
+    })
     await cerrarSesionLocal()
   }, [])
 

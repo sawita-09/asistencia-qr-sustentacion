@@ -2,9 +2,17 @@ import { createContext, useContext } from 'react'
 
 import type { CuentaActual, RolPersonal } from '../types/acceso'
 
+// Cambio de operador en equipos compartidos (RF-ACC-06): se cierra la sesión y la
+// siguiente persona ingresa con su propia cuenta.
+export const MENSAJE_SESION_CERRADA =
+  'Sesión cerrada. La siguiente persona puede ingresar con su propia cuenta.'
+
+/** Mensaje para la pantalla de ingreso: informativo (cierre voluntario) o de advertencia. */
+export type AvisoSesion = { tipo: 'info' | 'aviso'; texto: string }
+
 export type EstadoSesion =
   | { estado: 'cargando' }
-  | { estado: 'anonimo'; aviso: string | null }
+  | { estado: 'anonimo'; aviso: AvisoSesion | null }
   | { estado: 'autenticado'; cuenta: CuentaActual }
   | { estado: 'error'; mensaje: string }
 
