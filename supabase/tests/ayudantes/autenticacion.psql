@@ -62,3 +62,13 @@ begin
   perform set_config('request.jwt.claims', '', true);
 end;
 $$;
+
+-- Solo simula el JWT (sin cambiar de rol): para probar funciones internas de
+-- `app`, que el rol authenticated no puede invocar directamente.
+create function pg_temp.simular_jwt(p_usuario uuid, p_sesion uuid)
+returns void
+language sql
+as $$
+  select set_config('request.jwt.claims', json_build_object(
+    'sub', p_usuario, 'role', 'authenticated', 'session_id', p_sesion)::text, true);
+$$;
