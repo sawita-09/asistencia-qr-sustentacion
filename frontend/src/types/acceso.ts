@@ -21,3 +21,26 @@ export type CuentaActual = {
 export type ActividadSesion = {
   sesion_vence_en: string
 }
+
+export type EstadoCuenta = 'ACTIVA' | 'INACTIVA'
+
+export type Personal = {
+  id: string
+  nombres: string
+  apellidos: string
+  correo: string | null
+  roles: RolPersonal[]
+  estado: EstadoCuenta
+  activacion_pendiente: boolean
+  ultimo_ingreso: string | null
+  creada_en: string
+}
+
+export type PaginaPersonal = {
+  total: number
+  limite: number
+  desplazamiento: number
+  filas: Personal[]
+}
+
+export const ROLES_PERSONAL: readonly RolPersonal[] = ['ADMIN', 'AUXILIAR', 'DOCENTE']

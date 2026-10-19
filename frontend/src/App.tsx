@@ -6,6 +6,7 @@ import { IngresarPage } from './features/acceso/IngresarPage'
 import { NuevaContrasenaPage } from './features/acceso/NuevaContrasenaPage'
 import { RecuperarPage } from './features/acceso/RecuperarPage'
 import { InicioPage } from './features/inicio/InicioPage'
+import { PersonalPage } from './features/personal/PersonalPage'
 import { LayoutAutenticado } from './layouts/LayoutAutenticado'
 
 export default function App() {
@@ -24,6 +25,9 @@ export default function App() {
           <Route element={<RutaProtegida />}>
             <Route element={<LayoutAutenticado />}>
               <Route index element={<InicioPage />} />
+              <Route element={<RutaProtegida roles={['ADMIN']} />}>
+                <Route path="/personal" element={<PersonalPage />} />
+              </Route>
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

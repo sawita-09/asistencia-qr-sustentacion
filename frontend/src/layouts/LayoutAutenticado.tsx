@@ -1,4 +1,4 @@
-import { House, LogOut } from 'lucide-react'
+import { House, LogOut, Users } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 
@@ -15,7 +15,10 @@ type ElementoMenu = {
 }
 
 /** Solo módulos que ya existen. Cada fase agrega los suyos. */
-const MENU: ElementoMenu[] = [{ ruta: '/', texto: 'Inicio', Icono: House, roles: null }]
+const MENU: ElementoMenu[] = [
+  { ruta: '/', texto: 'Inicio', Icono: House, roles: null },
+  { ruta: '/personal', texto: 'Personal', Icono: Users, roles: ['ADMIN'] },
+]
 
 export function LayoutAutenticado() {
   const cuenta = useCuenta()
