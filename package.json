@@ -7,7 +7,7 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",
-    "db:lint": "supabase db lint --level warning",
+    "db:lint": "supabase db lint --schema app,api --level warning --fail-on warning",
     "db:nueva": "supabase migration new"
   },
   "devDependencies": {
