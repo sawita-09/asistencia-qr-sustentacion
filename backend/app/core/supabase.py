@@ -1,0 +1,174 @@
+"""Acceso a Supabase: RPC con el JWT del usuario y administración de Auth.
+
+- Las RPC se invocan SIEMPRE con el token del usuario (ADR-04): la base de datos
+  verifica el JWT, la sesión, la cuenta y los permisos.
+- La clave secreta se usa solo para invitar o eliminar usuarios en Auth.
+- Los errores se traducen al formato único de la API (`ApiError`).
+"""
+
+import logging
+import re
+from typing import Any
+from uuid import UUID
+
+import httpx
+from fastapi import Request
+
+from app.core.config import Settings, get_settings
+from app.core.errors import ApiError
+from app.core.request_id import REQUEST_ID_HEADER
+
+logger = logging.getLogger(__name__)
+
+_ERROR_NEGOCIO = re.compile(r"^PT(\d{3})$")
+_ERRORES_DE_TOKEN = {"PGRST301", "PGRST302", "PGRST303"}
+
+
+def _sesion_invalida() -> ApiError:
+    return ApiError(401, "sesion_invalida", "La sesión no es válida. Inicia sesión nuevamente.")
+
+
+def _servicio_no_disponible() -> ApiError:
+    return ApiError(
+        503,
+        "servicio_no_disponible",
+        "El servicio de datos no responde. Intenta nuevamente en unos segundos.",
+    )
+
+
+def error_desde_postgrest(respuesta: httpx.Response, request_id: str) -> ApiError:
+    """Traduce una respuesta de error de la API de datos a `ApiError`."""
+    try:
+        cuerpo = respuesta.json()
+    except ValueError:
+        cuerpo = {}
+    if not isinstance(cuerpo, dict):
+        cuerpo = {}
+
+    codigo_pg = str(cuerpo.get("code") or "")
+    negocio = _ERROR_NEGOCIO.match(codigo_pg)
+    if negocio:
+        # Error de negocio lanzado con app.lanzar(): estado HTTP, código estable y mensaje.
+        return ApiError(
+            int(negocio.group(1)),
+            str(cuerpo.get("hint") or "error_negocio"),
+            str(cuerpo.get("message") or "La operación no se pudo completar."),
+        )
+    if codigo_pg in _ERRORES_DE_TOKEN or respuesta.status_code == 401:
+        return _sesion_invalida()
+    if codigo_pg == "42501":
+        return ApiError(403, "permiso_denegado", "No tienes permiso para realizar esta operación.")
+
+    logger.error(
+        "Error no previsto de la API de datos (request_id=%s, estado=%s, codigo=%s)",
+        request_id,
+        respuesta.status_code,
+        codigo_pg,
+    )
+    return ApiError(
+        502, "error_base_datos", "No se pudo completar la operación. Intenta nuevamente."
+    )
+
+
+class SupabaseClient:
+    def __init__(self, http: httpx.AsyncClient, settings: Settings) -> None:
+        self._http = http
+        self._settings = settings
+
+    @property
+    def _base(self) -> str:
+        return self._settings.supabase_url.rstrip("/")
+
+    async def rpc(
+        self, nombre: str, parametros: dict[str, Any], token: str, request_id: str
+    ) -> Any:
+        """Invoca `api.<nombre>` con el JWT del usuario."""
+        if not self._settings.supabase_publishable_key:
+            logger.error("Falta SUPABASE_PUBLISHABLE_KEY en la configuración")
+            raise _servicio_no_disponible()
+        try:
+            respuesta = await self._http.post(
+                f"{self._base}/rest/v1/rpc/{nombre}",
+                json=parametros,
+                headers={
+                    "apikey": self._settings.supabase_publishable_key,
+                    "Authorization": f"Bearer {token}",
+                    "Content-Profile": "api",
+                    "Accept-Profile": "api",
+                    REQUEST_ID_HEADER: request_id,
+                },
+            )
+        except httpx.HTTPError as exc:
+            logger.warning(
+                "Supabase no respondió (request_id=%s): %s", request_id, type(exc).__name__
+            )
+            raise _servicio_no_disponible() from exc
+
+        if respuesta.is_success:
+            return respuesta.json() if respuesta.content else None
+        raise error_desde_postgrest(respuesta, request_id)
+
+    def _cabeceras_admin(self) -> dict[str, str]:
+        clave = self._settings.supabase_secret_key.get_secret_value()
+        if not clave:
+            logger.error("Falta SUPABASE_SECRET_KEY: no se puede administrar Auth")
+            raise _servicio_no_disponible()
+        return {"apikey": clave}
+
+    async def invitar(self, correo: str, redirigir_a: str, request_id: str) -> UUID:
+        """Crea el usuario en Auth y envía el correo de invitación. Devuelve su id."""
+        try:
+            respuesta = await self._http.post(
+                f"{self._base}/auth/v1/invite",
+                params={"redirect_to": redirigir_a},
+                json={"email": correo},
+                headers=self._cabeceras_admin(),
+            )
+        except httpx.HTTPError as exc:
+            raise _servicio_no_disponible() from exc
+
+        if respuesta.is_success:
+            return UUID(str(respuesta.json()["id"]))
+
+        try:
+            codigo = str(respuesta.json().get("error_code") or "")
+        except ValueError:
+            codigo = ""
+        if codigo == "email_exists":
+            raise ApiError(409, "correo_en_uso", "Ya existe una cuenta con ese correo.")
+        logger.error(
+            "Auth rechazó la invitación (request_id=%s, estado=%s, codigo=%s)",
+            request_id,
+            respuesta.status_code,
+            codigo,
+        )
+        raise ApiError(
+            502, "error_invitacion", "No se pudo enviar la invitación. Intenta nuevamente."
+        )
+
+    async def eliminar_usuario(self, usuario_id: UUID, request_id: str) -> bool:
+        """Compensación: elimina un usuario de Auth recién invitado. No lanza errores.
+
+        Si el usuario ya tiene cuenta en el sistema, la base de datos impide el
+        borrado (clave foránea), de modo que nunca se pierde una cuenta confirmada.
+        """
+        try:
+            respuesta = await self._http.delete(
+                f"{self._base}/auth/v1/admin/users/{usuario_id}",
+                headers=self._cabeceras_admin(),
+            )
+        except (httpx.HTTPError, ApiError):
+            logger.error("No se pudo compensar la invitación (request_id=%s)", request_id)
+            return False
+        if not respuesta.is_success:
+            logger.error(
+                "Auth no eliminó el usuario de la invitación fallida (request_id=%s, estado=%s)",
+                request_id,
+                respuesta.status_code,
+            )
+        return respuesta.is_success
+
+
+def get_supabase(request: Request) -> SupabaseClient:
+    http: httpx.AsyncClient = request.app.state.http
+    return SupabaseClient(http, get_settings())

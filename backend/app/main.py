@@ -1,26 +1,46 @@
-"""Composición de la API. Aquí solo se registran middlewares y routers; sin lógica de negocio."""
+"""Composición de la API. Aquí solo se registran middlewares, manejadores y routers."""
 
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+import httpx
 from fastapi import FastAPI
 
 from app.core.config import get_settings
+from app.core.errors import registrar_manejadores
 from app.core.health import router as health_router
 from app.core.request_id import RequestIdMiddleware
+from app.modules.access.router import router as access_router
 
 API_PREFIX = "/api/v1"
 
 
+@asynccontextmanager
+async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
+    settings = get_settings()
+    # Un solo cliente HTTP compartido; la identidad va en cada petición, nunca en el cliente.
+    async with httpx.AsyncClient(timeout=settings.supabase_timeout_segundos) as http:
+        app.state.http = http
+        yield
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
+    logging.basicConfig(level=settings.log_level)
     app = FastAPI(
         title="Asistencia QR — Alfonso Ugarte",
         version=settings.app_version,
+        lifespan=ciclo_de_vida,
         # La documentación interactiva solo se publica fuera de producción.
         docs_url=None if settings.app_env == "production" else f"{API_PREFIX}/docs",
         redoc_url=None,
         openapi_url=None if settings.app_env == "production" else f"{API_PREFIX}/openapi.json",
     )
     app.add_middleware(RequestIdMiddleware)
+    registrar_manejadores(app)
     app.include_router(health_router, prefix=API_PREFIX)
+    app.include_router(access_router, prefix=API_PREFIX)
     return app
 
 
