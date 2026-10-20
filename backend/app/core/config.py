@@ -26,6 +26,19 @@ class Settings(BaseSettings):
     # URL pública del frontend (enlaces de invitación y recuperación).
     frontend_url: str = "http://127.0.0.1:5173"
 
+    def problema_clave_secreta(self) -> str | None:
+        """Explica por qué la clave secreta no sirve para administrar Auth (sin revelarla).
+
+        Una clave publicable en su lugar hace que Auth responda 401 al invitar,
+        aunque las RPC (que usan el JWT del usuario) funcionen.
+        """
+        clave = self.supabase_secret_key.get_secret_value().strip()
+        if not clave:
+            return "SUPABASE_SECRET_KEY está vacía"
+        if clave.startswith("sb_publishable_") or clave == self.supabase_publishable_key.strip():
+            return "SUPABASE_SECRET_KEY contiene la clave publicable, no la secreta (sb_secret_…)"
+        return None
+
 
 @lru_cache
 def get_settings() -> Settings:

@@ -143,16 +143,14 @@ describe('useComando', () => {
     expect(result.current.pendiente).toBe(true)
   })
 
-  test('un rechazo de Auth garantizado por el servidor es definitivo aunque sea 5xx', async () => {
+  test.each([
+    [502, 'invitacion_rechazada'],
+    [503, 'configuracion_incompleta'],
+  ])('un %i %s garantizado por el servidor es definitivo', async (estado, codigo) => {
     const consultar = vi.spyOn(servicioOperaciones, 'consultar')
     const { result } = renderHook(() =>
       useComando(async () => {
-        throw new ErrorApi({
-          tipo: 'http',
-          estado: 502,
-          codigo: 'invitacion_rechazada',
-          mensaje: 'El servicio de cuentas rechazó la invitación y no se creó ninguna cuenta.',
-        })
+        throw new ErrorApi({ tipo: 'http', estado, codigo, mensaje: 'No se creó ninguna cuenta.' })
       }),
     )
 

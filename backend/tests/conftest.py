@@ -24,7 +24,12 @@ class SupabaseFalso:
         self.llamadas: list[tuple[str, dict[str, Any], str]] = []
         self.usuario_invitado = UUID("aaaaaaaa-1111-2222-3333-444444444444")
         self.error_invitar: Exception | None = None
+        self.error_configuracion: Exception | None = None
         self.eliminados: list[UUID] = []
+
+    def exigir_administracion_auth(self) -> None:
+        if self.error_configuracion:
+            raise self.error_configuracion
 
     async def rpc(
         self, nombre: str, parametros: dict[str, Any], token: str, request_id: str

@@ -37,6 +37,16 @@ def _servicio_no_disponible() -> ApiError:
     )
 
 
+def _configuracion_incompleta() -> ApiError:
+    # Nada llegó a Auth: el rechazo es definitivo (el frontend no lo trata como incierto).
+    return ApiError(
+        503,
+        "configuracion_incompleta",
+        "El servidor no está configurado para crear cuentas y no se creó ninguna. "
+        "Avisa al responsable técnico.",
+    )
+
+
 def error_desde_postgrest(respuesta: httpx.Response, request_id: str) -> ApiError:
     """Traduce una respuesta de error de la API de datos a `ApiError`."""
     try:
@@ -109,12 +119,16 @@ class SupabaseClient:
             return respuesta.json() if respuesta.content else None
         raise error_desde_postgrest(respuesta, request_id)
 
+    def exigir_administracion_auth(self) -> None:
+        """Rechaza antes de cualquier efecto si la clave secreta no sirve para Auth."""
+        problema = self._settings.problema_clave_secreta()
+        if problema:
+            logger.error("No se puede administrar Auth: %s", problema)
+            raise _configuracion_incompleta()
+
     def _cabeceras_admin(self) -> dict[str, str]:
-        clave = self._settings.supabase_secret_key.get_secret_value()
-        if not clave:
-            logger.error("Falta SUPABASE_SECRET_KEY: no se puede administrar Auth")
-            raise _servicio_no_disponible()
-        return {"apikey": clave}
+        self.exigir_administracion_auth()
+        return {"apikey": self._settings.supabase_secret_key.get_secret_value().strip()}
 
     async def invitar(self, correo: str, redirigir_a: str, request_id: str) -> UUID:
         """Crea el usuario en Auth y envía el correo de invitación. Devuelve su id."""
@@ -156,6 +170,9 @@ class SupabaseClient:
                 "Se alcanzó el límite de envío de correos. Espera unos minutos y vuelve a "
                 "intentar: no se creó ninguna cuenta.",
             )
+        if respuesta.status_code in (401, 403):
+            # La clave no autoriza a administrar Auth: es un problema de configuración.
+            raise _configuracion_incompleta()
         if respuesta.status_code < 500:
             # Auth rechazó la petición antes de crear el usuario (la creación y el
             # envío del correo van en una sola transacción): el resultado es cierto.

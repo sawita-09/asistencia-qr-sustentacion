@@ -47,10 +47,14 @@ export class ErrorApi extends Error {
 }
 
 /**
- * Códigos 5xx con los que el backend garantiza que no se guardó nada (por
- * ejemplo, Auth rechazó la invitación antes de crear el usuario).
+ * Códigos 5xx con los que el backend garantiza que no se guardó nada: Auth
+ * rechazó la invitación antes de crear el usuario, o el servidor no tiene una
+ * clave válida para administrar cuentas y ni siquiera lo intentó.
  */
-export const CODIGOS_RECHAZO_DEFINITIVO = new Set(['invitacion_rechazada'])
+export const CODIGOS_RECHAZO_DEFINITIVO = new Set([
+  'invitacion_rechazada',
+  'configuracion_incompleta',
+])
 
 /** Códigos con los que el backend indica que la sesión local debe cerrarse. */
 export const CODIGOS_SESION_TERMINADA = new Set([

@@ -199,6 +199,54 @@ async def test_invitar_sin_respuesta_de_auth_es_servicio_no_disponible() -> None
     assert (exc.value.status_code, exc.value.codigo) == (503, "servicio_no_disponible")
 
 
+@pytest.mark.parametrize("estado", [401, 403])
+async def test_invitar_sin_autorizacion_de_auth_es_configuracion_incompleta(estado: int) -> None:
+    cliente = _cliente(lambda _: _respuesta(estado, {"error_code": "no_authorization"}))
+    with pytest.raises(ApiError) as exc:
+        await cliente.invitar("ana@prueba.pe", "http://front/activar", "r")
+    assert (exc.value.status_code, exc.value.codigo) == (503, "configuracion_incompleta")
+
+
+@pytest.mark.parametrize(
+    "secreta",
+    ["", "   ", "sb_publishable_otra", "clave-publica"],
+    ids=["vacia", "espacios", "publicable", "igual-a-la-publicable"],
+)
+async def test_clave_secreta_invalida_no_llama_a_auth(secreta: str) -> None:
+    llamado = False
+
+    def manejador(_: httpx.Request) -> httpx.Response:
+        nonlocal llamado
+        llamado = True
+        return _respuesta(200, {"id": str(UUID(int=1))})
+
+    cliente = SupabaseClient(
+        httpx.AsyncClient(transport=httpx.MockTransport(manejador)),
+        Settings(
+            supabase_url="http://supabase.prueba",
+            supabase_publishable_key="clave-publica",
+            supabase_secret_key=SecretStr(secreta),
+        ),
+    )
+    with pytest.raises(ApiError) as exc:
+        cliente.exigir_administracion_auth()
+    assert exc.value.codigo == "configuracion_incompleta"
+    with pytest.raises(ApiError):
+        await cliente.invitar("ana@prueba.pe", "http://front/activar", "r")
+    assert llamado is False
+
+
+def test_el_diagnostico_de_la_clave_no_revela_su_valor() -> None:
+    ajustes = Settings(
+        supabase_publishable_key="sb_publishable_ABC123",
+        supabase_secret_key=SecretStr("sb_publishable_ABC123"),
+    )
+    problema = ajustes.problema_clave_secreta()
+    assert problema is not None
+    assert "ABC123" not in problema
+    assert AJUSTES.problema_clave_secreta() is None
+
+
 async def test_eliminar_usuario_no_lanza_si_falla() -> None:
     cliente = _cliente(lambda _: _respuesta(400, {"msg": "foreign key"}))
     assert await cliente.eliminar_usuario(UUID(int=1), "r") is False

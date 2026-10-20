@@ -32,6 +32,8 @@ async def invitar_personal(
        usuario conciliado nunca se borra. Si la cuenta llegó a confirmarse, la
        clave foránea impide el borrado.
     """
+    # Sin una clave secreta válida Auth respondería 401: se rechaza antes de reservar.
+    cliente.exigir_administracion_auth()
     reserva = await cliente.rpc(
         "personal_invitacion_reservar",
         {

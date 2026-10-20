@@ -242,6 +242,20 @@ def test_si_la_reserva_falla_no_se_invita(cliente: TestClient, supabase: Supabas
     assert "auth.invitar" not in supabase.nombres_llamados()
 
 
+def test_sin_clave_secreta_valida_no_se_reserva_ni_se_invita(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    supabase.error_configuracion = ApiError(
+        503, "configuracion_incompleta", "El servidor no está configurado para crear cuentas."
+    )
+
+    respuesta = cliente.post("/api/v1/personal", headers=CABECERAS, json=INVITACION)
+
+    assert respuesta.status_code == 503
+    assert respuesta.json()["error"]["codigo"] == "configuracion_incompleta"
+    assert supabase.nombres_llamados() == []
+
+
 # --- Cambios sobre el personal y operaciones -----------------------------------------------
 
 

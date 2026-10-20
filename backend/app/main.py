@@ -20,6 +20,11 @@ API_PREFIX = "/api/v1"
 @asynccontextmanager
 async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
+    problema = settings.problema_clave_secreta()
+    if problema:
+        logging.getLogger(__name__).error(
+            "Configuración: %s. No se podrá invitar personal.", problema
+        )
     # Un solo cliente HTTP compartido; la identidad va en cada petición, nunca en el cliente.
     async with httpx.AsyncClient(timeout=settings.supabase_timeout_segundos) as http:
         app.state.http = http
