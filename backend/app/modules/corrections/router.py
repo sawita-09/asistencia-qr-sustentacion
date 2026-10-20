@@ -3,27 +3,32 @@ reenvía a su RPC con el JWT del usuario (ADR-04); la precedencia (§7.5), los
 periodos y la autorización los decide SQL."""
 
 from datetime import date
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from pydantic import TypeAdapter
 
 from app.core.security import RequestId, Token
 from app.core.supabase import SupabaseClient, get_supabase
 from app.modules.corrections.schemas import (
     AnulacionEntrada,
+    BandejaCasos,
+    CasoRevision,
     DiaEstudiante,
+    EstadoCaso,
     ExcepcionEntrada,
     Justificacion,
     JustificacionEntrada,
     LevantamientoEntrada,
     PresenciaEntrada,
     RegularizacionEntrada,
+    ResolucionEntrada,
     ResultadoJustificacion,
     ResultadoSuspension,
     Suspension,
     SuspensionEntrada,
+    TipoCaso,
 )
 
 router = APIRouter(prefix="/asistencia", tags=["correcciones"])
@@ -244,3 +249,50 @@ async def autorizar_excepcion(
         request_id,
     )
     return ResultadoSuspension.model_validate(resultado)
+
+
+@router.get("/casos-revision")
+async def casos_revision(
+    cliente: Cliente,
+    token: Token,
+    request_id: RequestId,
+    estado: EstadoCaso | Literal["TODOS"] = "ABIERTO",
+    tipo: TipoCaso | None = None,
+    limite: Annotated[int, Query(ge=1, le=100)] = 50,
+    desplazamiento: Annotated[int, Query(ge=0)] = 0,
+) -> BandejaCasos:
+    """Bandeja de casos en revisión (RF-REV-01). Por defecto, los abiertos; TODOS = sin filtro."""
+    resultado = await cliente.rpc(
+        "casos_revision_listar",
+        _parametros(
+            p_estado=None if estado == "TODOS" else estado,
+            p_tipo=tipo,
+            p_limite=limite,
+            p_desplazamiento=desplazamiento,
+        ),
+        token,
+        request_id,
+    )
+    return BandejaCasos.model_validate(resultado)
+
+
+@router.post("/casos-revision/{caso_id}/resolver")
+async def resolver_caso(
+    caso_id: UUID,
+    datos: ResolucionEntrada,
+    cliente: Cliente,
+    token: Token,
+    request_id: RequestId,
+) -> CasoRevision:
+    resultado = await cliente.rpc(
+        "caso_revision_resolver",
+        _parametros(
+            p_operation_id=datos.operation_id,
+            p_caso_id=caso_id,
+            p_estado=datos.estado,
+            p_resolucion=datos.resolucion,
+        ),
+        token,
+        request_id,
+    )
+    return CasoRevision.model_validate(resultado)

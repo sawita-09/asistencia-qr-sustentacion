@@ -229,7 +229,8 @@ def test_crear_excepcion_de_calendario_con_hora(
 
 
 def test_eliminar_excepcion_y_consultar_dia(cliente: TestClient, supabase: SupabaseFalso) -> None:
-    supabase.respuestas["calendario_excepcion_eliminar"] = EXCEPCION
+    caso = "cccccccc-0000-0000-0000-000000000c02"
+    supabase.respuestas["calendario_excepcion_eliminar"] = {**EXCEPCION, "caso_revision_id": caso}
     supabase.respuestas["calendario_dia"] = {
         "aula_id": AULA["id"],
         "fecha": "2026-04-06",
@@ -246,6 +247,8 @@ def test_eliminar_excepcion_y_consultar_dia(cliente: TestClient, supabase: Supab
         json={"operation_id": OP, "motivo": "Registrada por error"},
     )
     assert eliminada.status_code == 200
+    # §7.2: si la fecha tenía registros, la respuesta trae el caso en revisión abierto.
+    assert eliminada.json()["caso_revision_id"] == caso
 
     dia = cliente.get(f"/api/v1/aulas/{AULA['id']}/dia?fecha=2026-04-06", headers=CABECERAS)
     assert dia.status_code == 200

@@ -59,6 +59,22 @@ class PresenciaEntrada(_Entrada):
     nota: Nota | None = None
 
 
+EstadoCaso = Literal["ABIERTO", "RESUELTO", "DESCARTADO"]
+TipoCaso = Literal[
+    "INCORPORACION_RETROACTIVA",
+    "SUSPENSION_RETROACTIVA",
+    "CAMBIO_CALENDARIO",
+    "SALIDA_AUTOMATICA_INCIERTA",
+    "CONFLICTO_CIERRE",
+]
+
+
+class ResolucionEntrada(_Entrada):
+    operation_id: UUID
+    estado: Literal["RESUELTO", "DESCARTADO"]
+    resolucion: Fundamento
+
+
 class SuspensionEntrada(_Entrada):
     """RF-SUS-01: ADMIN y AUXILIAR. Levantar y autorizar excepciones es solo del administrador."""
 
@@ -175,3 +191,28 @@ class ResultadoSuspension(BaseModel):
     suspension: Suspension
     # Solo al registrar: caso abierto si ya había presencia en esas fechas (RF-SUS-03).
     caso_revision_id: UUID | None = None
+
+
+class CasoRevision(BaseModel):
+    id: UUID
+    tipo: TipoCaso
+    estado: EstadoCaso
+    estudiante: dict[str, Any] | None
+    aula_id: UUID | None
+    aula: str | None
+    desde: date | None
+    hasta: date | None
+    referencias: dict[str, Any]
+    creado_en: datetime
+    creado_por: str | None
+    resuelto_en: datetime | None
+    resuelto_por: str | None
+    resolucion: str | None
+
+
+class BandejaCasos(BaseModel):
+    total: int
+    abiertos: int
+    limite: int
+    desplazamiento: int
+    filas: list[CasoRevision]

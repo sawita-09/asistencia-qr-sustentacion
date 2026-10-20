@@ -369,3 +369,78 @@ def test_levantar_y_autorizar_excepcion(cliente: TestClient, supabase: SupabaseF
         json={"operation_id": OP, "motivo": "Apelación"},
     )
     assert denegada.status_code == 403
+
+
+CASO = {
+    "id": "cccccccc-0000-0000-0000-000000000c01",
+    "tipo": "CAMBIO_CALENDARIO",
+    "estado": "ABIERTO",
+    "estudiante": None,
+    "aula_id": AULA,
+    "aula": "1.º A",
+    "desde": "2026-10-20",
+    "hasta": "2026-10-20",
+    "referencias": {"accion": "CREAR", "aulas": [{"aula_id": AULA, "aula": "1.º A"}]},
+    "creado_en": "2026-10-20T15:00:00+00:00",
+    "creado_por": "Nombre Apellido",
+    "resuelto_en": None,
+    "resuelto_por": None,
+    "resolucion": None,
+}
+
+
+def test_bandeja_de_casos_filtra_y_pagina(cliente: TestClient, supabase: SupabaseFalso) -> None:
+    supabase.respuestas["casos_revision_listar"] = {
+        "total": 1,
+        "abiertos": 1,
+        "limite": 20,
+        "desplazamiento": 0,
+        "filas": [CASO],
+    }
+    por_defecto = cliente.get("/api/v1/asistencia/casos-revision", headers=CABECERAS)
+    assert por_defecto.status_code == 200
+    assert supabase.llamadas[0][1] == {
+        "p_estado": "ABIERTO",
+        "p_tipo": None,
+        "p_limite": 50,
+        "p_desplazamiento": 0,
+    }
+
+    todos = cliente.get(
+        "/api/v1/asistencia/casos-revision?estado=TODOS&tipo=CAMBIO_CALENDARIO&limite=20",
+        headers=CABECERAS,
+    )
+    assert todos.status_code == 200
+    assert supabase.llamadas[1][1]["p_estado"] is None
+    assert supabase.llamadas[1][1]["p_tipo"] == "CAMBIO_CALENDARIO"
+
+    invalido = cliente.get("/api/v1/asistencia/casos-revision?estado=CERRADO", headers=CABECERAS)
+    assert invalido.status_code == 422
+
+
+def test_resolver_caso_exige_estado_y_resolucion(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    supabase.respuestas["caso_revision_resolver"] = {
+        **CASO,
+        "estado": "RESUELTO",
+        "resuelto_en": "2026-10-20T16:00:00+00:00",
+        "resuelto_por": "Nombre Apellido",
+        "resolucion": "Se eliminó la excepción.",
+    }
+    incompleto = cliente.post(
+        f"/api/v1/asistencia/casos-revision/{CASO['id']}/resolver",
+        headers=CABECERAS,
+        json={"operation_id": OP, "estado": "ABIERTO"},
+    )
+    assert incompleto.status_code == 422
+    assert {d["campo"] for d in _error(incompleto)["detalles"]} == {"estado", "resolucion"}
+
+    resuelto = cliente.post(
+        f"/api/v1/asistencia/casos-revision/{CASO['id']}/resolver",
+        headers=CABECERAS,
+        json={"operation_id": OP, "estado": "RESUELTO", "resolucion": "Se eliminó la excepción."},
+    )
+    assert resuelto.status_code == 200
+    assert resuelto.json()["estado"] == "RESUELTO"
+    assert supabase.llamadas[0][1]["p_caso_id"] == CASO["id"]

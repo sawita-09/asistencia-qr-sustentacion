@@ -103,6 +103,8 @@ class ExcepcionCalendario(BaseModel):
     hora_interrupcion: time | None
     motivo: str
     creada_en: datetime
+    # Solo al crear o eliminar: caso abierto si la fecha ya tenía registros (§7.2).
+    caso_revision_id: UUID | None = None
 
 
 class ExcepcionCalendarioEntrada(_Entrada):
