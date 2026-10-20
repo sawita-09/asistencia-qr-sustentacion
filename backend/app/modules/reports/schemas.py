@@ -65,3 +65,82 @@ class ReporteMensual(BaseModel):
     generado_en: datetime
     institucion: Institucion
     aulas: list[AulaReporte]
+
+
+# --- Estadísticas (RF-REP-05/06), actividad (RF-REP-08) y auditoría (RF-AUD-01) ---
+
+
+class Conteo(BaseModel):
+    puntuales: int
+    tardanzas: int
+    tardanzas_justificadas: int
+    faltas: int
+    justificadas: int
+    pendientes: int
+    # Nulo = «sin días evaluables» (RF-REP-06).
+    porcentaje: float | None
+
+
+class ConteoGrado(Conteo):
+    grado: int
+
+
+class ConteoAula(Conteo):
+    aula_id: UUID
+    aula: str
+
+
+class ConteoEstudiante(Conteo):
+    estudiante_id: UUID
+    codigo: str
+    apellidos: str
+    nombres: str
+
+
+class Estadisticas(BaseModel):
+    desde: date
+    hasta: date
+    alcance: Literal["AULA", "GRADO", "SECUNDARIA"]
+    total: Conteo
+    grados: list[ConteoGrado]
+    aulas: list[ConteoAula]
+    estudiantes: list[ConteoEstudiante] | None
+
+
+class ActividadPersona(BaseModel):
+    cuenta_id: UUID
+    nombre: str
+    ingresos_qr: int
+    ingresos_manuales: int
+    salidas: int
+    correcciones: int
+    cierres_diarios: int
+    cierres_mensuales: int
+
+
+class Actividad(BaseModel):
+    desde: date
+    hasta: date
+    personas: list[ActividadPersona]
+    automaticos: dict[str, int] | None
+
+
+class FilaAuditoria(BaseModel):
+    id: int
+    ocurrido_en: datetime
+    tipo_actor: Literal["USUARIO", "SISTEMA"]
+    actor: str | None
+    accion: str
+    entidad: str
+    entidad_id: str | None
+    motivo: str | None
+    antes: Any
+    despues: Any
+    request_id: str | None
+
+
+class PaginaAuditoria(BaseModel):
+    total: int
+    limite: int
+    desplazamiento: int
+    filas: list[FilaAuditoria]
