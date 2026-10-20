@@ -14,6 +14,7 @@ import {
   House,
   IdCard,
   School,
+  ShieldBan,
   Users,
 } from 'lucide-react'
 
@@ -119,6 +120,12 @@ export const GRUPOS_MENU: GrupoMenu[] = [
         ruta: '/organizacion/horarios',
         texto: 'Horarios',
         Icono: Clock,
+        roles: ['ADMIN', 'AUXILIAR'],
+      },
+      {
+        ruta: '/organizacion/bloqueos',
+        texto: 'Bloqueos y habilitaciones',
+        Icono: ShieldBan,
         roles: ['ADMIN', 'AUXILIAR'],
       },
     ],

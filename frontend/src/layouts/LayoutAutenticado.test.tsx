@@ -54,6 +54,7 @@ describe('LayoutAutenticado', () => {
       'Años y aulas',
       'Calendario escolar',
       'Horarios',
+      'Bloqueos y habilitaciones',
       'Institución',
     ])
     expect(screen.getByText('Organización escolar')).toBeInTheDocument()

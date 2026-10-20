@@ -18,6 +18,7 @@ import { ImportarNominaPage } from './features/estudiantes/ImportarNominaPage'
 import { FichaEstudiantePage } from './features/estudiantes/FichaEstudiantePage'
 import { InicioPage } from './features/inicio/InicioPage'
 import { AniosPage } from './features/organizacion/AniosPage'
+import { BloqueosPage } from './features/organizacion/BloqueosPage'
 import { CalendarioPage } from './features/organizacion/CalendarioPage'
 import { DocentesPage } from './features/organizacion/DocentesPage'
 import { HorariosPage } from './features/organizacion/HorariosPage'
@@ -76,6 +77,7 @@ export default function App() {
                 <Route path="/asistencia/suspensiones" element={<SuspensionesPage />} />
                 <Route path="/organizacion/calendario" element={<CalendarioPage />} />
                 <Route path="/organizacion/horarios" element={<HorariosPage />} />
+                <Route path="/organizacion/bloqueos" element={<BloqueosPage />} />
               </Route>
             </Route>
           </Route>
