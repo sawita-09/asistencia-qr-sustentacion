@@ -1,7 +1,8 @@
 -- Institución y tiempo escolar (Base Maestra §7.1).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+\ir ../ayudantes/autenticacion.psql
+select plan(13);
 
 select is((select count(*)::int from app.institucion), 1, 'existe exactamente una fila institucional');
 select throws_ok(
@@ -33,8 +34,26 @@ select ok(has_function_privilege('authenticated', 'api.reloj_escolar()', 'EXECUT
   'authenticated puede consultar el reloj escolar');
 select ok(not has_function_privilege('anon', 'api.reloj_escolar()', 'EXECUTE'),
   'anon no puede consultar el reloj escolar');
+-- Como toda RPC del personal, exige sesión vigente y cuenta activa (hallazgo H08).
+select throws_ok($$ select * from api.reloj_escolar() $$, 'PT401',
+  'La sesión no es válida. Inicia sesión nuevamente.',
+  'sin sesión no se consulta el reloj escolar');
+select pg_temp.crear_personal('aux@prueba.local', array['AUXILIAR']) as aux \gset
+select pg_temp.crear_sesion(:'aux') as s_aux \gset
+select pg_temp.actuar_como(:'aux', :'s_aux');
 select is((select zona_horaria from api.reloj_escolar()), 'America/Lima',
-  'el reloj escolar informa la zona oficial');
+  'el reloj escolar informa la zona oficial al personal con sesión');
+select pg_temp.actuar_como_postgres();
+select ok(
+  (select ultima_actividad_humana = iniciada_en
+     from app.sesion_actividad where session_id = :'s_aux'),
+  'consultar el reloj no cuenta como actividad humana');
+update app.cuenta set estado = 'INACTIVA' where id = :'aux';
+select pg_temp.actuar_como(:'aux', :'s_aux');
+select throws_ok($$ select * from api.reloj_escolar() $$, 'PT403',
+  'Tu cuenta está desactivada. Comunícate con el administrador.',
+  'una cuenta desactivada tampoco consulta el reloj');
+select pg_temp.actuar_como_postgres();
 
 select * from finish();
 rollback;
