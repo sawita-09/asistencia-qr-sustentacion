@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.11 — 20 de octubre de 2026**.
+Versión documental: **2.12 — 20 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -989,6 +989,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-25 | **Ingreso de un suspendido (decidido el 20-10-2026):** se responde con el resultado **RECHAZADO** («Estudiante con suspensión activa»), no con un error, para que la auditoría del intento no se revierta (RF-ASI-05, RF-SUS-02) |
 | N-26 | **Alcance de la suspensión (decidido el 20-10-2026):** también impide la presencia confirmada y la regularización como puntual o tardanza; la regularización como falta sí se permite |
 | N-27 | **Levantar una suspensión (decidido el 20-10-2026):** deja de regir desde una fecha indicada; si es la de inicio, queda sin efecto. Nada se borra |
+| N-28 | **Categoría de los días no lectivos (decidido el 20-10-2026):** una excepción NO_LECTIVO puede indicar FERIADO, VACACIONES o SIN_CLASES (cancelación u otro motivo) para ver el calendario por colores (verde lectivo, rojo sin clases, amarillo feriado, morado vacaciones, azul jornada especial, naranja interrupción, gris fin de semana). No cambia ninguna regla: los tres son igual de no lectivos |
 
 **Abiertos**
 
@@ -1018,6 +1019,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-22…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.12 — 20 de octubre de 2026
+
+- Ajustes de interfaz pedidos por la usuaria (rama `fase-08b/ajustes-interfaz`): documento mostrado solo con su número; botones visibles en Carnets; registro manual con la lista del aula en orden alfabético, filtros y un botón por estudiante («Más…» para motivo, nota u hora anotada); filtro por grado y sección en Estudiantes; calendario mensual por colores con **N-28** (categoría de los días no lectivos).
 
 ### v2.11 — 20 de octubre de 2026
 

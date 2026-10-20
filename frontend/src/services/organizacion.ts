@@ -13,6 +13,7 @@ import type {
   HorarioVersion,
   Institucion,
   TipoAsignacionDocente,
+  CategoriaNoLectivo,
   TipoExcepcionCalendario,
   ValoresHorario,
 } from '../types/organizacion'
@@ -29,6 +30,7 @@ export type DatosExcepcionCalendario = {
   tipo: TipoExcepcionCalendario
   hora_interrupcion?: string | null
   motivo: string
+  categoria?: CategoriaNoLectivo | null
 }
 export type DatosExcepcionHorario = ValoresHorario & {
   anio_id: string

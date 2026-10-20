@@ -55,6 +55,21 @@ export type Aula = {
   creada_en: string
 }
 
+/** N-28: categoría opcional de un día no lectivo (para el calendario por colores). */
+export type CategoriaNoLectivo = 'FERIADO' | 'VACACIONES' | 'SIN_CLASES'
+
+export const ETIQUETA_CATEGORIA: Record<CategoriaNoLectivo, string> = {
+  FERIADO: 'Feriado',
+  VACACIONES: 'Vacaciones',
+  SIN_CLASES: 'Sin clases (cancelación u otro motivo)',
+}
+
+export const ETIQUETA_CATEGORIA_CORTA: Record<CategoriaNoLectivo, string> = {
+  FERIADO: 'Feriado',
+  VACACIONES: 'Vacaciones',
+  SIN_CLASES: 'Sin clases',
+}
+
 export type ExcepcionCalendario = {
   id: string
   anio_id: string
@@ -64,6 +79,7 @@ export type ExcepcionCalendario = {
   aula_id: string | null
   aula: string | null
   tipo: TipoExcepcionCalendario
+  categoria?: CategoriaNoLectivo | null
   hora_interrupcion: string | null
   motivo: string
   creada_en: string

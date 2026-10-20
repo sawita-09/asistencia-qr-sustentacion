@@ -55,9 +55,10 @@ describe('CalendarioPage', () => {
     expect(await screen.findByText('Feriado local')).toBeInTheDocument()
     expect(screen.getByText('Toda la institución')).toBeInTheDocument()
 
-    await screen.findByRole('option', { name: '1.º A' })
-    await userEvent.clear(screen.getByLabelText('Fecha'))
-    await userEvent.type(screen.getByLabelText('Fecha'), '2026-04-06')
+    await screen.findAllByRole('option', { name: '1.º A' })
+    const consulta = screen.getByRole('button', { name: 'Consultar' }).closest('section')!
+    await userEvent.clear(within(consulta).getByLabelText('Fecha'))
+    await userEvent.type(within(consulta).getByLabelText('Fecha'), '2026-04-06')
     await userEvent.click(screen.getByRole('button', { name: 'Consultar' }))
 
     expect(await screen.findByText(/día no lectivo/)).toHaveTextContent('excepción institucional')
@@ -97,7 +98,65 @@ describe('CalendarioPage', () => {
       aula_id: null,
       tipo: 'INTERRUPCION',
       hora_interrupcion: '10:30',
+      categoria: null,
       motivo: 'Corte de agua',
     })
+  })
+
+  test('el mes se ve por colores y tocar un día abre la nueva excepción con esa fecha', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-07-15T15:00:00Z'))
+    try {
+      vi.spyOn(servicioOrganizacion, 'listarAnios').mockResolvedValue([ANIO_2026])
+      vi.spyOn(servicioOrganizacion, 'listarAulas').mockResolvedValue([AULA_1A])
+      vi.spyOn(servicioOrganizacion, 'listarCalendario').mockResolvedValue([
+        { ...FERIADO, fecha: '2026-07-28', motivo: 'Fiestas Patrias', categoria: 'FERIADO' },
+        {
+          ...FERIADO,
+          id: 'exc-2',
+          fecha: '2026-07-31',
+          motivo: 'Cancelación',
+          categoria: 'SIN_CLASES',
+        },
+      ])
+      const crear = vi
+        .spyOn(servicioOrganizacion, 'crearExcepcionCalendario')
+        .mockResolvedValue({ ...FERIADO, fecha: '2026-07-29' })
+      renderizarAutenticado(<CalendarioPage />)
+
+      const mes = await screen.findByRole('grid', { name: 'Julio 2026' })
+      // Las excepciones llegan después de dibujar el mes: se espera a que lo pinten.
+      expect(
+        await within(mes).findByRole('gridcell', { name: /^28 de Julio: Feriado/ }),
+      ).toBeInTheDocument()
+      expect(
+        within(mes).getByRole('gridcell', { name: /^31 de Julio: Sin clases/ }),
+      ).toBeInTheDocument()
+      expect(
+        within(mes).getByRole('gridcell', { name: '15 de Julio: Lectivo' }),
+      ).toBeInTheDocument()
+      expect(
+        within(mes).getByRole('gridcell', { name: '18 de Julio: Fin de semana' }),
+      ).toBeInTheDocument()
+      expect(screen.getByRole('list', { name: 'Leyenda' })).toHaveTextContent('Feriado')
+
+      await userEvent.click(within(mes).getByRole('gridcell', { name: '29 de Julio: Lectivo' }))
+      const dialogo = screen.getByRole('dialog', { name: 'Nueva excepción del calendario' })
+      expect(within(dialogo).getByLabelText('Fecha')).toHaveValue('2026-07-29')
+      await userEvent.type(within(dialogo).getByLabelText('Motivo'), 'Feriado de Fiestas Patrias')
+      await userEvent.click(within(dialogo).getByRole('button', { name: 'Registrar' }))
+      expect(
+        within(dialogo).getByText('Elige si es feriado, vacaciones o sin clases.'),
+      ).toBeInTheDocument()
+      await userEvent.selectOptions(within(dialogo).getByLabelText('Categoría'), 'FERIADO')
+      await userEvent.click(within(dialogo).getByRole('button', { name: 'Registrar' }))
+      expect(crear.mock.calls[0]![1]).toMatchObject({
+        fecha: '2026-07-29',
+        tipo: 'NO_LECTIVO',
+        categoria: 'FERIADO',
+      })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

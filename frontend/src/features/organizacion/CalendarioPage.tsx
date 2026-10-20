@@ -10,7 +10,10 @@ import { Selector } from '../../components/Selector'
 import { useConsulta } from '../../hooks/useConsulta'
 import { servicioOrganizacion } from '../../services/organizacion'
 import {
+  ETIQUETA_CATEGORIA,
+  ETIQUETA_CATEGORIA_CORTA,
   ETIQUETA_TIPO_CALENDARIO,
+  type CategoriaNoLectivo,
   type ExcepcionCalendario,
   type TipoExcepcionCalendario,
 } from '../../types/organizacion'
@@ -21,6 +24,7 @@ import {
   validarAlcance,
   type ValorAlcance,
 } from './alcance'
+import { CalendarioMensual } from './CalendarioMensual'
 import { CamposAlcance } from './CamposAlcance'
 import { DialogoMotivo } from './DialogoMotivo'
 import { fechaLegible, horaCorta, hoyIso } from './formato'
@@ -35,7 +39,6 @@ const ORIGEN_LEGIBLE: Record<string, string> = {
   FUERA_DEL_ANIO: 'fuera del año escolar',
 }
 
-/** Calendario escolar (RF-ORG-03, RF-ORG-08). ADMIN y AUXILIAR: el servidor lo exige. */
 /** §7.2: el cambio no recalcula lo registrado; se avisa del caso en revisión. */
 function avisoCaso(e: ExcepcionCalendario): string {
   return e.caso_revision_id
@@ -43,10 +46,15 @@ function avisoCaso(e: ExcepcionCalendario): string {
     : ''
 }
 
+/**
+ * Calendario escolar (RF-ORG-03, RF-ORG-08): el mes por colores y la lista de
+ * excepciones. ADMIN y AUXILIAR: el servidor lo exige.
+ */
 export function CalendarioPage() {
   const anios = useAnioElegido()
   const elegido = anios.elegido
   const [dialogo, setDialogo] = useState<'nueva' | ExcepcionCalendario | null>(null)
+  const [fechaNueva, setFechaNueva] = useState(hoyIso())
   const [exito, setExito] = useState<string | null>(null)
 
   const aulas = useConsulta(`aulas:${elegido?.id ?? ''}`, (senal) =>
@@ -71,7 +79,13 @@ export function CalendarioPage() {
             precedencia: aula, luego grado, luego institución.
           </p>
         </div>
-        <Boton onClick={() => setDialogo('nueva')} disabled={!elegido}>
+        <Boton
+          onClick={() => {
+            setFechaNueva(hoyIso())
+            setDialogo('nueva')
+          }}
+          disabled={!elegido}
+        >
           <CalendarX2 className="size-4" aria-hidden="true" />
           Nueva excepción
         </Boton>
@@ -83,6 +97,24 @@ export function CalendarioPage() {
       <div className="grid gap-4 lg:grid-cols-[1fr_minmax(0,22rem)]">
         <section className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie p-4">
           <SelectorAnio anios={anios.anios} elegido={elegido} alElegir={anios.elegir} />
+          {elegido && excepciones.datos ? (
+            <CalendarioMensual
+              key={elegido.id}
+              anio={elegido}
+              // Mientras carga otro año, la consulta conserva los datos anteriores: se descartan.
+              excepciones={excepciones.datos.filter((e) => e.anio_id === elegido.id)}
+              aulas={aulas.datos ?? []}
+              alElegirDia={
+                elegido.estado !== 'CERRADO'
+                  ? (fecha) => {
+                      setFechaNueva(fecha)
+                      setDialogo('nueva')
+                    }
+                  : undefined
+              }
+            />
+          ) : null}
+          <h2 className="mt-2 text-sm font-semibold text-texto">Excepciones del año</h2>
           {excepciones.error ? (
             <Aviso tipo="error">{excepciones.error}</Aviso>
           ) : excepciones.cargando && !excepciones.datos ? (
@@ -119,7 +151,9 @@ export function CalendarioPage() {
                     <td className="py-2 pr-3">{describirObjetivo(e)}</td>
                     <td className="py-2 pr-3">
                       <Insignia tono={e.tipo === 'NO_LECTIVO' ? 'neutro' : 'primario'}>
-                        {ETIQUETA_TIPO_CALENDARIO[e.tipo]}
+                        {e.categoria
+                          ? ETIQUETA_CATEGORIA_CORTA[e.categoria]
+                          : ETIQUETA_TIPO_CALENDARIO[e.tipo]}
                         {e.tipo === 'INTERRUPCION' ? ` · ${horaCorta(e.hora_interrupcion)}` : ''}
                       </Insignia>
                     </td>
@@ -148,6 +182,8 @@ export function CalendarioPage() {
 
       {elegido ? (
         <DialogoNuevaExcepcion
+          key={fechaNueva}
+          fechaInicial={fechaNueva}
           abierto={dialogo === 'nueva'}
           anioId={elegido.id}
           aulas={aulas.datos ?? []}
@@ -184,21 +220,24 @@ export function CalendarioPage() {
 }
 
 function DialogoNuevaExcepcion({
+  fechaInicial,
   abierto,
   anioId,
   aulas,
   alCerrar,
   alCompletar,
 }: {
+  fechaInicial: string
   abierto: boolean
   anioId: string
   aulas: { id: string; nombre: string }[]
   alCerrar: () => void
   alCompletar: (e: ExcepcionCalendario) => void
 }) {
-  const [fecha, setFecha] = useState(hoyIso())
+  const [fecha, setFecha] = useState(fechaInicial)
   const [alcance, setAlcance] = useState<ValorAlcance>(ALCANCE_INICIAL)
   const [tipo, setTipo] = useState<TipoExcepcionCalendario>('NO_LECTIVO')
+  const [categoria, setCategoria] = useState<CategoriaNoLectivo | ''>('')
   const [hora, setHora] = useState('')
 
   return (
@@ -212,7 +251,9 @@ function DialogoNuevaExcepcion({
           : (validarAlcance(alcance) ??
             (tipo === 'INTERRUPCION' && !/^\d{2}:\d{2}$/.test(hora)
               ? 'Indica la hora de la interrupción.'
-              : null))
+              : tipo === 'NO_LECTIVO' && !categoria
+                ? 'Elige si es feriado, vacaciones o sin clases.'
+                : null))
       }
       ejecutar={(operationId, motivo) =>
         servicioOrganizacion.crearExcepcionCalendario(operationId, {
@@ -222,6 +263,7 @@ function DialogoNuevaExcepcion({
           ...objetivoDeAlcance(alcance),
           tipo,
           hora_interrupcion: tipo === 'INTERRUPCION' ? hora : null,
+          categoria: tipo === 'NO_LECTIVO' ? (categoria as CategoriaNoLectivo) : null,
           motivo,
         })
       }
@@ -254,6 +296,21 @@ function DialogoNuevaExcepcion({
           ))}
         </Selector>
       </div>
+      {tipo === 'NO_LECTIVO' ? (
+        <Selector
+          etiqueta="Categoría"
+          value={categoria}
+          onChange={(e) => setCategoria(e.target.value as CategoriaNoLectivo | '')}
+          ayuda="Solo cambia el color en el calendario: los tres son días sin clases."
+        >
+          <option value="">Elige</option>
+          {(Object.keys(ETIQUETA_CATEGORIA) as CategoriaNoLectivo[]).map((c) => (
+            <option key={c} value={c}>
+              {ETIQUETA_CATEGORIA[c]}
+            </option>
+          ))}
+        </Selector>
+      ) : null}
       {tipo === 'INTERRUPCION' ? (
         <Campo
           etiqueta="Hora de la interrupción"

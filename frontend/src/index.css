@@ -32,6 +32,22 @@
   --color-info: #232a7d;
   --color-info-suave: #eceefa;
 
+  /* Calendario por colores (pedido de la usuaria): fondo suave + texto oscuro del mismo tono. */
+  --color-dia-lectivo: #d9f2e3;
+  --color-dia-lectivo-texto: #05603a;
+  --color-dia-sin-clases: #fbd5d1;
+  --color-dia-sin-clases-texto: #912018;
+  --color-dia-feriado: #fff1a8;
+  --color-dia-feriado-texto: #6b5300;
+  --color-dia-vacaciones: #e9ddf7;
+  --color-dia-vacaciones-texto: #53287a;
+  --color-dia-especial: #d6dcf7;
+  --color-dia-especial-texto: #232a7d;
+  --color-dia-interrupcion: #fde2c4;
+  --color-dia-interrupcion-texto: #93370d;
+  --color-dia-fin-semana: #eceef3;
+  --color-dia-fin-semana-texto: #5a6075;
+
   --font-sans: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
