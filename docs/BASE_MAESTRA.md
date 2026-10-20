@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.12 — 20 de octubre de 2026**.
+Versión documental: **2.13 — 20 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -990,6 +990,10 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-26 | **Alcance de la suspensión (decidido el 20-10-2026):** también impide la presencia confirmada y la regularización como puntual o tardanza; la regularización como falta sí se permite |
 | N-27 | **Levantar una suspensión (decidido el 20-10-2026):** deja de regir desde una fecha indicada; si es la de inicio, queda sin efecto. Nada se borra |
 | N-28 | **Categoría de los días no lectivos (decidido el 20-10-2026):** una excepción NO_LECTIVO puede indicar FERIADO, VACACIONES o SIN_CLASES (cancelación u otro motivo) para ver el calendario por colores (verde lectivo, rojo sin clases, amarillo feriado, morado vacaciones, azul jornada especial, naranja interrupción, gris fin de semana). No cambia ninguna regla: los tres son igual de no lectivos |
+| N-29 | **Reporte preliminar (decidido el 20-10-2026):** un día todavía sin cierre queda en **blanco** y una presencia pendiente de puntualidad se marca **P**; la leyenda del preliminar lo explica. El definitivo no tiene ninguno de los dos (el cierre mensual lo exige) |
+| N-30 | **Cambio de sección dentro del colegio (decidido el 20-10-2026):** en el reporte del aula anterior la fila se sombrea como **Trasladado** desde la fecha del cambio; en la nueva aula, como **Sin matrícula** antes de esa fecha |
+| N-31 | **Exportar varias aulas (decidido el 20-10-2026):** un solo archivo Excel con **una hoja por aula** |
+| N-32 | **Papel del reporte mensual (decidido el 20-10-2026):** **A4 horizontal**, ajustado al ancho de la hoja |
 
 **Abiertos**
 
@@ -1019,6 +1023,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-22…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.13 — 20 de octubre de 2026
+
+- Decisiones para F9 (reporte mensual): **N-29** (preliminar: blanco sin cierre, P pendiente), **N-30** (cambio de sección = Trasladado / Sin matrícula), **N-31** (una hoja por aula) y **N-32** (A4 horizontal).
 
 ### v2.12 — 20 de octubre de 2026
 
