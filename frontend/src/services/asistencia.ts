@@ -1,0 +1,77 @@
+import type {
+  AlcanceCierre,
+  CierresPendientes,
+  Clasificacion,
+  MotivoManual,
+  RelacionDiaria,
+  ResultadoAsistencia,
+  ResultadoCierre,
+} from '../types/asistencia'
+import { solicitar } from './api'
+
+export type DatosIngresoManual = {
+  estudiante_id: string
+  fecha?: string | null
+  clasificacion: Clasificacion
+  hora_observada?: string | null
+  motivo_codigo?: string | null
+  nota?: string | null
+}
+export type DatosSalidaManual = {
+  estudiante_id: string
+  fecha?: string | null
+  hora_observada?: string | null
+  motivo?: string | null
+}
+export type DatosCierre = {
+  alcance: AlcanceCierre
+  fecha: string
+  aula_id?: string
+  grado?: number
+}
+
+const conOperacion = (operationId: string, datos: object) => ({
+  cuerpo: { operation_id: operationId, ...datos },
+})
+
+/** Contratos: backend/app/modules/attendance/router.py. Los escaneos usan un plazo corto (RNF-06). */
+export const servicioAsistencia = {
+  ingresoQr: (operationId: string, token: string) =>
+    solicitar<ResultadoAsistencia>('POST', '/asistencia/ingresos/qr', {
+      ...conOperacion(operationId, { token }),
+      plazoMs: 8_000,
+    }),
+  salidaQr: (operationId: string, token: string) =>
+    solicitar<ResultadoAsistencia>('POST', '/asistencia/salidas/qr', {
+      ...conOperacion(operationId, { token }),
+      plazoMs: 8_000,
+    }),
+  ingresoManual: (operationId: string, datos: DatosIngresoManual) =>
+    solicitar<ResultadoAsistencia>(
+      'POST',
+      '/asistencia/ingresos/manual',
+      conOperacion(operationId, datos),
+    ),
+  salidaManual: (operationId: string, datos: DatosSalidaManual) =>
+    solicitar<ResultadoAsistencia>(
+      'POST',
+      '/asistencia/salidas/manual',
+      conOperacion(operationId, datos),
+    ),
+  motivos: (senal?: AbortSignal) =>
+    solicitar<MotivoManual[]>('GET', '/asistencia/motivos', { senal }),
+  vistaPreviaCierre: (datos: DatosCierre, senal?: AbortSignal) =>
+    solicitar<ResultadoCierre>('GET', '/asistencia/cierres/vista-previa', {
+      consulta: datos,
+      senal,
+    }),
+  cerrar: (operationId: string, datos: DatosCierre) =>
+    solicitar<ResultadoCierre>('POST', '/asistencia/cierres', conOperacion(operationId, datos)),
+  pendientes: (fecha?: string, senal?: AbortSignal) =>
+    solicitar<CierresPendientes>('GET', '/asistencia/cierres/pendientes', {
+      consulta: { fecha },
+      senal,
+    }),
+  relacion: (filtros: { fecha: string; aula_id?: string; grado?: number }, senal?: AbortSignal) =>
+    solicitar<RelacionDiaria>('GET', '/asistencia/relacion', { consulta: filtros, senal }),
+}

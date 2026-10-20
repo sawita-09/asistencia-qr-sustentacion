@@ -40,6 +40,10 @@ describe('LayoutAutenticado', () => {
 
     expect(enlaces()).toEqual([
       'Inicio',
+      'Escáner',
+      'Registro manual',
+      'Cierre del día',
+      'Relación diaria',
       'Estudiantes',
       'Carnets QR',
       'Personal',
@@ -55,7 +59,7 @@ describe('LayoutAutenticado', () => {
   test('el docente solo ve lo suyo y no aparecen grupos vacíos', () => {
     como(['DOCENTE'])
 
-    expect(enlaces()).toEqual(['Inicio', 'Estudiantes', 'Carnets QR'])
+    expect(enlaces()).toEqual(['Inicio', 'Relación diaria', 'Estudiantes', 'Carnets QR'])
     expect(screen.queryByText('Organización escolar')).toBeNull()
     expect(screen.queryByText('Configuración')).toBeNull()
   })

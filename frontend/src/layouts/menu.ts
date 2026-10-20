@@ -1,6 +1,10 @@
 import {
   Backpack,
   Building2,
+  ClipboardPen,
+  ListChecks,
+  Lock,
+  ScanLine,
   CalendarDays,
   Clock,
   GraduationCap,
@@ -27,6 +31,35 @@ export type GrupoMenu = { titulo: string | null; elementos: ElementoMenu[] }
  */
 export const GRUPOS_MENU: GrupoMenu[] = [
   { titulo: null, elementos: [{ ruta: '/', texto: 'Inicio', Icono: House, roles: null }] },
+  {
+    titulo: 'Asistencia',
+    elementos: [
+      {
+        ruta: '/asistencia/escaner',
+        texto: 'Escáner',
+        Icono: ScanLine,
+        roles: ['ADMIN', 'AUXILIAR'],
+      },
+      {
+        ruta: '/asistencia/manual',
+        texto: 'Registro manual',
+        Icono: ClipboardPen,
+        roles: ['ADMIN', 'AUXILIAR'],
+      },
+      {
+        ruta: '/asistencia/cierre',
+        texto: 'Cierre del día',
+        Icono: Lock,
+        roles: ['ADMIN', 'AUXILIAR'],
+      },
+      {
+        ruta: '/asistencia/relacion',
+        texto: 'Relación diaria',
+        Icono: ListChecks,
+        roles: ['ADMIN', 'AUXILIAR', 'DOCENTE'],
+      },
+    ],
+  },
   {
     titulo: 'Comunidad educativa',
     elementos: [

@@ -1,0 +1,264 @@
+import { Camera, CameraOff, LogIn, LogOut, ScanLine } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+
+import { Aviso } from '../../components/Aviso'
+import { Boton } from '../../components/Boton'
+import { Insignia } from '../../components/Insignia'
+import { Selector } from '../../components/Selector'
+import { ETIQUETA_RESULTADO, type ModoEscaner } from '../../types/asistencia'
+import { textoAula } from '../estudiantes/aula'
+import {
+  describirResultado,
+  normalizarToken,
+  procesarTecla,
+  TECLADO_VACIO,
+  tonoDeResultado,
+} from './escaneo'
+import { useCamara, useCamarasDisponibles } from './useCamara'
+import { useEscaneo, type Escaneo } from './useEscaneo'
+
+const HORA = new Intl.DateTimeFormat('es-PE', { timeStyle: 'medium', timeZone: 'America/Lima' })
+export const MENSAJE_CODIGO_AJENO = 'El código leído no es un carnet del sistema.'
+
+/**
+ * Escaneo continuo con modo Ingreso o Salida explícito (RF-ASI-01). Entrada por
+ * cámara o por lector USB (que escribe como teclado). Cada lectura muestra su
+ * resultado sin pedir confirmación (RF-ASI-02). ADMIN y AUXILIAR.
+ */
+export function EscanerPage() {
+  const [modo, setModo] = useState<ModoEscaner | null>(null)
+  const [camaraActiva, setCamaraActiva] = useState(false)
+  const [errorCamara, setErrorCamara] = useState<string | null>(null)
+  const camaras = useCamarasDisponibles()
+  const [camaraId, setCamaraId] = useState<string | null>(null)
+  const video = useRef<HTMLVideoElement>(null)
+  const { escaneos, escanear, reintentar, limpiar } = useEscaneo(modo)
+  const [ignorado, setIgnorado] = useState<string | null>(null)
+  const recibirRef = useRef<(texto: string) => void>(() => {})
+
+  // El receptor cambia con el modo; se guarda en una referencia para los listeners.
+  useEffect(() => {
+    recibirRef.current = (texto: string) => {
+      const token = normalizarToken(texto)
+      if (!token) {
+        setIgnorado(MENSAJE_CODIGO_AJENO)
+        return
+      }
+      setIgnorado(null)
+      escanear(token)
+    }
+  }, [escanear])
+
+  useCamara({
+    activa: camaraActiva && modo !== null,
+    deviceId: camaraId,
+    video,
+    alLeer: (texto) => recibirRef.current(texto),
+    alFallar: (mensaje) => {
+      setErrorCamara(mensaje)
+      setCamaraActiva(false)
+    },
+  })
+
+  // Lector USB: escribe el token como teclado y termina con Enter.
+  useEffect(() => {
+    let estado = TECLADO_VACIO
+    const alTeclear = (evento: KeyboardEvent) => {
+      const objetivo = evento.target as HTMLElement | null
+      if (objetivo && ['INPUT', 'TEXTAREA', 'SELECT'].includes(objetivo.tagName)) return
+      const { estado: nuevo, token } = procesarTecla(estado, evento.key, Date.now())
+      estado = nuevo
+      if (token) {
+        evento.preventDefault()
+        recibirRef.current(token)
+      }
+    }
+    window.addEventListener('keydown', alTeclear)
+    return () => window.removeEventListener('keydown', alTeclear)
+  }, [])
+
+  const ultimo = escaneos[0]
+
+  return (
+    <div className="mx-auto flex max-w-6xl flex-col gap-5">
+      <div>
+        <h1 className="flex items-center gap-2 text-2xl font-semibold text-texto">
+          <ScanLine className="size-6" aria-hidden="true" />
+          Escáner
+        </h1>
+        <p className="mt-1 text-sm text-texto-suave">
+          Elige el modo y acerca el carnet a la cámara o usa el lector USB. La hora y la
+          clasificación las decide el servidor.
+        </p>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Modo">
+        <Boton
+          variante={modo === 'INGRESO' ? 'primario' : 'secundario'}
+          onClick={() => setModo('INGRESO')}
+          aria-pressed={modo === 'INGRESO'}
+        >
+          <LogIn className="size-4" aria-hidden="true" />
+          Ingreso
+        </Boton>
+        <Boton
+          variante={modo === 'SALIDA' ? 'primario' : 'secundario'}
+          onClick={() => setModo('SALIDA')}
+          aria-pressed={modo === 'SALIDA'}
+        >
+          <LogOut className="size-4" aria-hidden="true" />
+          Salida
+        </Boton>
+        {modo ? (
+          <Insignia tono="primario">Modo {modo === 'INGRESO' ? 'ingreso' : 'salida'}</Insignia>
+        ) : (
+          <span className="text-sm text-aviso">Elige Ingreso o Salida para empezar.</span>
+        )}
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,22rem)_1fr]">
+        <section className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie p-4">
+          <h2 className="text-base font-semibold text-texto">Cámara</h2>
+          {camaras.length > 1 ? (
+            <Selector
+              etiqueta="Dispositivo"
+              value={camaraId ?? ''}
+              onChange={(e) => setCamaraId(e.target.value || null)}
+            >
+              <option value="">Predeterminada</option>
+              {camaras.map((c) => (
+                <option key={c.deviceId} value={c.deviceId}>
+                  {c.label}
+                </option>
+              ))}
+            </Selector>
+          ) : null}
+          <video
+            ref={video}
+            className={`aspect-square w-full rounded-md bg-texto object-cover ${camaraActiva ? '' : 'hidden'}`}
+            muted
+            playsInline
+          />
+          <Boton
+            variante="secundario"
+            disabled={!modo}
+            onClick={() => {
+              setErrorCamara(null)
+              setCamaraActiva((v) => !v)
+            }}
+          >
+            {camaraActiva ? (
+              <CameraOff className="size-4" aria-hidden="true" />
+            ) : (
+              <Camera className="size-4" aria-hidden="true" />
+            )}
+            {camaraActiva ? 'Detener cámara' : 'Encender cámara'}
+          </Boton>
+          {errorCamara ? <Aviso tipo="error">{errorCamara}</Aviso> : null}
+          <p className="text-xs text-texto-suave">
+            Lector USB: solo apunta al carnet; el código llega como si se escribiera y termina con
+            Enter.
+          </p>
+        </section>
+
+        <section className="flex flex-col gap-3" aria-live="polite">
+          {ignorado ? <Aviso tipo="aviso">{ignorado}</Aviso> : null}
+          {ultimo ? (
+            <TarjetaEscaneo escaneo={ultimo} grande alReintentar={reintentar} />
+          ) : (
+            <p className="rounded-lg border border-dashed border-borde bg-superficie p-8 text-center text-sm text-texto-suave">
+              Todavía no hay lecturas.
+            </p>
+          )}
+          {escaneos.length > 1 ? (
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-texto">Últimas lecturas</h2>
+                <Boton variante="texto" className="min-h-8 px-2 text-xs" onClick={limpiar}>
+                  Limpiar
+                </Boton>
+              </div>
+              <ul className="flex flex-col gap-2">
+                {escaneos.slice(1).map((e) => (
+                  <li key={e.id}>
+                    <TarjetaEscaneo escaneo={e} alReintentar={reintentar} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </section>
+      </div>
+    </div>
+  )
+}
+
+function TarjetaEscaneo({
+  escaneo,
+  grande = false,
+  alReintentar,
+}: {
+  escaneo: Escaneo
+  grande?: boolean
+  alReintentar: (id: string) => void
+}) {
+  const { estado } = escaneo
+  const borde =
+    estado.fase === 'ok'
+      ? tonoDeResultado(estado.resultado) === 'exito'
+        ? 'border-exito'
+        : 'border-aviso'
+      : estado.fase === 'rechazado'
+        ? 'border-peligro'
+        : 'border-borde'
+  return (
+    <article
+      className={`rounded-lg border-2 bg-superficie ${borde} ${grande ? 'p-5' : 'p-3'}`}
+      aria-label={`Lectura de ${HORA.format(new Date(escaneo.momento))}`}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          {estado.fase === 'ok' ? (
+            <>
+              <p className={`font-semibold text-texto ${grande ? 'text-2xl' : 'text-base'}`}>
+                {estado.resultado.estudiante.apellidos}, {estado.resultado.estudiante.nombres}
+              </p>
+              <p className="text-sm text-texto-suave">
+                {estado.resultado.estudiante.codigo} · {textoAula(estado.resultado.estudiante)}
+              </p>
+              <p className={`mt-1 font-medium ${grande ? 'text-xl' : 'text-sm'}`}>
+                {describirResultado(estado.resultado)}
+              </p>
+            </>
+          ) : estado.fase === 'enviando' ? (
+            <p className="text-sm text-texto-suave">Registrando…</p>
+          ) : (
+            <p
+              className={`font-medium ${estado.fase === 'rechazado' ? 'text-peligro' : 'text-aviso'}`}
+            >
+              {estado.fase === 'rechazado' ? 'Rechazado: ' : 'Incierto: '}
+              {estado.mensaje}
+            </p>
+          )}
+        </div>
+        <div className="flex shrink-0 flex-col items-end gap-1 text-xs text-texto-suave">
+          <span>{HORA.format(new Date(escaneo.momento))}</span>
+          {estado.fase === 'ok' ? (
+            <Insignia tono={tonoDeResultado(estado.resultado)}>
+              {ETIQUETA_RESULTADO[estado.resultado.resultado]}
+            </Insignia>
+          ) : null}
+          {estado.fase === 'incierto' ? (
+            <Boton
+              variante="secundario"
+              className="min-h-8 px-2 text-xs"
+              onClick={() => alReintentar(escaneo.id)}
+            >
+              Reintentar
+            </Boton>
+          ) : null}
+        </div>
+      </div>
+    </article>
+  )
+}

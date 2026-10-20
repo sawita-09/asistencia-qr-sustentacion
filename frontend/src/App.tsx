@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 
 import { ProveedorSesion } from './auth/ProveedorSesion'
@@ -5,6 +6,9 @@ import { RutaProtegida, RutaSoloPublica } from './auth/Rutas'
 import { IngresarPage } from './features/acceso/IngresarPage'
 import { NuevaContrasenaPage } from './features/acceso/NuevaContrasenaPage'
 import { RecuperarPage } from './features/acceso/RecuperarPage'
+import { CierrePage } from './features/asistencia/CierrePage'
+import { RegistroManualPage } from './features/asistencia/RegistroManualPage'
+import { RelacionDiariaPage } from './features/asistencia/RelacionDiariaPage'
 import { CarnetsPage } from './features/carnets/CarnetsPage'
 import { EstudiantesPage } from './features/estudiantes/EstudiantesPage'
 import { ImportarNominaPage } from './features/estudiantes/ImportarNominaPage'
@@ -16,7 +20,13 @@ import { DocentesPage } from './features/organizacion/DocentesPage'
 import { HorariosPage } from './features/organizacion/HorariosPage'
 import { InstitucionPage } from './features/organizacion/InstitucionPage'
 import { PersonalPage } from './features/personal/PersonalPage'
+import { Cargando } from './components/Cargando'
 import { LayoutAutenticado } from './layouts/LayoutAutenticado'
+
+// El escáner carga la biblioteca de la cámara solo cuando se entra a esa pantalla.
+const EscanerPage = lazy(() =>
+  import('./features/asistencia/EscanerPage').then((m) => ({ default: m.EscanerPage })),
+)
 
 export default function App() {
   return (
@@ -44,9 +54,20 @@ export default function App() {
                 <Route path="/estudiantes" element={<EstudiantesPage />} />
                 <Route path="/estudiantes/:id" element={<FichaEstudiantePage />} />
                 <Route path="/carnets" element={<CarnetsPage />} />
+                <Route path="/asistencia/relacion" element={<RelacionDiariaPage />} />
               </Route>
               <Route element={<RutaProtegida roles={['ADMIN', 'AUXILIAR']} />}>
                 <Route path="/estudiantes/importar" element={<ImportarNominaPage />} />
+                <Route
+                  path="/asistencia/escaner"
+                  element={
+                    <Suspense fallback={<Cargando texto="Cargando el escáner…" />}>
+                      <EscanerPage />
+                    </Suspense>
+                  }
+                />
+                <Route path="/asistencia/manual" element={<RegistroManualPage />} />
+                <Route path="/asistencia/cierre" element={<CierrePage />} />
                 <Route path="/organizacion/calendario" element={<CalendarioPage />} />
                 <Route path="/organizacion/horarios" element={<HorariosPage />} />
               </Route>
