@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.9 — 20 de octubre de 2026**.
+Versión documental: **2.10 — 20 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -986,6 +986,9 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-22 | **Justificación por adelantado (decidido el 20-10-2026):** se puede registrar para fechas futuras dentro del año escolar (por ejemplo, un descanso médico ya aprobado). Al cerrar el día, quien no ingresó queda con J en lugar de F (RF-ASI-09) |
 | N-23 | **Ingreso registrado por error (decidido el 20-10-2026):** el administrador o el auxiliar **anula** el ingreso con motivo. Su salida dependiente se anula en la misma operación, mostrando antes el efecto (RF-COR-04). El día vuelve a pendiente, o a F si ya estaba cerrado. Nada se borra: el hecho queda marcado como anulado y auditado |
 | N-24 | **Excepción a una suspensión (decidido el 20-10-2026, RF-SUS-04):** el administrador autoriza, con motivo, una o varias fechas dentro de la suspensión en las que el estudiante **sí puede ingresar** (por ejemplo, para rendir un examen) |
+| N-25 | **Ingreso de un suspendido (decidido el 20-10-2026):** se responde con el resultado **RECHAZADO** («Estudiante con suspensión activa»), no con un error, para que la auditoría del intento no se revierta (RF-ASI-05, RF-SUS-02) |
+| N-26 | **Alcance de la suspensión (decidido el 20-10-2026):** también impide la presencia confirmada y la regularización como puntual o tardanza; la regularización como falta sí se permite |
+| N-27 | **Levantar una suspensión (decidido el 20-10-2026):** deja de regir desde una fecha indicada; si es la de inicio, queda sin efecto. Nada se borra |
 
 **Abiertos**
 
@@ -1015,6 +1018,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-22…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.10 — 20 de octubre de 2026
+
+- Decisiones del bloque B de F8 ratificadas por la usuaria: **N-25** (RECHAZADO para el ingreso de un suspendido), **N-26** (la suspensión también impide la presencia confirmada y la regularización de presencia) y **N-27** (levantar desde una fecha).
 
 ### v2.9 — 20 de octubre de 2026
 
