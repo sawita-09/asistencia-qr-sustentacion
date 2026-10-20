@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.14 — 20 de octubre de 2026**.
+Versión documental: **2.15 — 20 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -878,6 +878,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | **F7 — Ingreso, salida y cierre diario** | Escáner (cámara y USB), manual, idempotencia, estados de resultado, salida regular, cierre manual, relación diaria, avisos | **Corte 1: piloto mínimo** + respaldo operativo ✅ software (`docs/avances/F7-asistencia.md`); faltan pruebas de campo y respaldo operativo |
 | **F8 — Justificaciones y regularización** | Justificaciones, regularización, presencia sin hora, suspensiones, bloqueos y habilitaciones, casos en revisión, deshacer cierre | Tabla de precedencias de la sección 7.5 probada ✅ (`docs/avances/F8-regularizacion.md`) |
 | **F9 — Cierre mensual y reportes** | Cierre mensual versionado, reapertura, estados del año, Excel oficial, estadísticas, actividad | **Corte 2: núcleo E1 completo** ✅ software (`docs/avances/F9-cierre-mensual.md`); faltan RF-EST-09/10 y Playwright |
+| **F9b — Completar el Corte 2** | Estudiantes sin asignación y preparación del año nuevo sin promoción automática (RF-EST-09, RF-EST-10); flujos Playwright por rol (§16) | **Corte 2 declarado** |
 | **F10 — E2** | Movimientos, permanencias, salida y cierre automáticos (`pg_cron`), incidencias | Escenarios de movimientos probados |
 | **F11 — E3** | Familia, vínculos, Web Push | Prueba con dispositivos reales |
 | **F12 — E4** | Modo sin conexión, limpieza de años cerrados | Según sus decisiones |
@@ -1023,6 +1024,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-22…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.15 — 20 de octubre de 2026
+
+- Plan (§15): se agrega **F9b** para lo que falta del Corte 2 (RF-EST-09/10 y Playwright), que no tenía fase. El tablero `docs/avances/README.md` reúne todo lo pendiente («Lo que falta») para retomar en otra sesión.
 
 ### v2.14 — 20 de octubre de 2026
 
