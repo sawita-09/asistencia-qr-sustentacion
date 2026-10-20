@@ -26,6 +26,9 @@ apoderados.
 - Docker (para la base de datos local de Supabase)
 - Supabase CLI: fijada en `package.json` de la raíz (`npm ci` en la raíz)
 
+Para probar la aplicación paso a paso (instalación, `.env`, primer administrador y
+qué encender), ver [`docs/guias/instalacion-local.md`](docs/guias/instalacion-local.md).
+
 ## Comandos
 
 ```bash
