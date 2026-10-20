@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.8 — 20 de octubre de 2026**.
+Versión documental: **2.9 — 20 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -983,6 +983,9 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-16 | **RF-EST-08 (decidido el 19-10-2026):** una incorporación con fecha efectiva anterior a hoy abre un **caso en revisión** solo si el aula ya tiene **registros o cierres** entre esa fecha y ayer. Sin registros, no se abre caso (así, cargar el año a mitad de curso no genera cientos de casos). La tabla `caso_revision` existe desde F4; la comprobación de registros la amplía F7 y la bandeja es F8. Nunca se inventan presencias ni faltas |
 | N-17 | **Formatos de documento:** DNI de 8 dígitos; código de estudiante de 14 dígitos; CE y pasaporte de 6 a 12 letras o dígitos en mayúsculas. Siempre como texto (conserva ceros iniciales) |
 | N-18 | **Código y DNI:** cuando un estudiante con código obtiene DNI, **ambos quedan vigentes** (uno por tipo) y se puede buscar por cualquiera. El documento principal en listados y reportes es DNI > CE > pasaporte > código. Corregir un documento erróneo lo deja **anulado** en el historial y libera el número |
+| N-22 | **Justificación por adelantado (decidido el 20-10-2026):** se puede registrar para fechas futuras dentro del año escolar (por ejemplo, un descanso médico ya aprobado). Al cerrar el día, quien no ingresó queda con J en lugar de F (RF-ASI-09) |
+| N-23 | **Ingreso registrado por error (decidido el 20-10-2026):** el administrador o el auxiliar **anula** el ingreso con motivo. Su salida dependiente se anula en la misma operación, mostrando antes el efecto (RF-COR-04). El día vuelve a pendiente, o a F si ya estaba cerrado. Nada se borra: el hecho queda marcado como anulado y auditado |
+| N-24 | **Excepción a una suspensión (decidido el 20-10-2026, RF-SUS-04):** el administrador autoriza, con motivo, una o varias fechas dentro de la suspensión en las que el estudiante **sí puede ingresar** (por ejemplo, para rendir un examen) |
 
 **Abiertos**
 
@@ -1012,6 +1015,11 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-22…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.9 — 20 de octubre de 2026
+
+- Decisiones para F8: **N-22** (justificación por adelantado), **N-23** (anular un ingreso registrado por error) y **N-24** (excepción a una suspensión = fechas con ingreso permitido).
+- Precisión de implementación: mientras no exista el cierre mensual (F9), «periodo abierto» en F8 significa **año escolar no cerrado**; la comprobación vive en una sola función que F9 amplía con el cierre mensual.
 
 ### v2.8 — 20 de octubre de 2026
 
