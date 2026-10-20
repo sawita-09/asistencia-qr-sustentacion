@@ -17,7 +17,7 @@ su registro detallado en esta carpeta.
 | F6 | Carnets QR | `fase-06/carnets` | ✅ (PR pendiente) | [F6](F6-carnets.md) |
 | F7 | Ingreso, salida y cierre diario — **Corte 1: piloto mínimo** | `fase-07/asistencia` | ✅ (PR pendiente; faltan pruebas de campo y respaldo operativo) | [F7](F7-asistencia.md) |
 | F8 | Justificaciones, regularización, suspensiones, bloqueos, casos en revisión | `fase-08/regularizacion` | ✅ (PR pendiente) | [F8](F8-regularizacion.md) |
-| F9 | Cierre mensual y reportes — **Corte 2: núcleo E1** | — | ⬜ | — |
+| F9 | Cierre mensual, año escolar, reporte Excel, estadísticas, actividad y auditoría — **Corte 2** | `fase-09/cierre-mensual` | ✅ (PR pendiente; para declarar el Corte 2 faltan RF-EST-09/10 y Playwright) | [F9](F9-cierre-mensual.md) |
 | F10 | E2: movimientos, automatizaciones, incidencias | — | ⬜ | — |
 | F11 | E3: apoderados y Web Push | — | ⬜ | — |
 | F12 | E4: sin conexión y limpieza | — | ⬜ | — |
