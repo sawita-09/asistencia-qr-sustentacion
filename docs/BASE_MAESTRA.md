@@ -1,0 +1,1046 @@
+# Base maestra del proyecto: sistema de asistencia estudiantil
+
+**I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
+Versión documental: **2.2 — 19 de octubre de 2026**.
+Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
+
+**Contenido**
+
+0. [Cómo usar este documento](#0-cómo-usar-este-documento)
+1. [Visión y contexto](#1-visión-y-contexto)
+2. [Decisiones fundamentales (ADR)](#2-decisiones-fundamentales-adr)
+3. [Alcance, cortes y exclusiones](#3-alcance-cortes-y-exclusiones)
+4. [Lenguaje del dominio e invariantes](#4-lenguaje-del-dominio-e-invariantes)
+5. [Actores y matriz de autorización](#5-actores-y-matriz-de-autorización)
+6. [Requisitos funcionales](#6-requisitos-funcionales)
+7. [Reglas temporales, clasificación y estados](#7-reglas-temporales-clasificación-y-estados)
+8. [Requisitos no funcionales](#8-requisitos-no-funcionales)
+9. [Arquitectura](#9-arquitectura)
+10. [Modelo de datos](#10-modelo-de-datos)
+11. [Seguridad y privacidad](#11-seguridad-y-privacidad)
+12. [Infraestructura 100 % gratuita](#12-infraestructura-100--gratuita)
+13. [Pila tecnológica](#13-pila-tecnológica)
+14. [Repositorio y convenciones de trabajo](#14-repositorio-y-convenciones-de-trabajo)
+15. [Plan por fases](#15-plan-por-fases)
+16. [Pruebas y aceptación](#16-pruebas-y-aceptación)
+17. [Reutilización del código anterior](#17-reutilización-del-código-anterior)
+18. [Pendientes abiertos](#18-pendientes-abiertos)
+19. [Riesgos vigentes](#19-riesgos-vigentes)
+20. [Registro de cambios](#20-registro-de-cambios)
+
+---
+
+## 0. Cómo usar este documento
+
+- **Esta Base Maestra es la fuente de verdad** del producto, sus reglas, su arquitectura y su plan. Cualquier agente de IA o persona que continúe el trabajo debe leerla antes de escribir código.
+- La **Especificación de Requerimientos** (Word) es un documento derivado para el equipo y la institución. Si hay diferencias, prevalece esta Base, y la Especificación se actualiza después.
+- El **código anterior** (`Codigo_Anterior/`) es solo material de consulta. No se copia ni se migra (sección 17).
+- Etiquetas usadas en el documento:
+  - **Decidido:** acordado con la responsable del proyecto. Se implementa tal cual.
+  - **Pendiente `N-xx`:** falta un dato o una decisión (sección 18). Mientras falte, se aplica la conducta indicada.
+  - **Posterior:** fuera del corte actual; el diseño de datos ya lo contempla.
+- Ninguna afirmación de este documento significa que algo **ya está implementado**. El estado real lo dan el repositorio nuevo, sus pruebas y su historial de commits.
+
+## 1. Visión y contexto
+
+Sistema web para registrar y consultar la asistencia de los estudiantes de **secundaria**:
+- ingresos y salidas mediante QR o registro manual;
+- justificaciones, correcciones, cierres diarios y mensuales;
+- reportes oficiales y estadísticas;
+- incidencias comunicadas por docentes;
+- más adelante, acceso de apoderados con notificaciones.
+
+- **Usuario principal:** el **auxiliar**.
+- **Administrador:** gobierna cuentas, configuración institucional, bloqueos y excepciones.
+- **Docentes:** consultan y reportan dentro de sus asignaciones.
+- **Apoderados:** acceden solo a los estudiantes vinculados y aprobados (etapa posterior).
+
+**Contexto del proyecto (decidido):**
+
+- Es un proyecto académico (SENATI, Ingeniería de Software con IA) para el área CIST de la institución, que cuenta con aprobación institucional en físico.
+- Lo desarrolla **Sahori Castro Calixtro con asistencia de IA**. Los compañeros revisan los avances y el **monitor** valida cada avance. La documentación académica del equipo la elabora la responsable por separado; esta Base no la condiciona.
+- Es un **proyecto nuevo desde cero**: limpio, ordenado y entendible, avanzado **por fases** y con **commits pequeños por cada paso**.
+- No hay fecha rígida: se avanza todo lo posible y se muestran los avances al monitor. Los cortes de la sección 3 ordenan la prioridad, no imponen plazos.
+- La infraestructura debe ser **100 % gratuita**, también en el piloto real (sección 12).
+- Volumen de referencia: piloto de unas 3 aulas (~90 estudiantes, 3 laptops); alcance general de ~20 aulas y ~600 estudiantes. Una sola institución.
+
+**Objetivos del producto**
+
+1. Reducir el trabajo repetitivo del auxiliar y los errores de registro.
+2. Conservar información coherente por estudiante, fecha y asignación efectiva.
+3. Distinguir el ingreso, la presencia comprobada y los movimientos de salida.
+4. Generar la relación diaria y el reporte mensual oficial.
+5. Permitir la colaboración docente sin conceder edición de asistencia.
+6. Dar a los apoderados acceso controlado y avisos comprensibles (posterior).
+7. Mantener continuidad entre años sin duplicar estudiantes ni rehacer carnets.
+8. Que otra persona pueda mantener el sistema gracias al código claro, las pruebas y la documentación.
+
+## 2. Decisiones fundamentales (ADR)
+
+| ADR | Decisión | Motivo |
+|---|---|---|
+| ADR-01 | **Proyecto nuevo** (repositorio, esquema y base de datos nuevos). El código anterior solo se usa como referencia. Sustituye al ADR-001 de la v1.2 («evolución in situ»). | Las reglas cambiaron mucho; el modelo anterior se enredó por no tener los puntos claros desde el inicio. |
+| ADR-02 | **Monolito modular**: SPA React + API FastAPI + PostgreSQL/Supabase. Sin microservicios, Redis, Kafka ni brokers. | Escala de un colegio y un solo desarrollador. |
+| ADR-03 | **PostgreSQL es la autoridad de las reglas transaccionales.** Cada comando es una RPC SQL que valida, escribe, audita y confirma en una sola transacción. | Integridad ante concurrencia y una sola autoridad por regla. |
+| ADR-04 | **Identidad del actor:** FastAPI reenvía el **JWT del usuario** a las RPC; estas obtienen el actor con `auth.uid()`. El actor **nunca** llega como parámetro. La clave privilegiada de Supabase solo se usa para administrar Auth (invitar personal). | Un error en Python no debe poder suplantar a otro usuario. |
+| ADR-05 | **Tablas en un esquema privado `app`**, sin exposición a la API de datos. Solo el esquema `api` (funciones) se expone. `anon` sin privilegios. | La API de datos de Supabase expone `public` por defecto. |
+| ADR-06 | **Separar la clasificación diaria de los movimientos** (salidas, retornos, permanencia). | Varios ciclos de salida y retorno sin falsear el reporte. |
+| ADR-07 | **Idempotencia durable** mediante `operation_id` en los comandos y unicidad en la base. | Red insegura y escaneos repetidos. |
+| ADR-08 | **Cierre mensual con instantánea versionada.** El reporte definitivo se genera desde la versión, no desde datos vivos. | Reproducibilidad y reapertura trazable. |
+| ADR-09 | **Tareas programadas con `pg_cron` dentro de PostgreSQL** (cierre automático, salida automática, mantenimiento). No hay un proceso worker permanente. | La infraestructura gratuita no ofrece procesos permanentes en segundo plano. |
+| ADR-10 | **Canales de notificación como adaptadores.** Web Push es el primero (E3); Telegram, WhatsApp y SMS quedan como integraciones futuras posibles. | Ampliar sin rediseñar. |
+| ADR-11 | **Migraciones con Supabase CLI y pruebas SQL con pgTAP** desde la primera migración. | Base reproducible y reglas verificadas en PostgreSQL real. |
+| ADR-12 | **Cuentas separadas** para personal y para familia. Una cuenta de personal puede tener varios roles de personal; un apoderado tiene una cuenta propia. | Ámbitos de acceso sin mezclas. |
+
+Cada ADR se registra también como archivo en `docs/adr/` del repositorio nuevo.
+
+## 3. Alcance, cortes y exclusiones
+
+### 3.1 Entregas
+
+| Entrega | Contenido |
+|---|---|
+| **Corte 1 — piloto mínimo** | Cuentas del personal y roles; año, aulas, calendario, horario e información institucional; estudiantes (registro individual e importación PDF si las nóminas validan); asignaciones; carnets en PDF; ingreso QR (cámara o lector USB) y manual; salida regular; cierre diario manual; relación diaria; avisos de cierre pendiente; auditoría; respaldo operativo. |
+| **Corte 2 — núcleo completo (E1)** | Justificaciones; regularización y presencia sin hora; suspensiones; bloqueos y habilitaciones; cierre mensual versionado; reporte Excel oficial; estadísticas; actividad de auxiliares; estados de año (en cierre, cerrado, reabierto); estudiantes sin asignación; casos en revisión; deshacer cierre diario. |
+| **E2 — movimientos y colaboración** | Salidas anticipadas y temporales, retornos, reingresos, permanencias, salida automática, cierre diario automático (`pg_cron`), incidencias docentes. |
+| **E3 — familia** | Cuentas de apoderado, solicitud y aprobación de vínculos, consulta, Web Push. |
+| **E4 — continuidad** | Modo sin conexión controlado; limpieza autorizada de años cerrados. |
+
+El **modelo de datos se diseña completo desde el inicio** (incluidos E2 y E3), aunque se implemente por cortes. Así no hay que rehacer tablas.
+
+### 3.2 Fuera de alcance
+
+- Matrícula oficial, sustitución o integración automática con SIAGIE.
+- Notas, pagos, cursos, horarios de asignaturas, recursos humanos, gestión disciplinaria o de conducta.
+- Cuentas para estudiantes o brigadieres.
+- Digitalizar el FUT o expedientes.
+- IA que modifique el calendario o infiera presencia o evasión.
+- Biometría, fotos de carnet, reconocimiento facial.
+- OCR de PDF escaneados.
+- **Importación XLS/XLSX** (solo PDF de nómina compatible).
+- **Telegram, WhatsApp y SMS** en esta versión (posibles a futuro; WhatsApp y SMS tienen costo y requerirían presupuesto).
+- Notificaciones push para el personal.
+
+## 4. Lenguaje del dominio e invariantes
+
+| Concepto | Definición |
+|---|---|
+| Estudiante | Persona con **UUID interno** estable (nunca visible) y un **ID de estudiante** visible generado por el sistema (formato `EST-000001`, N-01). Ambos son independientes del aula, los documentos y el carnet. |
+| Documento | Identificación de la nómina: DNI (8 dígitos) o código de estudiante (14 posiciones), y también CE o pasaporte. Se guarda como texto y conserva su historial. |
+| Asignación | Relación del estudiante con un aula durante un rango de fechas, con causa de término. Refleja una matrícula oficial hecha fuera del sistema. |
+| Aula | Año escolar + grado + sección. |
+| Asignación docente | Docente ↔ aula con tipo `CURSO` o `TUTORIA` y vigencia. La tutoría incluye la asignación. No es un rol. |
+| Día escolar | Fecha en `America/Lima` con calendario, horario y asignación efectivos. |
+| Ingreso | Primer hecho de llegada del día (QR o manual). Único por estudiante y fecha. |
+| Presencia confirmada | Comprobación manual de que el estudiante está, sin hora de llegada conocida. Ocupa el lugar del ingreso. |
+| Estado diario | Clasificación vigente del estudiante en una fecha. Hay uno como máximo. |
+| Movimiento | Salida, retorno, reingreso o confirmación de salida automática, con origen y evidencia. |
+| Cierre diario | Por aula y fecha. Convierte en F o J a quienes no tienen ingreso. No finaliza los movimientos. |
+| Cierre mensual | Por aula y mes. Congela una versión del reporte y bloquea los cambios ordinarios. |
+| Regularización | Decisión manual y auditada de administrador o auxiliar que establece una clasificación. |
+| Caso en revisión | Situación que el sistema no puede resolver sola y que alguien debe atender. |
+| Incidencia | Comunicación de un docente a los auxiliares. No modifica la asistencia. |
+
+**Invariantes** (deben cumplirse siempre; cada uno tiene pruebas):
+
+1. El estudiante conserva su UUID y su ID de estudiante al cambiar documento, aula, año o carnet.
+2. No existen dos asignaciones superpuestas para un estudiante.
+3. Hay como máximo un estado diario y un ingreso por estudiante y fecha.
+4. Reintentar una misma operación no crea otro hecho ni otro aviso.
+5. La hora observada, la de registro y la programada son conceptos distintos. Nunca se inventa una hora.
+6. Ningún registro automático acredita una observación física.
+7. Cambiar una configuración no reclasifica el pasado.
+8. No se exige asistencia sin asignación efectiva ni en un día no lectivo aplicable.
+9. Revocar un rol, una asignación o un vínculo quita el acceso en la siguiente solicitud.
+10. Toda modificación sensible guarda autor, motivo y valores anterior y nuevo **en la misma transacción**.
+11. Un periodo cerrado no cambia, ni directa ni indirectamente.
+12. Un error de red nunca se muestra como éxito.
+13. Siempre queda al menos un administrador activo.
+14. Una credencial activa como máximo por estudiante.
+
+## 5. Actores y matriz de autorización
+
+La autorización es **operación + ámbito + condiciones** y se comprueba en la RPC. Ocultar botones solo mejora la interfaz.
+
+- Roles de personal: `ADMIN`, `AUXILIAR`, `DOCENTE`. Una cuenta de personal puede tener varios.
+- Cuenta de familia: `APODERADO`.
+- **«Año actual»** significa cualquier año **no cerrado** (activo o en cierre), salvo que se diga otra cosa.
+
+Leyenda: **Sí** = permitido en su ámbito · **Hoy** = solo la fecha actual · **Tutoría** = aulas de tutoría vigentes · **Asignación** = aulas asignadas vigentes · **Vínculo** = estudiantes vinculados y aprobados · **No** = denegado.
+
+| Operación | Admin | Auxiliar | Docente | Apoderado |
+|---|---|---|---|---|
+| Gestionar cuentas de personal, roles y asignaciones docentes | Sí | No | No | No |
+| Crear, activar, cerrar y reabrir años; crear e inhabilitar aulas | Sí | No | No | No |
+| Editar la información institucional (encabezado de reportes) | Sí | No | No | No |
+| Configurar calendario y horarios | Sí | Sí | No | No |
+| Configurar cierre automático y salida automática | Sí | Sí | No | No |
+| Bloqueos y habilitaciones excepcionales | Sí | No | No | No |
+| Registrar e importar estudiantes; corregir identificación; traslados | Sí | Sí | No | No |
+| Ver DNI o código documental y fecha de nacimiento | Sí | Sí | No | No |
+| Ver nombre, ID de estudiante y aula | Sí | Sí | Asignación | Vínculo |
+| Consultar asistencia operativa | Sí | Sí | **Hoy**, asignación | Vínculo (E3) |
+| Consultar historial y estadísticas | Sí, también años cerrados | Año actual | Tutoría, año actual | Vínculo, año actual (E3) |
+| Registrar ingreso y salida (QR o manual) | Sí | Sí | No | No |
+| Salidas anticipadas, temporales, retornos, reingresos, permanencias | Sí | Sí | No | No |
+| Cerrar el ingreso del día (aula, grado, secundaria) | Sí | Sí | No | No |
+| Deshacer un cierre diario | Sí, con motivo | No | No | No |
+| Justificaciones, regularizaciones y correcciones (periodo abierto) | Sí | Sí | No | No |
+| Cerrar un mes | Sí | Sí | No | No |
+| Reabrir un mes o un año | Sí, con motivo | No | No | No |
+| Registrar suspensión individual | Sí | Sí | No | No |
+| Levantar una suspensión o autorizar una excepción | Sí | No | No | No |
+| Emitir y reponer carnets; exportar PDF por aula | Sí | Sí | Tutoría | No |
+| Recuperar o compensar un lote de importación | Sí | No | No | No |
+| Crear incidencias | Solo si también es docente con asignación | No | Asignación | No |
+| Consultar incidencias | Todas | Las que recibe | Las propias | No |
+| Asumir una incidencia | Si también es auxiliar y destinatario | Si es destinatario | No | No |
+| **Resolver una incidencia** | Si también es auxiliar y **responsable actual** | Solo el **responsable actual** | No | No |
+| Reasignar una incidencia | Sí, con motivo | Solo el responsable actual, con motivo | No | No |
+| Exportar relación diaria y reporte mensual | Sí | Sí | No | No |
+| Aprobar, rechazar o revocar vínculos de apoderados | Sí | Sí | No | No |
+| Consultar auditoría | Institucional | Actividad propia | No | No |
+| Resumen de actividad de auxiliares | Todos | Propio | No | No |
+| Autorizar la limpieza de años cerrados | Sí | No | No | No |
+
+**Reglas adicionales (decidido)**
+
+- Un administrador no puede desactivarse a sí mismo ni quitarse su rol. Las operaciones simultáneas nunca dejan el sistema sin administrador activo.
+- El docente común ve **solo el ingreso de hoy** de sus aulas, con nombre e ID de estudiante (sin DNI ni código).
+- El tutor ve el historial del año actual de sus tutorías y gestiona sus carnets. No ve auditoría ni documentos.
+- La autorización de movimientos por parte del auxiliar no le permite levantar suspensiones ni bloqueos.
+- No existen «capacidades» adicionales a los roles. La estructura de datos lo admite, pero no se construye una interfaz para administrarlas.
+- **Recuperación sin administradores (decidido):** procedimiento documentado con el profesor del CIST que usa acceso técnico a la base de datos y deja un acta. No hay «puerta trasera» en la aplicación.
+
+## 6. Requisitos funcionales
+
+Los identificadores son estables (los usa la Especificación). La columna **Corte** indica C1, C2, E2, E3 o E4.
+
+### 6.1 Acceso del personal
+
+| ID | Requisito y criterio mínimo | Corte |
+|---|---|---|
+| RF-ACC-01 | Cuentas individuales, activas o inactivas. Desactivar bloquea la siguiente operación. Sin autodesactivación y siempre con un administrador activo, incluso de forma concurrente. | C1 |
+| RF-ACC-02 | Uno o varios roles de personal por cuenta, sin autoasignación. | C1 |
+| RF-ACC-03 | Asignaciones docentes (`CURSO` o `TUTORIA`) con vigencia dentro del año. Por defecto, todo el año. | C1 |
+| RF-ACC-04 | Inicio de sesión con correo y contraseña. Invitación y recuperación por enlace de un solo uso (correo mediante SMTP propio, Brevo). No revela si una cuenta existe. | C1 |
+| RF-ACC-05 | La sesión vence tras **una hora de inactividad humana**, comprobada en el servidor. Cuentan como actividad: clic, tecla, escaneo y envío de formulario. **No** cuentan el sondeo automático ni la renovación del token. | C1 |
+| RF-ACC-06 | Cambio de operador en laptops compartidas: botón visible de cerrar sesión que limpia la caché y los datos locales. | C1 |
+| RF-ACC-07 | La interfaz muestra solo lo permitido. La API y la base siguen negando aunque se invoque directamente. | C1 |
+
+### 6.2 Organización escolar
+
+| ID | Requisito y criterio mínimo | Corte |
+|---|---|---|
+| RF-ORG-01 | Años escolares con inicio y fin, en estados `PREPARACION → ACTIVO → EN_CIERRE → CERRADO ⇄ REABIERTO` (sección 7.9). Un solo año `ACTIVO`. Sin bimestres. | C1 (estados completos en C2) |
+| RF-ORG-02 | Aulas por año, grado y sección, sin cantidad fija. Inhabilitar un aula exige resolver antes sus asignaciones vigentes. | C1 |
+| RF-ORG-03 | Calendario: patrón semanal (lunes a viernes lectivos dentro del año) y excepciones por fecha con alcance de institución, grado o aula (sección 7.2). | C1 |
+| RF-ORG-04 | Horario general versionado y excepciones de horario por fecha y alcance (sección 7.3). | C1 |
+| RF-ORG-05 | Información institucional (nombre, código modular, DRE, UGEL, gestión, nivel, logo) en una configuración única que edita solo el administrador. | C1 |
+| RF-ORG-06 | Bloqueos administrativos: operación (ingreso, salida, retorno) × medio (QR, manual, ambos) × alcance (institución, grado, aula) × vigencia inmediata o programada. También afectan a los procesos automáticos. No bloquean consultas. | C2 |
+| RF-ORG-07 | Habilitaciones excepcionales: **solo amplían ventanas horarias en días lectivos**. Indican motivo, operación, medio, aulas e inicio y fin. Nunca anulan un bloqueo. Para operar en un día no lectivo se crea una jornada especial en el calendario. | C2 |
+| RF-ORG-08 | Cancelación previa de clases: el día deja de ser exigible. Interrupción posterior al inicio: se registran hora y alcance; se conservan los ingresos y quienes no ingresaron reciben F al cierre, salvo justificación. No se inventan salidas. | C1 |
+| RF-ORG-09 | Activar o desactivar por separado el cierre automático y la salida automática. Se muestran el horario efectivo y la última ejecución, con retrasos y fallos. | E2 |
+
+### 6.3 Estudiantes y asignaciones
+
+| ID | Requisito y criterio mínimo | Corte |
+|---|---|---|
+| RF-EST-01 | UUID interno, ID de estudiante visible (secuencia del sistema, nunca reutilizada), documentos y token QR: cuatro cosas separadas. | C1 |
+| RF-EST-02 | Registro individual con los mismos controles que la importación: apellidos, nombres, tipo y número de documento, año, aula y **fecha efectiva de incorporación**. Fecha de nacimiento (N-12). | C1 |
+| RF-EST-03 | Documentos con historial: catálogo de tipos (`DNI`, `CODIGO_ESTUDIANTE`, `CE`, `PASAPORTE`) con validación por tipo y unicidad por tipo y número. Un documento vigente por tipo. Cuando un estudiante con código obtiene DNI, se conserva el anterior. | C1 |
+| RF-EST-04 | Búsqueda por nombres, apellidos, ID de estudiante, documento (solo administrador y auxiliar) y aula, paginada. Los homónimos se muestran como personas distintas. | C1 |
+| RF-EST-05 | Corregir un documento con motivo y control de duplicados. Nunca se fusionan identidades automáticamente. | C1 |
+| RF-EST-06 | Asignaciones por fecha: un cambio efectivo en la fecha D asigna la nueva aula desde D y la anterior hasta D-1; un retiro deja de exigir asistencia desde D. Sin cambios dentro del mismo día. | C1 |
+| RF-EST-07 | Causas de término (catálogo): `CAMBIO_AULA`, `TRASLADO_OTRA_IE`, `RETIRO`, `FALLECIMIENTO` (solo administrador, con motivo), `FIN_DE_AÑO`. | C1 |
+| RF-EST-08 | Incorporación tardía: sin faltas anteriores. Una incorporación retroactiva genera un caso en revisión y no inventa presencias. | C1 |
+| RF-EST-09 | Preparar el año nuevo sin promoción automática. Que un estudiante no aparezca en una nómina no lo retira. | C2 |
+| RF-EST-10 | Lista de estudiantes sin asignación vigente para un año y fecha, con su última aula o «Sin aula anterior registrada», distinguiendo «aún no asignado» de «asignación terminada» y su causa. | C2 |
+
+### 6.4 Importación PDF
+
+| ID | Requisito y criterio mínimo | Corte |
+|---|---|---|
+| RF-IMP-01 | Importar una nómina PDF compatible (todas comparten estructura; solo cambian los datos), inicial o adicional, incluso de una sola persona. Nunca quita estudiantes existentes. | C1 si las nóminas validan; si no, C2 |
+| RF-IMP-02 | Validar institución, nivel, año, grado y sección contra el aula seleccionada. | C1 |
+| RF-IMP-03 | Leer varias páginas y filas variables; reconstruir documentos separados en casillas; excluir encabezados, leyendas, firmas y filas vacías. | C1 |
+| RF-IMP-04 | Vista previa por fila: válida, duplicada, en conflicto o rechazada. **Fecha efectiva por fila**: si el PDF no la trae, se propone el inicio del año, visible y editable, con confirmación explícita. | C1 |
+| RF-IMP-05 | Confirmar explícitamente las filas válidas. Antes de aplicar, se revalida todo. Se aplica completo o nada. Resultado por fila. | C1 |
+| RF-IMP-06 | Duplicados por documento, nunca solo por nombre. Un estudiante que ya está en otra aula del mismo año queda **en conflicto** (el traslado se hace aparte). | C1 |
+| RF-IMP-07 | No se conserva el PDF. Los temporales se borran también si hay error. Límites: 5 MiB, 20 páginas, 1.000 filas y 30 s. | C1 |
+| RF-IMP-08 | Rechazar con motivo los PDF escaneados, protegidos o incompatibles y cualquier otro formato (XLS, XLSX, etc.). | C1 |
+| RF-IMP-09 | Solo el administrador compensa un lote equivocado, con vista previa de dependencias, motivo y auditoría. Sin borrados en cascada. | C2 |
+| RF-IMP-11 | **Validar el conteo:** el número de estudiantes leídos debe coincidir con el «Resumen» de la nómina (Hombres + Mujeres = Total). Si no coincide, la importación no se confirma. | C1 |
+
+#### 6.4.1 Estructura observada de las nóminas SIAGIE (4 muestras, 19-10-2026)
+
+- **Archivo:** «Nómina de Matrícula» de SIAGIE generada con PDFsharp, A4 horizontal, 2 páginas, sin cifrado. Hay nóminas completas (una de 34 estudiantes) y **nóminas adicionales de un solo estudiante** (tres muestras).
+- **Encabezado:**
+  - código de DRE y UGEL;
+  - número y nombre de la institución («88021 ALFONSO UGARTE»);
+  - código modular;
+  - gestión;
+  - **periodo lectivo con inicio y fin** (por ejemplo, 16/03/2026–18/12/2026);
+  - ubicación (departamento, provincia, distrito, centro poblado);
+  - nivel (`SEC`), modalidad (`EBR`), grado, sección y turno.
+- **Columnas por estudiante:**
+  - número de orden;
+  - tipo («DNI» o en blanco si es código de estudiante);
+  - número de documento en casillas separadas (DNI de 8 dígitos o código de 14);
+  - apellidos y nombres (`APELLIDOS, Nombres`, en orden alfabético);
+  - fecha de nacimiento (día, mes, año);
+  - sexo (H/M);
+  - situación de matrícula (I ingresante, P promovido, PG permanece en el grado, RE reentrante);
+  - país;
+  - padre vivo y madre viva;
+  - lengua materna;
+  - si trabaja;
+  - escolaridad de la madre;
+  - nacimiento registrado;
+  - tipo de discapacidad;
+  - institución de procedencia (código modular y nombre).
+- **Pie de la nómina:** «Resumen» (Hombres, Mujeres, Total), bloque de aprobación con firmas y fecha.
+- **Trampa técnica comprobada:** parte del texto usa fuentes **sin tabla Unicode**. Al extraerlo, aparece desplazado 29 posiciones (por ejemplo, `0,1,67(5,2` = `MINISTERIO`), a veces incluidos los nombres, y pegado a los dígitos del documento. Como una «N» codificada se lee como «1», contamina el número de documento. En una prueba de extracción ingenua, la nómina de 34 estudiantes dio 36 filas.
+- **Reglas del lector:**
+  - leer **carácter por carácter con su fuente y su posición** (pdfplumber), no expresiones regulares sobre el texto plano;
+  - decodificar según la fuente;
+  - ubicar las columnas por sus coordenadas;
+  - comprobar el conteo contra el Resumen (RF-IMP-11).
+- **Se usa del encabezado:** la validación de institución, nivel, grado y sección (RF-IMP-02), y el **inicio del periodo lectivo** como fecha efectiva propuesta (RF-IMP-04) y como referencia de las fechas del año escolar.
+- **Se guarda del estudiante:** tipo y número de documento, apellidos y nombres (separados por la coma). Y la **fecha de nacimiento** (N-12). El **resto de columnas no se guarda** (minimización de datos de menores). La situación de matrícula solo se muestra en la vista previa como dato informativo.
+- **Privacidad:** las nóminas reales nunca entran al repositorio. Las pruebas automáticas usan PDF sintéticos que imitan la estructura (incluida la fuente desplazada). Las muestras reales se usan solo de forma local para validar, guardadas fuera del repositorio.
+
+### 6.5 Carnets
+
+| ID | Requisito y criterio mínimo | Corte |
+|---|---|---|
+| RF-QR-01 | Token aleatorio de 128 bits o más, **solo con caracteres alfanuméricos en mayúscula** (compatible con lectores USB y cualquier distribución de teclado). En la base se guarda solo su huella SHA-256. | C1 |
+| RF-QR-02 | El carnet muestra **nombre completo, ID de estudiante, QR, identidad institucional (logo y nombre) y fecha de emisión**. No muestra grado, sección, DNI ni foto. Se reutiliza entre años mientras siga vigente. | C1 |
+| RF-QR-03 | Emisión individual y por lotes de aula. Exportación PDF individual o por aula (54 × 86 mm, 9 por hoja A4). El PDF lo descarga y custodia el personal; el servidor no lo guarda. | C1 |
+| RF-QR-04 | Reposición individual o de estudiantes seleccionados de una misma aula, con motivo. Revoca solo esas credenciales. La concurrencia nunca deja dos activas. Reimprimir el PDF descargado no repone ni revoca. | C1 |
+| RF-QR-05 | Un escaneo repetido se informa y no revoca ni crea otro hecho. Resolver un token exige una sesión autorizada; no hay consulta pública. | C1 |
+
+### 6.6 Ingreso, salida regular y cierre diario
+
+| ID | Requisito y criterio mínimo | Corte |
+|---|---|---|
+| RF-ASI-01 | Pantalla de escaneo continuo con **modo Ingreso o Salida explícito**. Entrada por **cámara (integrada o externa) o lector QR USB** (que funciona como teclado). Un escaneo repetido nunca cambia de modo. | C1 |
+| RF-ASI-02 | Cada escaneo muestra brevemente el resultado (nombre, ID de estudiante, aula y clasificación) **sin pedir confirmación**, para no frenar la fila. | C1 |
+| RF-ASI-03 | Ingreso QR: ventana `[apertura, límite_QR)`. Puntual hasta `entrada + tolerancia` inclusive; después, tardanza. Hora del servidor. | C1 |
+| RF-ASI-04 | Ingreso manual: el auxiliar **siempre elige** la clasificación (sin opción preseleccionada). El **motivo es opcional** (catálogo opcional). No lo limita la ventana QR. Guarda la hora real si se conoce, o «desconocida», separada de la hora de registro. | C1 |
+| RF-ASI-05 | Resultados posibles: confirmado, duplicado, ya registrado manualmente, rechazado (con motivo) o **incierto** (por fallo de red; nunca se muestra como éxito). El reintento usa el mismo `operation_id`. | C1 |
+| RF-ASI-06 | Varios puestos a la vez: un solo ingreso. La base en la nube detecta el duplicado aunque venga de otra laptop. | C1 |
+| RF-ASI-07 | Salida regular QR o manual con ingreso o presencia previa, dentro de `[salida_regular, fin_salida)`. Antes de esa ventana: rechazo con «use salida anticipada». En C1, mientras no exista la salida anticipada, se permite una **salida manual fuera de ventana con motivo obligatorio**, convertible después. | C1 |
+| RF-ASI-08 | Cierre manual por aula, grado o secundaria con vista previa. Solo cuando la hora actual es **estrictamente posterior** a `entrada + tolerancia`. Resultado por aula. Se permite cerrar días pasados del mes abierto; nunca días futuros. | C1 |
+| RF-ASI-09 | El cierre convierte en F (o J si hay justificación aplicable) a quienes no tienen ingreso. Excluye días no lectivos y estudiantes sin asignación. No cancela salidas. | C1 |
+| RF-ASI-10 | Un ingreso QR posterior al cierre, dentro de la ventana, reemplaza la F derivada del cierre (sección 7.5). | C1 |
+| RF-ASI-11 | Relación diaria por fecha, aula y grado: antes del cierre muestra «sin ingreso registrado»; después, F o J. Exportable con fecha y hora de generación. Columnas: ID de estudiante, documento, apellidos y nombres, grado, sección y estado (N-07). | C1 |
+| RF-ASI-12 | Aviso de aulas con cierre pendiente al terminar la ventana de ingreso. El aviso no cierra nada. | C1 |
+| RF-ASI-13 | Deshacer un cierre diario (solo administrador, con motivo): solo las F y J **derivadas del cierre** vuelven a pendiente. | C2 |
+| RF-ASI-14 | Cierre diario automático programado (`pg_cron`), recuperable e idempotente. | E2 |
+| RF-ASI-15 | Contingencia en papel: el auxiliar carga después los registros (fecha, hora observada si se conoce, clasificación o movimiento, motivo «carga de contingencia») **hasta que se cierre el mes de esa aula**. Después, el administrador reabre el mes con motivo, se carga y se vuelve a cerrar (nueva versión). | C1 |
+
+### 6.7 Suspensión individual
+
+| ID | Requisito y criterio mínimo | Corte |
+|---|---|---|
+| RF-SUS-01 | Registrar una suspensión autorizada por la institución: estudiante, vigencia, referencia y motivo. Es distinta de un día sin clases. | C2 |
+| RF-SUS-02 | Bloquea el ingreso QR y manual con el mensaje «Estudiante con suspensión activa». El intento se audita y no crea asistencia. | C2 |
+| RF-SUS-03 | En un día exigible sin ingreso: J si hay justificación válida; si no, F al cierre. La J no levanta la suspensión. Una presencia previa o una suspensión retroactiva generan un caso en revisión. | C2 |
+| RF-SUS-04 | Solo el administrador levanta una suspensión o autoriza una excepción. | C2 |
+
+### 6.8 Justificaciones, regularizaciones y casos en revisión
+
+| ID | Requisito y criterio mínimo | Corte |
+|---|---|---|
+| RF-JUS-01 | Registrar una justificación ya aprobada por el procedimiento presencial: estudiante, una o varias fechas, **alcance (`FALTA`, `TARDANZA` o `AMBAS`)**, referencia mínima y responsable. Sin FUT ni adjuntos. | C2 |
+| RF-JUS-02 | Efecto automático: F pasa a J y T pasa a U según el alcance, **sea cual sea el origen** de la F o la T. El puntual se mantiene. Anular la justificación revierte el efecto. | C2 |
+| RF-JUS-03 | El límite ordinario para justificar es el cierre mensual del aula. Después se requiere reapertura. | C2 |
+| RF-COR-01 | Regularización por administrador o auxiliar: elige `.`, T, F, J o U, con motivo y fundamento. J y U exigen una justificación registrada. Se guardan los valores anterior y nuevo. | C2 |
+| RF-COR-02 | Confirmar presencia sin hora: queda como ingreso del día con clasificación pendiente. La hora de comprobación se guarda aparte. | C2 |
+| RF-COR-03 | Una clasificación pendiente bloquea el cierre mensual. | C2 |
+| RF-COR-04 | Las correcciones con movimientos dependientes muestran sus efectos y se aplican de forma completa y atómica, sin cascadas. | C2 |
+| RF-REV-01 | Bandeja de **casos en revisión** (incorporación retroactiva, suspensión retroactiva sobre una presencia, cambio de calendario sobre fechas con registros, salida automática incierta, conflicto de cierre) con estado y resolución auditada. | C2 |
+
+### 6.9 Cierre mensual y año escolar
+
+| ID | Requisito y criterio mínimo | Corte |
+|---|---|---|
+| RF-MES-01 | Cierre mensual manual por aula o lote de aulas (resultado individual), después de terminar el mes. Exige días exigibles cerrados y ninguna clasificación pendiente. Las salidas pendientes se muestran como observaciones y no bloquean. | C2 |
+| RF-MES-02 | Instantánea versionada con estudiante, aula efectiva, fecha, resultado, razón de no evaluable, versiones de horario y calendario, y **los nombres, documentos y número de orden tal como se mostraron**. | C2 |
+| RF-MES-03 | Un mes cerrado rechaza cambios directos e indirectos (calendario, asignaciones, justificaciones, correcciones). Excepción: una regularización de salida que no altere el ingreso, la clasificación ni el reporte, con motivo. | C2 |
+| RF-MES-04 | Reapertura excepcional por el administrador, con motivo. La versión anterior queda marcada como sustituida, nunca se borra. | C2 |
+| RF-MES-05 | Al cerrar, aviso interno (bandeja dentro de la aplicación) a los administradores activos, sin duplicados. Aviso de meses pendientes de cierre. | C2 |
+| RF-ANO-01 | Estados del año y sus reglas (sección 7.9): para cerrar un año, todos sus meses deben estar cerrados. | C2 |
+
+### 6.10 Reportes, estadísticas y actividad
+
+| ID | Requisito y criterio mínimo | Corte |
+|---|---|---|
+| RF-REP-01 | Reporte mensual Excel según la **plantilla de los auxiliares** (sección 6.10.1). Símbolos `. F T J U`. **Sin columnas de totales.** | C2 |
+| RF-REP-02 | Leyenda y sombreados para día no lectivo, sin matrícula, trasladado, retirado y fallecido. No depende solo del color. | C2 |
+| RF-REP-03 | Reporte preliminar (mes abierto), exportable con la marca **«PRELIMINAR»** en el encabezado y en el nombre del archivo. El definitivo sale de la versión de cierre e incluye su número. | C2 |
+| RF-REP-04 | Las salidas y retornos nunca sustituyen la clasificación del ingreso. | C2 |
+| RF-REP-05 | Estadísticas por estudiante, aula, grado y secundaria, calculadas sobre conteos, sin promediar porcentajes ni duplicar por traslados. | C2 |
+| RF-REP-06 | `% asistencia = (puntuales + T + U) / (puntuales + T + U + F)`. J queda fuera. Con denominador cero: «sin días evaluables». Un decimal. | C2 |
+| RF-REP-07 | Los pendientes se muestran; nada incompleto se presenta como definitivo. | C2 |
+| RF-REP-08 | Resumen de actividad por auxiliar (propio) y de todos (administrador): ingresos, salidas, correcciones y cierres confirmados. Los reintentos no suman; los automáticos aparecen aparte; no califica el desempeño. | C2 |
+| RF-AUD-01 | Auditoría consultable: actor o sistema, acción, entidad, motivo, cambios, instante y `request_id`. | C1 |
+
+#### 6.10.1 Plantilla del reporte mensual (foto recibida el 19-10-2026)
+
+- **Encabezado** (tabla):
+  - `C.M./I.E.`: código modular y nombre, por ejemplo «1002096-0 88021 ALFONSO UGARTE»;
+  - `DRE/UGEL`: «0200-DRE Ancash / 020018-UGEL Santa»;
+  - `Año`;
+  - `Mes`, en mayúsculas;
+  - `Gestión`: «Pública - Sector Educación»;
+  - `Nivel`: «Secundaria»;
+  - `Grado Esc.`: **en palabras** (PRIMERO … QUINTO);
+  - `Sección`.
+- **Título:** «INFORME DE ASISTENCIA MENSUAL (definitivo)» o «(preliminar)».
+- **Cuerpo:**
+  - columna `#` (orden);
+  - columna `NOMBRES` con el formato `APELLIDOS, NOMBRES` en mayúsculas;
+  - una columna por **cada día del mes** (1 a 28–31), con la inicial del día de la semana debajo (L M X J V S D);
+  - los fines de semana y días no académicos van **sombreados en toda la columna**;
+  - un estudiante trasladado o retirado lleva sombreada **su fila** desde la fecha efectiva.
+- **Leyenda:** `.` Asistió · `F` Faltó · `T` Tardanza · `J` Falta justificada · `U` Tardanza justificada · tonos de gris para Día no académico, Sin matrícula, Trasladado y Retirado · negro para Fallecido.
+- **Pie:** «Generado el: dd/mm/aaaa hh:mm:ss».
+- La foto corresponde a una salida del sistema anterior aceptada por los auxiliares: se reproduce su estructura. Antes de declararla oficial, se valida una exportación de prueba impresa con el monitor y el auxiliar.
+- La foto contiene datos reales: no entra al repositorio. Para las pruebas se usa una versión con datos ficticios.
+
+### 6.11 Movimientos (E2)
+
+| ID | Requisito y criterio mínimo |
+|---|---|
+| RF-SAL-01 | Salida anticipada definitiva autorizada: motivo, **persona que autoriza (texto libre)** y usuario que registra. |
+| RF-SAL-02 | Salida temporal con hora prevista de retorno. No se permite otra salida mientras el estudiante esté fuera. Puede haber varios ciclos en el día. |
+| RF-SAL-03 | El retorno queda vinculado a su salida; se avisa si hay retraso; nunca cambia la tardanza del ingreso. |
+| RF-SAL-04 | Una salida temporal puede convertirse en definitiva, con motivo, conservando los registros originales. Un retorno pendiente de un día anterior no bloquea el día nuevo. |
+| RF-SAL-05 | Reingreso excepcional después de una salida definitiva: no crea un segundo ingreso y no levanta bloqueos ni suspensiones. |
+| RF-SAL-06 | Permanencia posterior autorizada, individual o grupal. **El responsable de la actividad es texto libre**, con referencia opcional a una cuenta. Excluye de la salida automática. Solo administrador y auxiliar confirman la salida. |
+| RF-SAL-07 | Salida automática opcional (`pg_cron`): la elegibilidad se evalúa **a la hora programada usando el historial**. Si hay duda, el caso pasa a revisión. Se distingue siempre de una salida observada; una confirmación posterior conserva ambos hechos. |
+| RF-SAL-08 | Consulta de pendientes de salida por fecha y aula (incluidas fechas anteriores): sin salida, temporal sin retorno, permanencia vencida y automática sin confirmar. |
+
+### 6.12 Incidencias docentes (E2)
+
+| ID | Requisito y criterio mínimo |
+|---|---|
+| RF-INC-01 | El docente reporta uno o varios estudiantes de su aula: curso descriptivo, fecha y hora de la situación, observación y destinatarios (uno, varios o todos los auxiliares activos). Es un único caso compartido. |
+| RF-INC-02 | Estados: pendiente, en atención, resuelto, cancelado. Leer no cambia el estado. Un destinatario asume el caso y pasa a ser el **único responsable actual**; solo él lo resuelve, registrando el resultado. |
+| RF-INC-03 | El docente edita o cancela (con motivo) mientras el caso está pendiente; en atención solo añade información. El administrador o el responsable reasignan con motivo. |
+| RF-INC-04 | Se advierte un posible duplicado (mismo estudiante, aula y fecha con un caso abierto), sin impedirlo ni fusionar. |
+| RF-INC-05 | Nunca cambia la asistencia, nunca infiere evasión y nunca se envía a los apoderados. El auxiliar no crea incidencias. |
+
+### 6.13 Familia y notificaciones (E3)
+
+| ID | Requisito y criterio mínimo |
+|---|---|
+| RF-APO-01 | El apoderado **se registra por su cuenta** (correo y contraseña, con confirmación por correo) en una cuenta de tipo familia. |
+| RF-APO-02 | Solicitud de vínculo con **ID de estudiante + grado + sección** (más los datos del solicitante, N-04). Si no coinciden con una asignación vigente, se rechaza con un mensaje genérico que no revela si el estudiante existe. |
+| RF-APO-03 | El administrador o el auxiliar **ven el intento y lo aprueban o rechazan**. Saber el ID por sí solo no da acceso. Pendiente sin acceso; orientación de cinco días hábiles; nunca se aprueba solo. |
+| RF-APO-04 | Cada vínculo es independiente; revocar uno no afecta a los demás. Un apoderado puede tener varios estudiantes y un estudiante varios apoderados (N-13). |
+| RF-APO-05 | Consulta del año actual de sus vinculados: clasificaciones, justificaciones y movimientos permitidos. No edita ni exporta el reporte oficial. |
+| RF-NOT-01 | Web Push voluntario por dispositivo. Avisos de ingreso (un solo aviso con su clasificación), F al cierre, salidas y retornos (indicando si la salida es automática) y correcciones posteriores. |
+| RF-NOT-02 | Outbox en la misma transacción que el hecho. Reintentos limitados, deduplicación, comprobación del vínculo y la suscripción antes de enviar. Enviado no significa leído. |
+| RF-NOT-03 | Las incidencias nunca se notifican. Los recordatorios de corte de justificación quedan desactivados hasta definirlos. |
+| RF-NOT-04 | Diseño de canales extensible (adaptador por canal) para incorporar a futuro Telegram, WhatsApp o SMS desde la sesión del apoderado. |
+
+### 6.14 Continuidad (E4)
+
+| ID | Requisito y criterio mínimo |
+|---|---|
+| RF-OFF-01 | Cola local explícita; lo pendiente nunca se muestra como confirmado. El servidor revalida todo al sincronizar. La hora del dispositivo no es evidencia suficiente. |
+| RF-DAT-01 | Limpieza de años cerrados según la política de conservación (sección 11.4): vista previa, exportación verificada, autorización del administrador. Nunca automática. Conserva lo necesario de los estudiantes que continúan. |
+
+## 7. Reglas temporales, clasificación y estados
+
+### 7.1 Tiempo
+
+- Los instantes se guardan en UTC (`timestamptz`) y se muestran en `America/Lima`.
+- La **fecha escolar** la calcula la base de datos con la zona configurada. El frontend nunca calcula la fecha oficial.
+- La hora del servidor es la autoridad en línea. Una hora histórica solo entra por carga manual o regularización con motivo.
+- Rangos internos semiabiertos `[inicio, fin)`. La interfaz muestra fechas inclusivas.
+
+### 7.2 Calendario
+
+- **Patrón base:** lunes a viernes lectivos entre el inicio y el fin del año escolar.
+- **Excepciones por fecha** con alcance `INSTITUCION`, `GRADO` o `AULA`:
+  - `NO_LECTIVO` (feriado, vacaciones, cancelación previa);
+  - `JORNADA_ESPECIAL` (lectiva, también sábado o domingo, con horario propio opcional);
+  - `INTERRUPCION` (después del inicio: hora y alcance; informativa).
+- **Precedencia:** fecha y aula > fecha y grado > fecha e institución > patrón base. El bloqueo administrativo siempre prevalece. Dos reglas de la misma prioridad que se superponen se rechazan.
+- Un cambio que afecta fechas con registros genera un **caso en revisión** y no recalcula en silencio. Si la fecha está en un mes cerrado, se rechaza.
+
+### 7.3 Horarios
+
+- **Horario general versionado** con `vigente_desde` (instante). Campos y validación:
+
+  `apertura ≤ entrada ≤ entrada + tolerancia < límite_QR` · `tolerancia ≥ 0` · `salida_regular < fin_salida`
+
+- Valores de referencia del turno: apertura 07:15, límite QR 07:45, salida regular 14:45. La entrada, la tolerancia y el fin de salida se configuran al instalar.
+- **Excepciones de horario por fecha** con el mismo alcance y precedencia que el calendario (por ejemplo, una jornada especial con entrada a las 09:00).
+- Un cambio durante el día rige para las operaciones siguientes. Cada estado diario guarda la versión de horario aplicada y nada se reclasifica.
+
+### 7.4 Ventanas
+
+| Operación | Ventana | Fuera de ventana |
+|---|---|---|
+| Ingreso QR | `[apertura, límite_QR)` | Rechazo, salvo habilitación excepcional vigente |
+| Ingreso manual | Cualquier hora de un día lectivo ≤ hoy, en un periodo abierto | — (no lo limita la ventana QR) |
+| Cierre diario (hoy) | Hora actual `> entrada + tolerancia` | Rechazo, también en el instante exacto |
+| Cierre diario (días pasados) | Siempre, si el mes está abierto | Nunca para días futuros |
+| Salida regular QR o manual | `[salida_regular, fin_salida)` | Antes: «use salida anticipada» (en C1, salida manual con motivo). Después: solo manual con motivo |
+| Salida anticipada, retorno, permanencia (E2) | Según su autorización | — |
+
+### 7.5 Clasificación y precedencia (decidido)
+
+**Resultado base** del día, según la evidencia, de mayor a menor fuerza:
+
+1. **Regularización manual de presencia** (`.`, T) o **presencia confirmada**. Fija el resultado. Un QR posterior responde «ya registrado manualmente» y no cambia nada.
+2. **Ingreso físico** (QR o manual con hora). QR: clasificación según el horario. Manual: la que elige el auxiliar.
+3. **Regularización manual «Ausente».** Un ingreso físico posterior la reemplaza: se acepta el hecho, se advierte y se clasifica según el horario.
+4. **F derivada del cierre.** Un ingreso físico posterior la reemplaza.
+5. **Sin evidencia:** «pendiente de cierre». Nunca es F automática antes del cierre.
+
+**Transformación por justificación** (después del resultado base, con cualquier origen): F → J y T → U según el alcance. El puntual nunca cambia. Anular la justificación revierte la transformación.
+
+| Caso | Resultado |
+|---|---|
+| «Ausente» manual a las 07:35 y QR a las 07:40 | Se acepta el ingreso con advertencia; clasificación según el horario (T si ya pasó la tolerancia) |
+| «Puntual» manual o presencia confirmada, y QR posterior | «Ya registrado manualmente» (hora y autor); sin cambios |
+| QR y QR otra vez (misma o distinta laptop) | «Duplicado: ingreso registrado a las HH:MM»; sin cambios |
+| F del cierre y QR posterior dentro de la ventana | T o U |
+| F del cierre y justificación posterior | J |
+| «Ausente» manual y justificación posterior | J |
+| «Tarde» manual y justificación de tardanza | U |
+| «Puntual» manual y justificación posterior | Se mantiene `.` |
+| Se deshace el cierre | Solo las F y J **con origen en el cierre** vuelven a pendiente |
+| Presencia confirmada sin hora | Pendiente de puntualidad hasta regularizar; bloquea el cierre mensual |
+
+**Implementación:** el estado diario guarda `resultado_base`, `origen` (`QR`, `MANUAL`, `PRESENCIA`, `REGULARIZACION`, `CIERRE`), `cierre_id`, versión de horario, justificación aplicada y `clasificacion_final`. Una **única función SQL** recalcula el estado de un estudiante y una fecha. Todas las operaciones la invocan, y las estadísticas, el reporte y la relación diaria leen de la misma fuente.
+
+**Concurrencia ingreso y cierre:** bloqueo de fila por estudiante y fecha. El cierre inserta F solo donde no hay estado. El ingreso puede reemplazar una F de origen `CIERRE`. Así, las dos órdenes de ejecución llegan al mismo resultado.
+
+### 7.6 Registro manual
+
+- El auxiliar **elige siempre** la clasificación. No hay opción preseleccionada ni cálculo automático.
+- Motivo **opcional** en el registro manual del momento (ingreso o salida). Catálogo: olvidó el carnet, carnet dañado, falla de cámara o lector, carga de contingencia, otro; más una nota libre. Puede volverse obligatorio más adelante si lo piden.
+- Siguen siendo **obligatorios** el motivo y el fundamento cuando se **modifica** algo existente: regularizaciones, correcciones, anulaciones, reaperturas, deshacer un cierre y la salida fuera de ventana de C1 (invariante 10).
+- Conserva la hora real si se conoce, o «desconocida», separada de la hora de carga.
+- Nunca crea un ingreso físico para F o J.
+- Respeta asignación, calendario, suspensión, bloqueos y periodos cerrados.
+
+### 7.7 Cierre diario
+
+- Unidad: aula y fecha.
+- El cierre de grado o secundaria procesa aula por aula e informa el resultado de cada una.
+- Es idempotente: reintentar no duplica ni altera aulas ya cerradas.
+- Se registra la modalidad (manual o automática), el responsable o el proceso, y las horas prevista y efectiva.
+
+### 7.8 Cierre mensual
+
+- Por aula, solo después de terminar el mes.
+- Requisitos: días exigibles cerrados y ninguna clasificación pendiente.
+- La instantánea y el estado de cierre se confirman en la misma transacción.
+- La reapertura la hace el administrador con motivo. La versión anterior queda como sustituida y el siguiente cierre genera otra.
+- El cierre mensual es el límite ordinario para justificar y para cargar la contingencia en papel.
+
+### 7.9 Año escolar (Q13 y Q26 son compatibles)
+
+| Estado | Marcación ordinaria | Correcciones, justificaciones y cierres | Cómo se llega |
+|---|---|---|---|
+| `PREPARACION` | No | Se preparan aulas y asignaciones | Creación |
+| `ACTIVO` (solo uno) | Sí | Sí | Activación por el administrador |
+| `EN_CIERRE` | No | Sí, mientras sus meses estén abiertos | Al activar el año siguiente |
+| `CERRADO` | No | No | El administrador lo cierra; **exige todos los meses cerrados** |
+| `REABIERTO` | No | Solo en los meses que se reabran explícitamente | El administrador, con motivo |
+
+El auxiliar puede seguir trabajando en un año `EN_CIERRE`. Un año solo se cierra cuando ya no queda nada abierto.
+
+### 7.10 Permanencia (separada de la clasificación)
+
+Estados: `SIN_INGRESO`, `DENTRO`, `FUERA_TEMPORAL`, `SALIDA_DEFINITIVA`, `SALIDA_AUTOMATICA_NO_CONFIRMADA`.
+
+| Transición | Condición |
+|---|---|
+| `SIN_INGRESO → DENTRO` | Ingreso o presencia confirmada |
+| `DENTRO → FUERA_TEMPORAL` | Salida temporal autorizada |
+| `FUERA_TEMPORAL → DENTRO` | Retorno vinculado |
+| `DENTRO → SALIDA_DEFINITIVA` | Salida regular, anticipada o manual con motivo |
+| `DENTRO → SALIDA_AUTOMATICA_NO_CONFIRMADA` | Proceso automático elegible |
+| `SALIDA_AUTOMATICA_NO_CONFIRMADA → SALIDA_DEFINITIVA` | Confirmación observada (se conservan ambos hechos) |
+| `SALIDA_DEFINITIVA → DENTRO` | Reingreso excepcional autorizado |
+
+«Dentro» significa que hay ingreso sin salida registrada, no que se conozca la ubicación física actual.
+
+## 8. Requisitos no funcionales
+
+Son objetivos de aceptación, no mediciones ya obtenidas.
+
+| ID | Objetivo | Verificación |
+|---|---|---|
+| RNF-01 | Integridad: cero duplicados lógicos y cero asignaciones superpuestas, también bajo concurrencia | pgTAP y pruebas concurrentes en PostgreSQL real |
+| RNF-02 | Autorización por operación y ámbito, denegada por defecto | Matriz positiva y negativa, incluida la invocación directa de RPC |
+| RNF-03 | La revocación rige en la siguiente solicitud | Sesión abierta en otro navegador |
+| RNF-04 | HTTPS; ningún secreto en el repositorio, el cliente ni los logs | Escaneo de secretos en CI |
+| RNF-05 | Auditoría en la misma transacción y no editable | Un fallo no deja cambios sin auditoría |
+| RNF-06 | Marcación: p95 ≤ 3 s desde la lectura hasta el resultado visible (backend despierto) | Prueba con 3 a 5 puestos |
+| RNF-07 | 5 comandos por segundo durante 10 min, con 600 identidades sintéticas, sin pérdidas | Ensayo de carga |
+| RNF-08 | Consultas paginadas: p95 ≤ 2 s para 50 filas; conteos completos | Medición desde el cliente |
+| RNF-09 | Importar o exportar no frena el escaneo | Ensayo simultáneo |
+| RNF-10 | Las tareas programadas se recuperan sin duplicar efectos | Detener e interrumpir y luego reintentar |
+| RNF-11 | Respaldo diario y restauración ensayada (sección 12.3) | Restauración cronometrada |
+| RNF-12 | Uso con teclado, mensajes claros sin depender del color, WCAG 2.1 AA en los flujos principales | Revisión manual y prueba con el auxiliar |
+| RNF-13 | **Compatibilidad: Windows 10 con Chrome y Edge** (prioritarios), más Firefox; las dos últimas versiones mayores. Cámara integrada o externa y lector QR USB. Para apoderados, también Android e iOS (Safari) | Matriz de pruebas |
+| RNF-14 | Construcción reproducible: lockfiles y migraciones versionadas | Instalación limpia en CI |
+| RNF-15 | Mantenibilidad: módulos sin ciclos, contratos tipados, una autoridad por regla | Revisión y CI |
+| RNF-16 | Observabilidad sin datos sensibles: logs JSON con `request_id`, sin tokens ni documentos | Revisión de logs |
+| RNF-17 | Límites de archivos y peticiones; las exportaciones no ejecutan fórmulas | Pruebas de rechazo |
+| RNF-18 | Dentro de los límites del plan gratuito (sección 12) | Panel de uso mensual |
+
+## 9. Arquitectura
+
+### 9.1 Forma del sistema
+
+```mermaid
+flowchart TB
+    U[Personal / Apoderado] --> SPA[SPA React + TypeScript<br/>hosting estático gratuito]
+    SPA --> AUTH[Supabase Auth]
+    SPA -->|/api mismo origen vía rewrite| API[FastAPI]
+    API -->|JWT del usuario| RPC[(PostgreSQL / Supabase<br/>esquema api: funciones<br/>esquema app: tablas privadas)]
+    API -->|clave privilegiada solo para invitar| AUTH
+    CRON[pg_cron] --> RPC
+    RPC --> OUTBOX[outbox E3]
+    OUTBOX --> PUSH[Despacho Web Push E3]
+```
+
+- El navegador usa Supabase **solo para autenticarse**. Todo dato del dominio pasa por FastAPI.
+- FastAPI valida la sesión y la inactividad, aplica los contratos HTTP y procesa archivos (PDF) y exportaciones.
+- **Las reglas viven en las RPC**, que se ejecutan con el JWT del usuario.
+- Las tareas programadas son funciones SQL que ejecuta `pg_cron`, con el actor `SISTEMA`.
+
+### 9.2 Módulos
+
+| Módulo | Responsabilidad |
+|---|---|
+| `access` | Cuentas de personal, roles, asignaciones docentes, sesiones e inactividad, invitaciones |
+| `school` | Años y sus estados, aulas, calendario, horarios, bloqueos, habilitaciones, información institucional |
+| `students` | Identidad, ID de estudiante, documentos, asignaciones, causas de término |
+| `imports` | Lectura de PDF, vista previa y confirmación (usa `students`) |
+| `credentials` | Emisión, lotes, reposición, exportación PDF |
+| `attendance` | Ingreso, salida, movimientos, estado diario, justificaciones, regularizaciones, suspensiones, cierres diario y mensual, casos en revisión |
+| `reporting` | Relación diaria, reporte mensual (lee versiones), estadísticas, actividad |
+| `incidents` | Incidencias docentes (E2) |
+| `guardians` | Cuentas de familia y vínculos (E3) |
+| `notifications` | Outbox, suscripciones, adaptadores de canal (E3) |
+| `audit` | Consulta de auditoría (la escritura ocurre dentro de cada RPC) |
+
+**Regla contra ciclos.** Las reglas transversales (fecha escolar, asignación vigente en una fecha, periodo abierto, autorización, auditoría y recálculo del estado diario) son **funciones SQL del núcleo**, en el esquema `app`, que todas las RPC invocan. Los módulos de Python **no se llaman entre sí para validar reglas**. Solo consumen contratos de lectura, en este orden: `access → school → students → credentials/imports → attendance → reporting/incidents/guardians/notifications`.
+
+### 9.3 Capas
+
+- **Página o componente:** presentación y accesibilidad. No decide permisos ni recalcula estados oficiales.
+- **Hook de funcionalidad:** carga, cancelación y estado de la pantalla.
+- **Cliente API:** transporte, plazo máximo (`withRequestDeadline`), traducción de errores. **Nunca reintenta escrituras sin `operation_id`.**
+- **Router de FastAPI:** contrato HTTP, validación estructural, sesión, inactividad y `request_id`.
+- **Servicio:** coordina una operación. Un cambio atómico es **una sola** RPC.
+- **Repositorio o adaptador:** llama a la RPC o al proveedor. No decide permisos.
+- **PostgreSQL:** restricciones, RPC transaccionales, RLS como defensa adicional y auditoría.
+
+### 9.4 Una autoridad por regla
+
+| Regla | Autoridad | Réplicas permitidas |
+|---|---|---|
+| Unicidad, solapes, secuencias, periodos, auditoría | PostgreSQL | Mensajes preventivos en la interfaz |
+| Clasificación del día | Función SQL única de recálculo | La interfaz solo la muestra |
+| Permisos | RPC con `auth.uid()` | La interfaz solo los usa como guía |
+| Extracción del PDF | Adaptador de Python + validación en SQL al confirmar | La vista previa reutiliza el validador |
+| Porcentajes | Función SQL de conteos (misma fuente que reportes) | La interfaz solo da formato |
+| Reporte definitivo | Versión de cierre mensual | Excel y pantalla usan la misma versión |
+
+### 9.5 Comando de marcación
+
+1. El cliente genera un `operation_id` (UUID) para cada intento y lo reutiliza al reintentar.
+2. La API valida la sesión, la inactividad y el formato. El actor sale del JWT.
+3. La RPC bloquea la fila estudiante-fecha, comprueba el `operation_id`, revalida credencial, asignación, calendario, horario, bloqueo, suspensión y periodo, crea el hecho, recalcula el estado, audita y (en E3) inserta en el outbox. Todo en **una transacción**.
+4. Misma clave y mismo contenido: devuelve el resultado anterior. Misma clave con otro contenido: conflicto. Otra clave para un ingreso ya registrado: «duplicado» o «ya registrado manualmente».
+5. Si la red falla, el cliente muestra **«incierto»** y consulta el resultado con el mismo `operation_id`.
+
+### 9.6 Tareas programadas y outbox
+
+- `pg_cron` ejecuta funciones SQL idempotentes (cierre automático y salida automática en E2; mantenimiento) con clave única `tarea + fecha + ámbito`.
+- Se guardan la hora prevista, la efectiva, el resultado y el error.
+- Si una tarea se recupera atrasada, evalúa la situación a la hora prevista **usando el historial**; si no puede determinarla con certeza, crea un caso en revisión.
+- Outbox (E3): se inserta en la transacción del hecho. **Despacho de Web Push (decidido, N-08):**
+  - lo hace una **Supabase Edge Function** que invoca `pg_cron` cada minuto durante el horario escolar (aproximadamente de 06:00 a 20:00);
+  - la función solo **reclama** los avisos mediante una RPC (con plazo de reclamo), firma con VAPID, envía y registra el resultado;
+  - las reglas de elegibilidad (vínculo vigente, suscripción válida) se comprueban en SQL al reclamar;
+  - no depende del backend de Render, que puede estar dormido, y su volumen (unas 25 mil invocaciones al mes) está dentro del plan gratuito;
+  - entrega al menos una vez, con deduplicación.
+
+### 9.7 Contratos HTTP
+
+- Prefijo `/api/v1`.
+- Las respuestas de comando incluyen `operation_id`, `result` (código estable), fecha escolar, datos confirmados y advertencias.
+- Los errores incluyen código estable, mensaje en español, `request_id` y detalle sanitizado.
+- Los listados tienen tamaño máximo, orden estable y conteo real.
+- El contrato OpenAPI se exporta a `contracts/openapi.json` y se compara en CI.
+
+## 10. Modelo de datos
+
+Es un modelo lógico. Los nombres físicos se fijan en las migraciones (en español o inglés, de forma consistente; ver la sección 14). Todas las tablas están en el esquema `app`.
+
+| Grupo | Entidades y reglas físicas decididas |
+|---|---|
+| Configuración | `institucion` (fila única: zona horaria, número y nombre de la IE, código modular, código y nombre de la DRE, código y nombre de la UGEL, gestión, nivel, turno, ubicación, logo) |
+| Acceso | `cuenta` (enlazada a `auth.users`, tipo `PERSONAL` o `FAMILIA`, estado), `cuenta_rol` (rol, vigencia), `asignacion_docente` (aula, tipo `CURSO` o `TUTORIA`, rango), `sesion_actividad` (`session_id` del JWT y `ultima_actividad_humana`), fila guardiana para la regla de administrador activo |
+| Año y aulas | `anio_escolar` (rango, estado; índice único parcial para `ACTIVO`), `aula` (año, grado, sección; único), `grado` (catálogo 1–5) |
+| Calendario y horario | `calendario_excepcion` (fecha, alcance, tipo, horario opcional; sin superposición de igual prioridad), `horario_version` (valores, `vigente_desde`, autor), `horario_excepcion` |
+| Bloqueos | `bloqueo` y `habilitacion` (operación, medio, alcance, rango, motivo) |
+| Estudiantes | `estudiante` (UUID, `id_estudiante` `EST-000001` de secuencia única y nunca reutilizada, apellidos, nombres, fecha de nacimiento, visible solo para administrador y auxiliar), `documento_estudiante` (tipo, número en texto, vigencia; único por tipo y número), `causa_termino` (catálogo) |
+| Asignación | `asignacion_estudiante` (estudiante, aula, `[inicio, fin)`, causa; `EXCLUDE USING gist` contra superposición; rango dentro del año) |
+| Importación | `lote_importacion` (contexto, autor, huella del archivo, resumen) y `lote_fila` (resultado por fila, fecha efectiva). Nunca se guarda el PDF |
+| Carnets | `credencial` (estudiante, `token_hash` único, estado, motivo, credencial anterior, lote; **índice único parcial: una activa por estudiante**), `lote_credencial` |
+| Hechos | `hecho_asistencia` (estudiante, fecha escolar, tipo: `INGRESO`, `PRESENCIA_CONFIRMADA`, `SALIDA_REGULAR`, `SALIDA_MANUAL`, `SALIDA_ANTICIPADA`, `SALIDA_TEMPORAL`, `RETORNO`, `REINGRESO`, `SALIDA_AUTOMATICA`, `CONFIRMACION_SALIDA`; origen `QR`, `MANUAL` o `SISTEMA`; horas observada, registrada y programada; actor; `operation_id` único; autorización y hecho relacionado). **Índice único parcial**: un `INGRESO` o `PRESENCIA_CONFIRMADA` por estudiante y fecha |
+| Estado diario | `estado_diario` (único por estudiante y fecha; asignación aplicada, `resultado_base`, `origen`, `cierre_id`, versión de horario, justificación aplicada, `clasificacion_final`, condición pendiente o no evaluable) y `estado_diario_historial` (solo inserciones) |
+| Autorizaciones | `autorizacion_movimiento` (tipo, estudiantes, motivo, quién autoriza en texto, responsable, vigencia, hora prevista) — E2 |
+| Suspensiones | `suspension` (estudiante, rango, referencia, motivo, levantamiento) y `suspension_excepcion` |
+| Justificaciones | `justificacion` (estudiante, fechas, alcance `FALTA`/`TARDANZA`/`AMBAS`, referencia, estado, anulación) |
+| Regularización | `regularizacion` (estudiante, fecha, valores anterior y nuevo, motivo, fundamento, hora de comprobación) |
+| Cierres | `cierre_diario` (aula, fecha, modalidad, horas prevista y efectiva, responsable, deshecho), `cierre_mensual` (aula, mes, versión, estado, reapertura) y `cierre_mensual_fila` (instantánea con nombres, documento, orden y resultado por día) |
+| Revisión | `caso_revision` (tipo, referencias, estado, resolución) |
+| Avisos internos | `aviso_interno` (destinatario, tipo, referencia, leído) |
+| Incidencias (E2) | `incidencia`, `incidencia_estudiante`, `incidencia_destinatario`, `incidencia_evento` |
+| Familia (E3) | `vinculo_apoderado` (cuenta, estudiante, datos de la solicitud, estado, verificador), `suscripcion` (canal, datos de destino protegidos, estado), `outbox`, `entrega` |
+| Operación | `operacion_idempotente` (clave, actor, huella, resultado), `tarea_ejecucion` (tarea, ámbito, horas prevista y efectiva, intentos, resultado) |
+| Auditoría | `auditoria` (tipo de actor `USUARIO` o `SISTEMA`, actor, acción, entidad, motivo, antes y después, instante, `request_id`); sin `UPDATE` ni `DELETE` para la aplicación |
+
+**Estimación de tamaño** (para el plan gratuito de 500 MB): unas 600 personas × 200 días × 3–4 filas ≈ 150 a 250 MB por año, con índices y auditoría. Caben unos 2 años completos. Hay que planificar la exportación y limpieza de años cerrados para el **segundo o tercer año** (sección 11.4).
+
+## 11. Seguridad y privacidad
+
+### 11.1 Base de datos (lecciones del proyecto anterior, migración 032)
+
+- Las tablas viven en el esquema `app`, que **no se expone**. Solo `api` (funciones) está expuesto.
+- Supabase concede por defecto privilegios amplios en `public` (incluido `TRUNCATE`, que **RLS no protege**), y PostgreSQL da `EXECUTE` a `PUBLIC` en cada función nueva.
+- **Regla de cada migración:** `REVOKE ALL … FROM PUBLIC, anon, authenticated` y luego `GRANT` explícito y mínimo. Una prueba pgTAP falla si alguna función o tabla queda expuesta.
+- Funciones `SECURITY DEFINER` con `SET search_path = ''` y nombres cualificados.
+- RLS activado en todas las tablas como defensa adicional.
+- Rol de migraciones separado del de ejecución.
+
+### 11.2 Sesiones y cuentas
+
+- JWT del usuario en cada RPC.
+- Inactividad de una hora en el servidor mediante `sesion_actividad`.
+- Limpieza al cerrar sesión.
+- CSP estricta, sin HTML arbitrario y sin tokens en URL ni logs.
+- Respuestas neutras al recuperar contraseña.
+- Creación de cuenta y perfil atómica (trigger sobre `auth.users`) o con conciliación.
+
+### 11.3 QR, archivos y exportaciones
+
+- El QR puede copiarse; no es una garantía biométrica. El auxiliar ve el nombre y el ID en cada escaneo.
+- El token en claro existe solo al emitir y dentro del PDF descargado.
+- El PDF de nómina se procesa con límites y tiempo máximo, y se borra.
+- Las exportaciones escriben texto (nunca fórmulas), se descargan con `Cache-Control: no-store` y llevan filtros, fecha y versión.
+
+### 11.4 Datos personales, conservación y limpieza (respuesta a Q43)
+
+La instantánea mensual guarda nombres y documentos, y eso choca con una futura limpieza. Solución decidida:
+
+1. Las filas de la instantánea guardan el **UUID del estudiante** y los datos de presentación (nombres, documento, orden) en columnas separadas.
+2. **Antes de limpiar un año cerrado**, se exportan sus reportes definitivos (Excel) y la institución los archiva fuera del sistema. La exportación se verifica.
+3. La limpieza **seudonimiza** (vacía nombres y documentos de las instantáneas) o borra el año completo según la política. Los conteos estadísticos agregados pueden conservarse.
+4. Nunca se borran los datos de los estudiantes que continúan, sus carnets vigentes ni sus vínculos familiares.
+5. **Conservación propuesta (N-09):**
+   - en línea quedan el año actual y los **dos últimos años cerrados**;
+   - los años más antiguos se exportan (reportes definitivos en Excel y respaldo cifrado custodiado por el CIST) y luego se seudonimizan o eliminan, siempre con autorización del administrador;
+   - la decisión final la ratifica la institución antes de la **primera limpieza**, que no ocurrirá antes de 2028. Hasta entonces no se borra nada;
+   - el sistema avisa al administrador cuando la base supera el **70 % del límite** del plan.
+
+   El registro oficial de matrícula es SIAGIE: este sistema es una herramienta auxiliar de asistencia.
+
+No se afirma el cumplimiento automático de la Ley N.º 29733. La institución valida la finalidad y la conservación.
+
+### 11.5 Familia (E3)
+
+- La solicitud combina ID de estudiante, grado y sección, más los datos del solicitante.
+- La aprobación humana es obligatoria.
+- Los mensajes de rechazo son genéricos.
+- El texto del aviso push es mínimo en la pantalla bloqueada.
+- Los datos de suscripción están protegidos.
+
+## 12. Infraestructura 100 % gratuita
+
+> Los límites de los planes gratuitos cambian. Hay que **verificarlos al configurar cada servicio** y anotarlos en `docs/operacion/`.
+
+### 12.1 Servicios elegidos
+
+| Pieza | Servicio gratuito propuesto | Condición o mitigación |
+|---|---|---|
+| Base de datos y Auth | **Supabase Free** (PostgreSQL, Auth, `pg_cron`) | Pausa los proyectos inactivos durante unos 7 días: el uso diario lo evita; en vacaciones, un ping semanal programado (GitHub Actions). Unos 500 MB: ver la estimación de la sección 10. |
+| Frontend | **Cloudflare Pages** (o Netlify o Vercel) | Sitio estático. *Rewrite* `/api/*` hacia el backend para tener un mismo origen y evitar CORS. |
+| Backend FastAPI | **Render Free** (o un equivalente con contenedor gratuito) | **Se duerme tras unos 15 minutos sin tráfico** y tarda en despertar (medio minuto o más). Mitigación: ping cada 10 minutos de 06:30 a 15:30 los días lectivos (cron-job.org o GitHub Actions). Las tareas programadas no dependen de este servicio (las ejecuta `pg_cron`). |
+| Correo | **Brevo Free** (unos 300 correos al día) como SMTP de Supabase Auth | Ya se usó antes. Configurar SPF y DKIM si hay dominio. |
+| Web Push (E3) | VAPID propio (sin costo) | Sin proveedor de pago. |
+| Monitoreo | UptimeRobot o cron-job.org | Alerta por correo al responsable. |
+| Repositorio y CI | GitHub (gratuito) | Ningún dato real en el repositorio ni en los artefactos de CI. |
+
+### 12.2 Consecuencias aceptadas
+
+- El primer acceso del día puede tardar si el backend estaba dormido. El ping matutino debe empezar **antes de la apertura (07:15)**.
+- Sin SLA: la contingencia en papel (RF-ASI-15) es obligatoria.
+- WhatsApp y SMS tienen costo: quedan fuera mientras no haya presupuesto.
+
+### 12.3 Respaldo (el plan gratuito no garantiza respaldos descargables)
+
+- **Respaldo diario** con `pg_dump`. Lo ejecuta un script programado en una PC del colegio (Programador de tareas de Windows), a cargo del profesor del **CIST**.
+- El archivo se cifra y se guarda en un disco local más una copia en el almacenamiento institucional.
+- **Restauración de prueba** antes del piloto real y luego una vez por trimestre. Se registran el resultado y el tiempo.
+- Objetivos propuestos: pérdida máxima de 24 h; recuperación en 4 h o menos.
+- Responsable del respaldo y la restauración: profesor del CIST.
+
+## 13. Pila tecnológica
+
+Se usará la **última versión estable** de cada pieza al crear el repositorio y quedará fijada en los lockfiles. Las versiones del proyecto anterior (React 19.2, Vite 8, TypeScript 6.0, FastAPI 0.141, Python 3.13, Node 24) son la referencia mínima.
+
+| Área | Elección |
+|---|---|
+| Frontend | React + TypeScript + Vite + Tailwind CSS + react-router; TanStack Query para la caché de lecturas (con limpieza por usuario al cerrar sesión) |
+| Formularios y validación en el cliente | React Hook Form + Zod (solo validación de formato; la autoridad es el servidor) |
+| QR | `@zxing/browser` para la cámara; entrada por teclado para el lector USB; `qrcode` para generar |
+| PDF de carnets | Generación en el servidor (por ejemplo, ReportLab o WeasyPrint) o en el navegador. Se decide en la fase de carnets, conservando el formato validado de 54 × 86 mm |
+| Excel | `openpyxl` en el backend (la plantilla oficial vive en el servidor) |
+| Backend | Python 3.13 + FastAPI + Pydantic v2 + httpx; **uv** para las dependencias con lockfile |
+| Lectura de PDF | pdfplumber |
+| Base de datos | Supabase (PostgreSQL 17), Supabase CLI para migraciones y entorno local (Docker), **pgTAP** para pruebas |
+| Pruebas | pgTAP (SQL), pytest (backend), Vitest (frontend), Playwright (flujos de punta a punta, desde el corte 2) |
+| Calidad | ruff + mypy (Python), ESLint u oxlint + Prettier (frontend), gitleaks (secretos) |
+| CI | GitHub Actions: lint, pruebas, base de datos local con pgTAP, construcción |
+
+## 14. Repositorio y convenciones de trabajo
+
+```text
+asistencia-qr-alfonso-ugarte/
+├── README.md                     # cómo instalar, ejecutar y probar
+├── docs/
+│   ├── BASE_MAESTRA.md           # esta base (copia vigente)
+│   ├── adr/                      # ADR-01 … una por archivo
+│   ├── operacion/                # respaldo, restauración, contingencia, límites gratuitos
+│   └── manuales/                 # usuario y técnico
+├── supabase/
+│   ├── config.toml
+│   ├── migrations/               # NNNN_descripcion.sql (Supabase CLI)
+│   ├── tests/                    # pgTAP por módulo
+│   └── seed.sql                  # solo datos ficticios
+├── backend/
+│   ├── pyproject.toml · uv.lock
+│   ├── app/
+│   │   ├── main.py · core/ (config, errores, logging, seguridad)
+│   │   └── modules/<modulo>/ (router.py, schemas.py, service.py, repository.py)
+│   └── tests/
+├── frontend/
+│   ├── package.json · package-lock.json
+│   └── src/
+│       ├── app/ (router, providers, layouts)
+│       ├── features/<modulo>/ (pages, components, hooks, api.ts, types.ts)
+│       └── shared/ (api, ui, time, config)
+├── contracts/openapi.json
+├── ops/ (backup/, ping/)
+└── .github/workflows/
+```
+
+**Convenciones (decidido)**
+
+- **Commits pequeños por cada paso**, con el formato *Conventional Commits* en español, por ejemplo: `feat(asistencia): registrar ingreso QR idempotente`.
+- Una rama por fase o tarea (`fase-03/calendario`). Se integra a `main` con PR revisado por un compañero. `main` siempre pasa la CI.
+- Cada fase termina con una **demostración al monitor** y un registro corto en `docs/avances/`.
+- Idioma: interfaz, mensajes y documentación en español. Nombres de tablas y conceptos del dominio en español; código técnico (infraestructura, utilidades) en inglés (N-10).
+- Nada de datos reales en el repositorio, en `seed.sql` ni en los fixtures. Los `.env` nunca se versionan; existe un `.env.example`.
+- Cada migración incluye: comprobación previa si toca datos, transformación, `REVOKE`/`GRANT`, pruebas pgTAP y una nota de reversión o compensación.
+
+## 15. Plan por fases
+
+Cada fase se cierra con commits, pruebas en verde y una demostración. Los cortes indican prioridad; se avanza todo lo posible.
+
+| Fase | Contenido | Cierre |
+|---|---|---|
+| **F0 — Fundaciones** | Repositorio, estructura, ADR, herramientas, CI, Supabase local, plantilla de migración y prueba, `.env.example` | Proyecto vacío que compila y pasa la CI |
+| **F1 — Núcleo de datos y seguridad** | Esquemas `app` y `api`, `institucion`, fecha escolar, auditoría, `operacion_idempotente`, privilegios base, pruebas de exposición | pgTAP demuestra que `anon` y `authenticated` no tocan las tablas |
+| **F2 — Acceso** | Cuentas, roles, invitación (Brevo), inicio de sesión, inactividad, cambio de operador, regla del último administrador; interfaz de inicio y estructura de la aplicación | Matriz de acceso probada |
+| **F3 — Organización escolar** | Años (preparación y activo), aulas, calendario, horario versionado y excepciones, información institucional | Validaciones de horario y precedencia probadas |
+| **F4 — Estudiantes** | ID de estudiante, documentos, registro individual, asignaciones por fecha, traslados, retiros, búsqueda | Pruebas de superposición y de D/D-1 |
+| **F5 — Importación PDF** | Lector por caracteres con decodificación por fuente, vista previa, conteo contra el Resumen, confirmación | Las 4 nóminas reales se procesan bien (de forma local) |
+| **F6 — Carnets** | Token, emisión, lotes, PDF por aula, reposición selectiva | Impresión y lectura comprobadas en papel |
+| **F7 — Ingreso, salida y cierre diario** | Escáner (cámara y USB), manual, idempotencia, estados de resultado, salida regular, cierre manual, relación diaria, avisos | **Corte 1: piloto mínimo** + respaldo operativo |
+| **F8 — Justificaciones y regularización** | Justificaciones, regularización, presencia sin hora, suspensiones, bloqueos y habilitaciones, casos en revisión, deshacer cierre | Tabla de precedencias de la sección 7.5 probada |
+| **F9 — Cierre mensual y reportes** | Cierre mensual versionado, reapertura, estados del año, Excel oficial, estadísticas, actividad | **Corte 2: núcleo E1 completo** |
+| **F10 — E2** | Movimientos, permanencias, salida y cierre automáticos (`pg_cron`), incidencias | Escenarios de movimientos probados |
+| **F11 — E3** | Familia, vínculos, Web Push | Prueba con dispositivos reales |
+| **F12 — E4** | Modo sin conexión, limpieza de años cerrados | Según sus decisiones |
+
+## 16. Pruebas y aceptación
+
+**Niveles**
+
+- pgTAP: reglas, restricciones, privilegios y concurrencia.
+- pytest: contratos HTTP, errores y adaptadores.
+- Vitest: lógica pura del frontend (fechas, matriz del reporte, sesión del escáner, plazos de red).
+- Playwright: flujos completos por rol.
+- Pruebas de campo: cámara, lector USB, impresión y wifi del colegio.
+
+**Escenarios obligatorios** (cada uno se vincula a su RF):
+
+| Caso | Resultado esperado |
+|---|---|
+| E-01 | Auxiliar desactivado con una sesión abierta: la siguiente acción se rechaza |
+| E-02 | Dos administradores se desactivan mutuamente a la vez: queda uno activo |
+| E-03 | Una hora sin actividad humana, con sondeo activo: el servidor rechaza |
+| E-04 | Un docente modifica el ID de aula en la petición: no obtiene nada; ve solo hoy, sin documentos |
+| E-05 | Superposición de asignaciones rechazada; un cambio en D deja la anterior hasta D-1 |
+| E-06 | Documento con cero inicial conservado; documento duplicado rechazado |
+| E-07 | Las 4 nóminas reales (validación local, fuera del repositorio) coinciden con su Resumen (34, 1, 1, 1). Los PDF sintéticos con fuente desplazada se leen bien. Un PDF cuyo conteo no coincide con el Resumen se rechaza |
+| E-08 | Reposición concurrente: una sola credencial activa |
+| E-09 | QR exactamente en la apertura: aceptado; exactamente en el límite: rechazado; en `entrada + tolerancia`: puntual |
+| E-10 | Dos laptops escanean al mismo alumno: un ingreso y un «duplicado» |
+| E-11 | Timeout después de confirmar: el reintento con el mismo `operation_id` devuelve el mismo resultado |
+| E-12 | Misma clave con otro contenido: conflicto |
+| E-13 | Ingreso y cierre concurrentes en ambas órdenes: resultado coherente |
+| E-14 | Cierre en el instante exacto de `entrada + tolerancia`: rechazado |
+| E-15 | Lector USB con distribución de teclado español: el token se lee correctamente |
+| E-16 | Todos los casos de la tabla de la sección 7.5 |
+| E-17 | Cambio de tolerancia durante el día: solo afecta a lo siguiente |
+| E-18 | Mes cerrado: se rechazan cambios de calendario, asignación y justificación; la reapertura genera una nueva versión |
+| E-19 | Año con un mes abierto: no se puede cerrar |
+| E-20 | Porcentaje con P=8, T=1, U=1, F=2, J=3: 83,3 % |
+| E-21 | Excel: el texto que empieza con `=` queda como texto; el definitivo se reproduce desde su versión |
+| E-22 | Carga de contingencia después del cierre mensual: rechazada; tras la reapertura: aceptada |
+| E-23 | Suspensión: J con justificación, F sin ella; ingreso rechazado y auditado |
+| E-24 | `anon` y `authenticated` no pueden leer ni escribir ninguna tabla de `app` |
+
+## 17. Reutilización del código anterior
+
+**Ubicación:** `Codigo_Anterior/asistencia_qr_alfonso_ugarte/`, commit `9d15f29` (F38, salida temprana), más cambios sin confirmar (actualización de DNI, migración 034, `scannerSession.ts`, `requestDeadline.ts`). Casi todos los 409 archivos que figuran como modificados solo cambiaron el fin de línea (CRLF); hay 9 archivos con cambios reales.
+
+**Regla:** se copian **patrones o funciones puntuales**, adaptados y con prueba. Nunca migraciones ni archivos completos.
+
+| Tomar | De dónde | Para qué |
+|---|---|---|
+| Fecha y hora escolar en SQL con zona configurable | `database/001_core_v4.sql` (`institution_config`, `current_school_date`) | Núcleo F1 |
+| `EXCLUDE USING gist` y la lección sobre el límite inclusivo | `001_core_v4.sql` (`enrollments`) | Asignaciones F4 |
+| Índice parcial «una credencial activa» y bloqueo consultivo en la reposición | `001…`, `002_attendance_v4.sql` (`revoke_and_issue_credential`) | Carnets F6 |
+| `INSERT … ON CONFLICT DO NOTHING` + `FOR UPDATE` para un ingreso idempotente | `002…` (`_register_entry_core`) | F7 (con `operation_id` añadido) |
+| Cierre por conjuntos en una sola sentencia; vista previa = mismo conjunto que se cerrará | `002…` (`finalize_attendance`), migración 023 | F7 |
+| **«Una sola semántica»**: una función de días por estudiante de la que salen estadísticas, ficha, vista previa y reportes | Migraciones 017, 021 y 023 (`_attendance_student_days`) | Recálculo del estado diario y reportes |
+| Endurecimiento de privilegios y la lección de `TRUNCATE` y de `EXECUTE` a `PUBLIC` | Migración 032 y `tests_033` | F1 (seguridad base) |
+| Método de comprobación previa, comprobación posterior y pruebas de concurrencia con scripts | `database/migrations/precheck_*`, `postcheck_*`, `tests_*_concurrency_*.sh` | Plantilla de migración F0 |
+| `ScannerSession` (ciclo de cámara, recursos que llegan tarde) | `frontend/src/lib/scannerSession.ts` y su script de prueba | Escáner F7 |
+| `withRequestDeadline` (plazo de red y resultado incierto) | `frontend/src/lib/requestDeadline.ts`, `test-attendance-network.ts` | Cliente API F2 y F7 |
+| Carnet de 54 × 86 mm, 9 por hoja A4, validado en papel | `frontend/src/styles/credentialPrint.css`, `CredentialCard.tsx`, `CredentialSheet.tsx` | Diseño del PDF F6 |
+| Matriz pura del reporte mensual y escritor separado | `frontend/src/lib/monthlyReport.ts`, `exportMonthlyReport.ts` | Ideas para F9 (ahora en el backend) |
+| Aritmética de estadísticas sobre conteos | `backend/app/services/attendance_statistics.py` | F9 (fórmula nueva) |
+| Normalización de nombres y documentos, errores por fila | `backend/app/services/student_import.py` | F5 (sin XLSX) |
+| Mapeo de `HINT` SQL a códigos de error estables | `backend/app/exceptions.py` | F1 y F2 |
+| Componentes visuales base y logo | `frontend/src/components/*`, `public/images/logo-alfonso-ugarte.png` | F2 en adelante (revisar accesibilidad) |
+| Lista de hallazgos ya conocidos (H01–H24 y la segunda opinión) | `docs/auditoria_integral/10_recomendaciones_plan.md`, `docs/segunda_opinion_independiente_2026-10-08.md` | Lista de comprobación |
+
+**No se toma:**
+- actor como parámetro con la clave privilegiada;
+- `profiles.role` con un solo rol;
+- estados de asistencia sin U, sin origen y sin versión;
+- índice de **una sola salida** por día;
+- cierre forzado antes de hora;
+- calendario «sin fila = no lectivo»;
+- importación XLSX;
+- Telegram;
+- worker en el proceso de la API;
+- `frontend/dist`, `.env`, `egg-info`, cachés.
+
+## 18. Pendientes abiertos
+
+**Resueltos el 19-10-2026**
+
+| ID | Decisión |
+|---|---|
+| N-01 | ID de estudiante con el formato `EST-000001`: secuencia global, nunca reutilizada |
+| N-02 | Del estudiante se guardan el documento (tipo y número), los apellidos y los nombres. La situación de matrícula solo se ve en la vista previa. El resto no se guarda (sección 6.4.1). La fecha de nacimiento se guarda (N-12) |
+| N-03 | Catálogo de motivos propuesto, **opcional** en el registro manual (sección 7.6) |
+| N-04 | Solicitante: nombres, DNI del apoderado, teléfono y parentesco |
+| N-05 | Carnet con nombre, ID de estudiante, QR, logo y nombre de la institución, y **fecha de emisión** |
+| N-06 | Plantilla del reporte recibida (sección 6.10.1) |
+| N-07 | Relación diaria: ID de estudiante, documento, apellidos y nombres, grado, sección y estado |
+| N-08 | Web Push con una Edge Function más `pg_cron` (sección 9.6) |
+| N-09 | Propuesta de conservación de la sección 11.4. La institución la ratifica antes de la primera limpieza |
+| N-10 | Español en tablas y dominio; inglés en el código técnico |
+| N-11 | Se confirman los servicios de la sección 12 al crearlos |
+
+| N-12 | **Se guarda la fecha de nacimiento**, visible solo para administrador y auxiliar. Sirve para reconocer identidades y distinguir homónimos |
+| N-13 | **Un estudiante puede tener varios apoderados con cuenta**; cada vínculo se aprueba por separado |
+| N-14 | El orden del reporte es **alfabético**, calculado por el sistema y congelado en la versión del cierre |
+
+**Abiertos:** ninguno que bloquee el inicio. Los pendientes nuevos se registran aquí con el siguiente número (N-15…).
+
+## 19. Riesgos vigentes
+
+| Riesgo | Medida |
+|---|---|
+| Plan gratuito: el backend se duerme o el proyecto se pausa | Pings programados; `pg_cron` para las tareas; contingencia en papel |
+| Sin respaldos gestionados | Respaldo diario por el CIST y restauración ensayada (sección 12.3) |
+| Límite de 500 MB | Estimación en la sección 10; limpieza planificada (sección 11.4) |
+| Una sola persona desarrolla | Fases pequeñas, documentación por fase, revisión de compañeros y del monitor |
+| Nóminas PDF con fuentes sin tabla Unicode (texto desplazado) | Lector por caracteres y fuente; conteo contra el Resumen; registro individual como alternativa |
+| Datos reales de menores en la carpeta de trabajo (`Documentos Sensibles/`) | Mantenerla **fuera del repositorio**; nunca subirla a GitHub ni a la CI; borrarla cuando ya no se necesite |
+| Precedencias mal implementadas | Función única de recálculo y escenario E-16 completo |
+| Copiar el código anterior por prisa | Regla de la sección 17 |
+| Divergencia entre esta Base y la Especificación | Esta Base prevalece; la Especificación se actualiza después (sección 0) |
+| Lectores USB con otra distribución de teclado | Token solo alfanumérico en mayúscula; escenario E-15 |
+| Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
+
+## 20. Registro de cambios
+
+### v2.2 — 19 de octubre de 2026
+
+- Se resolvieron N-12 (se guarda la fecha de nacimiento), N-13 (varios apoderados por estudiante) y N-14 (orden alfabético).
+- Repositorio del proyecto nuevo: `Registro_de_Asistencia_QR/` (remoto privado `sawita-09/asistencia-qr-alfonso-ugarte`). Desde esta versión, la copia vigente de la Base vive en `docs/BASE_MAESTRA.md` dentro del repositorio.
+
+### v2.1 — 19 de octubre de 2026
+
+- Se resolvieron N-01 a N-11.
+- Se analizaron las 4 nóminas SIAGIE (sección 6.4.1): estructura, fuente desplazada y validación contra el Resumen (nuevo RF-IMP-11; el identificador RF-IMP-10 de XLSX no se recicla).
+- Se describió la plantilla del reporte mensual (sección 6.10.1).
+- Carnet con fecha de emisión.
+- Motivo opcional en el registro manual.
+- Web Push con Edge Function y `pg_cron`.
+- Propuesta de conservación de datos.
+- Nuevos pendientes: N-12 (fecha de nacimiento), N-13 (varios apoderados por estudiante) y N-14 (orden del reporte).
+
+### v2.0 — 19 de octubre de 2026
+
+Incorpora las respuestas de la responsable a las preguntas Q01–Q58, R01–R27 y V01–V18 (documento `PREGUNTAS_RIESGOS_Y_REUTILIZACION_2026-10-19.md`).
+
+**Cambios principales**
+
+- **Proyecto nuevo** desde cero, en lugar de evolucionar el anterior (ADR-01). Se eliminaron el inventario y la ruta de refactorización del código existente (secciones 10, 11 y 15 de la v1.2), las versiones de bibliotecas como compromiso y los escenarios ligados al código anterior.
+- **Infraestructura 100 % gratuita** (sección 12): `pg_cron` en lugar de un worker permanente (ADR-09) y respaldo a cargo del CIST.
+- **Identidad del actor** por el JWT del usuario y **esquema privado** (ADR-04 y ADR-05).
+- **ID de estudiante** visible para el docente y en el carnet; el DNI y el código solo para administrador y auxiliar.
+- Reglas cerradas:
+  - precedencia de clasificaciones (sección 7.5);
+  - registro manual siempre elegido por el auxiliar;
+  - presencia confirmada;
+  - estados del año, incluido `EN_CIERRE`;
+  - calendario con patrón semanal;
+  - horarios con excepciones;
+  - ventana de salida;
+  - salida manual con motivo en C1;
+  - bloqueos y habilitaciones;
+  - alcance de la justificación;
+  - contingencia en papel hasta el cierre mensual;
+  - limpieza y seudonimización.
+- **Cuentas separadas** para personal y familia; el apoderado se registra por su cuenta y solicita el vínculo con ID, grado y sección, con aprobación del personal.
+- Compatibilidad con Windows 10, Chrome y Edge, cámara externa y **lector QR USB**.
+- Se retiraron los pendientes P-01 a P-22 de la v1.2 (resueltos o reemplazados por N-01 a N-11). Se retiró RF-IMP-10 (XLSX). Telegram, WhatsApp y SMS pasan a ser integraciones futuras.
+
+La v1.2 completa se conserva en `historial_documental/`.
