@@ -18,6 +18,7 @@ from app.modules.credentials.router import router as credentials_router
 from app.modules.imports.router import router as imports_router
 from app.modules.monthly.router import router as monthly_router
 from app.modules.operational_rules.router import router as operational_rules_router
+from app.modules.reports.router import router as reports_router
 from app.modules.school.router import router as school_router
 from app.modules.students.router import router as students_router
 
@@ -62,6 +63,7 @@ def create_app() -> FastAPI:
     app.include_router(corrections_router, prefix=API_PREFIX)
     app.include_router(operational_rules_router, prefix=API_PREFIX)
     app.include_router(monthly_router, prefix=API_PREFIX)
+    app.include_router(reports_router, prefix=API_PREFIX)
     return app
 
 
