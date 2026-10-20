@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.6 — 22 de octubre de 2026**.
+Versión documental: **2.6 — 19 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -300,7 +300,7 @@ Los identificadores son estables (los usa la Especificación). La columna **Cort
   - tipo de discapacidad;
   - institución de procedencia (código modular y nombre).
 - **Pie de la nómina:** «Resumen» (Hombres, Mujeres, Total), bloque de aprobación con firmas y fecha.
-- **Trampa técnica comprobada:** parte del texto usa fuentes **sin tabla Unicode** (`Type0`, `Identity-H`, subconjuntos `ABCDEE+Arial`). Con algunos extractores aparece desplazado 29 posiciones (por ejemplo, `0,1,67(5,2` = `MINISTERIO`), a veces incluidos los nombres, y pegado a los dígitos del documento. Como una «N» codificada se lee como «1», contamina el número de documento. **Precisión (F5, 22-10-2026):** con `pdfplumber 0.11.10` (fijado en `uv.lock`) el texto sale bien porque usa la tabla `cmap` del TrueType incrustado; el lector conserva la decodificación del desplazamiento como respaldo y marca como ilegible un glifo sin mapear.
+- **Trampa técnica comprobada:** parte del texto usa fuentes **sin tabla Unicode** (`Type0`, `Identity-H`, subconjuntos `ABCDEE+Arial`). Con algunos extractores aparece desplazado 29 posiciones (por ejemplo, `0,1,67(5,2` = `MINISTERIO`), a veces incluidos los nombres, y pegado a los dígitos del documento. Como una «N» codificada se lee como «1», contamina el número de documento. **Precisión (F5, 19-10-2026):** con `pdfplumber 0.11.10` (fijado en `uv.lock`) el texto sale bien porque usa la tabla `cmap` del TrueType incrustado; el lector conserva la decodificación del desplazamiento como respaldo y marca como ilegible un glifo sin mapear.
 - **Filas repetidas (F5):** la nómina de 34 estudiantes tiene **36 filas** porque SIAGIE lista a 2 estudiantes dos veces en filas **idénticas** (no es un error de extracción). Contadas una vez, coinciden con el Resumen (H 15 + M 19 = 34). Las nóminas imprimen además filas numeradas vacías.
 - **Reglas del lector:**
   - leer **carácter por carácter con su fuente y su posición** (pdfplumber), no expresiones regulares sobre el texto plano;
@@ -980,7 +980,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-12 | **Se guarda la fecha de nacimiento**, visible solo para administrador y auxiliar. Sirve para reconocer identidades y distinguir homónimos |
 | N-13 | **Un estudiante puede tener varios apoderados con cuenta**; cada vínculo se aprueba por separado |
 | N-14 | El orden del reporte es **alfabético**, calculado por el sistema y congelado en la versión del cierre |
-| N-16 | **RF-EST-08 (decidido el 21-10-2026):** una incorporación con fecha efectiva anterior a hoy abre un **caso en revisión** solo si el aula ya tiene **registros o cierres** entre esa fecha y ayer. Sin registros, no se abre caso (así, cargar el año a mitad de curso no genera cientos de casos). La tabla `caso_revision` existe desde F4; la comprobación de registros la amplía F7 y la bandeja es F8. Nunca se inventan presencias ni faltas |
+| N-16 | **RF-EST-08 (decidido el 19-10-2026):** una incorporación con fecha efectiva anterior a hoy abre un **caso en revisión** solo si el aula ya tiene **registros o cierres** entre esa fecha y ayer. Sin registros, no se abre caso (así, cargar el año a mitad de curso no genera cientos de casos). La tabla `caso_revision` existe desde F4; la comprobación de registros la amplía F7 y la bandeja es F8. Nunca se inventan presencias ni faltas |
 | N-17 | **Formatos de documento:** DNI de 8 dígitos; código de estudiante de 14 dígitos; CE y pasaporte de 6 a 12 letras o dígitos en mayúsculas. Siempre como texto (conserva ceros iniciales) |
 | N-18 | **Código y DNI:** cuando un estudiante con código obtiene DNI, **ambos quedan vigentes** (uno por tipo) y se puede buscar por cualquiera. El documento principal en listados y reportes es DNI > CE > pasaporte > código. Corregir un documento erróneo lo deja **anulado** en el historial y libera el número |
 
@@ -1012,14 +1012,14 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-21…).
 
 ## 20. Registro de cambios
 
-### v2.6 — 22 de octubre de 2026
+### v2.6 — 19 de octubre de 2026
 
 - **F5 terminada** (`docs/avances/F5-importacion-pdf.md`). E-07 comprobado de forma local: las 4 nóminas reales coinciden con su Resumen (34, 1, 1, 1).
 - §6.4.1 precisada: la nómina de 34 tiene 36 filas porque repite 2 estudiantes en filas idénticas; con la versión fijada de `pdfplumber` no aparece el desplazamiento, que se conserva como respaldo.
 - Nuevos pendientes **N-19** (filas repetidas) y **N-20** (documento con otros datos), con la conducta aplicada mientras se ratifican.
 - Precisiones de implementación: la confirmación vuelve a leer el PDF (las filas aplicadas salen del archivo y no del navegador); el lote guarda la huella SHA-256 y el resultado por fila sin copiar datos personales; un estudiante ya registrado sin aula en el periodo se **incorpora** con su mismo ID.
 
-### v2.5 — 21 de octubre de 2026
+### v2.5 — 19 de octubre de 2026
 
 - **F4 terminada** (`docs/avances/F4-estudiantes.md`). Se resolvieron **N-16** (casos en revisión por incorporación retroactiva solo si hay registros), **N-17** (formatos de documento) y **N-18** (código y DNI vigentes a la vez; anulación de documentos erróneos).
 - Precisiones de implementación: la causa `FIN_DE_AÑO` no se elige a mano (la pondrá el cierre del año, C2) y `CAMBIO_AULA` la pone el cambio de aula; el término exige motivo para todas las causas (invariante 10); el docente consulta estudiantes solo del día de hoy y de sus aulas; corregir las fechas de un año mueve las asignaciones abiertas al nuevo fin y rechaza dejar alguna fuera.

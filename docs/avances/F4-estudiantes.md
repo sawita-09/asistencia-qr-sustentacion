@@ -1,6 +1,6 @@
 # F4 — Estudiantes
 
-- **Fecha:** 2026-10-21
+- **Fecha:** 2026-10-19
 - **Rama:** `fase-04/estudiantes` (parte de `fase-03/organizacion-escolar` en `17b1c51`, que incluye la corrección de la invitación)
 - **Objetivo (Base Maestra §15):** ID de estudiante, documentos, registro individual, asignaciones por fecha, traslados, retiros y búsqueda. Cierre: **pruebas de superposición y de D/D-1** (E-05) y documentos (E-06).
 

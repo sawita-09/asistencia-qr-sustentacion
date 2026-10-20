@@ -1,6 +1,6 @@
 # F5 — Importación PDF
 
-- **Fecha:** 2026-10-22
+- **Fecha:** 2026-10-19
 - **Rama:** `fase-05/importacion-pdf` (parte de `fase-04/estudiantes` en `842be5c`)
 - **Objetivo (Base Maestra §15):** lector por caracteres con decodificación por fuente, vista previa, conteo contra el Resumen y confirmación. Cierre: **las 4 nóminas reales se procesan bien (de forma local)** (E-07).
 
