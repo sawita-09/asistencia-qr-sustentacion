@@ -1,0 +1,274 @@
+import { IdCard, Printer, RefreshCw } from 'lucide-react'
+import { useState } from 'react'
+
+import { tieneAlgunRol, useCuenta } from '../../auth/contexto'
+import { Aviso } from '../../components/Aviso'
+import { Boton } from '../../components/Boton'
+import { Cargando } from '../../components/Cargando'
+import { EstadoComandoAviso } from '../../components/EstadoComandoAviso'
+import { Insignia } from '../../components/Insignia'
+import { Selector } from '../../components/Selector'
+import { useComando } from '../../hooks/useComando'
+import { useConsulta } from '../../hooks/useConsulta'
+import { guardarArchivo } from '../../lib/archivos'
+import { servicioCarnets, type DatosEmision } from '../../services/carnets'
+import { servicioOrganizacion } from '../../services/organizacion'
+import type { ArchivoDescargado, FilaCarnets } from '../../types/carnets'
+import { useAulas } from '../estudiantes/useAulas'
+import { DialogoMotivo } from '../organizacion/DialogoMotivo'
+import { fechaLegible } from '../organizacion/formato'
+import { SelectorAnio } from '../organizacion/SelectorAnio'
+import { useAnioElegido } from '../organizacion/useAnioElegido'
+
+export const AVISO_PDF =
+  'El PDF se descargó a tu computadora. Guárdalo: el servidor no conserva los carnets. Reimprimirlo no repone ni revoca nada.'
+export const AVISO_SIN_PDF =
+  'La emisión quedó registrada, pero el PDF no llegó. Para obtener carnets válidos, repón los de esos estudiantes.'
+
+/**
+ * Carnets QR por aula (RF-QR-03, RF-QR-04). ADMIN y AUXILIAR en todas las aulas;
+ * el docente solo en sus aulas de tutoría. El servidor lo exige.
+ */
+export function CarnetsPage() {
+  const cuenta = useCuenta()
+  const esTutor = !tieneAlgunRol(cuenta.roles, ['ADMIN', 'AUXILIAR'])
+  const anios = useAnioElegido()
+  const todasLasAulas = useAulas(anios.elegido?.id ?? null)
+  const tutorias = useConsulta('mis-tutorias', async (senal) =>
+    esTutor
+      ? (await servicioOrganizacion.misAsignacionesDocentes(senal))
+          .filter((a) => a.tipo === 'TUTORIA' && a.vigente)
+          .map((a) => a.aula.id)
+      : [],
+  )
+  const aulas = esTutor
+    ? todasLasAulas.filter((a) => (tutorias.datos ?? []).includes(a.id))
+    : todasLasAulas.filter((a) => a.estado === 'ACTIVA')
+  const [aulaId, setAulaId] = useState('')
+  const aulaEfectiva = aulas.some((a) => a.id === aulaId) ? aulaId : (aulas[0]?.id ?? '')
+  const [seleccion, setSeleccion] = useState<string[]>([])
+  const [reponiendo, setReponiendo] = useState(false)
+  const [aviso, setAviso] = useState<{ tipo: 'exito' | 'aviso'; texto: string } | null>(null)
+
+  const listado = useConsulta(`carnets:${aulaEfectiva}`, (senal) =>
+    aulaEfectiva ? servicioCarnets.listar(aulaEfectiva, senal) : Promise.resolve(null),
+  )
+  const filas = listado.datos?.aula_id === aulaEfectiva ? listado.datos.filas : []
+  const seleccionadas = filas.filter((f) => seleccion.includes(f.estudiante_id))
+  const sinCarnet = seleccionadas.filter((f) => !f.credencial)
+  const conCarnet = seleccionadas.filter((f) => f.credencial)
+
+  const emision = useComando((operationId: string, datos: DatosEmision) =>
+    servicioCarnets.emitir(operationId, datos),
+  )
+
+  /** El resultado normal es el PDF; tras un fallo de red puede llegar solo el lote confirmado. */
+  function terminar(resultado: unknown) {
+    if (!resultado) return
+    const archivo = resultado as Partial<ArchivoDescargado>
+    if (archivo.blob instanceof Blob) {
+      guardarArchivo(archivo.blob, archivo.nombre ?? 'carnets.pdf')
+      setAviso({ tipo: 'exito', texto: `${archivo.carnets ?? ''} carnet(s). ${AVISO_PDF}` })
+    } else {
+      setAviso({ tipo: 'aviso', texto: AVISO_SIN_PDF })
+    }
+    setSeleccion([])
+    emision.reiniciar()
+    listado.recargar()
+  }
+
+  async function emitir() {
+    terminar(
+      await emision.enviar({
+        estudiantes: sinCarnet.map((f) => f.estudiante_id),
+        reposicion: false,
+      }),
+    )
+  }
+
+  function alternar(id: string) {
+    setSeleccion((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))
+  }
+
+  return (
+    <div className="mx-auto flex max-w-6xl flex-col gap-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-semibold text-texto">
+            <IdCard className="size-6" aria-hidden="true" />
+            Carnets QR
+          </h1>
+          <p className="mt-1 text-sm text-texto-suave">
+            Tarjetas de 54 × 86 mm, nueve por hoja A4. Cada carnet lleva nombre, ID de estudiante y
+            un código QR único; nunca el documento ni el aula.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Boton
+            onClick={emitir}
+            disabled={sinCarnet.length === 0 || conCarnet.length > 0}
+            cargando={emision.ocupado && !reponiendo}
+            title={
+              conCarnet.length > 0
+                ? 'La selección incluye estudiantes con carnet: usa «Reponer».'
+                : undefined
+            }
+          >
+            <Printer className="size-4" aria-hidden="true" />
+            Emitir carnets ({sinCarnet.length})
+          </Boton>
+          <Boton
+            variante="secundario"
+            onClick={() => setReponiendo(true)}
+            disabled={seleccionadas.length === 0}
+          >
+            <RefreshCw className="size-4" aria-hidden="true" />
+            Reponer ({seleccionadas.length})
+          </Boton>
+        </div>
+      </div>
+
+      <EstadoComandoAviso estado={emision.estado} />
+      {aviso ? <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso> : null}
+      {anios.error ? <Aviso tipo="error">{anios.error}</Aviso> : null}
+
+      <div className="grid gap-3 rounded-lg border border-borde bg-superficie p-4 sm:grid-cols-2">
+        <SelectorAnio anios={anios.anios} elegido={anios.elegido} alElegir={anios.elegir} />
+        <Selector
+          etiqueta="Aula"
+          value={aulaEfectiva}
+          onChange={(e) => {
+            setAulaId(e.target.value)
+            setSeleccion([])
+          }}
+          ayuda={esTutor ? 'Solo tus aulas de tutoría vigentes.' : undefined}
+        >
+          {aulas.length === 0 ? <option value="">Sin aulas</option> : null}
+          {aulas.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.nombre}
+            </option>
+          ))}
+        </Selector>
+      </div>
+
+      {listado.error ? (
+        <Aviso tipo="error">{listado.error}</Aviso>
+      ) : aulaEfectiva && listado.cargando && !listado.datos ? (
+        <Cargando texto="Cargando estudiantes…" />
+      ) : filas.length === 0 ? (
+        <p className="rounded-lg border border-dashed border-borde bg-superficie p-8 text-center text-sm text-texto-suave">
+          {aulaEfectiva ? 'El aula no tiene estudiantes hoy.' : 'Elige un aula.'}
+        </p>
+      ) : (
+        <TablaCarnets
+          filas={filas}
+          seleccion={seleccion}
+          alAlternar={alternar}
+          alSeleccionarSinCarnet={() =>
+            setSeleccion(filas.filter((f) => !f.credencial).map((f) => f.estudiante_id))
+          }
+          alLimpiar={() => setSeleccion([])}
+        />
+      )}
+
+      <DialogoMotivo
+        abierto={reponiendo}
+        titulo={`Reponer ${seleccionadas.length} carnet(s)`}
+        descripcion="Los carnets anteriores de estos estudiantes dejan de valer de inmediato. Se descarga un PDF nuevo."
+        textoBoton="Reponer y descargar"
+        peligro
+        ejecutar={(operationId, motivo) =>
+          servicioCarnets.emitir(operationId, {
+            estudiantes: seleccionadas.map((f) => f.estudiante_id),
+            reposicion: true,
+            motivo,
+          })
+        }
+        alCerrar={() => setReponiendo(false)}
+        alCompletar={terminar}
+      />
+    </div>
+  )
+}
+
+function TablaCarnets({
+  filas,
+  seleccion,
+  alAlternar,
+  alSeleccionarSinCarnet,
+  alLimpiar,
+}: {
+  filas: FilaCarnets[]
+  seleccion: string[]
+  alAlternar: (id: string) => void
+  alSeleccionarSinCarnet: () => void
+  alLimpiar: () => void
+}) {
+  const sinCarnet = filas.filter((f) => !f.credencial).length
+  return (
+    <section aria-label="Estudiantes del aula" className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-texto-suave">
+          {filas.length} estudiantes · {sinCarnet} sin carnet · {seleccion.length} seleccionados
+        </span>
+        <Boton variante="texto" className="min-h-8 px-2 text-xs" onClick={alSeleccionarSinCarnet}>
+          Seleccionar los que no tienen carnet
+        </Boton>
+        <Boton variante="texto" className="min-h-8 px-2 text-xs" onClick={alLimpiar}>
+          Quitar selección
+        </Boton>
+      </div>
+      <table className="w-full overflow-hidden rounded-lg border border-borde bg-superficie text-sm">
+        <thead className="bg-fondo text-left text-xs text-texto-suave uppercase">
+          <tr>
+            <th scope="col" className="px-3 py-3">
+              <span className="sr-only">Seleccionar</span>
+            </th>
+            <th scope="col" className="px-3 py-3 font-medium">
+              Estudiante
+            </th>
+            <th scope="col" className="px-3 py-3 font-medium">
+              ID
+            </th>
+            <th scope="col" className="px-3 py-3 font-medium">
+              Carnet
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-borde">
+          {filas.map((f) => (
+            <tr key={f.estudiante_id}>
+              <td className="px-3 py-2">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-primario"
+                  checked={seleccion.includes(f.estudiante_id)}
+                  onChange={() => alAlternar(f.estudiante_id)}
+                  aria-label={`Seleccionar a ${f.nombres} ${f.apellidos}`}
+                />
+              </td>
+              <td className="px-3 py-2 font-medium text-texto">
+                {f.apellidos}, {f.nombres}
+              </td>
+              <td className="px-3 py-2 text-texto-suave">{f.codigo}</td>
+              <td className="px-3 py-2">
+                {f.credencial ? (
+                  <span className="flex flex-wrap items-center gap-2">
+                    <Insignia tono="exito">Activo</Insignia>
+                    <span className="text-xs text-texto-suave">
+                      emitido el {fechaLegible(f.credencial.emitida_en.slice(0, 10))}
+                      {f.total_emitidas > 1 ? ` · ${f.total_emitidas - 1} repuesto(s)` : ''}
+                    </span>
+                  </span>
+                ) : (
+                  <Insignia tono="aviso">Sin carnet</Insignia>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  )
+}

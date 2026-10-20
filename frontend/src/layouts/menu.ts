@@ -5,6 +5,7 @@ import {
   Clock,
   GraduationCap,
   House,
+  IdCard,
   School,
   Users,
 } from 'lucide-react'
@@ -33,6 +34,12 @@ export const GRUPOS_MENU: GrupoMenu[] = [
         ruta: '/estudiantes',
         texto: 'Estudiantes',
         Icono: Backpack,
+        roles: ['ADMIN', 'AUXILIAR', 'DOCENTE'],
+      },
+      {
+        ruta: '/carnets',
+        texto: 'Carnets QR',
+        Icono: IdCard,
         roles: ['ADMIN', 'AUXILIAR', 'DOCENTE'],
       },
       { ruta: '/personal', texto: 'Personal', Icono: Users, roles: ['ADMIN'] },

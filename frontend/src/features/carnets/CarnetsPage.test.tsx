@@ -1,0 +1,128 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+
+import * as archivos from '../../lib/archivos'
+import { servicioCarnets } from '../../services/carnets'
+import { servicioOrganizacion } from '../../services/organizacion'
+import type { FilaCarnets } from '../../types/carnets'
+import { ANIO_2026, AULA_1A, renderizarAutenticado } from '../organizacion/pruebas'
+import { AVISO_PDF, AVISO_SIN_PDF, CarnetsPage } from './CarnetsPage'
+
+const SIN: FilaCarnets = {
+  estudiante_id: 'e-1',
+  codigo: 'EST-000001',
+  apellidos: 'Quispe',
+  nombres: 'Ana',
+  credencial: null,
+  total_emitidas: 0,
+}
+const CON: FilaCarnets = {
+  ...SIN,
+  estudiante_id: 'e-2',
+  codigo: 'EST-000002',
+  apellidos: 'Rojas',
+  nombres: 'Luis',
+  credencial: {
+    id: 'c-1',
+    estudiante_id: 'e-2',
+    estado: 'ACTIVA',
+    lote_id: 'l-1',
+    emitida_en: '2026-10-19T15:00:00Z',
+    revocada_en: null,
+    motivo_revocacion: null,
+    credencial_anterior_id: null,
+  },
+  total_emitidas: 2,
+}
+
+function preparar() {
+  vi.spyOn(servicioOrganizacion, 'listarAnios').mockResolvedValue([ANIO_2026])
+  vi.spyOn(servicioOrganizacion, 'listarAulas').mockResolvedValue([AULA_1A])
+  vi.spyOn(servicioCarnets, 'listar').mockResolvedValue({
+    aula_id: AULA_1A.id,
+    fecha: '2026-10-20',
+    filas: [SIN, CON],
+  })
+  return vi.spyOn(archivos, 'guardarArchivo').mockImplementation(() => {})
+}
+
+beforeEach(() => {
+  vi.stubGlobal('URL', { ...URL, createObjectURL: vi.fn(() => 'blob:x'), revokeObjectURL: vi.fn() })
+})
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+describe('CarnetsPage', () => {
+  test('lista el aula, selecciona a los que no tienen carnet y descarga el PDF', async () => {
+    const guardar = preparar()
+    const emitir = vi.spyOn(servicioCarnets, 'emitir').mockResolvedValue({
+      blob: new Blob(['%PDF'], { type: 'application/pdf' }),
+      nombre: 'carnets-20261020.pdf',
+      carnets: 1,
+    })
+    renderizarAutenticado(<CarnetsPage />)
+
+    expect(await screen.findByText('Quispe, Ana')).toBeInTheDocument()
+    expect(screen.getByText('Sin carnet')).toBeInTheDocument()
+    expect(screen.getByText(/1 repuesto/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Emitir carnets (0)' })).toBeDisabled()
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Seleccionar los que no tienen carnet' }),
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Emitir carnets (1)' }))
+
+    expect(await screen.findByText(new RegExp(AVISO_PDF.slice(0, 20)))).toBeInTheDocument()
+    const [operationId, datos] = emitir.mock.calls[0]!
+    expect(operationId).toMatch(/^[0-9a-f-]{36}$/)
+    expect(datos).toEqual({ estudiantes: ['e-1'], reposicion: false })
+    expect(guardar).toHaveBeenCalledWith(expect.any(Blob), 'carnets-20261020.pdf')
+  })
+
+  test('con un estudiante que ya tiene carnet solo se puede reponer, con motivo', async () => {
+    const guardar = preparar()
+    const emitir = vi.spyOn(servicioCarnets, 'emitir').mockResolvedValue({
+      blob: new Blob(['%PDF']),
+      nombre: 'carnets.pdf',
+      carnets: 1,
+    })
+    renderizarAutenticado(<CarnetsPage />)
+
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Seleccionar a Luis Rojas' }))
+    expect(screen.getByRole('button', { name: 'Emitir carnets (0)' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Reponer (1)' }))
+    const dialogo = screen.getByRole('dialog')
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Reponer y descargar' }))
+    expect(within(dialogo).getByText(/Indica el motivo/)).toBeInTheDocument()
+    expect(emitir).not.toHaveBeenCalled()
+
+    await userEvent.type(within(dialogo).getByLabelText('Motivo'), 'Carnet extraviado')
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Reponer y descargar' }))
+
+    expect(await screen.findByText(new RegExp(AVISO_PDF.slice(0, 20)))).toBeInTheDocument()
+    expect(emitir.mock.calls[0]![1]).toEqual({
+      estudiantes: ['e-2'],
+      reposicion: true,
+      motivo: 'Carnet extraviado',
+    })
+    expect(guardar).toHaveBeenCalled()
+  })
+
+  test('si la emisión quedó registrada pero el PDF no llegó, avisa que hay que reponer', async () => {
+    const guardar = preparar()
+    // Tras un fallo de red, useComando devuelve el resultado confirmado (el lote), no el archivo.
+    vi.spyOn(servicioCarnets, 'emitir').mockResolvedValue({
+      lote_id: 'l-9',
+    } as unknown as Awaited<ReturnType<typeof servicioCarnets.emitir>>)
+    renderizarAutenticado(<CarnetsPage />)
+
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Seleccionar a Ana Quispe' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Emitir carnets (1)' }))
+
+    expect(await screen.findByText(AVISO_SIN_PDF)).toBeInTheDocument()
+    expect(guardar).not.toHaveBeenCalled()
+  })
+})

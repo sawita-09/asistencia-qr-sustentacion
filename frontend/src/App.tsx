@@ -5,6 +5,7 @@ import { RutaProtegida, RutaSoloPublica } from './auth/Rutas'
 import { IngresarPage } from './features/acceso/IngresarPage'
 import { NuevaContrasenaPage } from './features/acceso/NuevaContrasenaPage'
 import { RecuperarPage } from './features/acceso/RecuperarPage'
+import { CarnetsPage } from './features/carnets/CarnetsPage'
 import { EstudiantesPage } from './features/estudiantes/EstudiantesPage'
 import { ImportarNominaPage } from './features/estudiantes/ImportarNominaPage'
 import { FichaEstudiantePage } from './features/estudiantes/FichaEstudiantePage'
@@ -42,6 +43,7 @@ export default function App() {
               <Route element={<RutaProtegida roles={['ADMIN', 'AUXILIAR', 'DOCENTE']} />}>
                 <Route path="/estudiantes" element={<EstudiantesPage />} />
                 <Route path="/estudiantes/:id" element={<FichaEstudiantePage />} />
+                <Route path="/carnets" element={<CarnetsPage />} />
               </Route>
               <Route element={<RutaProtegida roles={['ADMIN', 'AUXILIAR']} />}>
                 <Route path="/estudiantes/importar" element={<ImportarNominaPage />} />

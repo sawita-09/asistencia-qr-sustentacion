@@ -207,6 +207,76 @@ export async function solicitar<T>(
   return (await respuesta.json()) as T
 }
 
+/**
+ * Igual que `solicitar`, pero la respuesta es un archivo (PDF). Los errores llegan
+ * en JSON y se traducen igual; el nombre sale de Content-Disposition.
+ */
+export async function descargar(
+  metodo: Metodo,
+  ruta: string,
+  opciones: Opciones = {},
+): Promise<{ blob: Blob; nombre: string | null; cabeceras: Headers }> {
+  const token = opciones.token ?? (await dependencias.obtenerToken())
+  const cabeceras: Record<string, string> = { Accept: 'application/pdf, application/json' }
+  if (token) {
+    cabeceras.Authorization = `Bearer ${token}`
+  }
+  if (opciones.cuerpo !== undefined) {
+    cabeceras['Content-Type'] = 'application/json'
+  }
+  let respuesta: Response
+  let blob: Blob
+  try {
+    ;[respuesta, blob] = await conPlazo(
+      async (senal) => {
+        const r = await dependencias.fetch(construirUrl(ruta, opciones.consulta), {
+          method: metodo,
+          headers: cabeceras,
+          body: opciones.cuerpo === undefined ? undefined : JSON.stringify(opciones.cuerpo),
+          signal: senal,
+          credentials: 'omit',
+          cache: 'no-store',
+        })
+        return [r, await r.blob()] as const
+      },
+      opciones.senal,
+      opciones.plazoMs ?? 60_000,
+    )
+  } catch (error) {
+    if (error instanceof PlazoVencidoError) {
+      throw new ErrorApi({
+        tipo: 'plazo',
+        codigo: 'plazo_vencido',
+        mensaje: 'El servidor tardó demasiado en responder.',
+      })
+    }
+    if (error instanceof CanceladoError) {
+      throw new ErrorApi({
+        tipo: 'cancelado',
+        codigo: 'cancelado',
+        mensaje: 'Solicitud cancelada.',
+      })
+    }
+    throw new ErrorApi({
+      tipo: 'red',
+      codigo: 'sin_conexion',
+      mensaje: 'No hay conexión con el servidor. Revisa la red e intenta nuevamente.',
+    })
+  }
+  if (!respuesta.ok) {
+    const error = await errorDesdeRespuesta(
+      new Response(await blob.text(), { status: respuesta.status, headers: respuesta.headers }),
+    )
+    if (respuesta.status === 401 || CODIGOS_SESION_TERMINADA.has(error.codigo)) {
+      dependencias.alTerminarSesion(error)
+    }
+    throw error
+  }
+  const disposicion = respuesta.headers.get('Content-Disposition') ?? ''
+  const nombre = /filename="?([^";]+)"?/.exec(disposicion)?.[1] ?? null
+  return { blob, nombre, cabeceras: respuesta.headers }
+}
+
 /** Identificador único para un intento de comando (se reutiliza al reintentar). */
 export function nuevoOperationId(): string {
   return crypto.randomUUID()
