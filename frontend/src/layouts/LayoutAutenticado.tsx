@@ -1,9 +1,11 @@
-import { LogOut, Menu, X } from 'lucide-react'
+import { Bell, LogOut, Menu, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 
 import { tieneAlgunRol, useCuenta, useSesion } from '../auth/contexto'
 import { Escudo } from '../components/Escudo'
+import { useConsulta } from '../hooks/useConsulta'
+import { servicioMensual } from '../services/mensual'
 import { ETIQUETA_ROL } from '../types/acceso'
 import { GRUPOS_MENU } from './menu'
 
@@ -18,6 +20,11 @@ export function LayoutAutenticado() {
   const ubicacion = useLocation()
   const [cerrando, setCerrando] = useState(false)
   const [menuAbierto, setMenuAbierto] = useState(false)
+  // Avisos sin leer: se revisan al cambiar de pantalla (sin sondeo automático).
+  const avisos = useConsulta(`avisos-sin-leer:${ubicacion.pathname}`, (senal) =>
+    servicioMensual.avisos(true, senal),
+  )
+  const sinLeer = avisos.datos?.no_leidos ?? 0
   const grupos = GRUPOS_MENU.map((g) => ({
     ...g,
     elementos: g.elementos.filter((e) => tieneAlgunRol(cuenta.roles, e.roles)),
@@ -116,6 +123,26 @@ export function LayoutAutenticado() {
             <p className="truncate text-xs text-texto-suave">{roles}</p>
           </div>
         </div>
+
+        <NavLink
+          to="/avisos"
+          className={({ isActive }) =>
+            `flex min-h-10 items-center gap-2.5 rounded-lg border px-3 text-sm ${
+              isActive
+                ? 'border-primario bg-primario font-semibold text-sobre-primario'
+                : 'border-borde text-texto hover:bg-primario-suave'
+            }`
+          }
+        >
+          <Bell className="size-4 shrink-0" aria-hidden="true" />
+          <span className="flex-1">Avisos</span>
+          {sinLeer > 0 ? (
+            <span className="rounded-full bg-acento-rojo px-2 py-0.5 text-xs font-semibold text-white">
+              {sinLeer}
+              <span className="sr-only"> sin leer</span>
+            </span>
+          ) : null}
+        </NavLink>
 
         <nav aria-label="Principal" className="flex flex-1 flex-col gap-3">
           {grupos.map((grupo) => (

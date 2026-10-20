@@ -8,6 +8,7 @@ import {
   ListChecks,
   Lock,
   ScanLine,
+  CalendarCheck2,
   CalendarDays,
   Clock,
   GraduationCap,
@@ -55,6 +56,12 @@ export const GRUPOS_MENU: GrupoMenu[] = [
         ruta: '/asistencia/cierre',
         texto: 'Cierre del día',
         Icono: Lock,
+        roles: ['ADMIN', 'AUXILIAR'],
+      },
+      {
+        ruta: '/asistencia/cierre-mensual',
+        texto: 'Cierre mensual',
+        Icono: CalendarCheck2,
         roles: ['ADMIN', 'AUXILIAR'],
       },
       {

@@ -17,7 +17,9 @@ import { SuspensionesPage } from './features/correcciones/SuspensionesPage'
 import { EstudiantesPage } from './features/estudiantes/EstudiantesPage'
 import { ImportarNominaPage } from './features/estudiantes/ImportarNominaPage'
 import { FichaEstudiantePage } from './features/estudiantes/FichaEstudiantePage'
+import { AvisosPage } from './features/avisos/AvisosPage'
 import { InicioPage } from './features/inicio/InicioPage'
+import { CierreMensualPage } from './features/mensual/CierreMensualPage'
 import { AniosPage } from './features/organizacion/AniosPage'
 import { BloqueosPage } from './features/organizacion/BloqueosPage'
 import { CalendarioPage } from './features/organizacion/CalendarioPage'
@@ -49,6 +51,7 @@ export default function App() {
           <Route element={<RutaProtegida />}>
             <Route element={<LayoutAutenticado />}>
               <Route index element={<InicioPage />} />
+              <Route path="/avisos" element={<AvisosPage />} />
               <Route element={<RutaProtegida roles={['ADMIN']} />}>
                 <Route path="/personal" element={<PersonalPage />} />
                 <Route path="/organizacion/anios" element={<AniosPage />} />
@@ -73,6 +76,7 @@ export default function App() {
                 />
                 <Route path="/asistencia/manual" element={<RegistroManualPage />} />
                 <Route path="/asistencia/cierre" element={<CierrePage />} />
+                <Route path="/asistencia/cierre-mensual" element={<CierreMensualPage />} />
                 <Route path="/asistencia/correccion" element={<CorreccionPage />} />
                 <Route path="/asistencia/justificaciones" element={<JustificacionesPage />} />
                 <Route path="/asistencia/suspensiones" element={<SuspensionesPage />} />
