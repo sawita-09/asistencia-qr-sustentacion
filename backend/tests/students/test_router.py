@@ -83,7 +83,13 @@ def test_buscar_reenvia_filtros_y_conserva_el_documento_con_cero(
     respuesta = cliente.get(
         "/api/v1/estudiantes",
         headers=CABECERAS,
-        params={"buscar": "quispe", "aula_id": AULA_ID, "fecha": "2026-10-19", "limite": 20},
+        params={
+            "buscar": "quispe",
+            "aula_id": AULA_ID,
+            "fecha": "2026-10-19",
+            "limite": 20,
+            "grado": 1,
+        },
     )
 
     assert respuesta.status_code == 200
@@ -97,6 +103,7 @@ def test_buscar_reenvia_filtros_y_conserva_el_documento_con_cero(
             "p_fecha": "2026-10-19",
             "p_limite": 20,
             "p_desplazamiento": 0,
+            "p_grado": 1,
         },
     )
 

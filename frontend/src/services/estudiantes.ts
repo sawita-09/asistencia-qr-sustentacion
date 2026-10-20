@@ -10,6 +10,8 @@ import { solicitar } from './api'
 export type FiltrosEstudiantes = {
   buscar?: string
   aula_id?: string
+  /** Todas las secciones de un grado (1–5). */
+  grado?: number
   anio_id?: string
   fecha?: string
   limite?: number

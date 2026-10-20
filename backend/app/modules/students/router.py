@@ -52,6 +52,7 @@ async def buscar_estudiantes(
     fecha: date | None = None,
     limite: Limite = 50,
     desplazamiento: Annotated[int, Query(ge=0)] = 0,
+    grado: Annotated[int | None, Query(ge=1, le=5)] = None,
 ) -> PaginaEstudiantes:
     datos = await cliente.rpc(
         "estudiantes_buscar",
@@ -62,6 +63,7 @@ async def buscar_estudiantes(
             p_fecha=fecha,
             p_limite=limite,
             p_desplazamiento=desplazamiento,
+            p_grado=grado,
         ),
         token,
         request_id,

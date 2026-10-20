@@ -31,6 +31,7 @@ export function EstudiantesPage() {
   const [texto, setTexto] = useState('')
   const [buscar, setBuscar] = useState('')
   const [aulaId, setAulaId] = useState('')
+  const [grado, setGrado] = useState('')
   const [fecha, setFecha] = useState('')
   const [pagina, setPagina] = useState(0)
   const [registrando, setRegistrando] = useState(false)
@@ -53,6 +54,7 @@ export function EstudiantesPage() {
   const filtros = {
     buscar: buscar || undefined,
     aula_id: aulaId || undefined,
+    grado: grado ? Number(grado) : undefined,
     fecha: gestiona ? fechaConsulta : undefined,
     limite: POR_PAGINA,
     desplazamiento: pagina * POR_PAGINA,
@@ -109,7 +111,9 @@ export function EstudiantesPage() {
         </div>
       ) : null}
 
-      <div className="grid gap-3 rounded-lg border border-borde bg-superficie p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div
+        className={`grid gap-3 rounded-lg border border-borde bg-superficie p-4 sm:grid-cols-2 ${gestiona ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}
+      >
         <Campo
           etiqueta="Buscar"
           type="search"
@@ -126,6 +130,7 @@ export function EstudiantesPage() {
           onChange={(e) => {
             anios.elegir(e.target.value)
             setAulaId('')
+            setGrado('')
             setPagina(0)
           }}
         >
@@ -137,19 +142,37 @@ export function EstudiantesPage() {
           ))}
         </Selector>
         <Selector
-          etiqueta="Aula"
+          etiqueta="Grado"
+          value={grado}
+          onChange={(e) => {
+            setGrado(e.target.value)
+            setAulaId('')
+            setPagina(0)
+          }}
+        >
+          <option value="">Todos</option>
+          {[1, 2, 3, 4, 5].map((g) => (
+            <option key={g} value={g}>
+              {g}.º grado
+            </option>
+          ))}
+        </Selector>
+        <Selector
+          etiqueta="Sección / aula"
           value={aulaId}
           onChange={(e) => {
             setAulaId(e.target.value)
             setPagina(0)
           }}
         >
-          <option value="">Todas</option>
-          {aulas.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.nombre}
-            </option>
-          ))}
+          <option value="">{grado ? 'Todas las secciones' : 'Todas'}</option>
+          {aulas
+            .filter((a) => !grado || String(a.grado) === grado)
+            .map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.nombre}
+              </option>
+            ))}
         </Selector>
         {gestiona ? (
           <Campo
@@ -176,7 +199,7 @@ export function EstudiantesPage() {
         <Cargando texto="Cargando estudiantes…" />
       ) : datos && datos.filas.length === 0 ? (
         <p className="rounded-lg border border-dashed border-borde bg-superficie p-8 text-center text-sm text-texto-suave">
-          {buscar || aulaId
+          {buscar || aulaId || grado
             ? 'Ningún estudiante coincide con la búsqueda.'
             : gestiona
               ? 'Todavía no hay estudiantes registrados.'

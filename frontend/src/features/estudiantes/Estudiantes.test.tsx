@@ -117,6 +117,34 @@ describe('EstudiantesPage', () => {
     expect(buscar.mock.calls[0]![0]).toMatchObject({ limite: 20, desplazamiento: 0 })
   })
 
+  test('filtra por grado y luego por sección del grado', async () => {
+    organizacion()
+    vi.spyOn(servicioOrganizacion, 'listarAulas').mockResolvedValue([
+      AULA_1A,
+      AULA_1B,
+      { ...AULA_1A, id: 'aula-2a', grado: 2, nombre: '2.º A' },
+    ])
+    const buscar = vi.spyOn(servicioEstudiantes, 'buscar').mockResolvedValue({
+      total: 1,
+      limite: 20,
+      desplazamiento: 0,
+      fecha: '2026-10-19',
+      filas: [ANA],
+    })
+    como(['AUXILIAR'], <EstudiantesPage />)
+    await screen.findByRole('table')
+
+    await userEvent.selectOptions(screen.getByLabelText('Grado'), '1')
+    expect(buscar.mock.lastCall![0]).toMatchObject({ grado: 1, aula_id: undefined })
+    const secciones = within(screen.getByLabelText('Sección / aula'))
+      .getAllByRole('option')
+      .map((o) => o.textContent)
+    expect(secciones).toEqual(['Todas las secciones', '1.º A', '1.º B'])
+
+    await userEvent.selectOptions(screen.getByLabelText('Sección / aula'), 'aula-1b')
+    expect(buscar.mock.lastCall![0]).toMatchObject({ grado: 1, aula_id: 'aula-1b' })
+  })
+
   test('quien empieza en una fecha futura muestra su próxima aula, no «Sin aula»', async () => {
     organizacion()
     vi.spyOn(servicioEstudiantes, 'buscar').mockResolvedValue({
