@@ -23,7 +23,14 @@ export function horaCorta(valor: string | null | undefined): string {
   return valor ? valor.slice(0, 5) : '—'
 }
 
-/** Fecha de hoy en formato aaaa-mm-dd según el reloj del equipo (solo para valores iniciales de formularios). */
-export function hoyIso(): string {
-  return new Date().toISOString().slice(0, 10)
+// en-CA da aaaa-mm-dd.
+const FECHA_ISO_LIMA = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' })
+
+/**
+ * Fecha de hoy (aaaa-mm-dd) en America/Lima según el reloj del equipo; solo para
+ * valores iniciales de formularios (la fecha oficial la decide la base de datos).
+ * No usa UTC: desde las 19:00 de Lima, UTC ya es el día siguiente.
+ */
+export function hoyIso(ahora: Date = new Date()): string {
+  return FECHA_ISO_LIMA.format(ahora)
 }
