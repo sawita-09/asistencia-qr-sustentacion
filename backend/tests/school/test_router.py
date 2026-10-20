@@ -226,6 +226,39 @@ def test_crear_excepcion_de_calendario_con_hora(
     assert parametros["p_hora_interrupcion"] == "10:30:00"
     assert parametros["p_aula_id"] is None
     assert parametros["p_grado"] == 1
+    assert parametros["p_categoria"] is None
+
+
+def test_feriado_lleva_categoria_y_se_valida_la_forma(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    supabase.respuestas["calendario_excepcion_crear"] = {
+        **EXCEPCION,
+        "tipo": "NO_LECTIVO",
+        "categoria": "FERIADO",
+        "hora_interrupcion": None,
+    }
+    cuerpo = {
+        "operation_id": OP,
+        "anio_id": ANIO["id"],
+        "fecha": "2026-07-28",
+        "alcance": "INSTITUCION",
+        "tipo": "NO_LECTIVO",
+        "motivo": "Fiestas Patrias",
+    }
+    invalida = cliente.post(
+        "/api/v1/calendario/excepciones", headers=CABECERAS, json={**cuerpo, "categoria": "PUENTE"}
+    )
+    assert invalida.status_code == 422
+
+    creada = cliente.post(
+        "/api/v1/calendario/excepciones",
+        headers=CABECERAS,
+        json={**cuerpo, "categoria": "FERIADO"},
+    )
+    assert creada.status_code == 201
+    assert creada.json()["categoria"] == "FERIADO"
+    assert supabase.llamadas[0][1]["p_categoria"] == "FERIADO"
 
 
 def test_eliminar_excepcion_y_consultar_dia(cliente: TestClient, supabase: SupabaseFalso) -> None:

@@ -212,6 +212,7 @@ async def crear_excepcion_calendario(
             p_tipo=datos.tipo,
             p_hora_interrupcion=datos.hora_interrupcion,
             p_motivo=datos.motivo,
+            p_categoria=datos.categoria,
         ),
         token,
         request_id,

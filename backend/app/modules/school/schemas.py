@@ -91,6 +91,10 @@ class EstadoAulaEntrada(_Entrada):
 # --- Calendario ------------------------------------------------------------------------
 
 
+# N-28: solo en NO_LECTIVO; para ver el calendario por colores. Nula = sin categoría.
+CategoriaNoLectivo = Literal["FERIADO", "VACACIONES", "SIN_CLASES"]
+
+
 class ExcepcionCalendario(BaseModel):
     id: UUID
     anio_id: UUID
@@ -100,6 +104,7 @@ class ExcepcionCalendario(BaseModel):
     aula_id: UUID | None
     aula: str | None
     tipo: TipoExcepcionCalendario
+    categoria: CategoriaNoLectivo | None = None
     hora_interrupcion: time | None
     motivo: str
     creada_en: datetime
@@ -117,6 +122,7 @@ class ExcepcionCalendarioEntrada(_Entrada):
     tipo: TipoExcepcionCalendario
     hora_interrupcion: time | None = None
     motivo: Motivo
+    categoria: CategoriaNoLectivo | None = None
 
 
 class EliminarEntrada(_Entrada):
