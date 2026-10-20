@@ -86,6 +86,8 @@ type Metodo = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
 type Opciones = {
   cuerpo?: unknown
+  /** Formulario multipart (archivos). El navegador pone el Content-Type con su límite. */
+  formulario?: FormData
   consulta?: Record<string, string | number | undefined | null>
   senal?: AbortSignal
   /** Token explícito (justo después de ingresar, antes de que la sesión quede guardada). */
@@ -144,7 +146,7 @@ export async function solicitar<T>(
   if (token) {
     cabeceras.Authorization = `Bearer ${token}`
   }
-  if (opciones.cuerpo !== undefined) {
+  if (opciones.cuerpo !== undefined && opciones.formulario === undefined) {
     cabeceras['Content-Type'] = 'application/json'
   }
 
@@ -155,7 +157,9 @@ export async function solicitar<T>(
         const r = await dependencias.fetch(construirUrl(ruta, opciones.consulta), {
           method: metodo,
           headers: cabeceras,
-          body: opciones.cuerpo === undefined ? undefined : JSON.stringify(opciones.cuerpo),
+          body:
+            opciones.formulario ??
+            (opciones.cuerpo === undefined ? undefined : JSON.stringify(opciones.cuerpo)),
           signal: senal,
           credentials: 'omit',
           cache: 'no-store',

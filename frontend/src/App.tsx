@@ -6,6 +6,7 @@ import { IngresarPage } from './features/acceso/IngresarPage'
 import { NuevaContrasenaPage } from './features/acceso/NuevaContrasenaPage'
 import { RecuperarPage } from './features/acceso/RecuperarPage'
 import { EstudiantesPage } from './features/estudiantes/EstudiantesPage'
+import { ImportarNominaPage } from './features/estudiantes/ImportarNominaPage'
 import { FichaEstudiantePage } from './features/estudiantes/FichaEstudiantePage'
 import { InicioPage } from './features/inicio/InicioPage'
 import { AniosPage } from './features/organizacion/AniosPage'
@@ -43,6 +44,7 @@ export default function App() {
                 <Route path="/estudiantes/:id" element={<FichaEstudiantePage />} />
               </Route>
               <Route element={<RutaProtegida roles={['ADMIN', 'AUXILIAR']} />}>
+                <Route path="/estudiantes/importar" element={<ImportarNominaPage />} />
                 <Route path="/organizacion/calendario" element={<CalendarioPage />} />
                 <Route path="/organizacion/horarios" element={<HorariosPage />} />
               </Route>

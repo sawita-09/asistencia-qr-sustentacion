@@ -1,4 +1,4 @@
-import { Search, UserPlus } from 'lucide-react'
+import { FileUp, Search, UserPlus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 
@@ -79,10 +79,19 @@ export function EstudiantesPage() {
           </p>
         </div>
         {gestiona ? (
-          <Boton onClick={() => setRegistrando(true)} disabled={!anio}>
-            <UserPlus className="size-4" aria-hidden="true" />
-            Registrar estudiante
-          </Boton>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              to="/estudiantes/importar"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-borde bg-superficie px-4 text-sm font-medium text-texto hover:bg-fondo"
+            >
+              <FileUp className="size-4" aria-hidden="true" />
+              Importar nómina
+            </Link>
+            <Boton onClick={() => setRegistrando(true)} disabled={!anio}>
+              <UserPlus className="size-4" aria-hidden="true" />
+              Registrar estudiante
+            </Boton>
+          </div>
         ) : null}
       </div>
 

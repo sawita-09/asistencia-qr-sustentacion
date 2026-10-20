@@ -35,6 +35,21 @@ describe('solicitar', () => {
     expect(cabeceras.Authorization).toBe('Bearer token-ficticio')
   })
 
+  test('un formulario se envía tal cual, sin Content-Type JSON', async () => {
+    const fetchFalso = vi.fn<typeof fetch>(async () => respuestaJson(200, { ok: true }))
+    preparar(fetchFalso)
+    const formulario = new FormData()
+    formulario.append('aula_id', 'aula-1')
+
+    await solicitar('POST', '/importaciones/vista-previa', { formulario })
+
+    const [, init] = fetchFalso.mock.calls[0]!
+    expect(init?.body).toBe(formulario)
+    const cabeceras = (init?.headers ?? {}) as Record<string, string>
+    expect(cabeceras['Content-Type']).toBeUndefined()
+    expect(cabeceras.Authorization).toBe('Bearer token-ficticio')
+  })
+
   test('204 devuelve undefined', async () => {
     preparar(vi.fn<typeof fetch>(async () => new Response(null, { status: 204 })))
     await expect(solicitar('POST', '/sesion/cerrar')).resolves.toBeUndefined()
