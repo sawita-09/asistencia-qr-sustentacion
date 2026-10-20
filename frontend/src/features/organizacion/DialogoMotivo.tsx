@@ -14,6 +14,8 @@ type Props<TResultado> = {
   peligro?: boolean
   /** false para comandos que la Base no exige motivar (por ejemplo, activar un año). */
   requiereMotivo?: boolean
+  /** Etiqueta del texto obligatorio (por defecto «Motivo»; p. ej. «Resolución»). */
+  etiquetaMotivo?: string
   /** Campos adicionales (controlados por el contenedor). */
   children?: ReactNode
   /** Validación de los campos adicionales; devuelve el mensaje de error o null. */
@@ -34,6 +36,7 @@ export function DialogoMotivo<TResultado>({
   textoBoton,
   peligro = false,
   requiereMotivo = true,
+  etiquetaMotivo = 'Motivo',
   children,
   validar,
   ejecutar,
@@ -62,7 +65,9 @@ export function DialogoMotivo<TResultado>({
       return
     }
     if (requiereMotivo && motivo.trim().length < 3) {
-      setError('Indica el motivo (al menos 3 caracteres).')
+      setError(
+        `Indica ${etiquetaMotivo === 'Motivo' ? 'el motivo' : `la ${etiquetaMotivo.toLowerCase()}`} (al menos 3 caracteres).`,
+      )
       return
     }
     setError(null)
@@ -86,7 +91,7 @@ export function DialogoMotivo<TResultado>({
         {children}
         {requiereMotivo ? (
           <AreaTexto
-            etiqueta="Motivo"
+            etiqueta={etiquetaMotivo}
             ayuda="Queda registrado en la auditoría."
             value={motivo}
             onChange={(e) => setMotivo(e.target.value)}

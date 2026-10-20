@@ -67,6 +67,8 @@ export type ExcepcionCalendario = {
   hora_interrupcion: string | null
   motivo: string
   creada_en: string
+  /** Solo al crear o eliminar: caso abierto si la fecha ya tenía registros (Base §7.2). */
+  caso_revision_id?: string | null
 }
 
 export type DiaEscolar = {

@@ -12,6 +12,7 @@ import {
   Clock,
   GraduationCap,
   House,
+  Inbox,
   IdCard,
   School,
   ShieldBan,
@@ -72,6 +73,12 @@ export const GRUPOS_MENU: GrupoMenu[] = [
         ruta: '/asistencia/suspensiones',
         texto: 'Suspensiones',
         Icono: Ban,
+        roles: ['ADMIN', 'AUXILIAR'],
+      },
+      {
+        ruta: '/asistencia/casos',
+        texto: 'Casos en revisión',
+        Icono: Inbox,
         roles: ['ADMIN', 'AUXILIAR'],
       },
       {

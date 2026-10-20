@@ -36,6 +36,13 @@ const ORIGEN_LEGIBLE: Record<string, string> = {
 }
 
 /** Calendario escolar (RF-ORG-03, RF-ORG-08). ADMIN y AUXILIAR: el servidor lo exige. */
+/** §7.2: el cambio no recalcula lo registrado; se avisa del caso en revisión. */
+function avisoCaso(e: ExcepcionCalendario): string {
+  return e.caso_revision_id
+    ? ' Esa fecha ya tenía asistencia registrada: no se recalculó y se abrió un caso en revisión.'
+    : ''
+}
+
 export function CalendarioPage() {
   const anios = useAnioElegido()
   const elegido = anios.elegido
@@ -145,7 +152,9 @@ export function CalendarioPage() {
           anioId={elegido.id}
           aulas={aulas.datos ?? []}
           alCerrar={() => setDialogo(null)}
-          alCompletar={(e) => completado(`Excepción del ${fechaLegible(e.fecha)} registrada.`)}
+          alCompletar={(e) =>
+            completado(`Excepción del ${fechaLegible(e.fecha)} registrada.${avisoCaso(e)}`)
+          }
         />
       ) : null}
       <DialogoMotivo
@@ -166,7 +175,9 @@ export function CalendarioPage() {
           )
         }
         alCerrar={() => setDialogo(null)}
-        alCompletar={(e) => completado(`Excepción del ${fechaLegible(e.fecha)} eliminada.`)}
+        alCompletar={(e) =>
+          completado(`Excepción del ${fechaLegible(e.fecha)} eliminada.${avisoCaso(e)}`)
+        }
       />
     </div>
   )

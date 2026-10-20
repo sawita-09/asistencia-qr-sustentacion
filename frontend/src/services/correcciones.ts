@@ -1,5 +1,9 @@
 import type {
   AlcanceJustificacion,
+  BandejaCasos,
+  CasoRevision,
+  EstadoCaso,
+  TipoCaso,
   ClasificacionRegularizacion,
   DiaEstudiante,
   Justificacion,
@@ -97,5 +101,25 @@ export const servicioCorrecciones = {
       'POST',
       `/asistencia/suspensiones/${encodeURIComponent(suspensionId)}/excepciones`,
       conOperacion(operationId, { fecha, motivo }),
+    ),
+  casos: (
+    filtros: {
+      estado: EstadoCaso | 'TODOS'
+      tipo?: TipoCaso
+      limite: number
+      desplazamiento: number
+    },
+    senal?: AbortSignal,
+  ) => solicitar<BandejaCasos>('GET', '/asistencia/casos-revision', { consulta: filtros, senal }),
+  resolverCaso: (
+    operationId: string,
+    casoId: string,
+    estado: 'RESUELTO' | 'DESCARTADO',
+    resolucion: string,
+  ) =>
+    solicitar<CasoRevision>(
+      'POST',
+      `/asistencia/casos-revision/${encodeURIComponent(casoId)}/resolver`,
+      conOperacion(operationId, { estado, resolucion }),
     ),
 }

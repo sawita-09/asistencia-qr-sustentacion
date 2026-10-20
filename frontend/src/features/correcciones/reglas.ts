@@ -3,7 +3,7 @@
  * real de la Base §7.5 la decide el servidor y aquí solo se anticipa qué
  * acciones tiene sentido ofrecer).
  */
-import type { DiaEstudiante, HechoDia, Suspension } from '../../types/correcciones'
+import type { CasoRevision, DiaEstudiante, HechoDia, Suspension } from '../../types/correcciones'
 
 /** Máximo de fechas por justificación (lo valida también el servidor). */
 export const MAXIMO_FECHAS = 120
@@ -114,4 +114,31 @@ export function estadoSuspension(
   if (hoy >= s.desde && hoy <= s.hasta_efectivo) return 'VIGENTE'
   if (hoy < s.desde) return 'PROGRAMADA'
   return s.levantada_desde ? 'LEVANTADA' : 'TERMINADA'
+}
+
+const TIPO_EXCEPCION: Record<string, string> = {
+  NO_LECTIVO: 'día sin clases',
+  JORNADA_ESPECIAL: 'jornada especial',
+}
+
+/** Qué pasó en un caso en revisión, a partir de sus referencias (solo presentación). */
+export function describirCaso(caso: CasoRevision, legible: (f: string) => string): string {
+  const ref = caso.referencias
+  switch (caso.tipo) {
+    case 'INCORPORACION_RETROACTIVA':
+      return `Se incorporó al aula con fecha ${caso.desde ? legible(caso.desde) : '—'} y el aula ya tenía registros hasta el ${caso.hasta ? legible(caso.hasta) : '—'}. No se crearon faltas ni presencias para esos días.`
+    case 'SUSPENSION_RETROACTIVA': {
+      const fechas = Array.isArray(ref.fechas) ? (ref.fechas as string[]) : []
+      return `La suspensión abarca días con asistencia ya registrada (${fechas.map(legible).join(', ')}). No se cambió nada.`
+    }
+    case 'CAMBIO_CALENDARIO': {
+      const excepcion = (ref.excepcion ?? {}) as { tipo?: string; fecha?: string }
+      const aulas = Array.isArray(ref.aulas) ? (ref.aulas as { aula: string }[]) : []
+      const accion = ref.accion === 'ELIMINAR' ? 'Se eliminó' : 'Se registró'
+      const tipo = TIPO_EXCEPCION[excepcion.tipo ?? ''] ?? excepcion.tipo ?? 'una excepción'
+      return `${accion} «${tipo}» para el ${excepcion.fecha ? legible(excepcion.fecha) : '—'} y ya había registros en ${aulas.map((a) => a.aula).join(', ')}. No se recalculó nada.`
+    }
+    default:
+      return ''
+  }
 }

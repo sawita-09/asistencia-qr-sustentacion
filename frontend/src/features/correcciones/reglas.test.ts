@@ -4,6 +4,7 @@ import type { DiaEstudiante, HechoDia } from '../../types/correcciones'
 import {
   accionesDisponibles,
   dependientesVigentes,
+  describirCaso,
   estadoSuspension,
   fechasDelRango,
   MAXIMO_FECHAS,
@@ -133,4 +134,47 @@ test('estado de una suspensión según la fecha y el levantamiento', () => {
   expect(estadoSuspension(levantada, '2026-10-23')).toBe('LEVANTADA')
   const anulada = { ...s, hasta_efectivo: '2026-10-19', levantada_desde: '2026-10-20' }
   expect(estadoSuspension(anulada, '2026-10-20')).toBe('ANULADA')
+})
+
+test('describirCaso explica cada tipo con sus referencias', () => {
+  const base = {
+    id: 'c',
+    estado: 'ABIERTO' as const,
+    estudiante: null,
+    aula_id: null,
+    aula: null,
+    desde: '2026-10-01',
+    hasta: '2026-10-19',
+    creado_en: '2026-10-20T15:00:00Z',
+    creado_por: null,
+    resuelto_en: null,
+    resuelto_por: null,
+    resolucion: null,
+  }
+  const legible = (f: string) => f.slice(5)
+  expect(
+    describirCaso({ ...base, tipo: 'INCORPORACION_RETROACTIVA', referencias: {} }, legible),
+  ).toMatch(/con fecha 10-01 .* hasta el 10-19/)
+  expect(
+    describirCaso(
+      { ...base, tipo: 'SUSPENSION_RETROACTIVA', referencias: { fechas: ['2026-10-20'] } },
+      legible,
+    ),
+  ).toContain('(10-20)')
+  expect(
+    describirCaso(
+      {
+        ...base,
+        tipo: 'CAMBIO_CALENDARIO',
+        referencias: {
+          accion: 'ELIMINAR',
+          excepcion: { tipo: 'NO_LECTIVO', fecha: '2026-10-20' },
+          aulas: [{ aula: '1.º A' }, { aula: '1.º B' }],
+        },
+      },
+      legible,
+    ),
+  ).toBe(
+    'Se eliminó «día sin clases» para el 10-20 y ya había registros en 1.º A, 1.º B. No se recalculó nada.',
+  )
 })

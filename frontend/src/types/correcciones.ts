@@ -110,3 +110,44 @@ export type Suspension = {
 }
 
 export type ResultadoSuspension = { suspension: Suspension; caso_revision_id?: string | null }
+
+export type EstadoCaso = 'ABIERTO' | 'RESUELTO' | 'DESCARTADO'
+export type TipoCaso =
+  | 'INCORPORACION_RETROACTIVA'
+  | 'SUSPENSION_RETROACTIVA'
+  | 'CAMBIO_CALENDARIO'
+  | 'SALIDA_AUTOMATICA_INCIERTA'
+  | 'CONFLICTO_CIERRE'
+
+export const ETIQUETA_TIPO_CASO: Record<TipoCaso, string> = {
+  INCORPORACION_RETROACTIVA: 'Incorporación con fecha anterior',
+  SUSPENSION_RETROACTIVA: 'Suspensión sobre días con asistencia',
+  CAMBIO_CALENDARIO: 'Cambio de calendario sobre días con registros',
+  SALIDA_AUTOMATICA_INCIERTA: 'Salida automática incierta',
+  CONFLICTO_CIERRE: 'Conflicto de cierre',
+}
+
+export type CasoRevision = {
+  id: string
+  tipo: TipoCaso
+  estado: EstadoCaso
+  estudiante: { id: string; codigo: string; apellidos: string; nombres: string } | null
+  aula_id: string | null
+  aula: string | null
+  desde: string | null
+  hasta: string | null
+  referencias: Record<string, unknown>
+  creado_en: string
+  creado_por: string | null
+  resuelto_en: string | null
+  resuelto_por: string | null
+  resolucion: string | null
+}
+
+export type BandejaCasos = {
+  total: number
+  abiertos: number
+  limite: number
+  desplazamiento: number
+  filas: CasoRevision[]
+}

@@ -10,6 +10,7 @@ import { CierrePage } from './features/asistencia/CierrePage'
 import { RegistroManualPage } from './features/asistencia/RegistroManualPage'
 import { RelacionDiariaPage } from './features/asistencia/RelacionDiariaPage'
 import { CarnetsPage } from './features/carnets/CarnetsPage'
+import { CasosRevisionPage } from './features/correcciones/CasosRevisionPage'
 import { CorreccionPage } from './features/correcciones/CorreccionPage'
 import { JustificacionesPage } from './features/correcciones/JustificacionesPage'
 import { SuspensionesPage } from './features/correcciones/SuspensionesPage'
@@ -75,6 +76,7 @@ export default function App() {
                 <Route path="/asistencia/correccion" element={<CorreccionPage />} />
                 <Route path="/asistencia/justificaciones" element={<JustificacionesPage />} />
                 <Route path="/asistencia/suspensiones" element={<SuspensionesPage />} />
+                <Route path="/asistencia/casos" element={<CasosRevisionPage />} />
                 <Route path="/organizacion/calendario" element={<CalendarioPage />} />
                 <Route path="/organizacion/horarios" element={<HorariosPage />} />
                 <Route path="/organizacion/bloqueos" element={<BloqueosPage />} />
