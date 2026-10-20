@@ -11,8 +11,9 @@ DB_URL="${DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}"
 PSQL=(psql -X -q -v ON_ERROR_STOP=1 -At "$DB_URL")
 
 if [[ "$("${PSQL[@]}" -c "select count(*) from app.cuenta c join app.cuenta_rol r on r.cuenta_id = c.id and r.rol = 'ADMIN' and r.revocado_en is null where c.estado = 'ACTIVA'")" != "0" ]]; then
-  echo "OMITIDA: ya existen administradores activos en esta base (ejecútala tras npm run db:reset)."
-  exit 0
+  echo "OMITIDA (no aprobada): ya existen administradores activos en esta base."
+  echo "Ejecútala en una base vacía: bash supabase/tests/entorno_aislado.sh"
+  exit 2
 fi
 
 read -r A SA B SB < <("${PSQL[@]}" <<'SQL'
