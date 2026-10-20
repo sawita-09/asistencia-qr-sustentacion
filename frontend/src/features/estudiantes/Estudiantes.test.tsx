@@ -21,6 +21,7 @@ const ANA: EstudianteResumen = {
   apellidos: 'Quispe Rojas',
   nombres: 'Ana',
   aula: { id: AULA_1A.id, nombre: '1.º A', anio: 2026, asignacion_id: 'asig-1' },
+  proxima_aula: null,
   fecha_nacimiento: '2012-05-01',
   documento: { tipo: 'DNI', numero: '01234567' },
 }
@@ -112,6 +113,35 @@ describe('EstudiantesPage', () => {
     expect(screen.getByText('Mostrando 1–1 de 41')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Registrar estudiante/ })).toBeInTheDocument()
     expect(buscar.mock.calls[0]![0]).toMatchObject({ limite: 20, desplazamiento: 0 })
+  })
+
+  test('quien empieza en una fecha futura muestra su próxima aula, no «Sin aula»', async () => {
+    organizacion()
+    vi.spyOn(servicioEstudiantes, 'buscar').mockResolvedValue({
+      total: 1,
+      limite: 20,
+      desplazamiento: 0,
+      fecha: '2026-10-19',
+      filas: [
+        {
+          ...ANA,
+          aula: null,
+          proxima_aula: {
+            id: 'aula-5c',
+            nombre: '5.º C',
+            anio: 2026,
+            asignacion_id: 'a',
+            desde: '2026-10-20',
+          },
+        },
+      ],
+    })
+
+    como(['AUXILIAR'], <EstudiantesPage />)
+
+    const tabla = await screen.findByRole('table')
+    expect(within(tabla).getByText(/5\.º C desde el/)).toBeInTheDocument()
+    expect(within(tabla).queryByText('Sin aula')).toBeNull()
   })
 
   test('el docente no ve documentos ni puede registrar', async () => {
@@ -263,7 +293,7 @@ describe('FichaEstudiantePage', () => {
     como(['DOCENTE'], <FichaEstudiantePage />, '/estudiantes/est-1')
 
     expect(await screen.findByText('Quispe Rojas, Ana')).toBeInTheDocument()
-    expect(screen.getByText('Aula hoy: 1.º A')).toBeInTheDocument()
+    expect(screen.getByText('Aula: 1.º A')).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Documentos' })).toBeNull()
     expect(screen.queryByRole('button', { name: /Corregir datos/ })).toBeNull()
   })

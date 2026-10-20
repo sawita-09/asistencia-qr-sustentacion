@@ -24,6 +24,7 @@ import {
   DialogoIncorporar,
   DialogoTerminar,
 } from './DialogosFicha'
+import { textoAula } from './aula'
 
 type Accion =
   | { tipo: 'datos' | 'agregar-documento' | 'cambiar-aula' | 'terminar' | 'incorporar' }
@@ -79,8 +80,8 @@ export function FichaEstudiantePage() {
             {estudiante.apellidos}, {estudiante.nombres}
           </h1>
           <p className="mt-1 text-sm text-texto-suave">
-            {estudiante.aula
-              ? `Aula hoy: ${estudiante.aula.nombre}`
+            {estudiante.aula || estudiante.proxima_aula
+              ? `Aula: ${textoAula(estudiante)}`
               : 'Hoy no tiene aula asignada.'}
           </p>
         </div>

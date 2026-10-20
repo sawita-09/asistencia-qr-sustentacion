@@ -17,6 +17,7 @@ import {
 } from '../../types/estudiantes'
 import { fechaLegible, hoyIso } from '../organizacion/formato'
 import { useAnioElegido } from '../organizacion/useAnioElegido'
+import { textoAula } from './aula'
 import { DialogoRegistrar } from './DialogoRegistrar'
 import { useAulas } from './useAulas'
 
@@ -231,7 +232,7 @@ export function EstudiantesPage() {
                       {estudiante.apellidos}, {estudiante.nombres}
                     </Link>
                   </td>
-                  <td className="px-4 py-3">{estudiante.aula?.nombre ?? 'Sin aula'}</td>
+                  <td className="px-4 py-3">{textoAula(estudiante)}</td>
                   {gestiona ? (
                     <>
                       <td className="px-4 py-3">
@@ -302,7 +303,7 @@ function FichaBreve({ estudiante }: { estudiante: EstudianteResumen }) {
         {estudiante.apellidos}, {estudiante.nombres}
       </Link>
       <p className="font-mono text-xs text-texto-suave">{estudiante.codigo}</p>
-      <p className="text-sm">{estudiante.aula?.nombre ?? 'Sin aula'}</p>
+      <p className="text-sm">{textoAula(estudiante)}</p>
       {estudiante.documento ? (
         <p className="text-xs text-texto-suave">
           {ETIQUETA_TIPO_DOCUMENTO[estudiante.documento.tipo]} {estudiante.documento.numero}

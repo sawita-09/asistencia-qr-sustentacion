@@ -34,6 +34,12 @@ class AulaDelEstudiante(BaseModel):
     asignacion_id: UUID
 
 
+class ProximaAula(AulaDelEstudiante):
+    """Aula que empieza después de la fecha consultada, si hoy no tiene una vigente."""
+
+    desde: date
+
+
 class DocumentoPrincipal(BaseModel):
     tipo: TipoDocumento
     numero: str
@@ -47,6 +53,7 @@ class EstudianteResumen(BaseModel):
     apellidos: str
     nombres: str
     aula: AulaDelEstudiante | None
+    proxima_aula: ProximaAula | None = None
     fecha_nacimiento: date | None = None
     documento: DocumentoPrincipal | None = None
 

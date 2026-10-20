@@ -42,6 +42,8 @@ export type EstudianteResumen = {
   apellidos: string
   nombres: string
   aula: AulaDelEstudiante | null
+  /** Si hoy no tiene aula vigente: la que empieza después (fecha efectiva futura). */
+  proxima_aula: (AulaDelEstudiante & { desde: string }) | null
   fecha_nacimiento: string | null
   documento: { tipo: TipoDocumento; numero: string } | null
 }
