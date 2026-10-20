@@ -50,6 +50,18 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  base-de-datos:
+    name: Base de datos (migraciones y pgTAP)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.121.0
+      - run: supabase db start
+      - run: supabase db lint --schema app,api --level warning --fail-on warning
+      - run: supabase test db
+
   secretos:
     name: Búsqueda de secretos
     runs-on: ubuntu-latest

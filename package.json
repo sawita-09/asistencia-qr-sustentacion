@@ -1,0 +1,16 @@
+{
+  "name": "asistencia-qr-alfonso-ugarte",
+  "private": true,
+  "description": "Herramientas de la raíz: Supabase CLI fijada para base de datos local y CI.",
+  "scripts": {
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "db:test": "supabase test db",
+    "db:lint": "supabase db lint --schema app,api --level warning --fail-on warning",
+    "db:nueva": "supabase migration new"
+  },
+  "devDependencies": {
+    "supabase": "2.121.0"
+  }
+}

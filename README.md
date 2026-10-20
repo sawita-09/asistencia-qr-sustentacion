@@ -24,7 +24,7 @@ apoderados.
 - Node.js 24 LTS y npm
 - Python 3.13 o superior y [uv](https://docs.astral.sh/uv/)
 - Docker (para la base de datos local de Supabase)
-- Supabase CLI (se usa mediante `npx supabase`)
+- Supabase CLI: fijada en `package.json` de la raíz (`npm ci` en la raíz)
 
 ## Comandos
 
@@ -38,9 +38,9 @@ cd backend && uv sync && uv run uvicorn app.main:app --reload
 uv run ruff check . && uv run ruff format --check . && uv run mypy app && uv run pytest
 
 # Base de datos local
-npx supabase start          # levanta PostgreSQL + Auth locales (Docker)
-npx supabase db reset       # aplica migraciones desde cero
-npx supabase test db        # ejecuta pruebas pgTAP
+npm run db:start            # levanta PostgreSQL + Auth locales (Docker)
+npm run db:reset            # aplica migraciones desde cero
+npm run db:test             # ejecuta pruebas pgTAP
 ```
 
 ## Reglas del repositorio
