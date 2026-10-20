@@ -2,6 +2,8 @@ import {
   Backpack,
   Building2,
   ClipboardPen,
+  FileCheck,
+  FilePen,
   ListChecks,
   Lock,
   ScanLine,
@@ -27,7 +29,7 @@ export type GrupoMenu = { titulo: string | null; elementos: ElementoMenu[] }
 
 /**
  * Solo módulos que ya existen (cada fase agrega los suyos: asistencia en F7,
- * reportes en F9). El menú es una guía: la autorización la decide el servidor.
+ * correcciones en F8, reportes en F9). El menú es una guía: la autorización la decide el servidor.
  */
 export const GRUPOS_MENU: GrupoMenu[] = [
   { titulo: null, elementos: [{ ruta: '/', texto: 'Inicio', Icono: House, roles: null }] },
@@ -50,6 +52,18 @@ export const GRUPOS_MENU: GrupoMenu[] = [
         ruta: '/asistencia/cierre',
         texto: 'Cierre del día',
         Icono: Lock,
+        roles: ['ADMIN', 'AUXILIAR'],
+      },
+      {
+        ruta: '/asistencia/correccion',
+        texto: 'Corrección del día',
+        Icono: FilePen,
+        roles: ['ADMIN', 'AUXILIAR'],
+      },
+      {
+        ruta: '/asistencia/justificaciones',
+        texto: 'Justificaciones',
+        Icono: FileCheck,
         roles: ['ADMIN', 'AUXILIAR'],
       },
       {

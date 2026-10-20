@@ -54,24 +54,30 @@ export function esRepeticion(
 export type TonoResultado = 'exito' | 'aviso'
 
 export function tonoDeResultado(resultado: ResultadoAsistencia): TonoResultado {
-  if (resultado.resultado !== 'CONFIRMADO') return 'aviso'
-  return resultado.hecho.clasificacion === 'TARDANZA' ? 'aviso' : 'exito'
+  if (resultado.resultado !== 'CONFIRMADO' || resultado.advertencia) return 'aviso'
+  return resultado.hecho?.clasificacion === 'TARDANZA' ? 'aviso' : 'exito'
+}
+
+const ADVERTENCIAS: Record<string, string> = {
+  REEMPLAZA_AUSENTE_MANUAL: 'Tenía un «Ausente» manual: se reemplazó por este ingreso.',
 }
 
 /** Texto breve del resultado (RF-ASI-02): qué pasó y, si aplica, la clasificación. */
 export function describirResultado(resultado: ResultadoAsistencia): string {
-  const hora = resultado.hecho.hora_observada?.slice(0, 5)
-  switch (resultado.resultado) {
-    case 'DUPLICADO':
-      return `Duplicado: ${resultado.hecho.tipo.startsWith('SALIDA') ? 'salida' : 'ingreso'} ya registrado${hora ? ` a las ${hora}` : ''}.`
-    case 'YA_REGISTRADO_MANUALMENTE':
-      return 'Ya registrado manualmente: sin cambios.'
-    default:
-      if (resultado.hecho.tipo === 'INGRESO') {
-        return resultado.hecho.clasificacion === 'TARDANZA'
-          ? `Tardanza (${hora})`
-          : `Puntual (${hora})`
-      }
-      return `Salida registrada (${hora})`
+  const { hecho } = resultado
+  const hora = hecho?.hora_observada?.slice(0, 5)
+  const advertencia = resultado.advertencia
+    ? ` ${ADVERTENCIAS[resultado.advertencia] ?? resultado.advertencia}`
+    : ''
+  if (resultado.resultado === 'YA_REGISTRADO_MANUALMENTE' || !hecho) {
+    return 'Ya registrado manualmente: sin cambios.'
   }
+  if (resultado.resultado === 'DUPLICADO') {
+    return `Duplicado: ${hecho.tipo.startsWith('SALIDA') ? 'salida' : 'ingreso'} ya registrado${hora ? ` a las ${hora}` : ''}.`
+  }
+  if (hecho.tipo === 'INGRESO') {
+    const texto = hecho.clasificacion === 'TARDANZA' ? 'Tardanza' : 'Puntual'
+    return `${texto}${hora ? ` (${hora})` : ''}${advertencia}`
+  }
+  return `Salida registrada${hora ? ` (${hora})` : ''}`
 }

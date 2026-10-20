@@ -46,8 +46,11 @@ export type ResultadoAsistencia = {
     EstudianteResumen,
     'id' | 'codigo' | 'apellidos' | 'nombres' | 'aula' | 'proxima_aula'
   >
-  hecho: HechoResumen
+  /** Nulo cuando la presencia se fijó por regularización (no hay hecho de ingreso). */
+  hecho: HechoResumen | null
   estado: { resultado_base: string; origen: string; clasificacion_final: string } | null
+  /** REEMPLAZA_AUSENTE_MANUAL: el ingreso reemplazó un «Ausente» manual (Base §7.5). */
+  advertencia?: string | null
 }
 
 export type MotivoManual = { codigo: string; nombre: string }

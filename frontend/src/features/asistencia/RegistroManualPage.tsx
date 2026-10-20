@@ -1,5 +1,5 @@
-import { ClipboardPen, Search } from 'lucide-react'
-import { useEffect, useState, type FormEvent } from 'react'
+import { ClipboardPen } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
 
 import { Aviso } from '../../components/Aviso'
 import { Boton } from '../../components/Boton'
@@ -13,10 +13,10 @@ import {
   type DatosIngresoManual,
   type DatosSalidaManual,
 } from '../../services/asistencia'
-import { servicioEstudiantes } from '../../services/estudiantes'
 import type { Clasificacion, ResultadoAsistencia } from '../../types/asistencia'
 import type { EstudianteResumen } from '../../types/estudiantes'
 import { textoAula } from '../estudiantes/aula'
+import { BuscadorEstudiante } from '../estudiantes/BuscadorEstudiante'
 import { fechaLegible, hoyIso } from '../organizacion/formato'
 import { describirResultado } from './escaneo'
 
@@ -30,8 +30,6 @@ type Entrada =
  * inventa. La salida fuera de ventana exige motivo. ADMIN y AUXILIAR.
  */
 export function RegistroManualPage() {
-  const [texto, setTexto] = useState('')
-  const [buscar, setBuscar] = useState('')
   const [elegido, setElegido] = useState<EstudianteResumen | null>(null)
   const [tipo, setTipo] = useState<Tipo>('INGRESO')
   const [fecha, setFecha] = useState(hoyIso())
@@ -43,16 +41,6 @@ export function RegistroManualPage() {
   const [error, setError] = useState<string | null>(null)
   const [hecho, setHecho] = useState<ResultadoAsistencia | null>(null)
 
-  useEffect(() => {
-    const espera = window.setTimeout(() => setBuscar(texto.trim()), 350)
-    return () => window.clearTimeout(espera)
-  }, [texto])
-
-  const resultados = useConsulta(`manual:${buscar}`, (senal) =>
-    buscar.length >= 2
-      ? servicioEstudiantes.buscar({ buscar, limite: 8, desplazamiento: 0 }, senal)
-      : Promise.resolve(null),
-  )
   const motivos = useConsulta('motivos-manuales', (senal) => servicioAsistencia.motivos(senal))
 
   const comando = useComando((operationId: string, entrada: Entrada) =>
@@ -129,42 +117,7 @@ export function RegistroManualPage() {
         </p>
       </div>
 
-      <section className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie p-4">
-        <Campo
-          etiqueta="Estudiante"
-          type="search"
-          icono={Search}
-          placeholder="Apellidos, nombres, ID o documento"
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-        />
-        {resultados.error ? <Aviso tipo="error">{resultados.error}</Aviso> : null}
-        {resultados.datos && resultados.datos.filas.length > 0 ? (
-          <ul className="divide-y divide-borde rounded-md border border-borde">
-            {resultados.datos.filas.map((e) => (
-              <li key={e.id}>
-                <button
-                  type="button"
-                  onClick={() => elegir(e)}
-                  aria-pressed={elegido?.id === e.id}
-                  className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-fondo ${
-                    elegido?.id === e.id ? 'bg-primario-suave' : ''
-                  }`}
-                >
-                  <span className="font-medium text-texto">
-                    {e.apellidos}, {e.nombres}
-                  </span>
-                  <span className="text-xs text-texto-suave">
-                    {e.codigo} · {textoAula(e)}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : resultados.datos ? (
-          <p className="text-sm text-texto-suave">Sin coincidencias.</p>
-        ) : null}
-      </section>
+      <BuscadorEstudiante elegido={elegido} alElegir={elegir} />
 
       {elegido ? (
         <form

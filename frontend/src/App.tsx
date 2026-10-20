@@ -10,6 +10,8 @@ import { CierrePage } from './features/asistencia/CierrePage'
 import { RegistroManualPage } from './features/asistencia/RegistroManualPage'
 import { RelacionDiariaPage } from './features/asistencia/RelacionDiariaPage'
 import { CarnetsPage } from './features/carnets/CarnetsPage'
+import { CorreccionPage } from './features/correcciones/CorreccionPage'
+import { JustificacionesPage } from './features/correcciones/JustificacionesPage'
 import { EstudiantesPage } from './features/estudiantes/EstudiantesPage'
 import { ImportarNominaPage } from './features/estudiantes/ImportarNominaPage'
 import { FichaEstudiantePage } from './features/estudiantes/FichaEstudiantePage'
@@ -68,6 +70,8 @@ export default function App() {
                 />
                 <Route path="/asistencia/manual" element={<RegistroManualPage />} />
                 <Route path="/asistencia/cierre" element={<CierrePage />} />
+                <Route path="/asistencia/correccion" element={<CorreccionPage />} />
+                <Route path="/asistencia/justificaciones" element={<JustificacionesPage />} />
                 <Route path="/organizacion/calendario" element={<CalendarioPage />} />
                 <Route path="/organizacion/horarios" element={<HorariosPage />} />
               </Route>

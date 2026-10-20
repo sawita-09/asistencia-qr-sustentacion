@@ -43,6 +43,8 @@ describe('LayoutAutenticado', () => {
       'Escáner',
       'Registro manual',
       'Cierre del día',
+      'Corrección del día',
+      'Justificaciones',
       'Relación diaria',
       'Estudiantes',
       'Carnets QR',

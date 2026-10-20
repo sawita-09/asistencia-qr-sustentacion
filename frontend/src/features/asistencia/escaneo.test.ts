@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import type { ResultadoAsistencia } from '../../types/asistencia'
+import type { HechoResumen, ResultadoAsistencia } from '../../types/asistencia'
 import {
   describirResultado,
   esRepeticion,
@@ -14,7 +14,7 @@ import { celdaCsv, relacionACsv } from './relacion'
 const TOKEN = 'ABCDEFGHIJKLMNOPQRSTUVWXY'
 
 function resultado(
-  cambios: Partial<ResultadoAsistencia['hecho']>,
+  cambios: Partial<HechoResumen>,
   r: ResultadoAsistencia['resultado'] = 'CONFIRMADO',
 ): ResultadoAsistencia {
   return {
@@ -108,6 +108,24 @@ describe('descripción del resultado (RF-ASI-02)', () => {
     expect(tonoDeResultado(resultado({}))).toBe('exito')
     expect(tonoDeResultado(resultado({ clasificacion: 'TARDANZA' }))).toBe('aviso')
     expect(tonoDeResultado(resultado({}, 'DUPLICADO'))).toBe('aviso')
+  })
+
+  test('advertencia al reemplazar un «Ausente» y presencia regularizada sin hecho (§7.5)', () => {
+    const conAdvertencia = { ...resultado({}), advertencia: 'REEMPLAZA_AUSENTE_MANUAL' }
+    expect(describirResultado(conAdvertencia)).toBe(
+      'Puntual (07:31) Tenía un «Ausente» manual: se reemplazó por este ingreso.',
+    )
+    expect(tonoDeResultado(conAdvertencia)).toBe('aviso')
+
+    const sinHecho = { ...resultado({}, 'YA_REGISTRADO_MANUALMENTE'), hecho: null }
+    expect(describirResultado(sinHecho)).toBe('Ya registrado manualmente: sin cambios.')
+    expect(tonoDeResultado(sinHecho)).toBe('aviso')
+  })
+
+  test('un ingreso manual sin hora conocida no muestra una hora inventada', () => {
+    expect(describirResultado(resultado({ origen: 'MANUAL', hora_observada: null }))).toBe(
+      'Puntual',
+    )
   })
 })
 
