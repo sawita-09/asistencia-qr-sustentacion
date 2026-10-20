@@ -17,6 +17,7 @@
 *.jpeg
 *.png
 !frontend/public/**/*.png
+!backend/app/modules/credentials/recursos/*.png
 # Imágenes públicas del frontend (escudo, fondo de acceso). Ver frontend/public/images/LEEME.md.
 !frontend/public/images/*.jpg
 !frontend/public/images/*.jpeg

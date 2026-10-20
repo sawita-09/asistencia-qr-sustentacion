@@ -12,6 +12,7 @@ from app.core.errors import registrar_manejadores
 from app.core.health import router as health_router
 from app.core.request_id import RequestIdMiddleware
 from app.modules.access.router import router as access_router
+from app.modules.credentials.router import router as credentials_router
 from app.modules.imports.router import router as imports_router
 from app.modules.school.router import router as school_router
 from app.modules.students.router import router as students_router
@@ -52,6 +53,7 @@ def create_app() -> FastAPI:
     app.include_router(school_router, prefix=API_PREFIX)
     app.include_router(students_router, prefix=API_PREFIX)
     app.include_router(imports_router, prefix=API_PREFIX)
+    app.include_router(credentials_router, prefix=API_PREFIX)
     return app
 
 

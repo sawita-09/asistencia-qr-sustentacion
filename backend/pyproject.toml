@@ -9,6 +9,7 @@ dependencies = [
     "pdfplumber>=0.11.10",
     "pydantic-settings>=2.16.0",
     "python-multipart>=0.0.32",
+    "reportlab>=5.0.1",
     "uvicorn[standard]>=0.54.0",
 ]
 
@@ -19,6 +20,7 @@ dev = [
     "pytest>=9.1.1",
     "pytest-asyncio>=1.4.0",
     "ruff>=0.17.1",
+    "types-reportlab>=5.0.0.20261008",
 ]
 
 [tool.uv]
