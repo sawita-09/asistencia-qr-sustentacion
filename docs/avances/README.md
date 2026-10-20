@@ -15,7 +15,7 @@ su registro detallado en esta carpeta.
 | F4 | Estudiantes: identidad, documentos, asignaciones | `fase-04/estudiantes` | ✅ (PR pendiente) | [F4](F4-estudiantes.md) |
 | F5 | Importación PDF de nóminas | `fase-05/importacion-pdf` | ✅ (PR pendiente) | [F5](F5-importacion-pdf.md) |
 | F6 | Carnets QR | `fase-06/carnets` | ✅ (PR pendiente) | [F6](F6-carnets.md) |
-| F7 | Ingreso, salida y cierre diario — **Corte 1: piloto mínimo** | — | ⬜ | — |
+| F7 | Ingreso, salida y cierre diario — **Corte 1: piloto mínimo** | `fase-07/asistencia` | ✅ (PR pendiente; faltan pruebas de campo y respaldo operativo) | [F7](F7-asistencia.md) |
 | F8 | Justificaciones, regularización, suspensiones, revisión | — | ⬜ | — |
 | F9 | Cierre mensual y reportes — **Corte 2: núcleo E1** | — | ⬜ | — |
 | F10 | E2: movimientos, automatizaciones, incidencias | — | ⬜ | — |

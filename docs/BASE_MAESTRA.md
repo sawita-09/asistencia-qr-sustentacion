@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.7 — 20 de octubre de 2026**.
+Versión documental: **2.8 — 20 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -875,7 +875,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | **F4 — Estudiantes** | ID de estudiante, documentos, registro individual, asignaciones por fecha, traslados, retiros, búsqueda | Pruebas de superposición y de D/D-1 ✅ (`docs/avances/F4-estudiantes.md`) |
 | **F5 — Importación PDF** | Lector por caracteres con decodificación por fuente, vista previa, conteo contra el Resumen, confirmación | Las 4 nóminas reales se procesan bien (de forma local) ✅ (`docs/avances/F5-importacion-pdf.md`) |
 | **F6 — Carnets** | Token, emisión, lotes, PDF por aula, reposición selectiva | Impresión y lectura comprobadas en papel ✅ (`docs/avances/F6-carnets.md`; impresión en papel pendiente de la usuaria) |
-| **F7 — Ingreso, salida y cierre diario** | Escáner (cámara y USB), manual, idempotencia, estados de resultado, salida regular, cierre manual, relación diaria, avisos | **Corte 1: piloto mínimo** + respaldo operativo |
+| **F7 — Ingreso, salida y cierre diario** | Escáner (cámara y USB), manual, idempotencia, estados de resultado, salida regular, cierre manual, relación diaria, avisos | **Corte 1: piloto mínimo** + respaldo operativo ✅ software (`docs/avances/F7-asistencia.md`); faltan pruebas de campo y respaldo operativo |
 | **F8 — Justificaciones y regularización** | Justificaciones, regularización, presencia sin hora, suspensiones, bloqueos y habilitaciones, casos en revisión, deshacer cierre | Tabla de precedencias de la sección 7.5 probada |
 | **F9 — Cierre mensual y reportes** | Cierre mensual versionado, reapertura, estados del año, Excel oficial, estadísticas, actividad | **Corte 2: núcleo E1 completo** |
 | **F10 — E2** | Movimientos, permanencias, salida y cierre automáticos (`pg_cron`), incidencias | Escenarios de movimientos probados |
@@ -1012,6 +1012,12 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-22…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.8 — 20 de octubre de 2026
+
+- **F7 terminada en software** (`docs/avances/F7-asistencia.md`): hechos de asistencia, estado diario con función única de recálculo (§7.5), ingreso QR y manual, salida regular y manual con motivo, cierre diario con vista previa, relación diaria (CSV) y avisos de cierre pendiente. **N-16 completado** (`app.aula_tiene_registros_entre` mira hechos y cierres).
+- Precisiones de implementación de C1: una salida por día; la relación diaria se exporta como CSV de texto desde el navegador; el escáner ignora el mismo carnet durante 4 segundos.
+- El Corte 1 se declara completo cuando la usuaria haga las pruebas de campo (cámara, lector USB, 3–5 puestos) y exista el respaldo operativo (§12.3).
 
 ### v2.7 — 20 de octubre de 2026
 
