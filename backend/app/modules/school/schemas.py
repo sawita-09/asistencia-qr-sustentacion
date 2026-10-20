@@ -30,6 +30,13 @@ class _Entrada(BaseModel):
 # --- Años y aulas ---------------------------------------------------------------------
 
 
+class MesAbierto(BaseModel):
+    """Mes del año con aulas sin cierre mensual (lo que falta para cerrar el año)."""
+
+    mes: date
+    aulas: list[str]
+
+
 class Anio(BaseModel):
     id: UUID
     anio: int

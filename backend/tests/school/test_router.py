@@ -151,6 +151,39 @@ def test_activar_anio_y_errores_de_negocio(cliente: TestClient, supabase: Supaba
     assert supabase.llamadas[0][1] == {"p_operation_id": OP, "p_anio_id": ANIO["id"]}
 
 
+def test_cerrar_y_reabrir_anio(cliente: TestClient, supabase: SupabaseFalso) -> None:
+    supabase.respuestas["anio_cerrar"] = ApiError(
+        409, "meses_abiertos", "Para cerrar el año, todos sus meses deben estar cerrados."
+    )
+    supabase.respuestas["anio_reabrir"] = {**ANIO, "estado": "REABIERTO"}
+    supabase.respuestas["anio_meses_abiertos"] = [{"mes": "2026-12-01", "aulas": ["1.º A"]}]
+
+    cerrar = cliente.post(
+        f"/api/v1/anios/{ANIO['id']}/cerrar", headers=CABECERAS, json={"operation_id": OP}
+    )
+    assert cerrar.status_code == 409
+    assert _error(cerrar)["codigo"] == "meses_abiertos"
+
+    sin_motivo = cliente.post(
+        f"/api/v1/anios/{ANIO['id']}/reabrir", headers=CABECERAS, json={"operation_id": OP}
+    )
+    assert sin_motivo.status_code == 422
+    reabierto = cliente.post(
+        f"/api/v1/anios/{ANIO['id']}/reabrir",
+        headers=CABECERAS,
+        json={"operation_id": OP, "motivo": "Pedido de la UGEL"},
+    )
+    assert reabierto.json()["estado"] == "REABIERTO"
+    assert supabase.llamadas[-1][1] == {
+        "p_operation_id": OP,
+        "p_anio_id": ANIO["id"],
+        "p_motivo": "Pedido de la UGEL",
+    }
+
+    meses = cliente.get(f"/api/v1/anios/{ANIO['id']}/meses-abiertos", headers=CABECERAS)
+    assert meses.json() == [{"mes": "2026-12-01", "aulas": ["1.º A"]}]
+
+
 def test_corregir_fechas_exige_motivo(cliente: TestClient, supabase: SupabaseFalso) -> None:
     supabase.respuestas["anio_actualizar_fechas"] = ANIO
     cuerpo = {"operation_id": OP, "inicio": "2026-03-01", "fin": "2026-12-18"}

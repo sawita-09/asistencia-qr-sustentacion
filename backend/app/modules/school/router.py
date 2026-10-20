@@ -31,6 +31,7 @@ from app.modules.school.schemas import (
     HorarioVersionEntrada,
     Institucion,
     InstitucionEntrada,
+    MesAbierto,
     SoloOperacion,
     TerminarAsignacionEntrada,
 )
@@ -39,6 +40,7 @@ router = APIRouter()
 Cliente = Annotated[SupabaseClient, Depends(get_supabase)]
 
 _anios = TypeAdapter(list[Anio])
+_meses_abiertos = TypeAdapter(list[MesAbierto])
 _grados = TypeAdapter(list[GradoCatalogo])
 _aulas = TypeAdapter(list[Aula])
 _excepciones_calendario = TypeAdapter(list[ExcepcionCalendario])
@@ -95,6 +97,43 @@ async def activar_anio(
         request_id,
     )
     return Anio.model_validate(resultado)
+
+
+@router.post("/anios/{anio_id}/cerrar", tags=["organización"])
+async def cerrar_anio(
+    anio_id: UUID, datos: SoloOperacion, cliente: Cliente, token: Token, request_id: RequestId
+) -> Anio:
+    """Solo con todos sus meses cerrados (RF-ANO-01, E-19); lo decide la RPC."""
+    resultado = await cliente.rpc(
+        "anio_cerrar",
+        _parametros(p_operation_id=datos.operation_id, p_anio_id=anio_id),
+        token,
+        request_id,
+    )
+    return Anio.model_validate(resultado)
+
+
+@router.post("/anios/{anio_id}/reabrir", tags=["organización"])
+async def reabrir_anio(
+    anio_id: UUID, datos: EliminarEntrada, cliente: Cliente, token: Token, request_id: RequestId
+) -> Anio:
+    """Solo el administrador, con motivo; sus meses siguen cerrados (§7.9)."""
+    resultado = await cliente.rpc(
+        "anio_reabrir",
+        _parametros(p_operation_id=datos.operation_id, p_anio_id=anio_id, p_motivo=datos.motivo),
+        token,
+        request_id,
+    )
+    return Anio.model_validate(resultado)
+
+
+@router.get("/anios/{anio_id}/meses-abiertos", tags=["organización"])
+async def meses_abiertos(
+    anio_id: UUID, cliente: Cliente, token: Token, request_id: RequestId
+) -> list[MesAbierto]:
+    return _meses_abiertos.validate_python(
+        await cliente.rpc("anio_meses_abiertos", _parametros(p_anio_id=anio_id), token, request_id)
+    )
 
 
 @router.patch("/anios/{anio_id}/fechas", tags=["organización"])
