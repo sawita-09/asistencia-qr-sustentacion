@@ -60,6 +60,15 @@ export const servicioOrganizacion = {
     solicitar<Anio>('POST', '/anios', conOperacion(operationId, datos)),
   activarAnio: (operationId: string, anioId: string) =>
     solicitar<Anio>('POST', `/anios/${anioId}/activar`, conOperacion(operationId, {})),
+  /** Solo con todos los meses cerrados (RF-ANO-01). */
+  cerrarAnio: (operationId: string, anioId: string) =>
+    solicitar<Anio>('POST', `/anios/${anioId}/cerrar`, conOperacion(operationId, {})),
+  reabrirAnio: (operationId: string, anioId: string, motivo: string) =>
+    solicitar<Anio>('POST', `/anios/${anioId}/reabrir`, conOperacion(operationId, { motivo })),
+  mesesAbiertos: (anioId: string, senal?: AbortSignal) =>
+    solicitar<{ mes: string; aulas: string[] }[]>('GET', `/anios/${anioId}/meses-abiertos`, {
+      senal,
+    }),
   corregirFechasAnio: (
     operationId: string,
     anioId: string,

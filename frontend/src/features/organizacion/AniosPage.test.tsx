@@ -32,6 +32,43 @@ describe('AniosPage', () => {
     expect(await screen.findByText('1.º A')).toBeInTheDocument()
   })
 
+  test('cerrar el año muestra los meses que faltan y no envía nada mientras falten', async () => {
+    vi.spyOn(servicioOrganizacion, 'listarAnios').mockResolvedValue([ANIO_2026])
+    vi.spyOn(servicioOrganizacion, 'listarAulas').mockResolvedValue([AULA_1A])
+    vi.spyOn(servicioOrganizacion, 'mesesAbiertos').mockResolvedValue([
+      { mes: '2026-12-01', aulas: ['1.º A'] },
+    ])
+    const cerrar = vi.spyOn(servicioOrganizacion, 'cerrarAnio')
+    renderizarAutenticado(<AniosPage />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Cerrar año' }))
+    const dialogo = screen.getByRole('dialog', { name: 'Cerrar el año 2026' })
+    expect(await within(dialogo).findByText(/Diciembre de 2026: 1.º A/)).toBeInTheDocument()
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Cerrar año' }))
+    expect(
+      within(dialogo).getByText('Primero cierra los meses pendientes en Cierre mensual.'),
+    ).toBeInTheDocument()
+    expect(cerrar).not.toHaveBeenCalled()
+  })
+
+  test('un año cerrado se reabre con motivo', async () => {
+    vi.spyOn(servicioOrganizacion, 'listarAnios').mockResolvedValue([
+      { ...ANIO_2026, estado: 'CERRADO' },
+    ])
+    vi.spyOn(servicioOrganizacion, 'listarAulas').mockResolvedValue([AULA_1A])
+    const reabrir = vi
+      .spyOn(servicioOrganizacion, 'reabrirAnio')
+      .mockResolvedValue({ ...ANIO_2026, estado: 'REABIERTO' })
+    renderizarAutenticado(<AniosPage />)
+
+    expect(screen.queryByRole('button', { name: 'Cerrar año' })).toBeNull()
+    await userEvent.click(await screen.findByRole('button', { name: 'Reabrir año' }))
+    const dialogo = screen.getByRole('dialog', { name: 'Reabrir el año 2026' })
+    await userEvent.type(within(dialogo).getByLabelText('Motivo'), 'Pedido de la UGEL')
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Reabrir año' }))
+    expect(reabrir).toHaveBeenCalledWith(expect.any(String), ANIO_2026.id, 'Pedido de la UGEL')
+  })
+
   test('crea un año nuevo con operation_id y fechas', async () => {
     vi.spyOn(servicioOrganizacion, 'listarAnios').mockResolvedValue([])
     const crear = vi.spyOn(servicioOrganizacion, 'crearAnio').mockResolvedValue(ANIO_2027)

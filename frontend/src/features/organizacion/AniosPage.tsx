@@ -1,4 +1,4 @@
-import { CalendarPlus, DoorOpen, Pencil, Play } from 'lucide-react'
+import { CalendarPlus, DoorOpen, Lock, LockOpen, Pencil, Play } from 'lucide-react'
 import { useState } from 'react'
 
 import { Aviso } from '../../components/Aviso'
@@ -15,6 +15,7 @@ import {
   type Aula,
   type EstadoAnio,
 } from '../../types/organizacion'
+import { nombreMes } from '../mensual/meses'
 import { DialogoMotivo } from './DialogoMotivo'
 import { fechaLegible } from './formato'
 import { useAnioElegido } from './useAnioElegido'
@@ -30,6 +31,8 @@ const TONO_ESTADO: Record<EstadoAnio, 'exito' | 'primario' | 'aviso' | 'neutro'>
 type Dialogo =
   | { tipo: 'nuevo_anio' }
   | { tipo: 'activar'; anio: Anio }
+  | { tipo: 'cerrar'; anio: Anio }
+  | { tipo: 'reabrir'; anio: Anio }
   | { tipo: 'fechas'; anio: Anio }
   | { tipo: 'nueva_aula'; anio: Anio }
   | { tipo: 'estado_aula'; aula: Aula }
@@ -114,6 +117,26 @@ export function AniosPage() {
                   >
                     <Play className="size-3.5" aria-hidden="true" />
                     Activar
+                  </Boton>
+                ) : null}
+                {['ACTIVO', 'EN_CIERRE', 'REABIERTO'].includes(anio.estado) ? (
+                  <Boton
+                    variante="secundario"
+                    className="min-h-9 px-3 text-xs"
+                    onClick={() => setDialogo({ tipo: 'cerrar', anio })}
+                  >
+                    <Lock className="size-3.5" aria-hidden="true" />
+                    Cerrar año
+                  </Boton>
+                ) : null}
+                {anio.estado === 'CERRADO' ? (
+                  <Boton
+                    variante="secundario"
+                    className="min-h-9 px-3 text-xs"
+                    onClick={() => setDialogo({ tipo: 'reabrir', anio })}
+                  >
+                    <LockOpen className="size-3.5" aria-hidden="true" />
+                    Reabrir año
                   </Boton>
                 ) : null}
                 {anio.estado !== 'CERRADO' ? (
@@ -209,6 +232,27 @@ export function AniosPage() {
         alCerrar={() => setDialogo(null)}
         alCompletar={(anio) => completado(`Año ${anio.anio} activado.`)}
       />
+      {dialogo?.tipo === 'cerrar' ? (
+        <DialogoCerrarAnio
+          anio={dialogo.anio}
+          alCerrar={() => setDialogo(null)}
+          alCompletar={(anio) => completado(`Año ${anio.anio} cerrado.`)}
+        />
+      ) : null}
+      {dialogo?.tipo === 'reabrir' ? (
+        <DialogoMotivo
+          abierto
+          titulo={`Reabrir el año ${dialogo.anio.anio}`}
+          descripcion="El año queda «reabierto», pero sus meses siguen cerrados: después reabre en Cierre mensual solo el mes que haya que corregir, y vuelve a cerrar el año cuando termines."
+          textoBoton="Reabrir año"
+          peligro
+          ejecutar={(operationId, motivo) =>
+            servicioOrganizacion.reabrirAnio(operationId, dialogo.anio.id, motivo)
+          }
+          alCerrar={() => setDialogo(null)}
+          alCompletar={(anio) => completado(`Año ${anio.anio} reabierto.`)}
+        />
+      ) : null}
       <DialogoFechas
         anio={dialogo?.tipo === 'fechas' ? dialogo.anio : null}
         alCerrar={() => setDialogo(null)}
@@ -422,6 +466,59 @@ function DialogoNuevaAula({
           placeholder="A"
         />
       </div>
+    </DialogoMotivo>
+  )
+}
+
+/** RF-ANO-01: muestra lo que falta antes de pedir la confirmación (el servidor lo vuelve a exigir). */
+function DialogoCerrarAnio({
+  anio,
+  alCerrar,
+  alCompletar,
+}: {
+  anio: Anio
+  alCerrar: () => void
+  alCompletar: (anio: Anio) => void
+}) {
+  const abiertos = useConsulta(`meses-abiertos:${anio.id}`, (senal) =>
+    servicioOrganizacion.mesesAbiertos(anio.id, senal),
+  )
+  const faltan = abiertos.datos ?? []
+  return (
+    <DialogoMotivo
+      abierto
+      titulo={`Cerrar el año ${anio.anio}`}
+      descripcion="Un año cerrado ya no admite ningún cambio. Solo se puede cerrar cuando todos sus meses están cerrados."
+      textoBoton="Cerrar año"
+      peligro
+      requiereMotivo={false}
+      validar={() =>
+        abiertos.cargando
+          ? 'Revisando los meses…'
+          : faltan.length > 0
+            ? 'Primero cierra los meses pendientes en Cierre mensual.'
+            : null
+      }
+      ejecutar={(operationId) => servicioOrganizacion.cerrarAnio(operationId, anio.id)}
+      alCerrar={alCerrar}
+      alCompletar={alCompletar}
+    >
+      {abiertos.cargando && !abiertos.datos ? (
+        <p className="text-sm text-texto-suave">Revisando los meses…</p>
+      ) : faltan.length > 0 ? (
+        <div className="rounded-md bg-aviso-suave px-3 py-2 text-sm text-aviso" role="status">
+          <p className="font-medium">Faltan meses por cerrar:</p>
+          <ul className="mt-1 list-disc pl-5">
+            {faltan.map((m) => (
+              <li key={m.mes}>
+                {nombreMes(m.mes)}: {m.aulas.join(', ')}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : abiertos.datos ? (
+        <p className="text-sm text-exito">Todos los meses están cerrados.</p>
+      ) : null}
     </DialogoMotivo>
   )
 }
