@@ -114,6 +114,57 @@ describe('useComando', () => {
     expect(result.current.pendiente).toBe(true)
   })
 
+  test('un 5xx del servidor queda incierto, sin culpar a la conexión y con su seguimiento', async () => {
+    vi.spyOn(servicioOperaciones, 'consultar').mockResolvedValue({
+      confirmada: false,
+      resultado: null,
+    })
+    const { result } = renderHook(() =>
+      useComando(async () => {
+        throw new ErrorApi({
+          tipo: 'http',
+          estado: 502,
+          codigo: 'error_invitacion',
+          mensaje: 'No se pudo enviar la invitación. Intenta nuevamente.',
+          requestId: 'req-123',
+        })
+      }),
+    )
+
+    await act(async () => {
+      await result.current.enviar('a')
+    })
+
+    expect(result.current.estado).toMatchObject({ fase: 'error', incierto: true })
+    const mensaje = result.current.estado.fase === 'error' ? result.current.estado.mensaje : ''
+    expect(mensaje).toContain('No se pudo enviar la invitación.')
+    expect(mensaje).toContain('req-123')
+    expect(mensaje).not.toContain('conexión')
+    expect(result.current.pendiente).toBe(true)
+  })
+
+  test('un rechazo de Auth garantizado por el servidor es definitivo aunque sea 5xx', async () => {
+    const consultar = vi.spyOn(servicioOperaciones, 'consultar')
+    const { result } = renderHook(() =>
+      useComando(async () => {
+        throw new ErrorApi({
+          tipo: 'http',
+          estado: 502,
+          codigo: 'invitacion_rechazada',
+          mensaje: 'El servicio de cuentas rechazó la invitación y no se creó ninguna cuenta.',
+        })
+      }),
+    )
+
+    await act(async () => {
+      await result.current.enviar('a')
+    })
+
+    expect(result.current.estado).toMatchObject({ fase: 'error', incierto: false })
+    expect(result.current.pendiente).toBe(false)
+    expect(consultar).not.toHaveBeenCalled()
+  })
+
   test('si tampoco se puede consultar, el resultado queda incierto', async () => {
     vi.spyOn(servicioOperaciones, 'consultar').mockRejectedValue(errorDeRed())
     const { result } = renderHook(() =>

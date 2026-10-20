@@ -39,9 +39,18 @@ export class ErrorApi extends Error {
 
   /** Un comando con este error pudo haberse confirmado: hay que consultar su resultado. */
   get resultadoIncierto(): boolean {
+    if (CODIGOS_RECHAZO_DEFINITIVO.has(this.codigo)) {
+      return false
+    }
     return this.tipo === 'red' || this.tipo === 'plazo' || (this.estado ?? 0) >= 500
   }
 }
+
+/**
+ * Códigos 5xx con los que el backend garantiza que no se guardó nada (por
+ * ejemplo, Auth rechazó la invitación antes de crear el usuario).
+ */
+export const CODIGOS_RECHAZO_DEFINITIVO = new Set(['invitacion_rechazada'])
 
 /** Códigos con los que el backend indica que la sesión local debe cerrarse. */
 export const CODIGOS_SESION_TERMINADA = new Set([

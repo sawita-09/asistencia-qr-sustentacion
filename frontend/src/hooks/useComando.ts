@@ -31,6 +31,12 @@ export type EstadoComando =
 export const MENSAJE_NO_CONFIRMADO =
   'No se pudo confirmar si se guardó. Revisa tu conexión y vuelve a intentar: si ya se guardó, no se duplicará. Si cierras, comprueba el resultado en la lista.'
 
+/** El servidor respondió con un fallo (5xx): la conexión no es el problema. */
+export function mensajeFalloDelServidor(error: ErrorApi): string {
+  const seguimiento = error.requestId ? ` (código de seguimiento: ${error.requestId})` : ''
+  return `${error.message} No se pudo confirmar si se guardó: si vuelves a intentar y ya se guardó, no se duplicará. Si cierras, comprueba el resultado en la lista.${seguimiento}`
+}
+
 export function useComando<TEntrada, TResultado>(
   ejecutar: (operationId: string, entrada: TEntrada) => Promise<TResultado>,
 ) {
@@ -53,6 +59,7 @@ export function useComando<TEntrada, TResultado>(
         return null
       }
       enCurso.current = true
+      let mensajeIncierto = MENSAJE_NO_CONFIRMADO
       try {
         setEstado({ fase: 'enviando' })
         try {
@@ -78,6 +85,9 @@ export function useComando<TEntrada, TResultado>(
             })
             return null
           }
+          if (error.tipo === 'http') {
+            mensajeIncierto = mensajeFalloDelServidor(error)
+          }
         }
 
         setEstado({ fase: 'verificando' })
@@ -90,7 +100,7 @@ export function useComando<TEntrada, TResultado>(
         } catch {
           // Tampoco se pudo consultar: sigue siendo incierto.
         }
-        setEstado({ fase: 'error', mensaje: MENSAJE_NO_CONFIRMADO, incierto: true, detalles: [] })
+        setEstado({ fase: 'error', mensaje: mensajeIncierto, incierto: true, detalles: [] })
         return null
       } finally {
         enCurso.current = false

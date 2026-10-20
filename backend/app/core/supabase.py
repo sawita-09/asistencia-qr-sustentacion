@@ -22,6 +22,7 @@ logger = logging.getLogger(__name__)
 
 _ERROR_NEGOCIO = re.compile(r"^PT(\d{3})$")
 _ERRORES_DE_TOKEN = {"PGRST301", "PGRST302", "PGRST303"}
+_LIMITES_DE_AUTH = {"over_email_send_rate_limit", "over_request_rate_limit"}
 
 
 def _sesion_invalida() -> ApiError:
@@ -131,17 +132,41 @@ class SupabaseClient:
             return UUID(str(respuesta.json()["id"]))
 
         try:
-            codigo = str(respuesta.json().get("error_code") or "")
+            cuerpo = respuesta.json()
         except ValueError:
-            codigo = ""
+            cuerpo = {}
+        if not isinstance(cuerpo, dict):
+            cuerpo = {}
+        codigo = str(cuerpo.get("error_code") or "")
         if codigo == "email_exists":
             raise ApiError(409, "correo_en_uso", "Ya existe una cuenta con ese correo.")
+        # Los mensajes de Auth son genéricos («Error sending invite email»): no
+        # contienen el correo. Se recortan por si acaso.
         logger.error(
-            "Auth rechazó la invitación (request_id=%s, estado=%s, codigo=%s)",
+            "Auth rechazó la invitación (request_id=%s, estado=%s, codigo=%s, mensaje=%s)",
             request_id,
             respuesta.status_code,
             codigo,
+            str(cuerpo.get("msg") or cuerpo.get("message") or "")[:120],
         )
+        if respuesta.status_code == 429 or codigo in _LIMITES_DE_AUTH:
+            raise ApiError(
+                429,
+                "limite_de_correos",
+                "Se alcanzó el límite de envío de correos. Espera unos minutos y vuelve a "
+                "intentar: no se creó ninguna cuenta.",
+            )
+        if respuesta.status_code < 500:
+            # Auth rechazó la petición antes de crear el usuario (la creación y el
+            # envío del correo van en una sola transacción): el resultado es cierto.
+            raise ApiError(
+                502,
+                "invitacion_rechazada",
+                "El servicio de cuentas rechazó la invitación y no se creó ninguna cuenta. "
+                "Si se repite, revisa la configuración del correo del proyecto.",
+            )
+        # 5xx de Auth (por ejemplo, el servidor de correo no respondió): no se
+        # puede asegurar qué ocurrió; reintentar con la misma clave es seguro.
         raise ApiError(
             502, "error_invitacion", "No se pudo enviar la invitación. Intenta nuevamente."
         )

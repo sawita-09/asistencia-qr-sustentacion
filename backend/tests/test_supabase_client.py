@@ -147,6 +147,58 @@ async def test_invitar_correo_existente_es_409() -> None:
     assert (exc.value.status_code, exc.value.codigo) == (409, "correo_en_uso")
 
 
+@pytest.mark.parametrize(
+    ("estado", "cuerpo"),
+    [
+        (429, {"error_code": "over_email_send_rate_limit", "msg": "rate limit exceeded"}),
+        (400, {"error_code": "over_email_send_rate_limit"}),
+        (429, {}),
+    ],
+)
+async def test_invitar_con_limite_de_correos_es_429_cierto(estado: int, cuerpo: object) -> None:
+    cliente = _cliente(lambda _: _respuesta(estado, cuerpo))
+    with pytest.raises(ApiError) as exc:
+        await cliente.invitar("ana@prueba.pe", "http://front/activar", "r")
+    assert (exc.value.status_code, exc.value.codigo) == (429, "limite_de_correos")
+
+
+async def test_invitar_rechazo_4xx_de_auth_es_rechazo_definitivo() -> None:
+    cliente = _cliente(
+        lambda _: _respuesta(
+            400, {"error_code": "email_address_not_authorized", "msg": "not authorized"}
+        )
+    )
+    with pytest.raises(ApiError) as exc:
+        await cliente.invitar("ana@prueba.pe", "http://front/activar", "r")
+    assert (exc.value.status_code, exc.value.codigo) == (502, "invitacion_rechazada")
+
+
+async def test_invitar_5xx_de_auth_es_incierto_y_se_registra_sin_el_correo(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    cliente = _cliente(
+        lambda _: _respuesta(
+            500, {"error_code": "unexpected_failure", "msg": "Error sending invite email"}
+        )
+    )
+    with pytest.raises(ApiError) as exc:
+        await cliente.invitar("ana@prueba.pe", "http://front/activar", "req-7")
+    assert (exc.value.status_code, exc.value.codigo) == (502, "error_invitacion")
+    assert "req-7" in caplog.text
+    assert "unexpected_failure" in caplog.text
+    assert "Error sending invite email" in caplog.text
+    assert "ana@prueba.pe" not in caplog.text
+
+
+async def test_invitar_sin_respuesta_de_auth_es_servicio_no_disponible() -> None:
+    def sin_red(_: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("plazo")
+
+    with pytest.raises(ApiError) as exc:
+        await _cliente(sin_red).invitar("ana@prueba.pe", "http://front/activar", "r")
+    assert (exc.value.status_code, exc.value.codigo) == (503, "servicio_no_disponible")
+
+
 async def test_eliminar_usuario_no_lanza_si_falla() -> None:
     cliente = _cliente(lambda _: _respuesta(400, {"msg": "foreign key"}))
     assert await cliente.eliminar_usuario(UUID(int=1), "r") is False
