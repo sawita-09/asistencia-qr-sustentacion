@@ -1,4 +1,4 @@
-import { IdCard, Printer, RefreshCw } from 'lucide-react'
+import { IdCard, ListChecks, Printer, RefreshCw, X } from 'lucide-react'
 import { useState } from 'react'
 
 import { tieneAlgunRol, useCuenta } from '../../auth/contexto'
@@ -208,16 +208,30 @@ function TablaCarnets({
   const sinCarnet = filas.filter((f) => !f.credencial).length
   return (
     <section aria-label="Estudiantes del aula" className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-texto-suave">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <span className="text-sm text-texto-suave">
           {filas.length} estudiantes · {sinCarnet} sin carnet · {seleccion.length} seleccionados
         </span>
-        <Boton variante="texto" className="min-h-8 px-2 text-xs" onClick={alSeleccionarSinCarnet}>
-          Seleccionar los que no tienen carnet
-        </Boton>
-        <Boton variante="texto" className="min-h-8 px-2 text-xs" onClick={alLimpiar}>
-          Quitar selección
-        </Boton>
+        <div className="flex flex-wrap gap-2">
+          <Boton
+            variante="secundario"
+            className="min-h-9 px-3 text-xs"
+            onClick={alSeleccionarSinCarnet}
+            disabled={sinCarnet === 0}
+          >
+            <ListChecks className="size-4" aria-hidden="true" />
+            Seleccionar los que no tienen carnet
+          </Boton>
+          <Boton
+            variante="secundario"
+            className="min-h-9 px-3 text-xs"
+            onClick={alLimpiar}
+            disabled={seleccion.length === 0}
+          >
+            <X className="size-4" aria-hidden="true" />
+            Quitar selección
+          </Boton>
+        </div>
       </div>
       <table className="w-full overflow-hidden rounded-lg border border-borde bg-superficie text-sm">
         <thead className="bg-fondo text-left text-xs text-texto-suave uppercase">

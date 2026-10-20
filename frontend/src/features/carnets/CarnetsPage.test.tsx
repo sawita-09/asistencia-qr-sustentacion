@@ -69,10 +69,13 @@ describe('CarnetsPage', () => {
     expect(screen.getByText('Sin carnet')).toBeInTheDocument()
     expect(screen.getByText(/1 repuesto/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Emitir carnets (0)' })).toBeDisabled()
+    // Son botones visibles: «Quitar selección» solo se activa cuando hay algo elegido.
+    expect(screen.getByRole('button', { name: 'Quitar selección' })).toBeDisabled()
 
     await userEvent.click(
       screen.getByRole('button', { name: 'Seleccionar los que no tienen carnet' }),
     )
+    expect(screen.getByRole('button', { name: 'Quitar selección' })).toBeEnabled()
     await userEvent.click(screen.getByRole('button', { name: 'Emitir carnets (1)' }))
 
     expect(await screen.findByText(new RegExp(AVISO_PDF.slice(0, 20)))).toBeInTheDocument()
