@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.3 — 19 de octubre de 2026**.
+Versión documental: **2.4 — 20 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -870,7 +870,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | **F0 — Fundaciones** | Repositorio, estructura, ADR, herramientas, CI, Supabase local, plantilla de migración y prueba, `.env.example` | Proyecto vacío que compila y pasa la CI |
 | **F1 — Núcleo de datos y seguridad** | Esquemas `app` y `api`, `institucion`, fecha escolar, auditoría, `operacion_idempotente`, privilegios base, pruebas de exposición | pgTAP demuestra que `anon` y `authenticated` no tocan las tablas |
 | **F2 — Acceso** | Cuentas, roles, invitación (Brevo), inicio de sesión, inactividad, cambio de operador, regla del último administrador; interfaz de inicio, estructura de la aplicación y administración del personal | Matriz de acceso probada ✅ (`docs/avances/F2-acceso.md`) |
-| **F3 — Organización escolar** | Años (preparación y activo), aulas, calendario, horario versionado y excepciones, información institucional, **asignaciones docentes** (movidas desde F2: dependen de las aulas) | Validaciones de horario y precedencia probadas |
+| **F3 — Organización escolar** | Años (preparación y activo), aulas, calendario, horario versionado y excepciones, información institucional, **asignaciones docentes** (movidas desde F2: dependen de las aulas) | Validaciones de horario y precedencia probadas ✅ (`docs/avances/F3-organizacion-escolar.md`) |
 | **F4 — Estudiantes** | ID de estudiante, documentos, registro individual, asignaciones por fecha, traslados, retiros, búsqueda | Pruebas de superposición y de D/D-1 |
 | **F5 — Importación PDF** | Lector por caracteres con decodificación por fuente, vista previa, conteo contra el Resumen, confirmación | Las 4 nóminas reales se procesan bien (de forma local) |
 | **F6 — Carnets** | Token, emisión, lotes, PDF por aula, reposición selectiva | Impresión y lectura comprobadas en papel |
@@ -980,7 +980,13 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-13 | **Un estudiante puede tener varios apoderados con cuenta**; cada vínculo se aprueba por separado |
 | N-14 | El orden del reporte es **alfabético**, calculado por el sistema y congelado en la versión del cierre |
 
-**Abiertos:** ninguno que bloquee el inicio. Los pendientes nuevos se registran aquí con el siguiente número (N-15…).
+**Abiertos**
+
+| ID | Pendiente | Conducta mientras falte |
+|---|---|---|
+| N-15 | **Logo institucional** (RF-ORG-05): dónde guardarlo sin Storage en el plan gratuito (archivo estático en el frontend, como el escudo actual, o en la base de datos) | El carnet y los reportes usan el escudo del repositorio (`frontend/public/images`). La configuración institucional edita solo texto |
+
+Los pendientes nuevos se registran aquí con el siguiente número (N-16…).
 
 ## 19. Riesgos vigentes
 
@@ -999,6 +1005,13 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.4 — 20 de octubre de 2026
+
+- **F2 estabilizada** tras la auditoría del 19-10-2026 (`docs/avances/F2-acceso.md`, «Estabilización»): invitación con estado durable y conciliación con Auth (§9.5, §11.2), prohibición de autoasignación de roles (RF-ACC-02), motivo al corregir datos (invariante 10), resultado incierto conservado en la interfaz (RF-ASI-05), recuperación que distingue fallos técnicos (invariante 12), inactividad compartida entre pestañas (RF-ACC-05) y `reloj_escolar` con autorización.
+- **F3 terminada** (`docs/avances/F3-organizacion-escolar.md`). Precisiones de implementación: al activar un año, el ACTIVO anterior pasa a `EN_CIERRE` (§7.9); la jornada especial con horario propio se registra como excepción del calendario más excepción de horario de la misma fecha; la zona horaria no se edita desde la aplicación; el horario general no se siembra (se configura al instalar).
+- Nuevo pendiente **N-15** (logo institucional).
+- Pruebas SQL: la batería completa se ejecuta en una base efímera (`npm run db:test:aislado`); una prueba omitida no cuenta como aprobada.
 
 ### v2.3 — 19 de octubre de 2026
 

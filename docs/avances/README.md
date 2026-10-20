@@ -11,7 +11,7 @@ su registro detallado en esta carpeta.
 | F0 | Fundaciones: repositorio, documentación, Supabase, esqueletos, CI | `fase-00/fundaciones` | ✅ (PR pendiente) | [F0](F0-fundaciones.md) |
 | F1 | Núcleo de datos y seguridad | `fase-01/nucleo-datos` | ✅ | [F1](F1-nucleo-datos.md) |
 | F2 | Acceso: cuentas, roles, invitación, sesión, inactividad, personal | `fase-02/acceso` | ✅ (PR pendiente) | [F2](F2-acceso.md) |
-| F3 | Organización escolar: años, aulas, calendario, horarios, asignaciones docentes | `fase-03/organizacion-escolar` | 🔄 | — |
+| F3 | Organización escolar: años, aulas, calendario, horarios, institución, asignaciones docentes | `fase-03/organizacion-escolar` | ✅ (PR pendiente) | [F3](F3-organizacion-escolar.md) |
 | F4 | Estudiantes: identidad, documentos, asignaciones | — | ⬜ | — |
 | F5 | Importación PDF de nóminas | — | ⬜ | — |
 | F6 | Carnets QR | — | ⬜ | — |
