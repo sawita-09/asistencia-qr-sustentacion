@@ -13,7 +13,7 @@ su registro detallado en esta carpeta.
 | F2 | Acceso: cuentas, roles, invitación, sesión, inactividad, personal | `fase-02/acceso` | ✅ (PR pendiente) | [F2](F2-acceso.md) |
 | F3 | Organización escolar: años, aulas, calendario, horarios, institución, asignaciones docentes | `fase-03/organizacion-escolar` | ✅ (PR pendiente) | [F3](F3-organizacion-escolar.md) |
 | F4 | Estudiantes: identidad, documentos, asignaciones | `fase-04/estudiantes` | ✅ (PR pendiente) | [F4](F4-estudiantes.md) |
-| F5 | Importación PDF de nóminas | — | ⬜ | — |
+| F5 | Importación PDF de nóminas | `fase-05/importacion-pdf` | ✅ (PR pendiente) | [F5](F5-importacion-pdf.md) |
 | F6 | Carnets QR | — | ⬜ | — |
 | F7 | Ingreso, salida y cierre diario — **Corte 1: piloto mínimo** | — | ⬜ | — |
 | F8 | Justificaciones, regularización, suspensiones, revisión | — | ⬜ | — |

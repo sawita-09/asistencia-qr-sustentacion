@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.5 — 21 de octubre de 2026**.
+Versión documental: **2.6 — 22 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -300,7 +300,8 @@ Los identificadores son estables (los usa la Especificación). La columna **Cort
   - tipo de discapacidad;
   - institución de procedencia (código modular y nombre).
 - **Pie de la nómina:** «Resumen» (Hombres, Mujeres, Total), bloque de aprobación con firmas y fecha.
-- **Trampa técnica comprobada:** parte del texto usa fuentes **sin tabla Unicode**. Al extraerlo, aparece desplazado 29 posiciones (por ejemplo, `0,1,67(5,2` = `MINISTERIO`), a veces incluidos los nombres, y pegado a los dígitos del documento. Como una «N» codificada se lee como «1», contamina el número de documento. En una prueba de extracción ingenua, la nómina de 34 estudiantes dio 36 filas.
+- **Trampa técnica comprobada:** parte del texto usa fuentes **sin tabla Unicode** (`Type0`, `Identity-H`, subconjuntos `ABCDEE+Arial`). Con algunos extractores aparece desplazado 29 posiciones (por ejemplo, `0,1,67(5,2` = `MINISTERIO`), a veces incluidos los nombres, y pegado a los dígitos del documento. Como una «N» codificada se lee como «1», contamina el número de documento. **Precisión (F5, 22-10-2026):** con `pdfplumber 0.11.10` (fijado en `uv.lock`) el texto sale bien porque usa la tabla `cmap` del TrueType incrustado; el lector conserva la decodificación del desplazamiento como respaldo y marca como ilegible un glifo sin mapear.
+- **Filas repetidas (F5):** la nómina de 34 estudiantes tiene **36 filas** porque SIAGIE lista a 2 estudiantes dos veces en filas **idénticas** (no es un error de extracción). Contadas una vez, coinciden con el Resumen (H 15 + M 19 = 34). Las nóminas imprimen además filas numeradas vacías.
 - **Reglas del lector:**
   - leer **carácter por carácter con su fuente y su posición** (pdfplumber), no expresiones regulares sobre el texto plano;
   - decodificar según la fuente;
@@ -872,7 +873,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | **F2 — Acceso** | Cuentas, roles, invitación (Brevo), inicio de sesión, inactividad, cambio de operador, regla del último administrador; interfaz de inicio, estructura de la aplicación y administración del personal | Matriz de acceso probada ✅ (`docs/avances/F2-acceso.md`) |
 | **F3 — Organización escolar** | Años (preparación y activo), aulas, calendario, horario versionado y excepciones, información institucional, **asignaciones docentes** (movidas desde F2: dependen de las aulas) | Validaciones de horario y precedencia probadas ✅ (`docs/avances/F3-organizacion-escolar.md`) |
 | **F4 — Estudiantes** | ID de estudiante, documentos, registro individual, asignaciones por fecha, traslados, retiros, búsqueda | Pruebas de superposición y de D/D-1 ✅ (`docs/avances/F4-estudiantes.md`) |
-| **F5 — Importación PDF** | Lector por caracteres con decodificación por fuente, vista previa, conteo contra el Resumen, confirmación | Las 4 nóminas reales se procesan bien (de forma local) |
+| **F5 — Importación PDF** | Lector por caracteres con decodificación por fuente, vista previa, conteo contra el Resumen, confirmación | Las 4 nóminas reales se procesan bien (de forma local) ✅ (`docs/avances/F5-importacion-pdf.md`) |
 | **F6 — Carnets** | Token, emisión, lotes, PDF por aula, reposición selectiva | Impresión y lectura comprobadas en papel |
 | **F7 — Ingreso, salida y cierre diario** | Escáner (cámara y USB), manual, idempotencia, estados de resultado, salida regular, cierre manual, relación diaria, avisos | **Corte 1: piloto mínimo** + respaldo operativo |
 | **F8 — Justificaciones y regularización** | Justificaciones, regularización, presencia sin hora, suspensiones, bloqueos y habilitaciones, casos en revisión, deshacer cierre | Tabla de precedencias de la sección 7.5 probada |
@@ -988,8 +989,10 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | ID | Pendiente | Conducta mientras falte |
 |---|---|---|
 | N-15 | **Logo institucional** (RF-ORG-05): dónde guardarlo sin Storage en el plan gratuito (archivo estático en el frontend, como el escudo actual, o en la base de datos) | El carnet y los reportes usan el escudo del repositorio (`frontend/public/images`). La configuración institucional edita solo texto |
+| N-19 | **Filas repetidas en la nómina** (propuesta de F5): una fila **idéntica** a otra se cuenta una vez y se informa en la vista previa; el mismo documento con datos distintos **rechaza** la nómina | Así funciona el lector; la usuaria lo ratifica o lo cambia |
+| N-20 | **Documento ya registrado con otro nombre o fecha de nacimiento** (propuesta de F5): la fila queda **en conflicto** y no se importa; se revisa en la ficha (corrección con motivo) y se vuelve a importar. Nunca se une ni se corrige solo | Así funciona la importación; la usuaria lo ratifica o lo cambia |
 
-Los pendientes nuevos se registran aquí con el siguiente número (N-19…).
+Los pendientes nuevos se registran aquí con el siguiente número (N-21…).
 
 ## 19. Riesgos vigentes
 
@@ -1008,6 +1011,13 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-19…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.6 — 22 de octubre de 2026
+
+- **F5 terminada** (`docs/avances/F5-importacion-pdf.md`). E-07 comprobado de forma local: las 4 nóminas reales coinciden con su Resumen (34, 1, 1, 1).
+- §6.4.1 precisada: la nómina de 34 tiene 36 filas porque repite 2 estudiantes en filas idénticas; con la versión fijada de `pdfplumber` no aparece el desplazamiento, que se conserva como respaldo.
+- Nuevos pendientes **N-19** (filas repetidas) y **N-20** (documento con otros datos), con la conducta aplicada mientras se ratifican.
+- Precisiones de implementación: la confirmación vuelve a leer el PDF (las filas aplicadas salen del archivo y no del navegador); el lote guarda la huella SHA-256 y el resultado por fila sin copiar datos personales; un estudiante ya registrado sin aula en el periodo se **incorpora** con su mismo ID.
 
 ### v2.5 — 21 de octubre de 2026
 
