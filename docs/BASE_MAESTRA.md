@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.4 — 20 de octubre de 2026**.
+Versión documental: **2.5 — 21 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -871,7 +871,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | **F1 — Núcleo de datos y seguridad** | Esquemas `app` y `api`, `institucion`, fecha escolar, auditoría, `operacion_idempotente`, privilegios base, pruebas de exposición | pgTAP demuestra que `anon` y `authenticated` no tocan las tablas |
 | **F2 — Acceso** | Cuentas, roles, invitación (Brevo), inicio de sesión, inactividad, cambio de operador, regla del último administrador; interfaz de inicio, estructura de la aplicación y administración del personal | Matriz de acceso probada ✅ (`docs/avances/F2-acceso.md`) |
 | **F3 — Organización escolar** | Años (preparación y activo), aulas, calendario, horario versionado y excepciones, información institucional, **asignaciones docentes** (movidas desde F2: dependen de las aulas) | Validaciones de horario y precedencia probadas ✅ (`docs/avances/F3-organizacion-escolar.md`) |
-| **F4 — Estudiantes** | ID de estudiante, documentos, registro individual, asignaciones por fecha, traslados, retiros, búsqueda | Pruebas de superposición y de D/D-1 |
+| **F4 — Estudiantes** | ID de estudiante, documentos, registro individual, asignaciones por fecha, traslados, retiros, búsqueda | Pruebas de superposición y de D/D-1 ✅ (`docs/avances/F4-estudiantes.md`) |
 | **F5 — Importación PDF** | Lector por caracteres con decodificación por fuente, vista previa, conteo contra el Resumen, confirmación | Las 4 nóminas reales se procesan bien (de forma local) |
 | **F6 — Carnets** | Token, emisión, lotes, PDF por aula, reposición selectiva | Impresión y lectura comprobadas en papel |
 | **F7 — Ingreso, salida y cierre diario** | Escáner (cámara y USB), manual, idempotencia, estados de resultado, salida regular, cierre manual, relación diaria, avisos | **Corte 1: piloto mínimo** + respaldo operativo |
@@ -979,6 +979,9 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-12 | **Se guarda la fecha de nacimiento**, visible solo para administrador y auxiliar. Sirve para reconocer identidades y distinguir homónimos |
 | N-13 | **Un estudiante puede tener varios apoderados con cuenta**; cada vínculo se aprueba por separado |
 | N-14 | El orden del reporte es **alfabético**, calculado por el sistema y congelado en la versión del cierre |
+| N-16 | **RF-EST-08 (decidido el 21-10-2026):** una incorporación con fecha efectiva anterior a hoy abre un **caso en revisión** solo si el aula ya tiene **registros o cierres** entre esa fecha y ayer. Sin registros, no se abre caso (así, cargar el año a mitad de curso no genera cientos de casos). La tabla `caso_revision` existe desde F4; la comprobación de registros la amplía F7 y la bandeja es F8. Nunca se inventan presencias ni faltas |
+| N-17 | **Formatos de documento:** DNI de 8 dígitos; código de estudiante de 14 dígitos; CE y pasaporte de 6 a 12 letras o dígitos en mayúsculas. Siempre como texto (conserva ceros iniciales) |
+| N-18 | **Código y DNI:** cuando un estudiante con código obtiene DNI, **ambos quedan vigentes** (uno por tipo) y se puede buscar por cualquiera. El documento principal en listados y reportes es DNI > CE > pasaporte > código. Corregir un documento erróneo lo deja **anulado** en el historial y libera el número |
 
 **Abiertos**
 
@@ -986,7 +989,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 |---|---|---|
 | N-15 | **Logo institucional** (RF-ORG-05): dónde guardarlo sin Storage en el plan gratuito (archivo estático en el frontend, como el escudo actual, o en la base de datos) | El carnet y los reportes usan el escudo del repositorio (`frontend/public/images`). La configuración institucional edita solo texto |
 
-Los pendientes nuevos se registran aquí con el siguiente número (N-16…).
+Los pendientes nuevos se registran aquí con el siguiente número (N-19…).
 
 ## 19. Riesgos vigentes
 
@@ -1005,6 +1008,12 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-16…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.5 — 21 de octubre de 2026
+
+- **F4 terminada** (`docs/avances/F4-estudiantes.md`). Se resolvieron **N-16** (casos en revisión por incorporación retroactiva solo si hay registros), **N-17** (formatos de documento) y **N-18** (código y DNI vigentes a la vez; anulación de documentos erróneos).
+- Precisiones de implementación: la causa `FIN_DE_AÑO` no se elige a mano (la pondrá el cierre del año, C2) y `CAMBIO_AULA` la pone el cambio de aula; el término exige motivo para todas las causas (invariante 10); el docente consulta estudiantes solo del día de hoy y de sus aulas; corregir las fechas de un año mueve las asignaciones abiertas al nuevo fin y rechaza dejar alguna fuera.
+- Invitaciones (F2): un rechazo de Auth y una clave secreta mal configurada ya no se muestran como resultado incierto (`invitacion_rechazada`, `configuracion_incompleta`).
 
 ### v2.4 — 20 de octubre de 2026
 
