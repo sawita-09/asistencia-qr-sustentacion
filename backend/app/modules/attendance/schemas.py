@@ -11,7 +11,7 @@ from app.modules.access.schemas import Motivo
 
 Clasificacion = Literal["PUNTUAL", "TARDANZA"]
 AlcanceCierre = Literal["AULA", "GRADO", "SECUNDARIA"]
-ResultadoComando = Literal["CONFIRMADO", "DUPLICADO", "YA_REGISTRADO_MANUALMENTE"]
+ResultadoComando = Literal["CONFIRMADO", "DUPLICADO", "YA_REGISTRADO_MANUALMENTE", "RECHAZADO"]
 TokenTexto = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
 Nota = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
 
@@ -53,6 +53,13 @@ class SalidaManualEntrada(_Entrada):
     motivo: Motivo | None = None
 
 
+class DeshacerCierreEntrada(_Entrada):
+    operation_id: UUID
+    aula_id: UUID
+    fecha: date
+    motivo: Motivo
+
+
 class CierreEntrada(_Entrada):
     operation_id: UUID
     alcance: AlcanceCierre
@@ -85,6 +92,11 @@ class EstadoResumen(BaseModel):
     clasificacion_final: str
 
 
+class Rechazo(BaseModel):
+    codigo: str
+    mensaje: str
+
+
 class ResultadoAsistencia(BaseModel):
     """Lo que ve el auxiliar en cada escaneo (RF-ASI-02)."""
 
@@ -96,6 +108,8 @@ class ResultadoAsistencia(BaseModel):
     estado: EstadoResumen | None
     # REEMPLAZA_AUSENTE_MANUAL: el ingreso reemplazó un «Ausente» manual (§7.5).
     advertencia: str | None = None
+    # Solo con RECHAZADO (p. ej. suspensión activa): el intento quedó auditado y no creó asistencia.
+    rechazo: Rechazo | None = None
 
 
 class MotivoManual(BaseModel):
@@ -110,6 +124,10 @@ class AulaCierre(BaseModel):
     con_ingreso: int
     sin_ingreso: int
     cierre: dict[str, Any] | None
+
+
+class ResultadoDeshacerCierre(AulaCierre):
+    revertidos: int
 
 
 class ResultadoCierre(BaseModel):

@@ -14,16 +14,22 @@ from app.core.supabase import SupabaseClient, get_supabase
 from app.modules.corrections.schemas import (
     AnulacionEntrada,
     DiaEstudiante,
+    ExcepcionEntrada,
     Justificacion,
     JustificacionEntrada,
+    LevantamientoEntrada,
     PresenciaEntrada,
     RegularizacionEntrada,
     ResultadoJustificacion,
+    ResultadoSuspension,
+    Suspension,
+    SuspensionEntrada,
 )
 
 router = APIRouter(prefix="/asistencia", tags=["correcciones"])
 Cliente = Annotated[SupabaseClient, Depends(get_supabase)]
 _justificaciones = TypeAdapter(list[Justificacion])
+_suspensiones = TypeAdapter(list[Suspension])
 
 
 def _texto(valor: Any) -> Any:
@@ -159,3 +165,82 @@ async def anular_justificacion(
         request_id,
     )
     return ResultadoJustificacion.model_validate(resultado)
+
+
+@router.get("/suspensiones")
+async def suspensiones_del_estudiante(
+    cliente: Cliente, token: Token, request_id: RequestId, estudiante_id: UUID
+) -> list[Suspension]:
+    return _suspensiones.validate_python(
+        await cliente.rpc(
+            "suspensiones_del_estudiante",
+            _parametros(p_estudiante_id=estudiante_id),
+            token,
+            request_id,
+        )
+    )
+
+
+@router.post("/suspensiones", status_code=status.HTTP_201_CREATED)
+async def registrar_suspension(
+    datos: SuspensionEntrada, cliente: Cliente, token: Token, request_id: RequestId
+) -> ResultadoSuspension:
+    resultado = await cliente.rpc(
+        "suspension_registrar",
+        _parametros(
+            p_operation_id=datos.operation_id,
+            p_estudiante_id=datos.estudiante_id,
+            p_desde=datos.desde,
+            p_hasta=datos.hasta,
+            p_referencia=datos.referencia,
+            p_motivo=datos.motivo,
+        ),
+        token,
+        request_id,
+    )
+    return ResultadoSuspension.model_validate(resultado)
+
+
+@router.post("/suspensiones/{suspension_id}/levantar")
+async def levantar_suspension(
+    suspension_id: UUID,
+    datos: LevantamientoEntrada,
+    cliente: Cliente,
+    token: Token,
+    request_id: RequestId,
+) -> ResultadoSuspension:
+    resultado = await cliente.rpc(
+        "suspension_levantar",
+        _parametros(
+            p_operation_id=datos.operation_id,
+            p_suspension_id=suspension_id,
+            p_desde=datos.desde,
+            p_motivo=datos.motivo,
+        ),
+        token,
+        request_id,
+    )
+    return ResultadoSuspension.model_validate(resultado)
+
+
+@router.post("/suspensiones/{suspension_id}/excepciones", status_code=status.HTTP_201_CREATED)
+async def autorizar_excepcion(
+    suspension_id: UUID,
+    datos: ExcepcionEntrada,
+    cliente: Cliente,
+    token: Token,
+    request_id: RequestId,
+) -> ResultadoSuspension:
+    """Fecha de la suspensión en la que el estudiante sí puede ingresar (N-24)."""
+    resultado = await cliente.rpc(
+        "suspension_autorizar_excepcion",
+        _parametros(
+            p_operation_id=datos.operation_id,
+            p_suspension_id=suspension_id,
+            p_fecha=datos.fecha,
+            p_motivo=datos.motivo,
+        ),
+        token,
+        request_id,
+    )
+    return ResultadoSuspension.model_validate(resultado)

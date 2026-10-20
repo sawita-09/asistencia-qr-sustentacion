@@ -59,6 +59,29 @@ class PresenciaEntrada(_Entrada):
     nota: Nota | None = None
 
 
+class SuspensionEntrada(_Entrada):
+    """RF-SUS-01: ADMIN y AUXILIAR. Levantar y autorizar excepciones es solo del administrador."""
+
+    operation_id: UUID
+    estudiante_id: UUID
+    desde: date
+    hasta: date
+    referencia: Referencia
+    motivo: Motivo
+
+
+class LevantamientoEntrada(_Entrada):
+    operation_id: UUID
+    desde: date | None = None
+    motivo: Motivo
+
+
+class ExcepcionEntrada(_Entrada):
+    operation_id: UUID
+    fecha: date
+    motivo: Motivo
+
+
 # --- Salidas ---------------------------------------------------------------------------------
 
 
@@ -124,3 +147,31 @@ class DiaEstudiante(BaseModel):
     justificaciones: list[Justificacion]
     # Solo en la respuesta de anular: el ingreso y sus hechos dependientes.
     anulado: dict[str, Any] | None = None
+
+
+class ExcepcionSuspension(BaseModel):
+    fecha: date
+    motivo: str
+    autorizada_por: str | None
+
+
+class Suspension(BaseModel):
+    id: UUID
+    estudiante_id: UUID
+    desde: date
+    hasta: date
+    hasta_efectivo: date
+    referencia: str
+    motivo: str
+    creada_en: datetime
+    creada_por: str | None
+    levantada_desde: date | None
+    levantada_en: datetime | None
+    motivo_levantamiento: str | None
+    excepciones: list[ExcepcionSuspension]
+
+
+class ResultadoSuspension(BaseModel):
+    suspension: Suspension
+    # Solo al registrar: caso abierto si ya había presencia en esas fechas (RF-SUS-03).
+    caso_revision_id: UUID | None = None

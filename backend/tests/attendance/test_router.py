@@ -273,3 +273,62 @@ def test_pendientes_relacion_y_motivos(cliente: TestClient, supabase: SupabaseFa
 
     sin_fecha = cliente.get("/api/v1/asistencia/relacion", headers=CABECERAS)
     assert sin_fecha.status_code == 422
+
+
+def test_rechazo_por_suspension_llega_como_resultado_sin_hecho(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    supabase.respuestas["asistencia_ingreso_qr"] = {
+        **RESULTADO,
+        "resultado": "RECHAZADO",
+        "hecho": None,
+        "estado": None,
+        "rechazo": {"codigo": "suspension_activa", "mensaje": "Estudiante con suspensión activa"},
+    }
+    respuesta = cliente.post(
+        "/api/v1/asistencia/ingresos/qr",
+        headers=CABECERAS,
+        json={"operation_id": OP, "token": "X" * 25},
+    )
+    assert respuesta.status_code == 201
+    assert respuesta.json()["resultado"] == "RECHAZADO"
+    assert respuesta.json()["rechazo"]["codigo"] == "suspension_activa"
+
+
+def test_deshacer_cierre_exige_motivo_y_reenvia(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    supabase.respuestas["cierre_diario_deshacer"] = {
+        "aula_id": AULA,
+        "aula": "1.º A",
+        "estado": "LISTA",
+        "con_ingreso": 20,
+        "sin_ingreso": 3,
+        "cierre": None,
+        "revertidos": 3,
+    }
+    sin_motivo = cliente.post(
+        "/api/v1/asistencia/cierres/deshacer",
+        headers=CABECERAS,
+        json={"operation_id": OP, "aula_id": AULA, "fecha": "2026-10-20"},
+    )
+    assert sin_motivo.status_code == 422
+
+    respuesta = cliente.post(
+        "/api/v1/asistencia/cierres/deshacer",
+        headers=CABECERAS,
+        json={
+            "operation_id": OP,
+            "aula_id": AULA,
+            "fecha": "2026-10-20",
+            "motivo": "Se cerró antes de tiempo",
+        },
+    )
+    assert respuesta.status_code == 200
+    assert respuesta.json()["revertidos"] == 3
+    assert supabase.llamadas[0][1] == {
+        "p_operation_id": OP,
+        "p_aula_id": AULA,
+        "p_fecha": "2026-10-20",
+        "p_motivo": "Se cerró antes de tiempo",
+    }

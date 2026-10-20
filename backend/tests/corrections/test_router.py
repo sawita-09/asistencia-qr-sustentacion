@@ -260,3 +260,112 @@ def test_detalle_del_dia(cliente: TestClient, supabase: SupabaseFalso) -> None:
 
     sin_fecha = cliente.get(f"/api/v1/asistencia/dia?estudiante_id={E1}", headers=CABECERAS)
     assert sin_fecha.status_code == 422
+
+
+SUS_ID = "88888888-0000-0000-0000-000000000001"
+SUSPENSION = {
+    "id": SUS_ID,
+    "estudiante_id": E1,
+    "desde": "2026-10-20",
+    "hasta": "2026-10-24",
+    "hasta_efectivo": "2026-10-24",
+    "referencia": "Resolución 12-2026",
+    "motivo": "Falta grave",
+    "creada_en": "2026-10-20T15:00:00+00:00",
+    "creada_por": "Nombre Apellido",
+    "levantada_desde": None,
+    "levantada_en": None,
+    "motivo_levantamiento": None,
+    "excepciones": [],
+}
+
+
+def test_registrar_y_listar_suspensiones(cliente: TestClient, supabase: SupabaseFalso) -> None:
+    supabase.respuestas["suspension_registrar"] = {
+        "suspension": SUSPENSION,
+        "caso_revision_id": "99999999-0000-0000-0000-000000000009",
+    }
+    supabase.respuestas["suspensiones_del_estudiante"] = [SUSPENSION]
+
+    incompleta = cliente.post(
+        "/api/v1/asistencia/suspensiones",
+        headers=CABECERAS,
+        json={"operation_id": OP, "estudiante_id": E1, "desde": "2026-10-20"},
+    )
+    assert incompleta.status_code == 422
+    assert {d["campo"] for d in _error(incompleta)["detalles"]} == {
+        "hasta",
+        "referencia",
+        "motivo",
+    }
+
+    respuesta = cliente.post(
+        "/api/v1/asistencia/suspensiones",
+        headers=CABECERAS,
+        json={
+            "operation_id": OP,
+            "estudiante_id": E1,
+            "desde": "2026-10-20",
+            "hasta": "2026-10-24",
+            "referencia": "Resolución 12-2026",
+            "motivo": "Falta grave",
+        },
+    )
+    assert respuesta.status_code == 201
+    assert respuesta.json()["caso_revision_id"] is not None
+    assert supabase.llamadas[0][1]["p_hasta"] == "2026-10-24"
+
+    lista = cliente.get(f"/api/v1/asistencia/suspensiones?estudiante_id={E1}", headers=CABECERAS)
+    assert lista.status_code == 200
+    assert lista.json()[0]["hasta_efectivo"] == "2026-10-24"
+
+
+def test_levantar_y_autorizar_excepcion(cliente: TestClient, supabase: SupabaseFalso) -> None:
+    supabase.respuestas["suspension_levantar"] = {
+        "suspension": {
+            **SUSPENSION,
+            "levantada_desde": "2026-10-22",
+            "hasta_efectivo": "2026-10-21",
+            "levantada_en": "2026-10-21T15:00:00+00:00",
+            "motivo_levantamiento": "Apelación",
+        }
+    }
+    supabase.respuestas["suspension_autorizar_excepcion"] = {
+        "suspension": {
+            **SUSPENSION,
+            "excepciones": [
+                {"fecha": "2026-10-21", "motivo": "Examen", "autorizada_por": "Directora"}
+            ],
+        }
+    }
+
+    levantada = cliente.post(
+        f"/api/v1/asistencia/suspensiones/{SUS_ID}/levantar",
+        headers=CABECERAS,
+        json={"operation_id": OP, "desde": "2026-10-22", "motivo": "Apelación"},
+    )
+    assert levantada.status_code == 200
+    assert levantada.json()["suspension"]["hasta_efectivo"] == "2026-10-21"
+
+    excepcion = cliente.post(
+        f"/api/v1/asistencia/suspensiones/{SUS_ID}/excepciones",
+        headers=CABECERAS,
+        json={"operation_id": OP, "fecha": "2026-10-21", "motivo": "Examen"},
+    )
+    assert excepcion.status_code == 201
+    assert supabase.llamadas[-1][1] == {
+        "p_operation_id": OP,
+        "p_suspension_id": SUS_ID,
+        "p_fecha": "2026-10-21",
+        "p_motivo": "Examen",
+    }
+
+    supabase.respuestas["suspension_levantar"] = ApiError(
+        403, "permiso_denegado", "No tienes permiso."
+    )
+    denegada = cliente.post(
+        f"/api/v1/asistencia/suspensiones/{SUS_ID}/levantar",
+        headers=CABECERAS,
+        json={"operation_id": OP, "motivo": "Apelación"},
+    )
+    assert denegada.status_code == 403

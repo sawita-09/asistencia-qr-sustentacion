@@ -15,12 +15,14 @@ from app.modules.attendance.schemas import (
     AlcanceCierre,
     CierreEntrada,
     CierresPendientes,
+    DeshacerCierreEntrada,
     IngresoManualEntrada,
     IngresoQrEntrada,
     MotivoManual,
     RelacionDiaria,
     ResultadoAsistencia,
     ResultadoCierre,
+    ResultadoDeshacerCierre,
     SalidaManualEntrada,
     SalidaQrEntrada,
 )
@@ -152,6 +154,25 @@ async def ejecutar_cierre(
         request_id,
     )
     return ResultadoCierre.model_validate(resultado)
+
+
+@router.post("/cierres/deshacer")
+async def deshacer_cierre(
+    datos: DeshacerCierreEntrada, cliente: Cliente, token: Token, request_id: RequestId
+) -> ResultadoDeshacerCierre:
+    """Solo el administrador, con motivo: las F y J del cierre vuelven a pendiente (RF-ASI-13)."""
+    resultado = await cliente.rpc(
+        "cierre_diario_deshacer",
+        _parametros(
+            p_operation_id=datos.operation_id,
+            p_aula_id=datos.aula_id,
+            p_fecha=datos.fecha,
+            p_motivo=datos.motivo,
+        ),
+        token,
+        request_id,
+    )
+    return ResultadoDeshacerCierre.model_validate(resultado)
 
 
 @router.get("/cierres/pendientes")
