@@ -25,6 +25,7 @@ import {
   type ValorAlcance,
 } from './alcance'
 import { CalendarioMensual } from './CalendarioMensual'
+import { filtrarExcepciones, POR_TANDA, type FiltroExcepciones } from './listaExcepciones'
 import { CamposAlcance } from './CamposAlcance'
 import { DialogoMotivo } from './DialogoMotivo'
 import { fechaLegible, horaCorta, hoyIso } from './formato'
@@ -55,6 +56,8 @@ export function CalendarioPage() {
   const elegido = anios.elegido
   const [dialogo, setDialogo] = useState<'nueva' | ExcepcionCalendario | null>(null)
   const [fechaNueva, setFechaNueva] = useState(hoyIso())
+  const [filtro, setFiltro] = useState<FiltroExcepciones>({ tipo: 'PROXIMAS' })
+  const [cantidad, setCantidad] = useState(POR_TANDA)
   const [exito, setExito] = useState<string | null>(null)
 
   const aulas = useConsulta(`aulas:${elegido?.id ?? ''}`, (senal) =>
@@ -62,6 +65,12 @@ export function CalendarioPage() {
   )
   const excepciones = useConsulta(`calendario:${elegido?.id ?? ''}`, (senal) =>
     elegido ? servicioOrganizacion.listarCalendario(elegido.id, senal) : Promise.resolve([]),
+  )
+
+  const visibles = filtrarExcepciones(
+    (excepciones.datos ?? []).filter((e) => e.anio_id === elegido?.id),
+    filtro,
+    hoyIso(),
   )
 
   function completado(mensaje: string) {
@@ -115,6 +124,14 @@ export function CalendarioPage() {
             />
           ) : null}
           <h2 className="mt-2 text-sm font-semibold text-texto">Excepciones del año</h2>
+          <FiltrosExcepciones
+            filtro={filtro}
+            alCambiar={(f) => {
+              setFiltro(f)
+              setCantidad(POR_TANDA)
+            }}
+            anio={elegido}
+          />
           {excepciones.error ? (
             <Aviso tipo="error">{excepciones.error}</Aviso>
           ) : excepciones.cargando && !excepciones.datos ? (
@@ -123,57 +140,75 @@ export function CalendarioPage() {
             <p className="text-sm text-texto-suave">
               Sin excepciones: rige el patrón semanal en todo el año.
             </p>
+          ) : visibles.length === 0 ? (
+            <p className="text-sm text-texto-suave">{VACIO[filtro.tipo]}</p>
           ) : (
-            <table className="w-full text-sm">
-              <thead className="text-left text-xs text-texto-suave uppercase">
-                <tr>
-                  <th scope="col" className="py-2 pr-3 font-medium">
-                    Fecha
-                  </th>
-                  <th scope="col" className="py-2 pr-3 font-medium">
-                    Alcance
-                  </th>
-                  <th scope="col" className="py-2 pr-3 font-medium">
-                    Tipo
-                  </th>
-                  <th scope="col" className="py-2 pr-3 font-medium">
-                    Motivo
-                  </th>
-                  <th scope="col" className="py-2">
-                    <span className="sr-only">Acciones</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-borde">
-                {(excepciones.datos ?? []).map((e) => (
-                  <tr key={e.id}>
-                    <td className="py-2 pr-3 whitespace-nowrap">{fechaLegible(e.fecha)}</td>
-                    <td className="py-2 pr-3">{describirObjetivo(e)}</td>
-                    <td className="py-2 pr-3">
-                      <Insignia tono={e.tipo === 'NO_LECTIVO' ? 'neutro' : 'primario'}>
-                        {e.categoria
-                          ? ETIQUETA_CATEGORIA_CORTA[e.categoria]
-                          : ETIQUETA_TIPO_CALENDARIO[e.tipo]}
-                        {e.tipo === 'INTERRUPCION' ? ` · ${horaCorta(e.hora_interrupcion)}` : ''}
-                      </Insignia>
-                    </td>
-                    <td className="py-2 pr-3 text-texto-suave">{e.motivo}</td>
-                    <td className="py-2 text-right">
-                      {elegido?.estado !== 'CERRADO' ? (
-                        <button
-                          type="button"
-                          className="rounded-md px-2 py-1 text-xs font-medium text-peligro hover:bg-peligro-suave"
-                          onClick={() => setDialogo(e)}
-                          aria-label={`Eliminar la excepción del ${fechaLegible(e.fecha)}`}
-                        >
-                          Eliminar
-                        </button>
-                      ) : null}
-                    </td>
+            <>
+              <p className="text-xs text-texto-suave">
+                {visibles.length} excepción(es)
+                {filtro.tipo === 'PROXIMAS' ? ' próximas, la más cercana primero' : ''}
+                {filtro.tipo === 'PASADAS' ? ' pasadas, la más reciente primero' : ''}.
+              </p>
+              <table className="w-full text-sm">
+                <thead className="text-left text-xs text-texto-suave uppercase">
+                  <tr>
+                    <th scope="col" className="py-2 pr-3 font-medium">
+                      Fecha
+                    </th>
+                    <th scope="col" className="py-2 pr-3 font-medium">
+                      Alcance
+                    </th>
+                    <th scope="col" className="py-2 pr-3 font-medium">
+                      Tipo
+                    </th>
+                    <th scope="col" className="py-2 pr-3 font-medium">
+                      Motivo
+                    </th>
+                    <th scope="col" className="py-2">
+                      <span className="sr-only">Acciones</span>
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-borde">
+                  {visibles.slice(0, cantidad).map((e) => (
+                    <tr key={e.id}>
+                      <td className="py-2 pr-3 whitespace-nowrap">{fechaLegible(e.fecha)}</td>
+                      <td className="py-2 pr-3">{describirObjetivo(e)}</td>
+                      <td className="py-2 pr-3">
+                        <Insignia tono={e.tipo === 'NO_LECTIVO' ? 'neutro' : 'primario'}>
+                          {e.categoria
+                            ? ETIQUETA_CATEGORIA_CORTA[e.categoria]
+                            : ETIQUETA_TIPO_CALENDARIO[e.tipo]}
+                          {e.tipo === 'INTERRUPCION' ? ` · ${horaCorta(e.hora_interrupcion)}` : ''}
+                        </Insignia>
+                      </td>
+                      <td className="py-2 pr-3 text-texto-suave">{e.motivo}</td>
+                      <td className="py-2 text-right">
+                        {elegido?.estado !== 'CERRADO' ? (
+                          <button
+                            type="button"
+                            className="rounded-md px-2 py-1 text-xs font-medium text-peligro hover:bg-peligro-suave"
+                            onClick={() => setDialogo(e)}
+                            aria-label={`Eliminar la excepción del ${fechaLegible(e.fecha)}`}
+                          >
+                            Eliminar
+                          </button>
+                        ) : null}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {visibles.length > cantidad ? (
+                <Boton
+                  variante="secundario"
+                  className="self-center"
+                  onClick={() => setCantidad((c) => c + POR_TANDA)}
+                >
+                  Mostrar más ({visibles.length - cantidad} restantes)
+                </Boton>
+              ) : null}
+            </>
           )}
         </section>
 
@@ -215,6 +250,88 @@ export function CalendarioPage() {
           completado(`Excepción del ${fechaLegible(e.fecha)} eliminada.${avisoCaso(e)}`)
         }
       />
+    </div>
+  )
+}
+
+const VACIO: Record<FiltroExcepciones['tipo'], string> = {
+  PROXIMAS: 'No hay excepciones próximas. Las pasadas se ven con el filtro «Pasadas».',
+  PASADAS: 'No hay excepciones pasadas.',
+  RANGO: 'No hay excepciones en esas fechas.',
+  TODAS: 'No hay excepciones.',
+}
+
+const OPCIONES_FILTRO: { tipo: FiltroExcepciones['tipo']; texto: string }[] = [
+  { tipo: 'PROXIMAS', texto: 'Próximas' },
+  { tipo: 'PASADAS', texto: 'Pasadas' },
+  { tipo: 'RANGO', texto: 'Por fechas' },
+  { tipo: 'TODAS', texto: 'Todas' },
+]
+
+/** Próximas (por defecto), pasadas, un rango de fechas o todo el año. */
+function FiltrosExcepciones({
+  filtro,
+  alCambiar,
+  anio,
+}: {
+  filtro: FiltroExcepciones
+  alCambiar: (filtro: FiltroExcepciones) => void
+  anio: { inicio: string; fin: string } | null | undefined
+}) {
+  return (
+    <div className="flex flex-col gap-3">
+      <div role="radiogroup" aria-label="Qué excepciones ver" className="flex flex-wrap gap-2">
+        {OPCIONES_FILTRO.map((o) => (
+          <button
+            key={o.tipo}
+            type="button"
+            role="radio"
+            aria-checked={filtro.tipo === o.tipo}
+            onClick={() =>
+              alCambiar(
+                o.tipo === 'RANGO'
+                  ? { tipo: 'RANGO', desde: hoyIso(), hasta: hoyIso() }
+                  : { tipo: o.tipo },
+              )
+            }
+            className={`min-h-9 rounded-full border px-4 text-sm ${
+              filtro.tipo === o.tipo
+                ? 'border-primario bg-primario-suave font-medium text-primario'
+                : 'border-borde text-texto hover:bg-fondo'
+            }`}
+          >
+            {o.texto}
+          </button>
+        ))}
+      </div>
+      {filtro.tipo === 'RANGO' ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Campo
+            etiqueta="Desde"
+            type="date"
+            min={anio?.inicio}
+            max={anio?.fin}
+            value={filtro.desde}
+            onChange={(e) =>
+              alCambiar({
+                ...filtro,
+                desde: e.target.value,
+                hasta:
+                  filtro.hasta && e.target.value > filtro.hasta ? e.target.value : filtro.hasta,
+              })
+            }
+          />
+          <Campo
+            etiqueta="Hasta"
+            type="date"
+            min={filtro.desde || anio?.inicio}
+            max={anio?.fin}
+            value={filtro.hasta}
+            onChange={(e) => alCambiar({ ...filtro, hasta: e.target.value })}
+            ayuda="Para un solo día, la misma fecha en ambos."
+          />
+        </div>
+      ) : null}
     </div>
   )
 }

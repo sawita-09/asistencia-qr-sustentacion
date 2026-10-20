@@ -52,6 +52,8 @@ describe('CalendarioPage', () => {
     })
     renderizarAutenticado(<CalendarioPage />)
 
+    // El 6 de abril ya pasó: por defecto solo se ven las próximas.
+    await userEvent.click(await screen.findByRole('radio', { name: 'Todas' }))
     expect(await screen.findByText('Feriado local')).toBeInTheDocument()
     expect(screen.getByText('Toda la institución')).toBeInTheDocument()
 
@@ -155,6 +157,56 @@ describe('CalendarioPage', () => {
         tipo: 'NO_LECTIVO',
         categoria: 'FERIADO',
       })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  test('por defecto muestra las próximas, la más cercana primero, y pagina de 10 en 10', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-10-20T15:00:00Z'))
+    try {
+      vi.spyOn(servicioOrganizacion, 'listarAnios').mockResolvedValue([ANIO_2026])
+      vi.spyOn(servicioOrganizacion, 'listarAulas').mockResolvedValue([AULA_1A])
+      const futuras = Array.from({ length: 11 }, (_, i) => ({
+        ...FERIADO,
+        id: `f-${i}`,
+        fecha: `2026-11-${String(30 - i).padStart(2, '0')}`,
+        motivo: `Futura ${30 - i}`,
+      }))
+      vi.spyOn(servicioOrganizacion, 'listarCalendario').mockResolvedValue([
+        { ...FERIADO, id: 'semana', fecha: '2026-10-27', motivo: 'La próxima semana' },
+        { ...FERIADO, id: 'manana', fecha: '2026-10-21', motivo: 'Mañana' },
+        { ...FERIADO, id: 'pasada', fecha: '2026-10-01', motivo: 'Ya pasó' },
+        ...futuras,
+      ])
+      renderizarAutenticado(<CalendarioPage />)
+
+      const tabla = await screen.findByRole('table')
+      const motivos = () =>
+        within(screen.getByRole('table'))
+          .getAllByRole('row')
+          .slice(1)
+          .map((f) => (f as HTMLTableRowElement).cells[3]!.textContent)
+      expect(await within(tabla).findByText('Mañana')).toBeInTheDocument()
+      expect(motivos().slice(0, 2)).toEqual(['Mañana', 'La próxima semana'])
+      expect(motivos()).toHaveLength(10)
+      expect(screen.queryByText('Ya pasó')).toBeNull()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Mostrar más (3 restantes)' }))
+      expect(motivos()).toHaveLength(13)
+
+      await userEvent.click(screen.getByRole('radio', { name: 'Pasadas' }))
+      expect(motivos()).toEqual(['Ya pasó'])
+
+      await userEvent.click(screen.getByRole('radio', { name: 'Por fechas' }))
+      const desde = screen.getByLabelText('Desde')
+      const hasta = screen.getByLabelText('Hasta')
+      await userEvent.clear(hasta)
+      await userEvent.type(hasta, '2026-10-27')
+      await userEvent.clear(desde)
+      await userEvent.type(desde, '2026-10-21')
+      expect(motivos()).toEqual(['Mañana', 'La próxima semana'])
     } finally {
       vi.useRealTimers()
     }
