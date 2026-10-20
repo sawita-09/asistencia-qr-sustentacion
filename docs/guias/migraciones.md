@@ -33,24 +33,33 @@ create table app.ejemplo (
 alter table app.ejemplo enable row level security;
 
 -- 2. Funciones. Las expuestas viven en `api`; las internas, en `app`.
-create or replace function api.ejemplo_listar()
-returns setof app.ejemplo
+--    Nunca STABLE ni IMMUTABLE si la función puede llamar a app.lanzar() o a
+--    app.exigir_personal() (esta última puede escribir actividad): `db lint` lo detecta.
+create function api.ejemplo_listar()
+returns jsonb
 language plpgsql
-stable
 security definer
 set search_path = ''               -- obligatorio: nombres siempre cualificados
 as $$
 begin
-  perform app.exigir_rol(array['ADMIN']);   -- autorización dentro de la RPC (disponible desde F2)
-  return query select * from app.ejemplo;
+  -- Autorización dentro de la RPC (F2). Roles admitidos (NULL = cualquier personal);
+  -- el segundo argumento es true solo en comandos y acciones humanas (RF-ACC-05).
+  perform app.exigir_personal(array['ADMIN'], false);
+  return coalesce((select jsonb_agg(to_jsonb(e)) from app.ejemplo e), '[]'::jsonb);
 end;
 $$;
 
--- 3. Privilegios: primero se quita todo, luego se concede lo mínimo.
-revoke all on table app.ejemplo from public, anon, authenticated;
-revoke all on function api.ejemplo_listar() from public, anon, authenticated;
+-- 3. Privilegios: primero se quita todo (también a service_role), luego se
+--    concede lo mínimo. Las funciones internas de `app` no se conceden a nadie.
+revoke all on table app.ejemplo from public, anon, authenticated, service_role;
+revoke all on function api.ejemplo_listar() from public, anon, authenticated, service_role;
 grant execute on function api.ejemplo_listar() to authenticated;
 ```
+
+- Para **cambiar una función ya aplicada** se usa `create or replace` en una migración
+  nueva (misma firma y mismo tipo de retorno). Si cambia la firma, se hace `drop function`
+  de la anterior y se crea la nueva, y se actualizan los `revoke`/`grant`. Comprobar que la
+  API y las pruebas ya no usen la firma antigua (`hasnt_function` en pgTAP).
 
 ## Piezas del núcleo (F1) que toda RPC usa
 
@@ -59,7 +68,9 @@ grant execute on function api.ejemplo_listar() to authenticated;
 | `app.lanzar(codigo, mensaje, estado_http)` | Único modo de rechazar por una regla de negocio. SQLSTATE `PTnnn` → estado HTTP; `HINT` = código estable; mensaje en español sin identificadores internos ni datos personales. |
 | `app.fecha_escolar(instante)` / `app.hora_escolar(instante)` | Fecha y hora oficiales en la zona institucional. Nunca usar `current_date` ni `now()::date`. |
 | `app.auditar(accion, entidad, entidad_id, antes, despues, motivo)` | En la misma transacción que el cambio. El actor (usuario del JWT o proceso del sistema) y el `request_id` se obtienen solos. |
-| `app.idempotencia_iniciar(operation_id, comando, contenido)` / `app.idempotencia_registrar(...)` | Al inicio y al final de cada comando que el cliente puede reintentar. |
+| `app.idempotencia_iniciar(operation_id, comando, contenido)` / `app.idempotencia_registrar(...)` | Al inicio y al final de cada comando que el cliente puede reintentar. El `contenido` debe incluir **todo** lo que define la operación (también el motivo). |
+| `app.exigir_personal(roles, registrar_actividad)` (F2) | Punto único de autorización: sesión vigente, cuenta activa, tipo personal y rol. Toda RPC del personal empieza aquí. |
+| `app.exigir_motivo(motivo)` (F2) | Valida el motivo (3–500 caracteres) de toda modificación sensible (invariante 10). |
 | `app.iniciar_proceso_sistema('pg_cron:tarea')` | Solo en tareas internas, antes de cualquier cambio. |
 
 Patrón de una RPC de comando:
@@ -102,4 +113,17 @@ npm run db:start          # primera vez: descarga imágenes Docker
 npm run db:reset          # aplica todas las migraciones desde cero
 npm run db:lint           # análisis de PL/pgSQL (falla con advertencias)
 npm run db:test           # ejecuta supabase/tests/**/*.sql (pgTAP)
+npm run db:test:aislado   # TODA la batería (lint, pgTAP, concurrencia) en una base efímera
 ```
+
+**Batería completa sin borrar la base local.** El archivo 06 y la prueba de
+concurrencia necesitan una base **sin administradores**; sobre la base de uso manual
+(con datos de demostración) abortan o se omiten, y una prueba omitida **no cuenta como
+aprobada** (el script de concurrencia sale con código 2). `npm run db:test:aislado`
+(`supabase/tests/entorno_aislado.sh`) levanta una pila Supabase efímera con otros
+puertos, aplica las migraciones desde cero y ejecuta todo; con `DETENER=1` la apaga al
+terminar. Es lo mismo que hace la CI.
+
+Cuando todo pasa a la primera, comprueba que las pruebas detectan fallos: introduce un
+error a propósito (por ejemplo, con `create or replace` directo sobre la base efímera),
+vuelve a ejecutar y revierte con `db reset`.

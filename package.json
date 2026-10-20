@@ -9,7 +9,8 @@
     "db:test": "supabase test db",
     "db:lint": "supabase db lint --schema app,api --level warning --fail-on warning",
     "db:nueva": "supabase migration new",
-    "db:test:concurrencia": "for f in supabase/tests/concurrencia/*.sh; do bash \"$f\" || exit 1; done"
+    "db:test:concurrencia": "for f in supabase/tests/concurrencia/*.sh; do bash \"$f\" || exit 1; done",
+    "db:test:aislado": "bash supabase/tests/entorno_aislado.sh"
   },
   "devDependencies": {
     "supabase": "2.121.0"
