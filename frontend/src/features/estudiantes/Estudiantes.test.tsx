@@ -108,7 +108,9 @@ describe('EstudiantesPage', () => {
     como(['AUXILIAR'], <EstudiantesPage />)
 
     const tabla = await screen.findByRole('table')
-    expect(within(tabla).getByText('DNI 01234567')).toBeInTheDocument()
+    // Solo el número (sin «DNI» delante), conservando el cero inicial (E-06).
+    expect(within(tabla).getByText('01234567')).toBeInTheDocument()
+    expect(within(tabla).queryByText(/DNI/)).toBeNull()
     expect(within(tabla).getByRole('columnheader', { name: 'Nacimiento' })).toBeInTheDocument()
     expect(screen.getByText('Mostrando 1–1 de 41')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Registrar estudiante/ })).toBeInTheDocument()

@@ -11,6 +11,7 @@ import { useConsulta } from '../../hooks/useConsulta'
 import { servicioEstudiantes } from '../../services/estudiantes'
 import {
   ETIQUETA_ORIGEN,
+  ABREVIATURA_TIPO_DOCUMENTO,
   ETIQUETA_TIPO_DOCUMENTO,
   type Advertencia,
   type Documento,
@@ -118,9 +119,7 @@ export function FichaEstudiantePage() {
                 {estudiante.fecha_nacimiento ? fechaLegible(estudiante.fecha_nacimiento) : '—'}
               </Dato>
               <Dato etiqueta="Documento principal">
-                {estudiante.documento
-                  ? `${ETIQUETA_TIPO_DOCUMENTO[estudiante.documento.tipo]} ${estudiante.documento.numero}`
-                  : '—'}
+                <span className="font-mono">{estudiante.documento?.numero ?? '—'}</span>
               </Dato>
               <Dato etiqueta="Registrado">
                 {estudiante.creado_en ? instanteLegible(estudiante.creado_en) : '—'}
@@ -149,7 +148,12 @@ export function FichaEstudiantePage() {
                         documento.estado === 'ANULADO' ? 'text-texto-suave line-through' : ''
                       }
                     >
-                      {ETIQUETA_TIPO_DOCUMENTO[documento.tipo]}{' '}
+                      <span
+                        className="mr-2 inline-flex rounded bg-fondo px-1.5 py-0.5 text-xs font-medium text-texto-suave"
+                        title={ETIQUETA_TIPO_DOCUMENTO[documento.tipo]}
+                      >
+                        {ABREVIATURA_TIPO_DOCUMENTO[documento.tipo]}
+                      </span>
                       <span className="font-mono">{documento.numero}</span>
                     </p>
                     {documento.estado === 'ANULADO' ? (

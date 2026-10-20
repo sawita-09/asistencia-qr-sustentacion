@@ -10,11 +10,7 @@ import { Cargando } from '../../components/Cargando'
 import { Selector } from '../../components/Selector'
 import { useConsulta } from '../../hooks/useConsulta'
 import { servicioEstudiantes } from '../../services/estudiantes'
-import {
-  ETIQUETA_TIPO_DOCUMENTO,
-  type EstudianteResumen,
-  type ResultadoEstudiante,
-} from '../../types/estudiantes'
+import { type EstudianteResumen, type ResultadoEstudiante } from '../../types/estudiantes'
 import { fechaLegible, hoyIso } from '../organizacion/formato'
 import { useAnioElegido } from '../organizacion/useAnioElegido'
 import { textoAula } from './aula'
@@ -236,9 +232,7 @@ export function EstudiantesPage() {
                   {gestiona ? (
                     <>
                       <td className="px-4 py-3">
-                        {estudiante.documento
-                          ? `${ETIQUETA_TIPO_DOCUMENTO[estudiante.documento.tipo]} ${estudiante.documento.numero}`
-                          : '—'}
+                        <span className="font-mono">{estudiante.documento?.numero ?? '—'}</span>
                       </td>
                       <td className="px-4 py-3">
                         {estudiante.fecha_nacimiento
@@ -306,7 +300,7 @@ function FichaBreve({ estudiante }: { estudiante: EstudianteResumen }) {
       <p className="text-sm">{textoAula(estudiante)}</p>
       {estudiante.documento ? (
         <p className="text-xs text-texto-suave">
-          {ETIQUETA_TIPO_DOCUMENTO[estudiante.documento.tipo]} {estudiante.documento.numero}
+          <span className="font-mono">{estudiante.documento.numero}</span>
           {estudiante.fecha_nacimiento ? ` · ${fechaLegible(estudiante.fecha_nacimiento)}` : ''}
         </p>
       ) : null}

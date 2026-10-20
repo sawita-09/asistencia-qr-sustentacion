@@ -5,6 +5,14 @@ export type EstadoDocumento = 'VIGENTE' | 'ANULADO'
 export type CausaManual = 'TRASLADO_OTRA_IE' | 'RETIRO' | 'FALLECIMIENTO'
 export type OrigenAsignacion = 'REGISTRO' | 'INCORPORACION' | 'CAMBIO_AULA' | 'IMPORTACION'
 
+/** Forma corta para listados y exportaciones (la pantalla muestra solo el número). */
+export const ABREVIATURA_TIPO_DOCUMENTO: Record<string, string> = {
+  DNI: 'DNI',
+  CODIGO_ESTUDIANTE: 'COD',
+  CE: 'CE',
+  PASAPORTE: 'PAS',
+}
+
 export const ETIQUETA_TIPO_DOCUMENTO: Record<TipoDocumento, string> = {
   DNI: 'DNI',
   CODIGO_ESTUDIANTE: 'Código de estudiante',

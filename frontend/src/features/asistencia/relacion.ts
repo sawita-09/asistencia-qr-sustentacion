@@ -1,5 +1,6 @@
 /** Exportación de la relación diaria a CSV (RF-ASI-11, N-07, RNF-17). */
 import { ETIQUETA_CLASIFICACION, type RelacionDiaria } from '../../types/asistencia'
+import { ABREVIATURA_TIPO_DOCUMENTO } from '../../types/estudiantes'
 import { fechaLegible, horaCorta, instanteLegible } from '../organizacion/formato'
 
 /** Celda CSV como texto: comillas dobladas y sin fórmulas (RNF-17). */
@@ -24,7 +25,7 @@ export function textoSalida(salida: { hora: string | null; tipo: string } | null
 export function relacionACsv(relacion: RelacionDiaria, conDocumento: boolean): string {
   const cabecera = [
     'ID',
-    ...(conDocumento ? ['Documento'] : []),
+    ...(conDocumento ? ['Tipo doc.', 'N.º documento'] : []),
     'Apellidos',
     'Nombres',
     'Grado',
@@ -35,7 +36,12 @@ export function relacionACsv(relacion: RelacionDiaria, conDocumento: boolean): s
   ]
   const filas = relacion.filas.map((f) => [
     f.codigo,
-    ...(conDocumento ? [f.documento ? `${f.documento.tipo} ${f.documento.numero}` : ''] : []),
+    ...(conDocumento
+      ? [
+          f.documento ? (ABREVIATURA_TIPO_DOCUMENTO[f.documento.tipo] ?? f.documento.tipo) : '',
+          f.documento?.numero ?? '',
+        ]
+      : []),
     f.apellidos,
     f.nombres,
     f.grado,

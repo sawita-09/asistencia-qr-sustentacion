@@ -169,7 +169,7 @@ function Fila({ f, conDocumento }: { f: FilaRelacion; conDocumento: boolean }) {
       <td className="px-3 py-2 text-texto-suave">{f.codigo}</td>
       {conDocumento ? (
         <td className="px-3 py-2 text-texto-suave">
-          {f.documento ? `${f.documento.tipo} ${f.documento.numero}` : '—'}
+          <span className="font-mono">{f.documento?.numero ?? '—'}</span>
         </td>
       ) : null}
       <td className="px-3 py-2 font-medium text-texto">

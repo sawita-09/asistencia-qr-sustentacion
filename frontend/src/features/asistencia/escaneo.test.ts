@@ -180,4 +180,32 @@ describe('CSV de la relación diaria (RNF-17)', () => {
     expect(lineas[2]).toContain('"Sin ingreso registrado"')
     expect(csv).not.toContain('70000001')
   })
+
+  test('con documento, el tipo va abreviado en su propia columna y el número aparte', () => {
+    const relacion = {
+      fecha: '2026-10-20',
+      generado_en: '2026-10-20T15:00:00Z',
+      aulas: [],
+      filas: [
+        {
+          estudiante_id: 'e',
+          codigo: 'EST-000001',
+          apellidos: 'Quispe',
+          nombres: 'Ana',
+          documento: { tipo: 'CODIGO_ESTUDIANTE', numero: '00012345678901' },
+          aula_id: 'a',
+          aula: '1.º A',
+          grado: 1,
+          seccion: 'A',
+          estado: 'PUNTUAL',
+          origen: 'QR',
+          ingreso: null,
+          salida: null,
+        },
+      ],
+    }
+    const [, cabecera, fila] = relacionACsv(relacion, true).split('\r\n')
+    expect(cabecera).toContain('"Tipo doc.";"N.º documento"')
+    expect(fila).toContain('"COD";"00012345678901"')
+  })
 })
