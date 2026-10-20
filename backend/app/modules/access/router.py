@@ -151,6 +151,7 @@ async def actualizar_datos(
             "p_cuenta_id": str(cuenta_id),
             "p_nombres": datos.nombres,
             "p_apellidos": datos.apellidos,
+            "p_motivo": datos.motivo,
         },
         token,
         request_id,

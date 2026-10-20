@@ -81,6 +81,7 @@ class DatosPersonalesEntrada(_Entrada):
     operation_id: UUID
     nombres: Nombre
     apellidos: Nombre
+    motivo: Motivo
 
 
 # --- Operaciones -------------------------------------------------------------------

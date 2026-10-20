@@ -121,11 +121,13 @@ def test_listado_limita_el_tamano_de_pagina(cliente: TestClient) -> None:
 # --- Invitación --------------------------------------------------------------------------
 
 
-def test_invitacion_valida_invita_y_registra_en_orden(
+RESERVA = {"estado": "RESERVADA", "correo": "ana@prueba.pe", "usuario_id": None}
+
+
+def test_invitacion_reserva_invita_y_registra_en_orden(
     cliente: TestClient, supabase: SupabaseFalso
 ) -> None:
-    supabase.respuestas["operacion_resultado"] = None
-    supabase.respuestas["personal_validar_invitacion"] = {"correo": "ana@prueba.pe"}
+    supabase.respuestas["personal_invitacion_reservar"] = RESERVA
     supabase.respuestas["personal_registrar"] = PERSONAL
 
     respuesta = cliente.post("/api/v1/personal", headers=CABECERAS, json=INVITACION)
@@ -133,33 +135,75 @@ def test_invitacion_valida_invita_y_registra_en_orden(
     assert respuesta.status_code == 201
     assert respuesta.json()["correo"] == "ana@prueba.pe"
     assert supabase.nombres_llamados() == [
-        "operacion_resultado",
-        "personal_validar_invitacion",
+        "personal_invitacion_reservar",
         "auth.invitar",
         "personal_registrar",
     ]
-    registrar = supabase.llamadas[3][1]
-    assert registrar["p_usuario_id"] == str(supabase.usuario_invitado)
-    assert registrar["p_operation_id"] == INVITACION["operation_id"]
-    assert supabase.llamadas[2][1]["redirigir_a"].endswith("/activar")
+    reservar = supabase.llamadas[0][1]
+    assert reservar["p_operation_id"] == INVITACION["operation_id"]
+    assert reservar["p_correo"] == "ana@prueba.pe"
+    assert supabase.llamadas[1][1] == {
+        "correo": "ana@prueba.pe",
+        "redirigir_a": "http://127.0.0.1:5173/activar",
+    }
+    # El registro solo lleva la clave y el usuario: los datos salen de la reserva.
+    assert supabase.llamadas[2][1] == {
+        "p_operation_id": INVITACION["operation_id"],
+        "p_usuario_id": str(supabase.usuario_invitado),
+    }
 
 
-def test_reintento_de_invitacion_devuelve_el_resultado_sin_reinvitar(
+def test_reintento_de_invitacion_confirmada_no_toca_auth(
     cliente: TestClient, supabase: SupabaseFalso
 ) -> None:
-    supabase.respuestas["operacion_resultado"] = PERSONAL
+    supabase.respuestas["personal_invitacion_reservar"] = {
+        "estado": "CONFIRMADA",
+        "personal": PERSONAL,
+    }
 
     respuesta = cliente.post("/api/v1/personal", headers=CABECERAS, json=INVITACION)
 
     assert respuesta.status_code == 201
-    assert supabase.nombres_llamados() == ["operacion_resultado"]
+    assert respuesta.json()["id"] == PERSONAL["id"]
+    assert supabase.nombres_llamados() == ["personal_invitacion_reservar"]
 
 
-def test_si_el_registro_falla_se_elimina_el_usuario_invitado(
+def test_reintento_con_usuario_conciliado_no_vuelve_a_invitar(
     cliente: TestClient, supabase: SupabaseFalso
 ) -> None:
-    supabase.respuestas["operacion_resultado"] = None
-    supabase.respuestas["personal_validar_invitacion"] = {"correo": "ana@prueba.pe"}
+    supabase.respuestas["personal_invitacion_reservar"] = {
+        **RESERVA,
+        "usuario_id": "eeeeeeee-0000-0000-0000-000000000001",
+    }
+    supabase.respuestas["personal_registrar"] = PERSONAL
+
+    respuesta = cliente.post("/api/v1/personal", headers=CABECERAS, json=INVITACION)
+
+    assert respuesta.status_code == 201
+    assert supabase.nombres_llamados() == ["personal_invitacion_reservar", "personal_registrar"]
+    assert supabase.llamadas[1][1]["p_usuario_id"] == "eeeeeeee-0000-0000-0000-000000000001"
+
+
+def test_reintento_con_otros_datos_es_conflicto_antes_de_auth(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    supabase.respuestas["personal_invitacion_reservar"] = ApiError(
+        409, "operacion_en_conflicto", "El identificador de la operación ya se usó con otros datos."
+    )
+
+    respuesta = cliente.post(
+        "/api/v1/personal", headers=CABECERAS, json={**INVITACION, "correo": "otra@prueba.pe"}
+    )
+
+    assert respuesta.status_code == 409
+    assert _error(respuesta)["codigo"] == "operacion_en_conflicto"
+    assert supabase.nombres_llamados() == ["personal_invitacion_reservar"]
+
+
+def test_si_el_registro_falla_se_elimina_solo_el_usuario_recien_creado(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    supabase.respuestas["personal_invitacion_reservar"] = RESERVA
     supabase.respuestas["personal_registrar"] = ApiError(
         409, "cuenta_ya_registrada", "Ese usuario ya tiene una cuenta."
     )
@@ -170,9 +214,25 @@ def test_si_el_registro_falla_se_elimina_el_usuario_invitado(
     assert supabase.eliminados == [supabase.usuario_invitado]
 
 
-def test_si_la_validacion_falla_no_se_invita(cliente: TestClient, supabase: SupabaseFalso) -> None:
-    supabase.respuestas["operacion_resultado"] = None
-    supabase.respuestas["personal_validar_invitacion"] = ApiError(
+def test_si_el_registro_falla_un_usuario_conciliado_no_se_borra(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    supabase.respuestas["personal_invitacion_reservar"] = {
+        **RESERVA,
+        "usuario_id": "eeeeeeee-0000-0000-0000-000000000001",
+    }
+    supabase.respuestas["personal_registrar"] = ApiError(
+        503, "servicio_no_disponible", "El servicio de datos no responde."
+    )
+
+    respuesta = cliente.post("/api/v1/personal", headers=CABECERAS, json=INVITACION)
+
+    assert respuesta.status_code == 503
+    assert supabase.eliminados == []
+
+
+def test_si_la_reserva_falla_no_se_invita(cliente: TestClient, supabase: SupabaseFalso) -> None:
+    supabase.respuestas["personal_invitacion_reservar"] = ApiError(
         403, "permiso_denegado", "No tienes permiso para realizar esta operación."
     )
 
@@ -204,6 +264,28 @@ def test_cambio_de_estado_envia_motivo_y_operacion(
     _, parametros, _ = supabase.llamadas[0]
     assert parametros["p_motivo"] == "Dejó la institución"
     assert parametros["p_cuenta_id"] == PERSONAL["id"]
+
+
+def test_corregir_datos_exige_motivo(cliente: TestClient, supabase: SupabaseFalso) -> None:
+    supabase.respuestas["personal_actualizar_datos"] = PERSONAL
+    cuerpo = {
+        "operation_id": "cccccccc-0000-0000-0000-000000000002",
+        "nombres": "Ana",
+        "apellidos": "Ruiz Díaz",
+    }
+
+    sin_motivo = cliente.patch(f"/api/v1/personal/{PERSONAL['id']}", headers=CABECERAS, json=cuerpo)
+    assert sin_motivo.status_code == 422
+    assert {d["campo"] for d in _error(sin_motivo)["detalles"]} == {"motivo"}
+
+    con_motivo = cliente.patch(
+        f"/api/v1/personal/{PERSONAL['id']}",
+        headers=CABECERAS,
+        json={**cuerpo, "motivo": "Apellido mal escrito en la invitación"},
+    )
+    assert con_motivo.status_code == 200
+    _, parametros, _ = supabase.llamadas[0]
+    assert parametros["p_motivo"] == "Apellido mal escrito en la invitación"
 
 
 def test_operacion_no_confirmada(cliente: TestClient, supabase: SupabaseFalso) -> None:
