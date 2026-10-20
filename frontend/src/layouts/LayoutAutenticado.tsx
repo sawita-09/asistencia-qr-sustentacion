@@ -7,6 +7,7 @@ import {
   LogOut,
   School,
   Users,
+  Backpack,
 } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
@@ -26,6 +27,12 @@ type ElementoMenu = {
 /** Solo módulos que ya existen. Cada fase agrega los suyos. */
 const MENU: ElementoMenu[] = [
   { ruta: '/', texto: 'Inicio', Icono: House, roles: null },
+  {
+    ruta: '/estudiantes',
+    texto: 'Estudiantes',
+    Icono: Backpack,
+    roles: ['ADMIN', 'AUXILIAR', 'DOCENTE'],
+  },
   { ruta: '/personal', texto: 'Personal', Icono: Users, roles: ['ADMIN'] },
   { ruta: '/organizacion/anios', texto: 'Años y aulas', Icono: School, roles: ['ADMIN'] },
   {

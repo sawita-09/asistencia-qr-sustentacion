@@ -5,6 +5,8 @@ import { RutaProtegida, RutaSoloPublica } from './auth/Rutas'
 import { IngresarPage } from './features/acceso/IngresarPage'
 import { NuevaContrasenaPage } from './features/acceso/NuevaContrasenaPage'
 import { RecuperarPage } from './features/acceso/RecuperarPage'
+import { EstudiantesPage } from './features/estudiantes/EstudiantesPage'
+import { FichaEstudiantePage } from './features/estudiantes/FichaEstudiantePage'
 import { InicioPage } from './features/inicio/InicioPage'
 import { AniosPage } from './features/organizacion/AniosPage'
 import { CalendarioPage } from './features/organizacion/CalendarioPage'
@@ -35,6 +37,10 @@ export default function App() {
                 <Route path="/organizacion/anios" element={<AniosPage />} />
                 <Route path="/organizacion/institucion" element={<InstitucionPage />} />
                 <Route path="/organizacion/docentes" element={<DocentesPage />} />
+              </Route>
+              <Route element={<RutaProtegida roles={['ADMIN', 'AUXILIAR', 'DOCENTE']} />}>
+                <Route path="/estudiantes" element={<EstudiantesPage />} />
+                <Route path="/estudiantes/:id" element={<FichaEstudiantePage />} />
               </Route>
               <Route element={<RutaProtegida roles={['ADMIN', 'AUXILIAR']} />}>
                 <Route path="/organizacion/calendario" element={<CalendarioPage />} />

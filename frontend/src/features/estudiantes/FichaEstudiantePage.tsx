@@ -1,0 +1,325 @@
+import { ArrowLeft, ArrowRightLeft, FilePlus2, LogOut, Pencil, UserRoundPlus } from 'lucide-react'
+import { useState } from 'react'
+import { Link, useParams } from 'react-router'
+
+import { tieneAlgunRol, useCuenta } from '../../auth/contexto'
+import { Aviso } from '../../components/Aviso'
+import { Boton } from '../../components/Boton'
+import { Cargando } from '../../components/Cargando'
+import { Insignia } from '../../components/Insignia'
+import { useConsulta } from '../../hooks/useConsulta'
+import { servicioEstudiantes } from '../../services/estudiantes'
+import {
+  ETIQUETA_ORIGEN,
+  ETIQUETA_TIPO_DOCUMENTO,
+  type Advertencia,
+  type Documento,
+  type EstudianteDetalle,
+} from '../../types/estudiantes'
+import { fechaLegible, hoyIso, instanteLegible } from '../organizacion/formato'
+import {
+  DialogoCambiarAula,
+  DialogoDatosEstudiante,
+  DialogoDocumento,
+  DialogoIncorporar,
+  DialogoTerminar,
+} from './DialogosFicha'
+
+type Accion =
+  | { tipo: 'datos' | 'agregar-documento' | 'cambiar-aula' | 'terminar' | 'incorporar' }
+  | { tipo: 'corregir-documento'; documento: Documento }
+  | null
+
+/** Ficha del estudiante: datos, documentos y asignaciones con su historial. */
+export function FichaEstudiantePage() {
+  const { id = '' } = useParams()
+  const cuenta = useCuenta()
+  const gestiona = tieneAlgunRol(cuenta.roles, ['ADMIN', 'AUXILIAR'])
+  const consulta = useConsulta(`estudiante-${id}`, (senal) =>
+    servicioEstudiantes.obtener(id, senal),
+  )
+  const [accion, setAccion] = useState<Accion>(null)
+  const [aviso, setAviso] = useState<{ exito: string; advertencias: Advertencia[] } | null>(null)
+  const estudiante = consulta.datos
+
+  function completado(exito: string, advertencias: Advertencia[] = []) {
+    setAviso({ exito, advertencias })
+    consulta.recargar()
+  }
+
+  if (consulta.error && !estudiante) {
+    return (
+      <div className="mx-auto flex max-w-4xl flex-col items-start gap-3">
+        <Volver />
+        <Aviso tipo="error">{consulta.error}</Aviso>
+        <Boton variante="secundario" onClick={consulta.recargar}>
+          Reintentar
+        </Boton>
+      </div>
+    )
+  }
+  if (!estudiante) {
+    return <Cargando texto="Cargando ficha…" />
+  }
+
+  // La asignación vigente o, si no la hay, la próxima: sobre ella actúan el cambio y el término.
+  const hoy = hoyIso()
+  const actual =
+    estudiante.asignaciones?.find((a) => a.vigente) ??
+    estudiante.asignaciones?.find((a) => a.inicio > hoy) ??
+    null
+
+  return (
+    <div className="mx-auto flex max-w-4xl flex-col gap-5">
+      <Volver />
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="font-mono text-sm text-texto-suave">{estudiante.codigo}</p>
+          <h1 className="text-2xl font-semibold text-texto">
+            {estudiante.apellidos}, {estudiante.nombres}
+          </h1>
+          <p className="mt-1 text-sm text-texto-suave">
+            {estudiante.aula
+              ? `Aula hoy: ${estudiante.aula.nombre}`
+              : 'Hoy no tiene aula asignada.'}
+          </p>
+        </div>
+        {gestiona ? (
+          <Boton variante="secundario" onClick={() => setAccion({ tipo: 'datos' })}>
+            <Pencil className="size-4" aria-hidden="true" />
+            Corregir datos
+          </Boton>
+        ) : null}
+      </header>
+
+      {aviso ? (
+        <div className="flex flex-col gap-2">
+          <Aviso tipo="exito">{aviso.exito}</Aviso>
+          {aviso.advertencias.map((a) => (
+            <Aviso key={a.codigo} tipo="aviso">
+              {a.mensaje}
+            </Aviso>
+          ))}
+        </div>
+      ) : null}
+      {estudiante.casos_abiertos ? (
+        <Aviso tipo="aviso">
+          Tiene {estudiante.casos_abiertos} caso(s) en revisión abiertos. Se atienden desde la
+          bandeja de casos (fase posterior).
+        </Aviso>
+      ) : null}
+
+      {gestiona ? (
+        <>
+          <Seccion titulo="Datos personales">
+            <dl className="grid gap-2 text-sm sm:grid-cols-2">
+              <Dato etiqueta="Fecha de nacimiento">
+                {estudiante.fecha_nacimiento ? fechaLegible(estudiante.fecha_nacimiento) : '—'}
+              </Dato>
+              <Dato etiqueta="Documento principal">
+                {estudiante.documento
+                  ? `${ETIQUETA_TIPO_DOCUMENTO[estudiante.documento.tipo]} ${estudiante.documento.numero}`
+                  : '—'}
+              </Dato>
+              <Dato etiqueta="Registrado">
+                {estudiante.creado_en ? instanteLegible(estudiante.creado_en) : '—'}
+              </Dato>
+            </dl>
+          </Seccion>
+
+          <Seccion
+            titulo="Documentos"
+            accion={
+              <Boton variante="texto" onClick={() => setAccion({ tipo: 'agregar-documento' })}>
+                <FilePlus2 className="size-4" aria-hidden="true" />
+                Agregar documento
+              </Boton>
+            }
+          >
+            <ul className="divide-y divide-borde text-sm">
+              {(estudiante.documentos ?? []).map((documento) => (
+                <li
+                  key={documento.id}
+                  className="flex flex-wrap items-center justify-between gap-2 py-2"
+                >
+                  <div>
+                    <p
+                      className={
+                        documento.estado === 'ANULADO' ? 'text-texto-suave line-through' : ''
+                      }
+                    >
+                      {ETIQUETA_TIPO_DOCUMENTO[documento.tipo]}{' '}
+                      <span className="font-mono">{documento.numero}</span>
+                    </p>
+                    {documento.estado === 'ANULADO' ? (
+                      <p className="text-xs text-texto-suave">
+                        Corregido el{' '}
+                        {documento.anulado_en ? instanteLegible(documento.anulado_en) : '—'}:{' '}
+                        {documento.motivo_anulacion}
+                      </p>
+                    ) : null}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {documento.estado === 'VIGENTE' ? (
+                      <>
+                        <Insignia tono="exito">Vigente</Insignia>
+                        <Boton
+                          variante="texto"
+                          onClick={() => setAccion({ tipo: 'corregir-documento', documento })}
+                          aria-label={`Corregir ${ETIQUETA_TIPO_DOCUMENTO[documento.tipo]}`}
+                        >
+                          Corregir
+                        </Boton>
+                      </>
+                    ) : (
+                      <Insignia tono="neutro">Anulado</Insignia>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Seccion>
+
+          <Seccion
+            titulo="Aulas asignadas"
+            accion={
+              <div className="flex flex-wrap gap-1">
+                {actual ? (
+                  <>
+                    <Boton variante="texto" onClick={() => setAccion({ tipo: 'cambiar-aula' })}>
+                      <ArrowRightLeft className="size-4" aria-hidden="true" />
+                      Cambiar de aula
+                    </Boton>
+                    <Boton variante="texto" onClick={() => setAccion({ tipo: 'terminar' })}>
+                      <LogOut className="size-4" aria-hidden="true" />
+                      Traslado o retiro
+                    </Boton>
+                  </>
+                ) : null}
+                <Boton variante="texto" onClick={() => setAccion({ tipo: 'incorporar' })}>
+                  <UserRoundPlus className="size-4" aria-hidden="true" />
+                  Incorporar
+                </Boton>
+              </div>
+            }
+          >
+            <HistorialAsignaciones estudiante={estudiante} />
+          </Seccion>
+        </>
+      ) : null}
+
+      {gestiona ? (
+        <>
+          <DialogoDatosEstudiante
+            estudiante={accion?.tipo === 'datos' ? estudiante : null}
+            alCerrar={() => setAccion(null)}
+            alCompletar={() => completado('Datos corregidos.')}
+          />
+          <DialogoDocumento
+            estudiante={estudiante}
+            abierto={accion?.tipo === 'agregar-documento' || accion?.tipo === 'corregir-documento'}
+            documento={accion?.tipo === 'corregir-documento' ? accion.documento : null}
+            alCerrar={() => setAccion(null)}
+            alCompletar={(texto) => completado(texto)}
+          />
+          {actual && accion?.tipo === 'cambiar-aula' ? (
+            <DialogoCambiarAula
+              estudiante={estudiante}
+              actual={actual}
+              abierto
+              alCerrar={() => setAccion(null)}
+              alCompletar={(r) => completado('Cambio de aula registrado.', r.advertencias)}
+            />
+          ) : null}
+          {actual && accion?.tipo === 'terminar' ? (
+            <DialogoTerminar
+              estudiante={estudiante}
+              actual={actual}
+              esAdmin={tieneAlgunRol(cuenta.roles, ['ADMIN'])}
+              abierto
+              alCerrar={() => setAccion(null)}
+              alCompletar={() => completado('Término de la asignación registrado.')}
+            />
+          ) : null}
+          <DialogoIncorporar
+            estudiante={estudiante}
+            abierto={accion?.tipo === 'incorporar'}
+            alCerrar={() => setAccion(null)}
+            alCompletar={(r) => completado('Incorporación registrada.', r.advertencias)}
+          />
+        </>
+      ) : null}
+    </div>
+  )
+}
+
+function HistorialAsignaciones({ estudiante }: { estudiante: EstudianteDetalle }) {
+  const asignaciones = estudiante.asignaciones ?? []
+  if (asignaciones.length === 0) {
+    return <p className="text-sm text-texto-suave">Sin aulas asignadas.</p>
+  }
+  return (
+    <ol className="divide-y divide-borde text-sm">
+      {[...asignaciones].reverse().map((a) => (
+        <li key={a.id} className="flex flex-wrap items-start justify-between gap-2 py-2">
+          <div>
+            <p className="font-medium">
+              {a.aula.nombre} · {a.aula.anio}
+            </p>
+            <p className="text-texto-suave">
+              Del {fechaLegible(a.inicio)} al {fechaLegible(a.fin)} · {ETIQUETA_ORIGEN[a.origen]}
+            </p>
+            {a.causa_termino ? (
+              <p className="text-xs text-texto-suave">
+                Término: {a.causa_descripcion ?? a.causa_termino}
+                {a.motivo_termino ? ` — ${a.motivo_termino}` : ''}
+              </p>
+            ) : null}
+          </div>
+          {a.vigente ? <Insignia tono="exito">Vigente</Insignia> : null}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+function Volver() {
+  return (
+    <Link
+      to="/estudiantes"
+      className="inline-flex items-center gap-1 text-sm text-primario hover:underline"
+    >
+      <ArrowLeft className="size-4" aria-hidden="true" />
+      Estudiantes
+    </Link>
+  )
+}
+
+function Seccion({
+  titulo,
+  accion,
+  children,
+}: {
+  titulo: string
+  accion?: React.ReactNode
+  children: React.ReactNode
+}) {
+  return (
+    <section className="rounded-lg border border-borde bg-superficie p-4" aria-label={titulo}>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-base font-semibold text-texto">{titulo}</h2>
+        {accion}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="text-xs text-texto-suave">{etiqueta}</dt>
+      <dd>{children}</dd>
+    </div>
+  )
+}
