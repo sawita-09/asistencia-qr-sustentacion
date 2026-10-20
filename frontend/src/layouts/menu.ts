@@ -1,0 +1,76 @@
+import {
+  Backpack,
+  Building2,
+  CalendarDays,
+  Clock,
+  GraduationCap,
+  House,
+  School,
+  Users,
+} from 'lucide-react'
+
+import type { RolPersonal } from '../types/acceso'
+
+export type ElementoMenu = {
+  ruta: string
+  texto: string
+  Icono: typeof House
+  roles: readonly RolPersonal[] | null
+}
+
+export type GrupoMenu = { titulo: string | null; elementos: ElementoMenu[] }
+
+/**
+ * Solo módulos que ya existen (cada fase agrega los suyos: asistencia en F7,
+ * reportes en F9). El menú es una guía: la autorización la decide el servidor.
+ */
+export const GRUPOS_MENU: GrupoMenu[] = [
+  { titulo: null, elementos: [{ ruta: '/', texto: 'Inicio', Icono: House, roles: null }] },
+  {
+    titulo: 'Comunidad educativa',
+    elementos: [
+      {
+        ruta: '/estudiantes',
+        texto: 'Estudiantes',
+        Icono: Backpack,
+        roles: ['ADMIN', 'AUXILIAR', 'DOCENTE'],
+      },
+      { ruta: '/personal', texto: 'Personal', Icono: Users, roles: ['ADMIN'] },
+      {
+        ruta: '/organizacion/docentes',
+        texto: 'Asignación docente',
+        Icono: GraduationCap,
+        roles: ['ADMIN'],
+      },
+    ],
+  },
+  {
+    titulo: 'Organización escolar',
+    elementos: [
+      { ruta: '/organizacion/anios', texto: 'Años y aulas', Icono: School, roles: ['ADMIN'] },
+      {
+        ruta: '/organizacion/calendario',
+        texto: 'Calendario escolar',
+        Icono: CalendarDays,
+        roles: ['ADMIN', 'AUXILIAR'],
+      },
+      {
+        ruta: '/organizacion/horarios',
+        texto: 'Horarios',
+        Icono: Clock,
+        roles: ['ADMIN', 'AUXILIAR'],
+      },
+    ],
+  },
+  {
+    titulo: 'Configuración',
+    elementos: [
+      {
+        ruta: '/organizacion/institucion',
+        texto: 'Institución',
+        Icono: Building2,
+        roles: ['ADMIN'],
+      },
+    ],
+  },
+]

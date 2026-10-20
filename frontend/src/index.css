@@ -2,25 +2,26 @@
 
 /*
  * Tokens de diseño. Base: maqueta de ingreso aprobada por la usuaria (Figma) y
- * colores del escudo (azul marino, rojo y amarillo). La identidad se seguirá
+ * colores del escudo (azul real, rojo y amarillo; ajuste del 19-10-2026). La identidad se seguirá
  * ajustando: los componentes usan solo estos nombres (bg-primario, etc.).
  */
 @theme {
-  --color-fondo: #f5f6f8;
+  --color-fondo: #f4f5f9;
   --color-superficie: #ffffff;
-  --color-borde: #d8dde4;
-  --color-texto: #1d2733;
-  --color-texto-suave: #556270;
+  --color-borde: #dfe2ea;
+  --color-texto: #1b1f3b;
+  --color-texto-suave: #5a6075;
 
-  --color-primario: #1b2847;
-  --color-primario-hover: #121c33;
-  --color-primario-suave: #e8ecf4;
+  /* Azul del escudo (contraste 12:1 con blanco). */
+  --color-primario: #232a7d;
+  --color-primario-hover: #1a2063;
+  --color-primario-suave: #eceefa;
   --color-sobre-primario: #ffffff;
 
   /* Acentos institucionales (escudo y bandera): solo para detalles, no para fondos grandes. */
-  --color-acento-rojo: #c62828;
-  --color-acento-amarillo: #f2c418;
-  --color-campo: #f4f6f9;
+  --color-acento-rojo: #d32f2f;
+  --color-acento-amarillo: #f5c400;
+  --color-campo: #f4f5f9;
 
   --color-peligro: #b42318;
   --color-peligro-suave: #fdecea;
@@ -28,8 +29,8 @@
   --color-exito-suave: #e7f6ee;
   --color-aviso: #93370d;
   --color-aviso-suave: #fef4e6;
-  --color-info: #1b2847;
-  --color-info-suave: #e8ecf4;
+  --color-info: #232a7d;
+  --color-info-suave: #eceefa;
 
   --font-sans: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
