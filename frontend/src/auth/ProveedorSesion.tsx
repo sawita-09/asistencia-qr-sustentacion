@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { supabase } from '../lib/supabase'
 import { configurarApi, ErrorApi } from '../services/api'
 import { servicioSesion } from '../services/sesion'
-import { useActividadHumana } from './actividad'
+import { limpiarActividadCompartida, useActividadHumana } from './actividad'
 import {
   ContextoSesion,
   MENSAJE_SESION_CERRADA,
@@ -34,6 +34,7 @@ async function tokenActual(): Promise<string | null> {
 
 /** Cierra la sesión en este navegador (y la revoca en Auth si aún es válida). */
 async function cerrarSesionLocal() {
+  limpiarActividadCompartida()
   await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
 }
 
@@ -155,6 +156,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
 
   useActividadHumana({
     activo: sesion.estado === 'autenticado',
+    venceEn: sesion.estado === 'autenticado' ? sesion.cuenta.sesion_vence_en : null,
     enviarActividad: servicioSesion.registrarActividad,
     alVencer: () => {
       void terminarSesion('La sesión venció por inactividad. Inicia sesión nuevamente.')
