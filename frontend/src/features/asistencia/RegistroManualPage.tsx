@@ -1,238 +1,348 @@
-import { ClipboardPen } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { ClipboardPen, Search } from 'lucide-react'
+import { useState } from 'react'
 
 import { Aviso } from '../../components/Aviso'
 import { Boton } from '../../components/Boton'
 import { Campo } from '../../components/Campo'
-import { EstadoComandoAviso } from '../../components/EstadoComandoAviso'
+import { Cargando } from '../../components/Cargando'
+import { Insignia } from '../../components/Insignia'
 import { Selector } from '../../components/Selector'
-import { useComando } from '../../hooks/useComando'
 import { useConsulta } from '../../hooks/useConsulta'
+import { servicioAsistencia } from '../../services/asistencia'
 import {
-  servicioAsistencia,
-  type DatosIngresoManual,
-  type DatosSalidaManual,
-} from '../../services/asistencia'
-import type { Clasificacion, ResultadoAsistencia } from '../../types/asistencia'
-import type { EstudianteResumen } from '../../types/estudiantes'
-import { textoAula } from '../estudiantes/aula'
-import { BuscadorEstudiante } from '../estudiantes/BuscadorEstudiante'
-import { fechaLegible, hoyIso } from '../organizacion/formato'
+  ETIQUETA_CLASIFICACION,
+  type FilaRelacion,
+  type ResultadoAsistencia,
+} from '../../types/asistencia'
+import { useAulas } from '../estudiantes/useAulas'
+import { fechaLegible, horaCorta, hoyIso } from '../organizacion/formato'
+import { useAnioElegido } from '../organizacion/useAnioElegido'
+import { DialogoMarcacion } from './DialogoMarcacion'
 import { describirResultado } from './escaneo'
+import {
+  admiteRegistro,
+  agruparPorAula,
+  filtrarFilas,
+  horaActualLima,
+  type ModoManual,
+  type Mostrar,
+} from './listaManual'
+import { useMarcacion } from './useMarcacion'
 
-type Tipo = 'INGRESO' | 'SALIDA'
-type Entrada =
-  { tipo: 'INGRESO'; datos: DatosIngresoManual } | { tipo: 'SALIDA'; datos: DatosSalidaManual }
+const TONO_ESTADO: Record<string, 'exito' | 'aviso' | 'peligro' | 'primario' | 'neutro'> = {
+  PUNTUAL: 'exito',
+  TARDANZA: 'aviso',
+  FALTA: 'peligro',
+  JUSTIFICADA: 'primario',
+  TARDANZA_JUSTIFICADA: 'primario',
+}
+
+const ETIQUETA_MOSTRAR: Record<ModoManual, Record<Mostrar, string>> = {
+  INGRESO: { PENDIENTES: 'Sin ingreso', REGISTRADOS: 'Con ingreso', TODOS: 'Todos' },
+  SALIDA: { PENDIENTES: 'Sin salida', REGISTRADOS: 'Con salida', TODOS: 'Todos' },
+}
 
 /**
- * Registro manual de ingreso y salida (RF-ASI-04, RF-ASI-07). El auxiliar elige
- * siempre la clasificación del ingreso; la hora real es opcional y nunca se
- * inventa. La salida fuera de ventana exige motivo. ADMIN y AUXILIAR.
+ * Registro manual (RF-ASI-04, RF-ASI-07): la lista del aula en orden alfabético
+ * y un botón por estudiante. El auxiliar elige siempre la clasificación (no hay
+ * nada preseleccionado); «Más…» añade motivo, nota u hora anotada. ADMIN y AUXILIAR.
  */
 export function RegistroManualPage() {
-  const [elegido, setElegido] = useState<EstudianteResumen | null>(null)
-  const [tipo, setTipo] = useState<Tipo>('INGRESO')
+  const anios = useAnioElegido()
+  const aulas = useAulas(anios.elegido?.id ?? null)
+  const [modo, setModo] = useState<ModoManual>('INGRESO')
   const [fecha, setFecha] = useState(hoyIso())
-  const [clasificacion, setClasificacion] = useState<Clasificacion | ''>('')
-  const [hora, setHora] = useState('')
-  const [motivoCodigo, setMotivoCodigo] = useState('')
-  const [nota, setNota] = useState('')
-  const [motivoSalida, setMotivoSalida] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [hecho, setHecho] = useState<ResultadoAsistencia | null>(null)
+  const [grado, setGrado] = useState('')
+  const [aulaId, setAulaId] = useState('')
+  const [mostrar, setMostrar] = useState<Mostrar>('PENDIENTES')
+  const [texto, setTexto] = useState('')
+  const [detalle, setDetalle] = useState<{ fila: FilaRelacion; aviso: string | null } | null>(null)
+  const [ultimo, setUltimo] = useState<ResultadoAsistencia | null>(null)
+  const marcacion = useMarcacion()
 
-  const motivos = useConsulta('motivos-manuales', (senal) => servicioAsistencia.motivos(senal))
-
-  const comando = useComando((operationId: string, entrada: Entrada) =>
-    entrada.tipo === 'INGRESO'
-      ? servicioAsistencia.ingresoManual(operationId, entrada.datos)
-      : servicioAsistencia.salidaManual(operationId, entrada.datos),
+  const filtros = {
+    fecha,
+    aula_id: aulaId || undefined,
+    grado: !aulaId && grado ? Number(grado) : undefined,
+  }
+  const relacion = useConsulta(`manual:${JSON.stringify(filtros)}`, (senal) =>
+    fecha ? servicioAsistencia.relacion(filtros, senal) : Promise.resolve(null),
   )
+  const visibles = filtrarFilas(relacion.datos?.filas ?? [], { modo, mostrar, texto })
+  const grupos = agruparPorAula(visibles)
+  const aulasDelGrado = aulas.filter((a) => !grado || String(a.grado) === grado)
+  const esHoy = fecha === hoyIso()
 
-  function elegir(estudiante: EstudianteResumen) {
-    setElegido(estudiante)
-    setHecho(null)
-    setError(null)
-    comando.reiniciar()
+  function registrado(resultado: ResultadoAsistencia) {
+    setUltimo(resultado)
+    relacion.recargar()
   }
 
-  async function enviar(evento: FormEvent<HTMLFormElement>) {
-    evento.preventDefault()
-    if (!elegido) {
-      setError('Busca y elige al estudiante.')
-      return
-    }
-    if (!fecha) {
-      setError('Indica la fecha.')
-      return
-    }
-    if (tipo === 'INGRESO' && !clasificacion) {
-      setError('Elige la clasificación: puntual o tardanza.')
-      return
-    }
-    setError(null)
-    const entrada: Entrada =
-      tipo === 'INGRESO'
-        ? {
-            tipo,
-            datos: {
-              estudiante_id: elegido.id,
-              fecha,
-              clasificacion: clasificacion as Clasificacion,
-              hora_observada: hora || null,
-              motivo_codigo: motivoCodigo || null,
-              nota: nota.trim() || null,
-            },
-          }
-        : {
-            tipo,
-            datos: {
-              estudiante_id: elegido.id,
-              fecha,
-              hora_observada: hora || null,
-              motivo: motivoSalida.trim() || null,
-            },
-          }
-    const resultado = await comando.enviar(entrada)
-    if (resultado) {
-      setHecho(resultado)
-      setClasificacion('')
-      setHora('')
-      setNota('')
-      setMotivoSalida('')
-      comando.reiniciar()
-    }
+  async function rapido(fila: FilaRelacion, accion: 'PUNTUAL' | 'TARDANZA' | 'SALIDA') {
+    const resultado = await marcacion.marcar(fila.estudiante_id, accion, (operationId) =>
+      accion === 'SALIDA'
+        ? servicioAsistencia.salidaManual(operationId, {
+            estudiante_id: fila.estudiante_id,
+            fecha,
+            // Hoy: la hora en que se la ve salir; otro día no se inventa una hora.
+            hora_observada: esHoy ? horaActualLima() : null,
+          })
+        : servicioAsistencia.ingresoManual(operationId, {
+            estudiante_id: fila.estudiante_id,
+            fecha,
+            clasificacion: accion,
+          }),
+    )
+    if (resultado) registrado(resultado)
   }
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-5">
+    <div className="mx-auto flex max-w-5xl flex-col gap-5">
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-semibold text-texto">
           <ClipboardPen className="size-6" aria-hidden="true" />
           Registro manual
         </h1>
         <p className="mt-1 text-sm text-texto-suave">
-          Para quien no trae carnet, falla el lector o se carga la contingencia en papel. Tú eliges
-          la clasificación; si no conoces la hora real, déjala vacía.
+          Para quien no trae carnet, falla el lector o se carga la contingencia en papel. Presiona
+          el botón del estudiante; usa «Más…» si quieres añadir un motivo o una nota.
         </p>
       </div>
 
-      <BuscadorEstudiante elegido={elegido} alElegir={elegir} />
-
-      {elegido ? (
-        <form
-          onSubmit={enviar}
-          className="flex flex-col gap-4 rounded-lg border border-borde bg-superficie p-4"
-          noValidate
-        >
-          <p className="text-sm">
-            <span className="font-semibold text-texto">
-              {elegido.apellidos}, {elegido.nombres}
-            </span>{' '}
-            <span className="text-texto-suave">
-              · {elegido.codigo} · {textoAula(elegido)}
-            </span>
-          </p>
-          <EstadoComandoAviso estado={comando.estado} />
-          {error ? <Aviso tipo="error">{error}</Aviso> : null}
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Selector
-              etiqueta="Tipo"
-              value={tipo}
-              onChange={(e) => setTipo(e.target.value as Tipo)}
+      <section className="flex flex-col gap-4 rounded-lg border border-borde bg-superficie p-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div
+            role="radiogroup"
+            aria-label="Qué registras"
+            className="inline-flex rounded-lg border border-borde p-1"
+          >
+            {(['INGRESO', 'SALIDA'] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="radio"
+                aria-checked={modo === m}
+                onClick={() => setModo(m)}
+                className={`min-h-10 rounded-md px-4 text-sm font-medium ${
+                  modo === m ? 'bg-primario text-sobre-primario' : 'text-texto hover:bg-fondo'
+                }`}
+              >
+                {m === 'INGRESO' ? 'Ingreso' : 'Salida'}
+              </button>
+            ))}
+          </div>
+          <Campo
+            etiqueta="Fecha"
+            type="date"
+            max={hoyIso()}
+            value={fecha}
+            onChange={(e) => setFecha(e.target.value)}
+            className="sm:w-48"
+          />
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Selector
+            etiqueta="Grado"
+            value={grado}
+            onChange={(e) => {
+              setGrado(e.target.value)
+              setAulaId('')
+            }}
+          >
+            <option value="">Todos los grados</option>
+            {[1, 2, 3, 4, 5].map((g) => (
+              <option key={g} value={g}>
+                {g}.º grado
+              </option>
+            ))}
+          </Selector>
+          <Selector etiqueta="Aula" value={aulaId} onChange={(e) => setAulaId(e.target.value)}>
+            <option value="">{grado ? 'Todas las secciones' : 'Todas las aulas'}</option>
+            {aulasDelGrado.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.nombre}
+              </option>
+            ))}
+          </Selector>
+          <Campo
+            etiqueta="Buscar"
+            type="search"
+            icono={Search}
+            placeholder="Nombre, ID o documento"
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+          />
+        </div>
+        <div role="radiogroup" aria-label="Mostrar" className="flex flex-wrap gap-2">
+          {(['PENDIENTES', 'REGISTRADOS', 'TODOS'] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="radio"
+              aria-checked={mostrar === m}
+              onClick={() => setMostrar(m)}
+              className={`min-h-9 rounded-full border px-4 text-sm ${
+                mostrar === m
+                  ? 'border-primario bg-primario-suave font-medium text-primario'
+                  : 'border-borde text-texto hover:bg-fondo'
+              }`}
             >
-              <option value="INGRESO">Ingreso</option>
-              <option value="SALIDA">Salida</option>
-            </Selector>
-            <Campo
-              etiqueta="Fecha"
-              type="date"
-              max={hoyIso()}
-              value={fecha}
-              onChange={(e) => setFecha(e.target.value)}
-            />
-            <Campo
-              etiqueta="Hora real (si se conoce)"
-              type="time"
-              value={hora}
-              onChange={(e) => setHora(e.target.value)}
-              ayuda="Vacía = desconocida."
-            />
-          </div>
-          {tipo === 'INGRESO' ? (
-            <>
-              <fieldset className="flex flex-col gap-2">
-                <legend className="text-sm font-medium text-texto">Clasificación</legend>
-                <div className="flex flex-wrap gap-2">
-                  {(['PUNTUAL', 'TARDANZA'] as const).map((c) => (
-                    <label
-                      key={c}
-                      className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm ${
-                        clasificacion === c ? 'border-primario bg-primario-suave' : 'border-borde'
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="clasificacion"
-                        value={c}
-                        checked={clasificacion === c}
-                        onChange={() => setClasificacion(c)}
-                        className="accent-primario"
-                      />
-                      {c === 'PUNTUAL' ? 'Puntual' : 'Tardanza'}
-                    </label>
-                  ))}
-                </div>
-                <p className="text-xs text-texto-suave">Nada viene preseleccionado: decides tú.</p>
-              </fieldset>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Selector
-                  etiqueta="Motivo (opcional)"
-                  value={motivoCodigo}
-                  onChange={(e) => setMotivoCodigo(e.target.value)}
-                >
-                  <option value="">Sin motivo</option>
-                  {(motivos.datos ?? []).map((m) => (
-                    <option key={m.codigo} value={m.codigo}>
-                      {m.nombre}
-                    </option>
-                  ))}
-                </Selector>
-                <Campo
-                  etiqueta="Nota (opcional)"
-                  value={nota}
-                  onChange={(e) => setNota(e.target.value)}
-                  maxLength={300}
-                />
-              </div>
-            </>
-          ) : (
-            <Campo
-              etiqueta="Motivo"
-              value={motivoSalida}
-              onChange={(e) => setMotivoSalida(e.target.value)}
-              ayuda="Obligatorio si la salida es fuera de la ventana de salida regular."
-              maxLength={500}
-            />
-          )}
-          <div className="flex justify-end">
-            <Boton type="submit" cargando={comando.ocupado}>
-              {comando.pendiente
-                ? 'Reintentar'
-                : tipo === 'INGRESO'
-                  ? 'Registrar ingreso'
-                  : 'Registrar salida'}
-            </Boton>
-          </div>
-        </form>
-      ) : null}
+              {ETIQUETA_MOSTRAR[modo][m]}
+            </button>
+          ))}
+        </div>
+      </section>
 
-      {hecho ? (
-        <Aviso tipo={hecho.resultado === 'RECHAZADO' ? 'error' : 'exito'}>
-          {hecho.estudiante.apellidos}, {hecho.estudiante.nombres} · {fechaLegible(hecho.fecha)}:{' '}
-          {describirResultado(hecho)}
+      {ultimo ? (
+        <Aviso tipo={ultimo.resultado === 'RECHAZADO' ? 'error' : 'exito'}>
+          {ultimo.estudiante.apellidos}, {ultimo.estudiante.nombres} · {fechaLegible(ultimo.fecha)}:{' '}
+          {describirResultado(ultimo)}
         </Aviso>
       ) : null}
+      {relacion.error ? <Aviso tipo="error">{relacion.error}</Aviso> : null}
+      {relacion.cargando && !relacion.datos ? <Cargando texto="Cargando estudiantes…" /> : null}
+      {relacion.datos && grupos.length === 0 ? (
+        <p className="rounded-lg border border-borde bg-superficie p-4 text-sm text-texto-suave">
+          {mostrar === 'PENDIENTES'
+            ? modo === 'INGRESO'
+              ? 'No queda nadie sin ingreso con estos filtros.'
+              : 'No queda nadie sin salida con estos filtros.'
+            : 'No hay estudiantes con estos filtros.'}
+        </p>
+      ) : null}
+
+      {grupos.map((g) => (
+        <section
+          key={g.aula_id}
+          aria-label={g.aula}
+          className="overflow-hidden rounded-lg border border-borde bg-superficie"
+        >
+          <h2 className="border-b border-borde bg-fondo px-4 py-2 text-sm font-semibold text-texto">
+            {g.aula} <span className="font-normal text-texto-suave">· {g.filas.length}</span>
+          </h2>
+          <ul className="divide-y divide-borde">
+            {g.filas.map((f) => (
+              <FilaManual
+                key={f.estudiante_id}
+                fila={f}
+                modo={modo}
+                estado={marcacion.estados[f.estudiante_id]}
+                alRapido={(accion) => rapido(f, accion)}
+                alMas={(aviso) => {
+                  marcacion.limpiar(f.estudiante_id)
+                  setDetalle({ fila: f, aviso })
+                }}
+              />
+            ))}
+          </ul>
+        </section>
+      ))}
+
+      {detalle ? (
+        <DialogoMarcacion
+          fila={detalle.fila}
+          modo={modo}
+          fecha={fecha}
+          aviso={detalle.aviso}
+          alCerrar={() => setDetalle(null)}
+          alCompletar={registrado}
+        />
+      ) : null}
     </div>
+  )
+}
+
+function FilaManual({
+  fila,
+  modo,
+  estado,
+  alRapido,
+  alMas,
+}: {
+  fila: FilaRelacion
+  modo: ModoManual
+  estado: ReturnType<typeof useMarcacion>['estados'][string] | undefined
+  alRapido: (accion: 'PUNTUAL' | 'TARDANZA' | 'SALIDA') => void
+  alMas: (aviso: string | null) => void
+}) {
+  const ocupado = estado?.fase === 'enviando'
+  const nombre = `${fila.apellidos}, ${fila.nombres}`
+  // La salida fuera de horario exige motivo: se abre «Más…» con el aviso del servidor.
+  const pideMotivo = estado?.fase === 'error' && estado.codigo === 'motivo_requerido'
+  return (
+    <li className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="min-w-0">
+        <p className="font-medium text-texto">{nombre}</p>
+        <p className="flex flex-wrap items-center gap-2 text-xs text-texto-suave">
+          <span className="font-mono">{fila.codigo}</span>
+          {fila.estado !== 'SIN_INGRESO' ? (
+            <Insignia tono={TONO_ESTADO[fila.estado] ?? 'neutro'}>
+              {ETIQUETA_CLASIFICACION[fila.estado] ?? fila.estado}
+              {fila.ingreso?.hora ? ` ${horaCorta(fila.ingreso.hora)}` : ''}
+            </Insignia>
+          ) : null}
+          {fila.salida ? (
+            <Insignia tono="neutro">
+              Salió{fila.salida.hora ? ` ${horaCorta(fila.salida.hora)}` : ''}
+            </Insignia>
+          ) : null}
+        </p>
+        {estado?.fase === 'error' ? (
+          <p
+            className={`mt-1 text-xs ${estado.incierto ? 'text-aviso' : 'text-peligro'}`}
+            role="alert"
+          >
+            {estado.mensaje}
+          </p>
+        ) : null}
+      </div>
+      {admiteRegistro(fila, modo) ? (
+        <div className="flex flex-wrap gap-2">
+          {modo === 'INGRESO' ? (
+            <>
+              <Boton
+                variante="exito"
+                className="min-h-10"
+                cargando={ocupado && estado.accion === 'PUNTUAL'}
+                disabled={ocupado}
+                onClick={() => alRapido('PUNTUAL')}
+                aria-label={`Puntual: ${nombre}`}
+              >
+                Puntual
+              </Boton>
+              <Boton
+                variante="aviso"
+                className="min-h-10"
+                cargando={ocupado && estado.accion === 'TARDANZA'}
+                disabled={ocupado}
+                onClick={() => alRapido('TARDANZA')}
+                aria-label={`Tardanza: ${nombre}`}
+              >
+                Tardanza
+              </Boton>
+            </>
+          ) : (
+            <Boton
+              className="min-h-10"
+              cargando={ocupado}
+              disabled={ocupado}
+              onClick={() => alRapido('SALIDA')}
+              aria-label={`Salida: ${nombre}`}
+            >
+              {estado?.fase === 'error' && estado.incierto ? 'Reintentar salida' : 'Salida'}
+            </Boton>
+          )}
+          <Boton
+            variante="secundario"
+            className="min-h-10"
+            disabled={ocupado}
+            onClick={() => alMas(pideMotivo && estado?.fase === 'error' ? estado.mensaje : null)}
+            aria-label={`Más opciones: ${nombre}`}
+          >
+            {pideMotivo ? 'Indicar motivo…' : 'Más…'}
+          </Boton>
+        </div>
+      ) : null}
+    </li>
   )
 }

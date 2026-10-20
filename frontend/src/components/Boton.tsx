@@ -1,12 +1,15 @@
 import type { ButtonHTMLAttributes } from 'react'
 
-type Variante = 'primario' | 'secundario' | 'peligro' | 'texto'
+type Variante = 'primario' | 'secundario' | 'peligro' | 'texto' | 'exito' | 'aviso'
 
 const ESTILOS: Record<Variante, string> = {
   primario: 'bg-primario text-sobre-primario hover:bg-primario-hover',
   secundario: 'border border-borde bg-superficie text-texto hover:bg-fondo',
   peligro: 'bg-peligro text-white hover:opacity-90',
   texto: 'text-primario hover:underline',
+  // Marcación rápida: verde = puntual, amarillo (texto oscuro, buen contraste) = tardanza.
+  exito: 'bg-exito text-white hover:opacity-90',
+  aviso: 'bg-acento-amarillo text-texto hover:opacity-90',
 }
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
