@@ -5,7 +5,7 @@ import { Boton } from '../../components/Boton'
 import { Dialogo } from '../../components/Dialogo'
 import { useComando } from '../../hooks/useComando'
 import { servicioPersonal } from '../../services/personal'
-import type { Personal, RolPersonal } from '../../types/acceso'
+import { ROLES_PERSONAL, type Personal, type RolPersonal } from '../../types/acceso'
 import { EstadoComandoAviso } from './EstadoComandoAviso'
 import { SelectorRoles } from './SelectorRoles'
 
@@ -16,20 +16,40 @@ type Props = {
   alCambiar: (persona: Personal) => void
 }
 
-/** El formulario se monta de nuevo para cada persona (key), con sus roles actuales. */
+type Entrada = { id: string; roles: RolPersonal[]; motivo: string }
+
+/**
+ * El comando vive en el contenedor para que el diálogo quede bloqueado
+ * mientras se guarda; el formulario se monta de nuevo para cada persona (key).
+ */
 export function DialogoRoles({ persona, esCuentaPropia, alCerrar, alCambiar }: Props) {
+  const comando = useComando((operationId: string, datos: Entrada) =>
+    servicioPersonal.actualizarRoles(operationId, datos.id, {
+      roles: datos.roles,
+      motivo: datos.motivo,
+    }),
+  )
+
+  function cerrar() {
+    if (comando.ocupado) return
+    comando.reiniciar()
+    alCerrar()
+  }
+
   return (
     <Dialogo
       abierto={persona !== null}
       titulo={persona ? `Roles de ${persona.nombres} ${persona.apellidos}` : 'Roles'}
-      alCerrar={alCerrar}
+      alCerrar={cerrar}
+      bloqueado={comando.ocupado}
     >
       {persona ? (
         <FormularioRoles
           key={persona.id}
           persona={persona}
           esCuentaPropia={esCuentaPropia}
-          alCerrar={alCerrar}
+          comando={comando}
+          alCerrar={cerrar}
           alCambiar={alCambiar}
         />
       ) : null}
@@ -40,18 +60,20 @@ export function DialogoRoles({ persona, esCuentaPropia, alCerrar, alCambiar }: P
 function FormularioRoles({
   persona,
   esCuentaPropia,
+  comando,
   alCerrar,
   alCambiar,
-}: Props & { persona: Personal }) {
+}: Omit<Props, 'persona'> & {
+  persona: Personal
+  comando: ReturnType<typeof useComando<Entrada, Personal>>
+}) {
   const [roles, setRoles] = useState<RolPersonal[]>(persona.roles)
   const [motivo, setMotivo] = useState('')
   const [errores, setErrores] = useState<Record<string, string>>({})
-  const comando = useComando(
-    (operationId: string, datos: { roles: RolPersonal[]; motivo: string }) =>
-      servicioPersonal.actualizarRoles(operationId, persona.id, datos),
-  )
-  const bloqueados: RolPersonal[] =
-    esCuentaPropia && persona.roles.includes('ADMIN') ? ['ADMIN'] : []
+  // Sobre la cuenta propia no se añaden roles (RF-ACC-02) ni se quita ADMIN.
+  const bloqueados: RolPersonal[] = esCuentaPropia
+    ? ROLES_PERSONAL.filter((rol) => rol === 'ADMIN' || !persona.roles.includes(rol))
+    : []
 
   async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
@@ -61,7 +83,7 @@ function FormularioRoles({
     setErrores(nuevos)
     if (Object.keys(nuevos).length > 0) return
 
-    const resultado = await comando.enviar({ roles, motivo: motivo.trim() })
+    const resultado = await comando.enviar({ id: persona.id, roles, motivo: motivo.trim() })
     if (resultado) {
       alCambiar(resultado)
       alCerrar()
@@ -90,7 +112,7 @@ function FormularioRoles({
           Cancelar
         </Boton>
         <Boton type="submit" cargando={comando.ocupado}>
-          Guardar roles
+          {comando.pendiente ? 'Reintentar' : 'Guardar roles'}
         </Boton>
       </div>
     </form>

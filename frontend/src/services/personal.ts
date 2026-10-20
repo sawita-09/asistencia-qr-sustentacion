@@ -44,7 +44,7 @@ export const servicioPersonal = {
   actualizarDatos: (
     operationId: string,
     id: string,
-    datos: { nombres: string; apellidos: string },
+    datos: { nombres: string; apellidos: string; motivo: string },
   ) =>
     solicitar<Personal>('PATCH', `/personal/${id}`, {
       cuerpo: { operation_id: operationId, ...datos },

@@ -4,7 +4,11 @@
  * - El mismo `operation_id` se reutiliza en cada reintento del mismo intento:
  *   el servidor no duplica nada (ADR-07).
  * - Si la red falla o el servidor no responde, no se asume éxito ni fracaso: se
- *   consulta si la operación se confirmó (RF-ASI-05).
+ *   consulta si la operación se confirmó (RF-ASI-05). Que todavía no haya un
+ *   resultado confirmado NO demuestra que no se guardó (un comando de varios
+ *   pasos, como la invitación, puede seguir en curso): el intento queda
+ *   «incierto» y reintentar con la misma clave es seguro.
+ * - Un envío mientras otro está en curso se ignora (un solo intento a la vez).
  * - `reiniciar()` empieza un intento nuevo (por ejemplo, al abrir otro formulario).
  */
 import { useCallback, useRef, useState } from 'react'
@@ -19,22 +23,25 @@ export type EstadoComando =
   | {
       fase: 'error'
       mensaje: string
-      /** true: no se sabe si se guardó; reintentar es seguro. */
+      /** true: no se sabe si se guardó; reintentar con la misma clave es seguro. */
       incierto: boolean
       detalles: { campo: string; mensaje: string }[]
     }
 
 export const MENSAJE_NO_CONFIRMADO =
-  'No se pudo confirmar si se guardó. Revisa tu conexión y vuelve a intentar: si ya se guardó, no se duplicará.'
-export const MENSAJE_NO_GUARDADO = 'La operación no llegó a guardarse. Intenta nuevamente.'
+  'No se pudo confirmar si se guardó. Revisa tu conexión y vuelve a intentar: si ya se guardó, no se duplicará. Si cierras, comprueba el resultado en la lista.'
 
 export function useComando<TEntrada, TResultado>(
   ejecutar: (operationId: string, entrada: TEntrada) => Promise<TResultado>,
 ) {
   const operationId = useRef(nuevoOperationId())
+  const enCurso = useRef(false)
   const [estado, setEstado] = useState<EstadoComando>({ fase: 'inactivo' })
 
   const reiniciar = useCallback(() => {
+    if (enCurso.current) {
+      return
+    }
     operationId.current = nuevoOperationId()
     setEstado({ fase: 'inactivo' })
   }, [])
@@ -42,39 +49,52 @@ export function useComando<TEntrada, TResultado>(
   /** Devuelve el resultado confirmado, o null si no se confirmó (el estado explica por qué). */
   const enviar = useCallback(
     async (entrada: TEntrada): Promise<TResultado | null> => {
-      setEstado({ fase: 'enviando' })
-      try {
-        const resultado = await ejecutar(operationId.current, entrada)
-        setEstado({ fase: 'inactivo' })
-        return resultado
-      } catch (error) {
-        if (!(error instanceof ErrorApi)) {
-          setEstado({ fase: 'error', mensaje: MENSAJE_NO_CONFIRMADO, incierto: true, detalles: [] })
-          return null
-        }
-        if (!error.resultadoIncierto) {
-          setEstado({
-            fase: 'error',
-            mensaje: error.message,
-            incierto: false,
-            detalles: error.detalles,
-          })
-          return null
-        }
+      if (enCurso.current) {
+        return null
       }
-
-      setEstado({ fase: 'verificando' })
+      enCurso.current = true
       try {
-        const consulta = await servicioOperaciones.consultar(operationId.current)
-        if (consulta.confirmada) {
+        setEstado({ fase: 'enviando' })
+        try {
+          const resultado = await ejecutar(operationId.current, entrada)
           setEstado({ fase: 'inactivo' })
-          return consulta.resultado as TResultado
+          return resultado
+        } catch (error) {
+          if (!(error instanceof ErrorApi)) {
+            setEstado({
+              fase: 'error',
+              mensaje: MENSAJE_NO_CONFIRMADO,
+              incierto: true,
+              detalles: [],
+            })
+            return null
+          }
+          if (!error.resultadoIncierto) {
+            setEstado({
+              fase: 'error',
+              mensaje: error.message,
+              incierto: false,
+              detalles: error.detalles,
+            })
+            return null
+          }
         }
-        setEstado({ fase: 'error', mensaje: MENSAJE_NO_GUARDADO, incierto: false, detalles: [] })
-      } catch {
+
+        setEstado({ fase: 'verificando' })
+        try {
+          const consulta = await servicioOperaciones.consultar(operationId.current)
+          if (consulta.confirmada) {
+            setEstado({ fase: 'inactivo' })
+            return consulta.resultado as TResultado
+          }
+        } catch {
+          // Tampoco se pudo consultar: sigue siendo incierto.
+        }
         setEstado({ fase: 'error', mensaje: MENSAJE_NO_CONFIRMADO, incierto: true, detalles: [] })
+        return null
+      } finally {
+        enCurso.current = false
       }
-      return null
     },
     [ejecutar],
   )
@@ -84,5 +104,7 @@ export function useComando<TEntrada, TResultado>(
     enviar,
     reiniciar,
     ocupado: estado.fase === 'enviando' || estado.fase === 'verificando',
+    /** Hay un intento sin resultado confirmado: conviene avisar antes de descartarlo. */
+    pendiente: estado.fase === 'error' && estado.incierto,
   }
 }

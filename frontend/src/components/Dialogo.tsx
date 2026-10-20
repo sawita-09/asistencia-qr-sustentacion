@@ -13,7 +13,9 @@ type Props = {
 
 /**
  * Diálogo modal con el elemento nativo <dialog>: el navegador gestiona el foco,
- * la tecla Esc y el fondo inerte.
+ * la tecla Esc y el fondo inerte. Con `bloqueado`, ni la X, ni Esc, ni un
+ * cierre forzado por el navegador desmontan el contenido mientras una
+ * escritura sigue en curso.
  */
 export function Dialogo({
   abierto,
@@ -50,6 +52,19 @@ export function Dialogo({
           alCerrar()
         }
       }}
+      onClose={() => {
+        // Algunos navegadores cierran el <dialog> aunque se cancele el evento
+        // (por ejemplo, al pulsar Esc varias veces). Si todavía debe estar
+        // abierto, se vuelve a mostrar o se avisa al contenedor.
+        if (!abierto) {
+          return
+        }
+        if (bloqueado) {
+          referencia.current?.showModal()
+        } else {
+          alCerrar()
+        }
+      }}
       className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl bg-superficie p-0 text-texto shadow-2xl backdrop:bg-primario/50"
     >
       {abierto ? (
@@ -67,7 +82,11 @@ export function Dialogo({
             </div>
             <button
               type="button"
-              onClick={alCerrar}
+              onClick={() => {
+                if (!bloqueado) {
+                  alCerrar()
+                }
+              }}
               disabled={bloqueado}
               aria-label="Cerrar"
               className="rounded-md p-1 text-texto-suave hover:bg-fondo hover:text-texto disabled:opacity-50"

@@ -9,7 +9,10 @@ const DESCRIPCION_ROL: Record<RolPersonal, string> = {
 type Props = {
   seleccionados: RolPersonal[]
   alCambiar: (roles: RolPersonal[]) => void
-  /** Roles que no se pueden quitar (por ejemplo, el ADMIN propio). */
+  /**
+   * Roles que no se pueden cambiar. Si está marcado, no se puede quitar (el
+   * ADMIN propio); si no lo está, no se puede añadir (autoasignación, RF-ACC-02).
+   */
   bloqueados?: RolPersonal[]
   error?: string | null
 }
@@ -28,6 +31,7 @@ export function SelectorRoles({ seleccionados, alCambiar, bloqueados = [], error
       <legend className="mb-1 text-sm font-medium text-texto">Roles</legend>
       {ROLES_PERSONAL.map((rol) => {
         const bloqueado = bloqueados.includes(rol)
+        const marcado = seleccionados.includes(rol)
         return (
           <label
             key={rol}
@@ -38,16 +42,18 @@ export function SelectorRoles({ seleccionados, alCambiar, bloqueados = [], error
             <input
               type="checkbox"
               className="mt-0.5 size-4 accent-primario"
-              checked={seleccionados.includes(rol)}
+              checked={marcado}
               disabled={bloqueado}
               onChange={() => alternar(rol)}
             />
             <span>
               <span className="block text-sm font-medium">{ETIQUETA_ROL[rol]}</span>
               <span className="block text-xs text-texto-suave">
-                {bloqueado
-                  ? 'No puedes quitarte este rol a ti misma o a ti mismo.'
-                  : DESCRIPCION_ROL[rol]}
+                {!bloqueado
+                  ? DESCRIPCION_ROL[rol]
+                  : marcado
+                    ? 'No puedes quitarte este rol a ti misma o a ti mismo.'
+                    : 'No puedes asignarte este rol: debe hacerlo otra persona administradora.'}
               </span>
             </span>
           </label>

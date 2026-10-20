@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { ErrorApi } from '../services/api'
 import { servicioOperaciones } from '../services/operaciones'
-import { MENSAJE_NO_CONFIRMADO, MENSAJE_NO_GUARDADO, useComando } from './useComando'
+import { MENSAJE_NO_CONFIRMADO, useComando } from './useComando'
 
 const errorDeRed = () => new ErrorApi({ tipo: 'red', codigo: 'sin_conexion', mensaje: 'Sin red' })
 
@@ -70,6 +70,7 @@ describe('useComando', () => {
       mensaje: 'Ya existe una cuenta con ese correo.',
       incierto: false,
     })
+    expect(result.current.pendiente).toBe(false)
     expect(consultar).not.toHaveBeenCalled()
   })
 
@@ -93,7 +94,8 @@ describe('useComando', () => {
     expect(result.current.estado.fase).toBe('inactivo')
   })
 
-  test('si la red falla y no se confirmó, indica que no se guardó', async () => {
+  test('si la red falla y aún no hay resultado confirmado, el intento sigue incierto', async () => {
+    // Que no haya resultado no demuestra que no se guardó: puede seguir en curso.
     vi.spyOn(servicioOperaciones, 'consultar').mockResolvedValue({
       confirmada: false,
       resultado: null,
@@ -108,7 +110,8 @@ describe('useComando', () => {
       await result.current.enviar('a')
     })
 
-    expect(result.current.estado).toMatchObject({ mensaje: MENSAJE_NO_GUARDADO, incierto: false })
+    expect(result.current.estado).toMatchObject({ mensaje: MENSAJE_NO_CONFIRMADO, incierto: true })
+    expect(result.current.pendiente).toBe(true)
   })
 
   test('si tampoco se puede consultar, el resultado queda incierto', async () => {
@@ -124,5 +127,58 @@ describe('useComando', () => {
     })
 
     expect(result.current.estado).toMatchObject({ mensaje: MENSAJE_NO_CONFIRMADO, incierto: true })
+  })
+
+  test('tras un resultado incierto, el reintento conserva el mismo operation_id', async () => {
+    vi.spyOn(servicioOperaciones, 'consultar').mockResolvedValue({
+      confirmada: false,
+      resultado: null,
+    })
+    const ejecutar = vi
+      .fn<(id: string, entrada: string) => Promise<string>>()
+      .mockRejectedValueOnce(errorDeRed())
+      .mockResolvedValueOnce('ok')
+    const { result } = renderHook(() => useComando(ejecutar))
+
+    await act(async () => {
+      await result.current.enviar('a')
+    })
+    await act(async () => {
+      await result.current.enviar('a')
+    })
+
+    expect(ejecutar.mock.calls[0]![0]).toBe(ejecutar.mock.calls[1]![0])
+    expect(result.current.estado.fase).toBe('inactivo')
+  })
+
+  test('no envía dos veces a la vez ni reinicia mientras hay un envío en curso', async () => {
+    let resolver: (valor: string) => void = () => {}
+    const ejecutar = vi.fn(
+      (_id: string, _entrada: string) =>
+        new Promise<string>((res) => {
+          resolver = res
+        }),
+    )
+    const { result } = renderHook(() => useComando(ejecutar))
+
+    let primero: Promise<string | null> = Promise.resolve(null)
+    act(() => {
+      primero = result.current.enviar('a')
+    })
+    let segundo: string | null = 'sin-ejecutar'
+    await act(async () => {
+      segundo = await result.current.enviar('b')
+    })
+    act(() => result.current.reiniciar())
+    expect(result.current.ocupado).toBe(true)
+
+    await act(async () => {
+      resolver('ok')
+      await primero
+    })
+
+    expect(ejecutar).toHaveBeenCalledTimes(1)
+    expect(segundo).toBeNull()
+    expect(result.current.estado.fase).toBe('inactivo')
   })
 })
