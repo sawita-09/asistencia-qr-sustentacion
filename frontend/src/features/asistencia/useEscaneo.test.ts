@@ -99,6 +99,23 @@ describe('useEscaneo', () => {
     expect(ingreso.mock.calls[0]![0]).toBe(ingreso.mock.calls[1]![0])
   })
 
+  test('un fallo no previsto del cliente no se muestra como rechazo: se consulta y queda incierto', async () => {
+    vi.spyOn(servicioAsistencia, 'ingresoQr').mockRejectedValue(new TypeError('respuesta ilegible'))
+    const consultar = vi.spyOn(servicioOperaciones, 'consultar').mockResolvedValue({
+      confirmada: false,
+      resultado: null,
+    })
+    const { result } = renderHook(() => useEscaneo('INGRESO'))
+    await act(async () => {
+      result.current.escanear(TOKEN, 1_000)
+    })
+    expect(consultar).toHaveBeenCalledTimes(1)
+    expect(result.current.escaneos[0]!.estado).toEqual({
+      fase: 'incierto',
+      mensaje: MENSAJE_INCIERTO,
+    })
+  })
+
   test('sin red pero confirmado en el servidor, se muestra el resultado confirmado', async () => {
     vi.spyOn(servicioAsistencia, 'ingresoQr').mockRejectedValue(red())
     vi.spyOn(servicioOperaciones, 'consultar').mockResolvedValue({

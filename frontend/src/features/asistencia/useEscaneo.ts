@@ -44,11 +44,11 @@ export function useEscaneo(modo: ModoEscaner | null) {
         actualizar(escaneo.id, { fase: 'ok', resultado })
         return
       } catch (error) {
-        if (!(error instanceof ErrorApi) || !error.resultadoIncierto) {
-          actualizar(escaneo.id, {
-            fase: 'rechazado',
-            mensaje: error instanceof Error ? error.message : 'Rechazado.',
-          })
+        // Solo un rechazo del servidor (negocio o validación) es definitivo. Un
+        // fallo no previsto del cliente (por ejemplo, al leer la respuesta) no
+        // demuestra nada: el escaneo pudo confirmarse (invariante 12).
+        if (error instanceof ErrorApi && !error.resultadoIncierto) {
+          actualizar(escaneo.id, { fase: 'rechazado', mensaje: error.message })
           return
         }
       }
