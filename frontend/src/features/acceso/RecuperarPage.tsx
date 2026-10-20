@@ -8,10 +8,17 @@ import { Campo } from '../../components/Campo'
 import { supabase } from '../../lib/supabase'
 import { esCorreoValido, MENSAJE_CORREO_INVALIDO } from '../../lib/validaciones'
 import { PantallaAcceso } from './PantallaAcceso'
+import {
+  clasificarRespuesta,
+  MENSAJE_DEMASIADAS_SOLICITUDES,
+  MENSAJE_SERVICIO_NO_DISPONIBLE,
+  type ResultadoSolicitud,
+} from './recuperacion'
 
 /**
- * Solicitud de enlace para restablecer la contraseña. La respuesta es siempre
- * la misma, exista o no la cuenta (no se revela qué correos están registrados).
+ * Solicitud de enlace para restablecer la contraseña. La respuesta es la misma
+ * exista o no la cuenta (no se revela qué correos están registrados). Un fallo
+ * de red o del servicio se informa como tal (invariante 12).
  */
 export function RecuperarPage() {
   const [correo, setCorreo] = useState('')
@@ -31,15 +38,24 @@ export function RecuperarPage() {
       return
     }
     setEnviando(true)
-    const { error: errorAuth } = await supabase.auth.resetPasswordForEmail(correo.trim(), {
-      redirectTo: `${window.location.origin}/restablecer`,
-    })
-    setEnviando(false)
-    if (errorAuth?.status === 429) {
-      setError('Demasiadas solicitudes. Espera unos minutos e intenta nuevamente.')
-      return
+    let resultado: ResultadoSolicitud
+    try {
+      const { error: errorAuth } = await supabase.auth.resetPasswordForEmail(correo.trim(), {
+        redirectTo: `${window.location.origin}/restablecer`,
+      })
+      resultado = clasificarRespuesta(errorAuth)
+    } catch {
+      resultado = 'no_disponible'
+    } finally {
+      setEnviando(false)
     }
-    setEnviado(true)
+    if (resultado === 'limite') {
+      setError(MENSAJE_DEMASIADAS_SOLICITUDES)
+    } else if (resultado === 'no_disponible') {
+      setError(MENSAJE_SERVICIO_NO_DISPONIBLE)
+    } else {
+      setEnviado(true)
+    }
   }
 
   return (
