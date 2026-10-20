@@ -3,7 +3,8 @@
 import type { EstudianteResumen } from './estudiantes'
 
 export type Clasificacion = 'PUNTUAL' | 'TARDANZA'
-export type ResultadoComando = 'CONFIRMADO' | 'DUPLICADO' | 'YA_REGISTRADO_MANUALMENTE'
+export type ResultadoComando =
+  'CONFIRMADO' | 'DUPLICADO' | 'YA_REGISTRADO_MANUALMENTE' | 'RECHAZADO'
 export type AlcanceCierre = 'AULA' | 'GRADO' | 'SECUNDARIA'
 export type ModoEscaner = 'INGRESO' | 'SALIDA'
 
@@ -22,6 +23,7 @@ export const ETIQUETA_RESULTADO: Record<ResultadoComando, string> = {
   CONFIRMADO: 'Registrado',
   DUPLICADO: 'Ya estaba registrado',
   YA_REGISTRADO_MANUALMENTE: 'Ya registrado manualmente',
+  RECHAZADO: 'Rechazado',
 }
 
 export type HechoResumen = {
@@ -51,6 +53,8 @@ export type ResultadoAsistencia = {
   estado: { resultado_base: string; origen: string; clasificacion_final: string } | null
   /** REEMPLAZA_AUSENTE_MANUAL: el ingreso reemplazó un «Ausente» manual (Base §7.5). */
   advertencia?: string | null
+  /** Solo con RECHAZADO (p. ej. suspensión activa): el intento quedó auditado, sin asistencia. */
+  rechazo?: { codigo: string; mensaje: string } | null
 }
 
 export type MotivoManual = { codigo: string; nombre: string }
@@ -75,6 +79,8 @@ export type AulaCierre = {
   sin_ingreso: number
   cierre: { id: string; hora_efectiva: string; faltas: number; presentes: number } | null
 }
+
+export type ResultadoDeshacerCierre = AulaCierre & { revertidos: number }
 
 export type ResultadoCierre = { fecha: string; alcance: AlcanceCierre; aulas: AulaCierre[] }
 

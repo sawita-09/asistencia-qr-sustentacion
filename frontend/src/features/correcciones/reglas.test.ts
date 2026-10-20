@@ -4,6 +4,7 @@ import type { DiaEstudiante, HechoDia } from '../../types/correcciones'
 import {
   accionesDisponibles,
   dependientesVigentes,
+  estadoSuspension,
   fechasDelRango,
   MAXIMO_FECHAS,
   resumenFechas,
@@ -120,4 +121,16 @@ test('resumenFechas abrevia las listas largas', () => {
   expect(resumenFechas(['2026-10-20', '2026-10-21', '2026-10-22', '2026-10-23'], legible)).toBe(
     'del 10-20 al 10-23 (4 días)',
   )
+})
+
+test('estado de una suspensión según la fecha y el levantamiento', () => {
+  const s = { desde: '2026-10-20', hasta_efectivo: '2026-10-24', levantada_desde: null }
+  expect(estadoSuspension(s, '2026-10-19')).toBe('PROGRAMADA')
+  expect(estadoSuspension(s, '2026-10-20')).toBe('VIGENTE')
+  expect(estadoSuspension(s, '2026-10-24')).toBe('VIGENTE')
+  expect(estadoSuspension(s, '2026-10-25')).toBe('TERMINADA')
+  const levantada = { ...s, hasta_efectivo: '2026-10-21', levantada_desde: '2026-10-22' }
+  expect(estadoSuspension(levantada, '2026-10-23')).toBe('LEVANTADA')
+  const anulada = { ...s, hasta_efectivo: '2026-10-19', levantada_desde: '2026-10-20' }
+  expect(estadoSuspension(anulada, '2026-10-20')).toBe('ANULADA')
 })

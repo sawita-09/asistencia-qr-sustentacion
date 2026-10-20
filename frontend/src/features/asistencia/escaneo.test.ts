@@ -122,6 +122,16 @@ describe('descripción del resultado (RF-ASI-02)', () => {
     expect(tonoDeResultado(sinHecho)).toBe('aviso')
   })
 
+  test('un ingreso rechazado por suspensión se muestra como rechazo, sin hecho', () => {
+    const rechazado = {
+      ...resultado({}, 'RECHAZADO'),
+      hecho: null,
+      rechazo: { codigo: 'suspension_activa', mensaje: 'Estudiante con suspensión activa' },
+    }
+    expect(describirResultado(rechazado)).toBe('Rechazado: Estudiante con suspensión activa.')
+    expect(tonoDeResultado(rechazado)).toBe('peligro')
+  })
+
   test('un ingreso manual sin hora conocida no muestra una hora inventada', () => {
     expect(describirResultado(resultado({ origen: 'MANUAL', hora_observada: null }))).toBe(
       'Puntual',

@@ -228,7 +228,7 @@ export function RegistroManualPage() {
       ) : null}
 
       {hecho ? (
-        <Aviso tipo="exito">
+        <Aviso tipo={hecho.resultado === 'RECHAZADO' ? 'error' : 'exito'}>
           {hecho.estudiante.apellidos}, {hecho.estudiante.nombres} · {fechaLegible(hecho.fecha)}:{' '}
           {describirResultado(hecho)}
         </Aviso>

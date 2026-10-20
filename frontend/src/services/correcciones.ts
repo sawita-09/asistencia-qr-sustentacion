@@ -4,6 +4,8 @@ import type {
   DiaEstudiante,
   Justificacion,
   ResultadoJustificacion,
+  ResultadoSuspension,
+  Suspension,
 } from '../types/correcciones'
 import { solicitar } from './api'
 
@@ -19,6 +21,13 @@ export type DatosRegularizacion = {
   clasificacion: ClasificacionRegularizacion
   motivo: string
   fundamento: string
+}
+export type DatosSuspension = {
+  estudiante_id: string
+  desde: string
+  hasta: string
+  referencia: string
+  motivo: string
 }
 export type DatosPresencia = { estudiante_id: string; fecha: string; nota?: string | null }
 
@@ -63,5 +72,30 @@ export const servicioCorrecciones = {
       'POST',
       `/asistencia/justificaciones/${encodeURIComponent(justificacionId)}/anular`,
       conOperacion(operationId, { motivo }),
+    ),
+  suspensiones: (estudianteId: string, senal?: AbortSignal) =>
+    solicitar<Suspension[]>('GET', '/asistencia/suspensiones', {
+      consulta: { estudiante_id: estudianteId },
+      senal,
+    }),
+  suspender: (operationId: string, datos: DatosSuspension) =>
+    solicitar<ResultadoSuspension>(
+      'POST',
+      '/asistencia/suspensiones',
+      conOperacion(operationId, datos),
+    ),
+  /** Solo el administrador. */
+  levantarSuspension: (operationId: string, suspensionId: string, desde: string, motivo: string) =>
+    solicitar<ResultadoSuspension>(
+      'POST',
+      `/asistencia/suspensiones/${encodeURIComponent(suspensionId)}/levantar`,
+      conOperacion(operationId, { desde, motivo }),
+    ),
+  /** Solo el administrador (N-24). */
+  autorizarExcepcion: (operationId: string, suspensionId: string, fecha: string, motivo: string) =>
+    solicitar<ResultadoSuspension>(
+      'POST',
+      `/asistencia/suspensiones/${encodeURIComponent(suspensionId)}/excepciones`,
+      conOperacion(operationId, { fecha, motivo }),
     ),
 }

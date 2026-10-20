@@ -81,9 +81,9 @@ export const INSTITUCION: Institucion = {
   actualizado_en: '2026-10-19T20:00:00Z',
 }
 
-export function renderizarAutenticado(elemento: React.ReactNode) {
+export function renderizarAutenticado(elemento: React.ReactNode, cuenta: CuentaActual = ADMIN) {
   const valor: ValorSesion = {
-    sesion: { estado: 'autenticado', cuenta: ADMIN },
+    sesion: { estado: 'autenticado', cuenta },
     ingresar: vi.fn(),
     completarIngreso: vi.fn(),
     cerrarSesion: vi.fn(),

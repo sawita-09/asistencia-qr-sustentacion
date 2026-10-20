@@ -1,6 +1,7 @@
 import { Lock } from 'lucide-react'
 import { useState } from 'react'
 
+import { tieneAlgunRol, useCuenta } from '../../auth/contexto'
 import { Aviso } from '../../components/Aviso'
 import { Boton } from '../../components/Boton'
 import { Campo } from '../../components/Campo'
@@ -39,6 +40,9 @@ export function CierrePage() {
   const [grado, setGrado] = useState('1')
   const [confirmando, setConfirmando] = useState(false)
   const [resultado, setResultado] = useState<ResultadoCierre | null>(null)
+  const [deshaciendo, setDeshaciendo] = useState<AulaCierre | null>(null)
+  const [deshecho, setDeshecho] = useState<string | null>(null)
+  const esAdmin = tieneAlgunRol(useCuenta().roles, ['ADMIN'])
 
   const datos: DatosCierre = {
     alcance,
@@ -75,6 +79,7 @@ export function CierrePage() {
           .
         </Aviso>
       ) : null}
+      {deshecho ? <Aviso tipo="exito">{deshecho}</Aviso> : null}
       {resultado ? (
         <Aviso tipo="exito">
           Cierre del {fechaLegible(resultado.fecha)}:{' '}
@@ -146,6 +151,11 @@ export function CierrePage() {
                 <th scope="col" className="px-3 py-3 font-medium">
                   Estado
                 </th>
+                {esAdmin ? (
+                  <th scope="col" className="px-3 py-3 font-medium">
+                    <span className="sr-only">Acciones</span>
+                  </th>
+                ) : null}
               </tr>
             </thead>
             <tbody className="divide-y divide-borde">
@@ -157,6 +167,19 @@ export function CierrePage() {
                   <td className="px-3 py-2">
                     <Insignia tono={TONO[a.estado]}>{ETIQUETA_ESTADO_CIERRE[a.estado]}</Insignia>
                   </td>
+                  {esAdmin ? (
+                    <td className="px-3 py-2 text-right">
+                      {a.estado === 'YA_CERRADA' ? (
+                        <Boton
+                          variante="texto"
+                          className="min-h-8 px-2 text-xs"
+                          onClick={() => setDeshaciendo(a)}
+                        >
+                          Deshacer cierre
+                        </Boton>
+                      ) : null}
+                    </td>
+                  ) : null}
                 </tr>
               ))}
             </tbody>
@@ -170,6 +193,32 @@ export function CierrePage() {
         </section>
       ) : null}
 
+      {deshaciendo ? (
+        <DialogoMotivo
+          abierto
+          titulo={`Deshacer el cierre de ${deshaciendo.aula}`}
+          descripcion={`${fechaLegible(fecha)}. Solo las faltas y justificadas que puso este cierre vuelven a «sin ingreso registrado»; los ingresos y regularizaciones no cambian. Después podrás volver a cerrar el aula.`}
+          textoBoton="Deshacer cierre"
+          peligro
+          ejecutar={(operationId, motivo) =>
+            servicioAsistencia.deshacerCierre(operationId, {
+              aula_id: deshaciendo.aula_id,
+              fecha,
+              motivo,
+            })
+          }
+          alCerrar={() => setDeshaciendo(null)}
+          alCompletar={(r) => {
+            setDeshecho(
+              `Cierre de ${r.aula} deshecho: ${r.revertidos} estudiante(s) volvieron a «sin ingreso registrado».`,
+            )
+            setResultado(null)
+            vista.recargar()
+            pendientes.recargar()
+          }}
+        />
+      ) : null}
+
       <DialogoMotivo
         abierto={confirmando}
         titulo={`Cerrar el ingreso del ${fechaLegible(fecha)}`}
@@ -180,6 +229,7 @@ export function CierrePage() {
         alCerrar={() => setConfirmando(false)}
         alCompletar={(r) => {
           setResultado(r)
+          setDeshecho(null)
           vista.recargar()
           pendientes.recargar()
         }}

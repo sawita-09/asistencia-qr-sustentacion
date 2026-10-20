@@ -6,6 +6,7 @@ import type {
   RelacionDiaria,
   ResultadoAsistencia,
   ResultadoCierre,
+  ResultadoDeshacerCierre,
 } from '../types/asistencia'
 import { solicitar } from './api'
 
@@ -67,6 +68,16 @@ export const servicioAsistencia = {
     }),
   cerrar: (operationId: string, datos: DatosCierre) =>
     solicitar<ResultadoCierre>('POST', '/asistencia/cierres', conOperacion(operationId, datos)),
+  /** Solo el administrador, con motivo (RF-ASI-13). */
+  deshacerCierre: (
+    operationId: string,
+    datos: { aula_id: string; fecha: string; motivo: string },
+  ) =>
+    solicitar<ResultadoDeshacerCierre>(
+      'POST',
+      '/asistencia/cierres/deshacer',
+      conOperacion(operationId, datos),
+    ),
   pendientes: (fecha?: string, senal?: AbortSignal) =>
     solicitar<CierresPendientes>('GET', '/asistencia/cierres/pendientes', {
       consulta: { fecha },

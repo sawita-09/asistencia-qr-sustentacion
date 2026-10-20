@@ -205,9 +205,9 @@ function TarjetaEscaneo({
   const { estado } = escaneo
   const borde =
     estado.fase === 'ok'
-      ? tonoDeResultado(estado.resultado) === 'exito'
-        ? 'border-exito'
-        : 'border-aviso'
+      ? { exito: 'border-exito', aviso: 'border-aviso', peligro: 'border-peligro' }[
+          tonoDeResultado(estado.resultado)
+        ]
       : estado.fase === 'rechazado'
         ? 'border-peligro'
         : 'border-borde'

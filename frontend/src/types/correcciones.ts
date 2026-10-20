@@ -90,3 +90,23 @@ export type DiaEstudiante = {
   justificaciones: Justificacion[]
   anulado?: Record<string, unknown> | null
 }
+
+export type Suspension = {
+  id: string
+  estudiante_id: string
+  desde: string
+  /** Fin previsto. */
+  hasta: string
+  /** Último día en que rige (considera el levantamiento; puede ser anterior a `desde` si se anuló entera). */
+  hasta_efectivo: string
+  referencia: string
+  motivo: string
+  creada_en: string
+  creada_por: string | null
+  levantada_desde: string | null
+  levantada_en: string | null
+  motivo_levantamiento: string | null
+  excepciones: { fecha: string; motivo: string; autorizada_por: string | null }[]
+}
+
+export type ResultadoSuspension = { suspension: Suspension; caso_revision_id?: string | null }

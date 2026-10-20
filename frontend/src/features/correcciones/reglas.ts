@@ -3,7 +3,7 @@
  * real de la Base §7.5 la decide el servidor y aquí solo se anticipa qué
  * acciones tiene sentido ofrecer).
  */
-import type { DiaEstudiante, HechoDia } from '../../types/correcciones'
+import type { DiaEstudiante, HechoDia, Suspension } from '../../types/correcciones'
 
 /** Máximo de fechas por justificación (lo valida también el servidor). */
 export const MAXIMO_FECHAS = 120
@@ -93,4 +93,25 @@ export function tonoClasificacion(clasificacion: string | null | undefined): Ton
 export function resumenFechas(fechas: string[], legible: (f: string) => string): string {
   if (fechas.length <= 3) return fechas.map(legible).join(', ')
   return `del ${legible(fechas[0]!)} al ${legible(fechas[fechas.length - 1]!)} (${fechas.length} días)`
+}
+
+export type EstadoSuspension = 'VIGENTE' | 'PROGRAMADA' | 'TERMINADA' | 'LEVANTADA' | 'ANULADA'
+
+export const ETIQUETA_SUSPENSION: Record<EstadoSuspension, string> = {
+  VIGENTE: 'Vigente',
+  PROGRAMADA: 'Programada',
+  TERMINADA: 'Terminada',
+  LEVANTADA: 'Levantada',
+  ANULADA: 'Anulada (levantada desde el inicio)',
+}
+
+/** Estado visible de una suspensión en una fecha (aaaa-mm-dd). */
+export function estadoSuspension(
+  s: Pick<Suspension, 'desde' | 'hasta_efectivo' | 'levantada_desde'>,
+  hoy: string,
+): EstadoSuspension {
+  if (s.levantada_desde && s.hasta_efectivo < s.desde) return 'ANULADA'
+  if (hoy >= s.desde && hoy <= s.hasta_efectivo) return 'VIGENTE'
+  if (hoy < s.desde) return 'PROGRAMADA'
+  return s.levantada_desde ? 'LEVANTADA' : 'TERMINADA'
 }

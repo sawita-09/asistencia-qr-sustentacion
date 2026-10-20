@@ -51,9 +51,10 @@ export function esRepeticion(
   return anterior !== undefined && ahora - anterior < pausaMs
 }
 
-export type TonoResultado = 'exito' | 'aviso'
+export type TonoResultado = 'exito' | 'aviso' | 'peligro'
 
 export function tonoDeResultado(resultado: ResultadoAsistencia): TonoResultado {
+  if (resultado.resultado === 'RECHAZADO') return 'peligro'
   if (resultado.resultado !== 'CONFIRMADO' || resultado.advertencia) return 'aviso'
   return resultado.hecho?.clasificacion === 'TARDANZA' ? 'aviso' : 'exito'
 }
@@ -69,6 +70,9 @@ export function describirResultado(resultado: ResultadoAsistencia): string {
   const advertencia = resultado.advertencia
     ? ` ${ADVERTENCIAS[resultado.advertencia] ?? resultado.advertencia}`
     : ''
+  if (resultado.resultado === 'RECHAZADO') {
+    return `Rechazado: ${resultado.rechazo?.mensaje ?? 'no se registró'}.`
+  }
   if (resultado.resultado === 'YA_REGISTRADO_MANUALMENTE' || !hecho) {
     return 'Ya registrado manualmente: sin cambios.'
   }

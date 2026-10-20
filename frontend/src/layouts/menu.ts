@@ -1,5 +1,6 @@
 import {
   Backpack,
+  Ban,
   Building2,
   ClipboardPen,
   FileCheck,
@@ -64,6 +65,12 @@ export const GRUPOS_MENU: GrupoMenu[] = [
         ruta: '/asistencia/justificaciones',
         texto: 'Justificaciones',
         Icono: FileCheck,
+        roles: ['ADMIN', 'AUXILIAR'],
+      },
+      {
+        ruta: '/asistencia/suspensiones',
+        texto: 'Suspensiones',
+        Icono: Ban,
         roles: ['ADMIN', 'AUXILIAR'],
       },
       {
