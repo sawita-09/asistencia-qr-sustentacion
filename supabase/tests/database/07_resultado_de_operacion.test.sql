@@ -13,7 +13,7 @@ select pg_temp.crear_personal('aux@prueba.local', array['AUXILIAR']) as aux \gse
 select pg_temp.actuar_como(:'admin', :'s_admin');
 select is(api.operacion_resultado('cccccccc-0000-0000-0000-000000000001'), null,
   'una operación no confirmada no tiene resultado');
-select api.personal_actualizar_datos('cccccccc-0000-0000-0000-000000000001', :'aux', 'Ana', 'Ruiz') as res \gset
+select api.personal_actualizar_datos('cccccccc-0000-0000-0000-000000000001', :'aux', 'Ana', 'Ruiz', 'Corrección de prueba') as res \gset
 select is(api.operacion_resultado('cccccccc-0000-0000-0000-000000000001'), :'res'::jsonb,
   'una operación confirmada devuelve su resultado');
 
