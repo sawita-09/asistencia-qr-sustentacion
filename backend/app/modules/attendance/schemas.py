@@ -91,8 +91,11 @@ class ResultadoAsistencia(BaseModel):
     resultado: ResultadoComando
     fecha: date
     estudiante: dict[str, Any]
-    hecho: HechoResumen
+    # Nulo cuando la presencia se fijó por regularización (sin hecho de ingreso).
+    hecho: HechoResumen | None
     estado: EstadoResumen | None
+    # REEMPLAZA_AUSENTE_MANUAL: el ingreso reemplazó un «Ausente» manual (§7.5).
+    advertencia: str | None = None
 
 
 class MotivoManual(BaseModel):

@@ -1,0 +1,262 @@
+"""Contrato HTTP de las correcciones de asistencia."""
+
+from typing import Any
+
+from fastapi.testclient import TestClient
+
+from app.core.errors import ApiError
+from tests.conftest import CABECERAS, SupabaseFalso
+
+OP = "99999999-0000-0000-0000-000000000801"
+E1 = "11111111-0000-0000-0000-000000000001"
+AULA = "44444444-0000-0000-0000-000000000001"
+HECHO_ID = "55555555-0000-0000-0000-000000000001"
+JUST_ID = "66666666-0000-0000-0000-000000000001"
+
+JUSTIFICACION = {
+    "id": JUST_ID,
+    "estudiante_id": E1,
+    "alcance": "FALTA",
+    "referencia": "Descanso médico 123",
+    "estado": "ACTIVA",
+    "creada_en": "2026-10-20T15:00:00+00:00",
+    "creada_por": "Nombre Apellido",
+    "anulada_en": None,
+    "motivo_anulacion": None,
+    "fechas": ["2026-10-20", "2026-10-22"],
+}
+
+DIA = {
+    "fecha": "2026-10-20",
+    "estudiante": {"id": E1, "codigo": "EST-000001"},
+    "lectivo": True,
+    "con_asignacion": True,
+    "cerrado": True,
+    "estado": {
+        "resultado_base": "FALTA",
+        "origen": "CIERRE",
+        "clasificacion_final": "JUSTIFICADA",
+        "hecho_id": None,
+        "cierre_id": "77777777-0000-0000-0000-000000000001",
+        "regularizacion_id": None,
+        "justificacion_id": JUST_ID,
+    },
+    "hechos": [
+        {
+            "id": HECHO_ID,
+            "tipo": "INGRESO",
+            "origen": "MANUAL",
+            "fecha": "2026-10-20",
+            "hora_observada": None,
+            "registrada_en": "2026-10-20T12:31:12+00:00",
+            "clasificacion": "PUNTUAL",
+            "motivo_codigo": None,
+            "nota": None,
+            "motivo": None,
+            "aula_id": AULA,
+            "aula": "1.º A",
+            "anulado_en": "2026-10-20T16:00:00+00:00",
+            "motivo_anulacion": "Se registró al hermano",
+            "relacionado_id": None,
+        }
+    ],
+    "regularizaciones": [],
+    "justificaciones": [JUSTIFICACION],
+}
+
+
+def _error(respuesta: Any) -> dict[str, Any]:
+    cuerpo: dict[str, Any] = respuesta.json()["error"]
+    return cuerpo
+
+
+def test_registrar_justificacion_envia_fechas_como_texto_e_informa_omitidas(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    supabase.respuestas["justificacion_registrar"] = {
+        "justificacion": JUSTIFICACION,
+        "omitidas": [{"fecha": "2026-10-24", "razon": "NO_LECTIVO"}],
+    }
+
+    respuesta = cliente.post(
+        "/api/v1/asistencia/justificaciones",
+        headers=CABECERAS,
+        json={
+            "operation_id": OP,
+            "estudiante_id": E1,
+            "fechas": ["2026-10-20", "2026-10-22", "2026-10-24"],
+            "alcance": "FALTA",
+            "referencia": "  Descanso médico 123 ",
+        },
+    )
+
+    assert respuesta.status_code == 201
+    assert respuesta.json()["omitidas"][0]["razon"] == "NO_LECTIVO"
+    assert supabase.llamadas[0][1] == {
+        "p_operation_id": OP,
+        "p_estudiante_id": E1,
+        "p_fechas": ["2026-10-20", "2026-10-22", "2026-10-24"],
+        "p_alcance": "FALTA",
+        "p_referencia": "Descanso médico 123",
+    }
+
+
+def test_justificacion_valida_forma_antes_de_llamar(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    respuesta = cliente.post(
+        "/api/v1/asistencia/justificaciones",
+        headers=CABECERAS,
+        json={
+            "operation_id": OP,
+            "estudiante_id": E1,
+            "fechas": [],
+            "alcance": "TODO",
+            "referencia": "x",
+        },
+    )
+    assert respuesta.status_code == 422
+    assert {d["campo"] for d in _error(respuesta)["detalles"]} == {
+        "fechas",
+        "alcance",
+        "referencia",
+    }
+    assert supabase.llamadas == []
+
+
+def test_listar_y_anular_justificaciones(cliente: TestClient, supabase: SupabaseFalso) -> None:
+    supabase.respuestas["justificaciones_del_estudiante"] = [JUSTIFICACION]
+    supabase.respuestas["justificacion_anular"] = {
+        "justificacion": {
+            **JUSTIFICACION,
+            "estado": "ANULADA",
+            "anulada_en": "2026-10-20T16:00:00+00:00",
+            "motivo_anulacion": "Registrada por error",
+        }
+    }
+
+    lista = cliente.get(f"/api/v1/asistencia/justificaciones?estudiante_id={E1}", headers=CABECERAS)
+    assert lista.status_code == 200
+    assert lista.json()[0]["fechas"] == ["2026-10-20", "2026-10-22"]
+
+    sin_motivo = cliente.post(
+        f"/api/v1/asistencia/justificaciones/{JUST_ID}/anular",
+        headers=CABECERAS,
+        json={"operation_id": OP},
+    )
+    assert sin_motivo.status_code == 422
+
+    anulada = cliente.post(
+        f"/api/v1/asistencia/justificaciones/{JUST_ID}/anular",
+        headers=CABECERAS,
+        json={"operation_id": OP, "motivo": "Registrada por error"},
+    )
+    assert anulada.status_code == 200
+    assert anulada.json()["justificacion"]["estado"] == "ANULADA"
+    assert supabase.llamadas[-1][1] == {
+        "p_operation_id": OP,
+        "p_justificacion_id": JUST_ID,
+        "p_motivo": "Registrada por error",
+    }
+
+
+def test_regularizar_exige_motivo_y_fundamento(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    supabase.respuestas["asistencia_regularizar"] = DIA
+
+    incompleta = cliente.post(
+        "/api/v1/asistencia/regularizaciones",
+        headers=CABECERAS,
+        json={"operation_id": OP, "estudiante_id": E1, "fecha": "2026-10-20", "clasificacion": "J"},
+    )
+    assert incompleta.status_code == 422
+    assert {d["campo"] for d in _error(incompleta)["detalles"]} == {
+        "clasificacion",
+        "motivo",
+        "fundamento",
+    }
+
+    respuesta = cliente.post(
+        "/api/v1/asistencia/regularizaciones",
+        headers=CABECERAS,
+        json={
+            "operation_id": OP,
+            "estudiante_id": E1,
+            "fecha": "2026-10-20",
+            "clasificacion": "JUSTIFICADA",
+            "motivo": "Certificado",
+            "fundamento": "Oficio de dirección",
+        },
+    )
+    assert respuesta.status_code == 201
+    assert respuesta.json()["estado"]["clasificacion_final"] == "JUSTIFICADA"
+    assert supabase.llamadas[0][1]["p_clasificacion"] == "JUSTIFICADA"
+    assert supabase.llamadas[0][1]["p_fundamento"] == "Oficio de dirección"
+
+
+def test_rechazo_de_regularizacion_llega_con_su_codigo(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    supabase.respuestas["asistencia_regularizar"] = ApiError(
+        409, "ingreso_registrado", "El estudiante tiene un ingreso registrado ese día."
+    )
+    respuesta = cliente.post(
+        "/api/v1/asistencia/regularizaciones",
+        headers=CABECERAS,
+        json={
+            "operation_id": OP,
+            "estudiante_id": E1,
+            "fecha": "2026-10-20",
+            "clasificacion": "FALTA",
+            "motivo": "No vino",
+            "fundamento": "Lista de clase",
+        },
+    )
+    assert respuesta.status_code == 409
+    assert _error(respuesta)["codigo"] == "ingreso_registrado"
+
+
+def test_presencia_y_anulacion_de_ingreso(cliente: TestClient, supabase: SupabaseFalso) -> None:
+    supabase.respuestas["asistencia_confirmar_presencia"] = DIA
+    supabase.respuestas["asistencia_anular_ingreso"] = {
+        **DIA,
+        "anulado": {"id": HECHO_ID, "dependientes": []},
+    }
+
+    presencia = cliente.post(
+        "/api/v1/asistencia/presencias",
+        headers=CABECERAS,
+        json={"operation_id": OP, "estudiante_id": E1, "nota": " Lo vi en el patio "},
+    )
+    assert presencia.status_code == 201
+    assert supabase.llamadas[0][1] == {
+        "p_operation_id": OP,
+        "p_estudiante_id": E1,
+        "p_fecha": None,
+        "p_nota": "Lo vi en el patio",
+    }
+
+    anulacion = cliente.post(
+        f"/api/v1/asistencia/ingresos/{HECHO_ID}/anular",
+        headers=CABECERAS,
+        json={"operation_id": OP, "motivo": "Se registró al hermano"},
+    )
+    assert anulacion.status_code == 200
+    assert anulacion.json()["anulado"]["id"] == HECHO_ID
+    assert anulacion.json()["hechos"][0]["anulado_en"] is not None
+    assert supabase.llamadas[1][1]["p_hecho_id"] == HECHO_ID
+
+
+def test_detalle_del_dia(cliente: TestClient, supabase: SupabaseFalso) -> None:
+    supabase.respuestas["asistencia_dia_estudiante"] = {**DIA, "estado": None}
+
+    respuesta = cliente.get(
+        f"/api/v1/asistencia/dia?estudiante_id={E1}&fecha=2026-10-20", headers=CABECERAS
+    )
+    assert respuesta.status_code == 200
+    assert respuesta.json()["estado"] is None
+    assert supabase.llamadas[0][1] == {"p_estudiante_id": E1, "p_fecha": "2026-10-20"}
+
+    sin_fecha = cliente.get(f"/api/v1/asistencia/dia?estudiante_id={E1}", headers=CABECERAS)
+    assert sin_fecha.status_code == 422

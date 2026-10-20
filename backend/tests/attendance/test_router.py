@@ -57,6 +57,36 @@ def test_ingreso_qr_reenvia_token_y_devuelve_el_resultado(
     assert supabase.llamadas[0][1] == {"p_operation_id": OP, "p_token": "abc123"}
 
 
+def test_ingreso_qr_transmite_advertencia_y_presencia_sin_hecho(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    supabase.respuestas["asistencia_ingreso_qr"] = {
+        **RESULTADO,
+        "advertencia": "REEMPLAZA_AUSENTE_MANUAL",
+    }
+    con_advertencia = cliente.post(
+        "/api/v1/asistencia/ingresos/qr",
+        headers=CABECERAS,
+        json={"operation_id": OP, "token": "X" * 25},
+    )
+    assert con_advertencia.json()["advertencia"] == "REEMPLAZA_AUSENTE_MANUAL"
+
+    # Presencia fijada por regularización: «ya registrado manualmente» sin hecho.
+    supabase.respuestas["asistencia_ingreso_qr"] = {
+        **RESULTADO,
+        "resultado": "YA_REGISTRADO_MANUALMENTE",
+        "hecho": None,
+    }
+    sin_hecho = cliente.post(
+        "/api/v1/asistencia/ingresos/qr",
+        headers=CABECERAS,
+        json={"operation_id": OP, "token": "X" * 25},
+    )
+    assert sin_hecho.status_code == 201
+    assert sin_hecho.json()["hecho"] is None
+    assert sin_hecho.json()["advertencia"] is None
+
+
 def test_rechazos_de_negocio_llegan_con_su_codigo(
     cliente: TestClient, supabase: SupabaseFalso
 ) -> None:
