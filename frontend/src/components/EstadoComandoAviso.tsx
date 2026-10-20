@@ -1,5 +1,5 @@
-import { Aviso } from '../../components/Aviso'
-import type { EstadoComando } from '../../hooks/useComando'
+import { Aviso } from './Aviso'
+import type { EstadoComando } from '../hooks/useComando'
 
 /** Error de un comando: rechazo definitivo, o resultado incierto (reintentar es seguro). */
 export function EstadoComandoAviso({ estado }: { estado: EstadoComando }) {

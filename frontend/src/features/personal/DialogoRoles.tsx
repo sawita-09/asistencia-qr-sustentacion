@@ -6,7 +6,7 @@ import { Dialogo } from '../../components/Dialogo'
 import { useComando } from '../../hooks/useComando'
 import { servicioPersonal } from '../../services/personal'
 import { ROLES_PERSONAL, type Personal, type RolPersonal } from '../../types/acceso'
-import { EstadoComandoAviso } from './EstadoComandoAviso'
+import { EstadoComandoAviso } from '../../components/EstadoComandoAviso'
 import { SelectorRoles } from './SelectorRoles'
 
 type Props = {

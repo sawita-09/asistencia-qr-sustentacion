@@ -6,6 +6,11 @@ import { IngresarPage } from './features/acceso/IngresarPage'
 import { NuevaContrasenaPage } from './features/acceso/NuevaContrasenaPage'
 import { RecuperarPage } from './features/acceso/RecuperarPage'
 import { InicioPage } from './features/inicio/InicioPage'
+import { AniosPage } from './features/organizacion/AniosPage'
+import { CalendarioPage } from './features/organizacion/CalendarioPage'
+import { DocentesPage } from './features/organizacion/DocentesPage'
+import { HorariosPage } from './features/organizacion/HorariosPage'
+import { InstitucionPage } from './features/organizacion/InstitucionPage'
 import { PersonalPage } from './features/personal/PersonalPage'
 import { LayoutAutenticado } from './layouts/LayoutAutenticado'
 
@@ -27,6 +32,13 @@ export default function App() {
               <Route index element={<InicioPage />} />
               <Route element={<RutaProtegida roles={['ADMIN']} />}>
                 <Route path="/personal" element={<PersonalPage />} />
+                <Route path="/organizacion/anios" element={<AniosPage />} />
+                <Route path="/organizacion/institucion" element={<InstitucionPage />} />
+                <Route path="/organizacion/docentes" element={<DocentesPage />} />
+              </Route>
+              <Route element={<RutaProtegida roles={['ADMIN', 'AUXILIAR']} />}>
+                <Route path="/organizacion/calendario" element={<CalendarioPage />} />
+                <Route path="/organizacion/horarios" element={<HorariosPage />} />
               </Route>
             </Route>
           </Route>

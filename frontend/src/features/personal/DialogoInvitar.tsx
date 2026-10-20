@@ -8,7 +8,7 @@ import { useComando } from '../../hooks/useComando'
 import { esCorreoValido, MENSAJE_CORREO_INVALIDO } from '../../lib/validaciones'
 import { servicioPersonal, type DatosInvitacion } from '../../services/personal'
 import type { Personal, RolPersonal } from '../../types/acceso'
-import { EstadoComandoAviso } from './EstadoComandoAviso'
+import { EstadoComandoAviso } from '../../components/EstadoComandoAviso'
 import { SelectorRoles } from './SelectorRoles'
 
 type Props = { abierto: boolean; alCerrar: () => void; alInvitar: (persona: Personal) => void }

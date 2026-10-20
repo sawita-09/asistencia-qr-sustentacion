@@ -1,0 +1,311 @@
+import { CalendarX2, Search } from 'lucide-react'
+import { useState } from 'react'
+
+import { Aviso } from '../../components/Aviso'
+import { Boton } from '../../components/Boton'
+import { Campo } from '../../components/Campo'
+import { Cargando } from '../../components/Cargando'
+import { Insignia } from '../../components/Insignia'
+import { Selector } from '../../components/Selector'
+import { useConsulta } from '../../hooks/useConsulta'
+import { servicioOrganizacion } from '../../services/organizacion'
+import {
+  ETIQUETA_TIPO_CALENDARIO,
+  type ExcepcionCalendario,
+  type TipoExcepcionCalendario,
+} from '../../types/organizacion'
+import {
+  ALCANCE_INICIAL,
+  describirObjetivo,
+  objetivoDeAlcance,
+  validarAlcance,
+  type ValorAlcance,
+} from './alcance'
+import { CamposAlcance } from './CamposAlcance'
+import { DialogoMotivo } from './DialogoMotivo'
+import { fechaLegible, horaCorta, hoyIso } from './formato'
+import { SelectorAnio } from './SelectorAnio'
+import { useAnioElegido } from './useAnioElegido'
+
+const ORIGEN_LEGIBLE: Record<string, string> = {
+  PATRON: 'patrón semanal (lunes a viernes)',
+  EXCEPCION_AULA: 'excepción del aula',
+  EXCEPCION_GRADO: 'excepción del grado',
+  EXCEPCION_INSTITUCION: 'excepción institucional',
+  FUERA_DEL_ANIO: 'fuera del año escolar',
+}
+
+/** Calendario escolar (RF-ORG-03, RF-ORG-08). ADMIN y AUXILIAR: el servidor lo exige. */
+export function CalendarioPage() {
+  const anios = useAnioElegido()
+  const elegido = anios.elegido
+  const [dialogo, setDialogo] = useState<'nueva' | ExcepcionCalendario | null>(null)
+  const [exito, setExito] = useState<string | null>(null)
+
+  const aulas = useConsulta(`aulas:${elegido?.id ?? ''}`, (senal) =>
+    elegido ? servicioOrganizacion.listarAulas(elegido.id, senal) : Promise.resolve([]),
+  )
+  const excepciones = useConsulta(`calendario:${elegido?.id ?? ''}`, (senal) =>
+    elegido ? servicioOrganizacion.listarCalendario(elegido.id, senal) : Promise.resolve([]),
+  )
+
+  function completado(mensaje: string) {
+    setExito(mensaje)
+    excepciones.recargar()
+  }
+
+  return (
+    <div className="mx-auto flex max-w-6xl flex-col gap-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold text-texto">Calendario escolar</h1>
+          <p className="mt-1 text-sm text-texto-suave">
+            De lunes a viernes es lectivo dentro del año. Las excepciones por fecha se aplican con
+            precedencia: aula, luego grado, luego institución.
+          </p>
+        </div>
+        <Boton onClick={() => setDialogo('nueva')} disabled={!elegido}>
+          <CalendarX2 className="size-4" aria-hidden="true" />
+          Nueva excepción
+        </Boton>
+      </div>
+
+      {exito ? <Aviso tipo="exito">{exito}</Aviso> : null}
+      {anios.error ? <Aviso tipo="error">{anios.error}</Aviso> : null}
+
+      <div className="grid gap-4 lg:grid-cols-[1fr_minmax(0,22rem)]">
+        <section className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie p-4">
+          <SelectorAnio anios={anios.anios} elegido={elegido} alElegir={anios.elegir} />
+          {excepciones.error ? (
+            <Aviso tipo="error">{excepciones.error}</Aviso>
+          ) : excepciones.cargando && !excepciones.datos ? (
+            <Cargando texto="Cargando el calendario…" />
+          ) : (excepciones.datos ?? []).length === 0 ? (
+            <p className="text-sm text-texto-suave">
+              Sin excepciones: rige el patrón semanal en todo el año.
+            </p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead className="text-left text-xs text-texto-suave uppercase">
+                <tr>
+                  <th scope="col" className="py-2 pr-3 font-medium">
+                    Fecha
+                  </th>
+                  <th scope="col" className="py-2 pr-3 font-medium">
+                    Alcance
+                  </th>
+                  <th scope="col" className="py-2 pr-3 font-medium">
+                    Tipo
+                  </th>
+                  <th scope="col" className="py-2 pr-3 font-medium">
+                    Motivo
+                  </th>
+                  <th scope="col" className="py-2">
+                    <span className="sr-only">Acciones</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-borde">
+                {(excepciones.datos ?? []).map((e) => (
+                  <tr key={e.id}>
+                    <td className="py-2 pr-3 whitespace-nowrap">{fechaLegible(e.fecha)}</td>
+                    <td className="py-2 pr-3">{describirObjetivo(e)}</td>
+                    <td className="py-2 pr-3">
+                      <Insignia tono={e.tipo === 'NO_LECTIVO' ? 'neutro' : 'primario'}>
+                        {ETIQUETA_TIPO_CALENDARIO[e.tipo]}
+                        {e.tipo === 'INTERRUPCION' ? ` · ${horaCorta(e.hora_interrupcion)}` : ''}
+                      </Insignia>
+                    </td>
+                    <td className="py-2 pr-3 text-texto-suave">{e.motivo}</td>
+                    <td className="py-2 text-right">
+                      {elegido?.estado !== 'CERRADO' ? (
+                        <button
+                          type="button"
+                          className="rounded-md px-2 py-1 text-xs font-medium text-peligro hover:bg-peligro-suave"
+                          onClick={() => setDialogo(e)}
+                          aria-label={`Eliminar la excepción del ${fechaLegible(e.fecha)}`}
+                        >
+                          Eliminar
+                        </button>
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+
+        <ConsultaDia aulas={aulas.datos ?? []} />
+      </div>
+
+      {elegido ? (
+        <DialogoNuevaExcepcion
+          abierto={dialogo === 'nueva'}
+          anioId={elegido.id}
+          aulas={aulas.datos ?? []}
+          alCerrar={() => setDialogo(null)}
+          alCompletar={(e) => completado(`Excepción del ${fechaLegible(e.fecha)} registrada.`)}
+        />
+      ) : null}
+      <DialogoMotivo
+        abierto={dialogo !== null && dialogo !== 'nueva'}
+        titulo="Eliminar excepción"
+        descripcion={
+          dialogo && dialogo !== 'nueva'
+            ? `${fechaLegible(dialogo.fecha)} · ${describirObjetivo(dialogo)} · ${ETIQUETA_TIPO_CALENDARIO[dialogo.tipo]}`
+            : undefined
+        }
+        textoBoton="Eliminar"
+        peligro
+        ejecutar={(operationId, motivo) =>
+          servicioOrganizacion.eliminarExcepcionCalendario(
+            operationId,
+            dialogo && dialogo !== 'nueva' ? dialogo.id : '',
+            motivo,
+          )
+        }
+        alCerrar={() => setDialogo(null)}
+        alCompletar={(e) => completado(`Excepción del ${fechaLegible(e.fecha)} eliminada.`)}
+      />
+    </div>
+  )
+}
+
+function DialogoNuevaExcepcion({
+  abierto,
+  anioId,
+  aulas,
+  alCerrar,
+  alCompletar,
+}: {
+  abierto: boolean
+  anioId: string
+  aulas: { id: string; nombre: string }[]
+  alCerrar: () => void
+  alCompletar: (e: ExcepcionCalendario) => void
+}) {
+  const [fecha, setFecha] = useState(hoyIso())
+  const [alcance, setAlcance] = useState<ValorAlcance>(ALCANCE_INICIAL)
+  const [tipo, setTipo] = useState<TipoExcepcionCalendario>('NO_LECTIVO')
+  const [hora, setHora] = useState('')
+
+  return (
+    <DialogoMotivo
+      abierto={abierto}
+      titulo="Nueva excepción del calendario"
+      textoBoton="Registrar"
+      validar={() =>
+        !fecha
+          ? 'Indica la fecha.'
+          : (validarAlcance(alcance) ??
+            (tipo === 'INTERRUPCION' && !/^\d{2}:\d{2}$/.test(hora)
+              ? 'Indica la hora de la interrupción.'
+              : null))
+      }
+      ejecutar={(operationId, motivo) =>
+        servicioOrganizacion.crearExcepcionCalendario(operationId, {
+          anio_id: anioId,
+          fecha,
+          alcance: alcance.alcance,
+          ...objetivoDeAlcance(alcance),
+          tipo,
+          hora_interrupcion: tipo === 'INTERRUPCION' ? hora : null,
+          motivo,
+        })
+      }
+      alCerrar={alCerrar}
+      alCompletar={alCompletar}
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Campo
+          etiqueta="Fecha"
+          type="date"
+          value={fecha}
+          onChange={(e) => setFecha(e.target.value)}
+        />
+        <Selector
+          etiqueta="Tipo"
+          value={tipo}
+          onChange={(e) => setTipo(e.target.value as TipoExcepcionCalendario)}
+          ayuda={
+            tipo === 'JORNADA_ESPECIAL'
+              ? 'Lectiva aunque sea sábado o domingo. Si tiene horario propio, regístralo en Horarios.'
+              : tipo === 'INTERRUPCION'
+                ? 'Clases interrumpidas después del inicio: se conservan los ingresos.'
+                : 'Feriado, vacaciones o cancelación previa de clases.'
+          }
+        >
+          {(Object.keys(ETIQUETA_TIPO_CALENDARIO) as TipoExcepcionCalendario[]).map((t) => (
+            <option key={t} value={t}>
+              {ETIQUETA_TIPO_CALENDARIO[t]}
+            </option>
+          ))}
+        </Selector>
+      </div>
+      {tipo === 'INTERRUPCION' ? (
+        <Campo
+          etiqueta="Hora de la interrupción"
+          type="time"
+          value={hora}
+          onChange={(e) => setHora(e.target.value)}
+        />
+      ) : null}
+      <CamposAlcance valor={alcance} alCambiar={setAlcance} aulas={aulas as never} />
+    </DialogoMotivo>
+  )
+}
+
+/** Comprueba cómo queda un día para un aula (la misma regla que usará el escáner). */
+function ConsultaDia({ aulas }: { aulas: { id: string; nombre: string }[] }) {
+  const [aulaId, setAulaId] = useState('')
+  const [fecha, setFecha] = useState(hoyIso())
+  const [consultar, setConsultar] = useState<{ aulaId: string; fecha: string } | null>(null)
+  const dia = useConsulta(`dia:${consultar?.aulaId ?? ''}:${consultar?.fecha ?? ''}`, (senal) =>
+    consultar
+      ? servicioOrganizacion.consultarDia(consultar.aulaId, consultar.fecha, senal)
+      : Promise.resolve(null),
+  )
+  const aulaEfectiva = aulaId || aulas[0]?.id || ''
+
+  return (
+    <section
+      aria-labelledby="titulo-consulta-dia"
+      className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie p-4"
+    >
+      <h2 id="titulo-consulta-dia" className="text-base font-semibold text-texto">
+        ¿Cómo queda un día?
+      </h2>
+      <Selector etiqueta="Aula" value={aulaEfectiva} onChange={(e) => setAulaId(e.target.value)}>
+        {aulas.length === 0 ? <option value="">Sin aulas</option> : null}
+        {aulas.map((a) => (
+          <option key={a.id} value={a.id}>
+            {a.nombre}
+          </option>
+        ))}
+      </Selector>
+      <Campo
+        etiqueta="Fecha"
+        type="date"
+        value={fecha}
+        onChange={(e) => setFecha(e.target.value)}
+      />
+      <Boton
+        variante="secundario"
+        disabled={!aulaEfectiva || !fecha}
+        onClick={() => setConsultar({ aulaId: aulaEfectiva, fecha })}
+      >
+        <Search className="size-4" aria-hidden="true" />
+        Consultar
+      </Boton>
+      {dia.error ? <Aviso tipo="error">{dia.error}</Aviso> : null}
+      {dia.datos ? (
+        <Aviso tipo={dia.datos.lectivo ? 'exito' : 'aviso'}>
+          {fechaLegible(dia.datos.fecha)}: {dia.datos.lectivo ? 'día lectivo' : 'día no lectivo'} (
+          {ORIGEN_LEGIBLE[dia.datos.origen] ?? dia.datos.origen}
+          {dia.datos.tipo ? `, ${ETIQUETA_TIPO_CALENDARIO[dia.datos.tipo].toLowerCase()}` : ''}).
+        </Aviso>
+      ) : null}
+    </section>
+  )
+}

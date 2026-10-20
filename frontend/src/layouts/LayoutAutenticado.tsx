@@ -1,4 +1,13 @@
-import { House, LogOut, Users } from 'lucide-react'
+import {
+  Building2,
+  CalendarDays,
+  Clock,
+  GraduationCap,
+  House,
+  LogOut,
+  School,
+  Users,
+} from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 
@@ -18,6 +27,16 @@ type ElementoMenu = {
 const MENU: ElementoMenu[] = [
   { ruta: '/', texto: 'Inicio', Icono: House, roles: null },
   { ruta: '/personal', texto: 'Personal', Icono: Users, roles: ['ADMIN'] },
+  { ruta: '/organizacion/anios', texto: 'Años y aulas', Icono: School, roles: ['ADMIN'] },
+  {
+    ruta: '/organizacion/calendario',
+    texto: 'Calendario',
+    Icono: CalendarDays,
+    roles: ['ADMIN', 'AUXILIAR'],
+  },
+  { ruta: '/organizacion/horarios', texto: 'Horarios', Icono: Clock, roles: ['ADMIN', 'AUXILIAR'] },
+  { ruta: '/organizacion/docentes', texto: 'Docentes', Icono: GraduationCap, roles: ['ADMIN'] },
+  { ruta: '/organizacion/institucion', texto: 'Institución', Icono: Building2, roles: ['ADMIN'] },
 ]
 
 export function LayoutAutenticado() {
