@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.6 — 19 de octubre de 2026**.
+Versión documental: **2.7 — 20 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -812,7 +812,7 @@ Se usará la **última versión estable** de cada pieza al crear el repositorio 
 | Frontend | React + TypeScript + Vite + Tailwind CSS + react-router + lucide-react (iconos). Lecturas con `useConsulta` y comandos con `useComando` (propios). TanStack Query **pospuesto** hasta que el número de consultas lo justifique |
 | Formularios y validación en el cliente | React Hook Form + Zod (solo validación de formato; la autoridad es el servidor) |
 | QR | `@zxing/browser` para la cámara; entrada por teclado para el lector USB; `qrcode` para generar |
-| PDF de carnets | Generación en el servidor (por ejemplo, ReportLab o WeasyPrint) o en el navegador. Se decide en la fase de carnets, conservando el formato validado de 54 × 86 mm |
+| PDF de carnets | **Decidido en F6:** generación en el servidor con **ReportLab** (QR integrado), 54 × 86 mm vertical, 9 por hoja A4 |
 | Excel | `openpyxl` en el backend (la plantilla oficial vive en el servidor) |
 | Backend | Python 3.13 + FastAPI + Pydantic v2 + httpx; **uv** para las dependencias con lockfile |
 | Lectura de PDF | pdfplumber |
@@ -874,7 +874,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | **F3 — Organización escolar** | Años (preparación y activo), aulas, calendario, horario versionado y excepciones, información institucional, **asignaciones docentes** (movidas desde F2: dependen de las aulas) | Validaciones de horario y precedencia probadas ✅ (`docs/avances/F3-organizacion-escolar.md`) |
 | **F4 — Estudiantes** | ID de estudiante, documentos, registro individual, asignaciones por fecha, traslados, retiros, búsqueda | Pruebas de superposición y de D/D-1 ✅ (`docs/avances/F4-estudiantes.md`) |
 | **F5 — Importación PDF** | Lector por caracteres con decodificación por fuente, vista previa, conteo contra el Resumen, confirmación | Las 4 nóminas reales se procesan bien (de forma local) ✅ (`docs/avances/F5-importacion-pdf.md`) |
-| **F6 — Carnets** | Token, emisión, lotes, PDF por aula, reposición selectiva | Impresión y lectura comprobadas en papel |
+| **F6 — Carnets** | Token, emisión, lotes, PDF por aula, reposición selectiva | Impresión y lectura comprobadas en papel ✅ (`docs/avances/F6-carnets.md`; impresión en papel pendiente de la usuaria) |
 | **F7 — Ingreso, salida y cierre diario** | Escáner (cámara y USB), manual, idempotencia, estados de resultado, salida regular, cierre manual, relación diaria, avisos | **Corte 1: piloto mínimo** + respaldo operativo |
 | **F8 — Justificaciones y regularización** | Justificaciones, regularización, presencia sin hora, suspensiones, bloqueos y habilitaciones, casos en revisión, deshacer cierre | Tabla de precedencias de la sección 7.5 probada |
 | **F9 — Cierre mensual y reportes** | Cierre mensual versionado, reapertura, estados del año, Excel oficial, estadísticas, actividad | **Corte 2: núcleo E1 completo** |
@@ -989,10 +989,11 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | ID | Pendiente | Conducta mientras falte |
 |---|---|---|
 | N-15 | **Logo institucional** (RF-ORG-05): dónde guardarlo sin Storage en el plan gratuito (archivo estático en el frontend, como el escudo actual, o en la base de datos) | El carnet y los reportes usan el escudo del repositorio (`frontend/public/images`). La configuración institucional edita solo texto |
-| N-19 | **Filas repetidas en la nómina** (propuesta de F5): una fila **idéntica** a otra se cuenta una vez y se informa en la vista previa; el mismo documento con datos distintos **rechaza** la nómina | Así funciona el lector; la usuaria lo ratifica o lo cambia |
-| N-20 | **Documento ya registrado con otro nombre o fecha de nacimiento** (propuesta de F5): la fila queda **en conflicto** y no se importa; se revisa en la ficha (corrección con motivo) y se vuelve a importar. Nunca se une ni se corrige solo | Así funciona la importación; la usuaria lo ratifica o lo cambia |
+| N-19 | **Filas repetidas en la nómina** (**ratificado el 20-10-2026**): una fila **idéntica** a otra se cuenta una vez y se informa en la vista previa; el mismo documento con datos distintos **rechaza** la nómina | Decidido: así funciona el lector |
+| N-20 | **Documento ya registrado con otro nombre o fecha de nacimiento** (**ratificado el 20-10-2026**): la fila queda **en conflicto** y no se importa; se revisa en la ficha (corrección con motivo) y se vuelve a importar. Nunca se une ni se corrige solo | Decidido: así funciona la importación |
+| N-21 | **Silueta por sexo en el carnet:** la Base no guarda el sexo del estudiante (N-02). Para imprimir una silueta de hombre y otra de mujer habría que guardarlo (la nómina lo trae; el registro manual tendría que pedirlo) | El carnet lleva una **silueta neutra** |
 
-Los pendientes nuevos se registran aquí con el siguiente número (N-21…).
+Los pendientes nuevos se registran aquí con el siguiente número (N-22…).
 
 ## 19. Riesgos vigentes
 
@@ -1011,6 +1012,12 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-21…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.7 — 20 de octubre de 2026
+
+- **F6 terminada** (`docs/avances/F6-carnets.md`): credenciales con huella SHA-256 y una sola activa por estudiante, PDF en el servidor con ReportLab (§13 decidido), reposición con motivo, `credencial_resolver` solo con sesión de ADMIN o AUXILIAR. El carnet sigue la maqueta de la usuaria con **silueta neutra**.
+- **N-19 y N-20 ratificados** por la usuaria (filas repetidas de la nómina; documento ya registrado con otros datos).
+- Nuevo pendiente **N-21** (silueta por sexo requeriría guardar el sexo).
 
 ### v2.6 — 19 de octubre de 2026
 
