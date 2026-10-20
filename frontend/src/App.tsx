@@ -20,6 +20,9 @@ import { FichaEstudiantePage } from './features/estudiantes/FichaEstudiantePage'
 import { AvisosPage } from './features/avisos/AvisosPage'
 import { InicioPage } from './features/inicio/InicioPage'
 import { CierreMensualPage } from './features/mensual/CierreMensualPage'
+import { ActividadPage } from './features/reportes/ActividadPage'
+import { AuditoriaPage } from './features/reportes/AuditoriaPage'
+import { EstadisticasPage } from './features/reportes/EstadisticasPage'
 import { ReporteMensualPage } from './features/reportes/ReporteMensualPage'
 import { AniosPage } from './features/organizacion/AniosPage'
 import { BloqueosPage } from './features/organizacion/BloqueosPage'
@@ -64,6 +67,7 @@ export default function App() {
                 <Route path="/estudiantes/:id" element={<FichaEstudiantePage />} />
                 <Route path="/carnets" element={<CarnetsPage />} />
                 <Route path="/asistencia/relacion" element={<RelacionDiariaPage />} />
+                <Route path="/reportes/estadisticas" element={<EstadisticasPage />} />
               </Route>
               <Route element={<RutaProtegida roles={['ADMIN', 'AUXILIAR']} />}>
                 <Route path="/estudiantes/importar" element={<ImportarNominaPage />} />
@@ -79,6 +83,8 @@ export default function App() {
                 <Route path="/asistencia/cierre" element={<CierrePage />} />
                 <Route path="/asistencia/cierre-mensual" element={<CierreMensualPage />} />
                 <Route path="/reportes/mensual" element={<ReporteMensualPage />} />
+                <Route path="/reportes/actividad" element={<ActividadPage />} />
+                <Route path="/reportes/auditoria" element={<AuditoriaPage />} />
                 <Route path="/asistencia/correccion" element={<CorreccionPage />} />
                 <Route path="/asistencia/justificaciones" element={<JustificacionesPage />} />
                 <Route path="/asistencia/suspensiones" element={<SuspensionesPage />} />

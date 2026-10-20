@@ -48,3 +48,65 @@ export type ReporteMensual = {
   institucion: Record<string, string>
   aulas: AulaReporte[]
 }
+
+export type Conteo = {
+  puntuales: number
+  tardanzas: number
+  tardanzas_justificadas: number
+  faltas: number
+  justificadas: number
+  pendientes: number
+  /** Nulo = sin días evaluables (RF-REP-06). */
+  porcentaje: number | null
+}
+
+export type Estadisticas = {
+  desde: string
+  hasta: string
+  alcance: 'AULA' | 'GRADO' | 'SECUNDARIA'
+  total: Conteo
+  grados: (Conteo & { grado: number })[]
+  aulas: (Conteo & { aula_id: string; aula: string })[]
+  estudiantes:
+    | (Conteo & { estudiante_id: string; codigo: string; apellidos: string; nombres: string })[]
+    | null
+}
+
+export type ActividadPersona = {
+  cuenta_id: string
+  nombre: string
+  ingresos_qr: number
+  ingresos_manuales: number
+  salidas: number
+  correcciones: number
+  cierres_diarios: number
+  cierres_mensuales: number
+}
+
+export type Actividad = {
+  desde: string
+  hasta: string
+  personas: ActividadPersona[]
+  automaticos: Record<string, number> | null
+}
+
+export type FilaAuditoria = {
+  id: number
+  ocurrido_en: string
+  tipo_actor: 'USUARIO' | 'SISTEMA'
+  actor: string | null
+  accion: string
+  entidad: string
+  entidad_id: string | null
+  motivo: string | null
+  antes: unknown
+  despues: unknown
+  request_id: string | null
+}
+
+export type PaginaAuditoria = {
+  total: number
+  limite: number
+  desplazamiento: number
+  filas: FilaAuditoria[]
+}

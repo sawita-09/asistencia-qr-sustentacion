@@ -1,5 +1,8 @@
 import {
+  Activity,
   Backpack,
+  ChartColumn,
+  ScrollText,
   Ban,
   Building2,
   ClipboardPen,
@@ -104,6 +107,24 @@ export const GRUPOS_MENU: GrupoMenu[] = [
         ruta: '/reportes/mensual',
         texto: 'Reporte mensual',
         Icono: FileSpreadsheet,
+        roles: ['ADMIN', 'AUXILIAR'],
+      },
+      {
+        ruta: '/reportes/estadisticas',
+        texto: 'Estadísticas',
+        Icono: ChartColumn,
+        roles: ['ADMIN', 'AUXILIAR', 'DOCENTE'],
+      },
+      {
+        ruta: '/reportes/actividad',
+        texto: 'Actividad',
+        Icono: Activity,
+        roles: ['ADMIN', 'AUXILIAR'],
+      },
+      {
+        ruta: '/reportes/auditoria',
+        texto: 'Auditoría',
+        Icono: ScrollText,
         roles: ['ADMIN', 'AUXILIAR'],
       },
     ],
