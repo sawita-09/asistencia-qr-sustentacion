@@ -3,6 +3,7 @@ import {
   Ban,
   Building2,
   ClipboardPen,
+  FileSpreadsheet,
   FileCheck,
   FilePen,
   ListChecks,
@@ -33,7 +34,7 @@ export type GrupoMenu = { titulo: string | null; elementos: ElementoMenu[] }
 
 /**
  * Solo módulos que ya existen (cada fase agrega los suyos: asistencia en F7,
- * correcciones en F8, reportes en F9). El menú es una guía: la autorización la decide el servidor.
+ * correcciones en F8, cierre mensual y reportes en F9). El menú es una guía: la autorización la decide el servidor.
  */
 export const GRUPOS_MENU: GrupoMenu[] = [
   { titulo: null, elementos: [{ ruta: '/', texto: 'Inicio', Icono: House, roles: null }] },
@@ -93,6 +94,17 @@ export const GRUPOS_MENU: GrupoMenu[] = [
         texto: 'Relación diaria',
         Icono: ListChecks,
         roles: ['ADMIN', 'AUXILIAR', 'DOCENTE'],
+      },
+    ],
+  },
+  {
+    titulo: 'Reportes',
+    elementos: [
+      {
+        ruta: '/reportes/mensual',
+        texto: 'Reporte mensual',
+        Icono: FileSpreadsheet,
+        roles: ['ADMIN', 'AUXILIAR'],
       },
     ],
   },

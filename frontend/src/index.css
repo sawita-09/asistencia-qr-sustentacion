@@ -48,6 +48,13 @@
   --color-dia-fin-semana: #eceef3;
   --color-dia-fin-semana-texto: #5a6075;
 
+  /* Sombreados del reporte mensual (mismos tonos que el Excel, §6.10.1). */
+  --color-sombra-no-academico: #ededed;
+  --color-sombra-sin-matricula: #d9d9d9;
+  --color-sombra-trasladado: #bfbfbf;
+  --color-sombra-retirado: #a6a6a6;
+  --color-sombra-fallecido: #000000;
+
   --font-sans: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 

@@ -49,6 +49,7 @@ describe('LayoutAutenticado', () => {
       'Suspensiones',
       'Casos en revisión',
       'Relación diaria',
+      'Reporte mensual',
       'Estudiantes',
       'Carnets QR',
       'Personal',
