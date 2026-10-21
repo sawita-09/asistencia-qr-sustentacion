@@ -23,10 +23,10 @@ select throws_ok(
 select throws_ok(
   $$ select api.anio_crear(gen_random_uuid(), 2026, '2026-03-16', '2027-01-10') $$,
   'PT422', 'El inicio y el fin deben pertenecer al año indicado.', 'las fechas deben ser del año');
-select api.anio_crear('aaaaaaaa-0000-0000-0000-000000000026', 2026, '2026-03-16', '2026-12-18') as a2026 \gset
+select api.anio_crear('aaaaaaaa-0000-0000-0000-000000000026', 2026, '2026-03-16', '2026-09-30') as a2026 \gset
 select is((:'a2026'::jsonb) ->> 'estado', 'PREPARACION', 'un año nuevo nace en PREPARACION');
 select is(
-  api.anio_crear('aaaaaaaa-0000-0000-0000-000000000026', 2026, '2026-03-16', '2026-12-18'),
+  api.anio_crear('aaaaaaaa-0000-0000-0000-000000000026', 2026, '2026-03-16', '2026-09-30'),
   :'a2026'::jsonb, 'el reintento devuelve el mismo año');
 select throws_ok(
   $$ select api.anio_crear(gen_random_uuid(), 2026, '2026-03-01', '2026-12-01') $$,
@@ -38,7 +38,8 @@ select (:'a2026'::jsonb) ->> 'id' as id2026 \gset
 select (:'a2027'::jsonb) ->> 'id' as id2027 \gset
 select (:'a2025'::jsonb) ->> 'id' as id2025 \gset
 
--- Activar (§7.9) -------------------------------------------------------------------------------
+-- Activar (§7.9). El año 2026 de esta prueba termina el 30-09-2026: ya pasó, así que activar
+-- el siguiente es válido en cualquier fecha (N-34; la regla con fechas de hoy está en la prueba 33).
 select is(api.anio_activar(gen_random_uuid(), :'id2026') ->> 'estado', 'ACTIVO', 'se activa el año en preparación');
 select is(api.anio_activar(gen_random_uuid(), :'id2026') ->> 'estado', 'ACTIVO', 'activar un año ya activo no falla');
 select throws_ok(
