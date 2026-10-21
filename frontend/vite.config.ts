@@ -24,6 +24,8 @@ export default defineConfig({
     proxy: { '/api': process.env.VITE_API_PROXY || 'http://127.0.0.1:8000' },
   },
   test: {
+    // Las pruebas de punta a punta (e2e/) las corre Playwright, no Vitest.
+    exclude: ['e2e/**', 'node_modules/**', 'dist/**'],
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
