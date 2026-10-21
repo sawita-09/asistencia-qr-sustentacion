@@ -3,11 +3,16 @@
 # Sin la fila guardiana, ambos cambios se confirmarían y no quedaría ningún
 # administrador activo. Resultado esperado: exactamente uno sigue activo.
 #
-# Uso: bash supabase/tests/concurrencia/ultimo_administrador.sh
+# Uso: DB_URL=postgresql://postgres:postgres@127.0.0.1:54342/postgres bash supabase/tests/concurrencia/ultimo_administrador.sh
 # Requiere la base local levantada (npm run db:start) y psql.
 set -euo pipefail
 
-DB_URL="${DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}"
+# Sin valor predeterminado: el 54322 es la base local de demostración, que no se toca.
+# npm run db:test:aislado pasa la base efímera; la CI, la de su ejecución.
+if [[ -z "${DB_URL:-}" ]]; then
+  echo "OMITIDA (no aprobada): indica DB_URL (por ejemplo, npm run db:test:aislado)."
+  exit 2
+fi
 PSQL=(psql -X -q -v ON_ERROR_STOP=1 -At "$DB_URL")
 
 if [[ "$("${PSQL[@]}" -c "select count(*) from app.cuenta c join app.cuenta_rol r on r.cuenta_id = c.id and r.rol = 'ADMIN' and r.revocado_en is null where c.estado = 'ACTIVA'")" != "0" ]]; then

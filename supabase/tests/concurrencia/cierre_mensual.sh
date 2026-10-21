@@ -6,11 +6,16 @@
 #   b) cerrar el año y reabrir un mes a la vez: nunca queda un año CERRADO con un mes
 #      abierto, en ninguno de los dos órdenes.
 #
-# Uso: bash supabase/tests/concurrencia/cierre_mensual.sh
+# Uso: DB_URL=postgresql://postgres:postgres@127.0.0.1:54342/postgres bash supabase/tests/concurrencia/cierre_mensual.sh
 # Requiere una base sin año que abarque el mes anterior (npm run db:test:aislado la prepara) y psql.
 set -euo pipefail
 
-DB_URL="${DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}"
+# Sin valor predeterminado: el 54322 es la base local de demostración, que no se toca.
+# npm run db:test:aislado pasa la base efímera; la CI, la de su ejecución.
+if [[ -z "${DB_URL:-}" ]]; then
+  echo "OMITIDA (no aprobada): indica DB_URL (por ejemplo, npm run db:test:aislado)."
+  exit 2
+fi
 PSQL=(psql -X -q -v ON_ERROR_STOP=1 -At "$DB_URL")
 
 if [[ "$("${PSQL[@]}" -c "select count(*) from app.anio_escolar where daterange(inicio, fin, '[]') @> (date_trunc('month', app.fecha_escolar()) - interval '1 month')::date")" != "0" ]]; then

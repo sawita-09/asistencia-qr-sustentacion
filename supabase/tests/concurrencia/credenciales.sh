@@ -5,11 +5,16 @@
 #   b) reponen el carnet del mismo estudiante: las dos reposiciones se aplican en
 #      orden y al final hay exactamente UNA credencial activa.
 #
-# Uso: bash supabase/tests/concurrencia/credenciales.sh
+# Uso: DB_URL=postgresql://postgres:postgres@127.0.0.1:54342/postgres bash supabase/tests/concurrencia/credenciales.sh
 # Requiere una base sin el año 2098 (npm run db:test:aislado la prepara) y psql.
 set -euo pipefail
 
-DB_URL="${DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}"
+# Sin valor predeterminado: el 54322 es la base local de demostración, que no se toca.
+# npm run db:test:aislado pasa la base efímera; la CI, la de su ejecución.
+if [[ -z "${DB_URL:-}" ]]; then
+  echo "OMITIDA (no aprobada): indica DB_URL (por ejemplo, npm run db:test:aislado)."
+  exit 2
+fi
 PSQL=(psql -X -q -v ON_ERROR_STOP=1 -At "$DB_URL")
 
 if [[ "$("${PSQL[@]}" -c "select count(*) from app.anio_escolar where anio = 2098")" != "0" ]]; then

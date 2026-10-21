@@ -112,7 +112,7 @@ Se revisa en cada PR (no es automático): toda modificación sensible llama a
 npm run db:start          # primera vez: descarga imágenes Docker
 npm run db:reset          # aplica todas las migraciones desde cero
 npm run db:lint           # análisis de PL/pgSQL (falla con advertencias)
-npm run db:test           # ejecuta supabase/tests/**/*.sql (pgTAP)
+npm run db:test           # ejecuta supabase/tests/**/*.sql (pgTAP): ahí solo van pruebas pgTAP
 npm run db:test:aislado   # TODA la batería (lint, pgTAP, concurrencia) en una base efímera
 ```
 
@@ -122,7 +122,9 @@ concurrencia necesitan una base **sin administradores**; sobre la base de uso ma
 aprobada** (el script de concurrencia sale con código 2). `npm run db:test:aislado`
 (`supabase/tests/entorno_aislado.sh`) levanta una pila Supabase efímera con otros
 puertos, aplica las migraciones desde cero y ejecuta todo; con `DETENER=1` la apaga al
-terminar. Es lo mismo que hace la CI.
+terminar. Es lo mismo que hace la CI. Los scripts de concurrencia exigen `DB_URL` (no
+tienen valor predeterminado, para no escribir nunca en la base de demostración):
+`DB_URL=postgresql://postgres:postgres@127.0.0.1:54342/postgres bash supabase/tests/concurrencia/<script>.sh`.
 
 Cuando todo pasa a la primera, comprueba que las pruebas detectan fallos: introduce un
 error a propósito (por ejemplo, con `create or replace` directo sobre la base efímera),
