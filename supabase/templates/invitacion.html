@@ -5,5 +5,5 @@
   <strong>I. E. N.º 88021 «Alfonso Ugarte»</strong>.
 </p>
 <p>Para activarla y crear tu contraseña, abre este enlace:</p>
-<p><a href="{{ .ConfirmationURL }}">Activar mi cuenta</a></p>
+<p><a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=invite">Activar mi cuenta</a></p>
 <p>El enlace es personal, de un solo uso y vence en poco tiempo. Si no esperabas este correo, ignóralo.</p>

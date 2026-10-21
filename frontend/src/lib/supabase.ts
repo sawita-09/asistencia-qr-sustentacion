@@ -10,8 +10,10 @@ export const supabase = createClient(config.supabaseUrl, config.supabaseClavePub
   auth: {
     persistSession: true,
     autoRefreshToken: true,
-    // Los enlaces de invitación y recuperación traen la sesión en la URL.
-    detectSessionInUrl: true,
-    flowType: 'implicit',
+    // Sin sesión en la URL (Base §11.2, D03): los enlaces de invitación y
+    // recuperación traen un código de un solo uso que NuevaContrasenaPage canjea
+    // con verifyOtp. PKCE para cualquier otro flujo iniciado en el navegador.
+    detectSessionInUrl: false,
+    flowType: 'pkce',
   },
 })
