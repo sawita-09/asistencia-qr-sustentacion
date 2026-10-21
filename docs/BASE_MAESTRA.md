@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.16 — 20 de octubre de 2026**.
+Versión documental: **2.17 — 20 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -560,6 +560,8 @@ Los identificadores son estables (los usa la Especificación). La columna **Cort
 
 El auxiliar puede seguir trabajando en un año `EN_CIERRE`. Un año solo se cierra cuando ya no queda nada abierto.
 
+**Activación del año siguiente (N-34):** el año siguiente se activa **desde el día siguiente a la fecha de fin del año activo** (fecha escolar posterior a su fin). Antes de esa fecha se rechaza, porque pasaría a `EN_CIERRE` un año que todavía está en curso; el año nuevo se prepara en `PREPARACION` (aulas, asignaciones, nómina) sin activarlo. La marcación del día solo se admite en el año `ACTIVO`; en `EN_CIERRE` y `REABIERTO` solo se trabaja sobre fechas pasadas, con las reglas del mes cerrado.
+
 ### 7.10 Permanencia (separada de la clasificación)
 
 Estados: `SIN_INGRESO`, `DENTRO`, `FUERA_TEMPORAL`, `SALIDA_DEFINITIVA`, `SALIDA_AUTOMATICA_NO_CONFIRMADA`.
@@ -878,7 +880,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | **F7 — Ingreso, salida y cierre diario** | Escáner (cámara y USB), manual, idempotencia, estados de resultado, salida regular, cierre manual, relación diaria, avisos | **Corte 1: piloto mínimo** + respaldo operativo ✅ software (`docs/avances/F7-asistencia.md`); faltan pruebas de campo y respaldo operativo |
 | **F8 — Justificaciones y regularización** | Justificaciones, regularización, presencia sin hora, suspensiones, bloqueos y habilitaciones, casos en revisión, deshacer cierre | Tabla de precedencias de la sección 7.5 probada ✅ (`docs/avances/F8-regularizacion.md`) |
 | **F9 — Cierre mensual y reportes** | Cierre mensual versionado, reapertura, estados del año, Excel oficial, estadísticas, actividad | **Corte 2: núcleo E1 completo** ✅ software (`docs/avances/F9-cierre-mensual.md`); faltan RF-EST-09/10 y Playwright |
-| **F9b — Completar el Corte 2** | Estudiantes sin asignación y preparación del año nuevo sin promoción automática (RF-EST-09, RF-EST-10); flujos Playwright por rol (§16) | **Corte 2 declarado** |
+| **F9b — Completar el Corte 2** | Estudiantes sin asignación y preparación del año nuevo sin promoción automática (RF-EST-09, RF-EST-10); **compensar un lote de importación (RF-IMP-09), como bloque separado (N-33)**; flujos Playwright por rol (§16) | **Corte 2 declarado** |
 | **F10 — E2** | Movimientos, permanencias, salida y cierre automáticos (`pg_cron`), incidencias | Escenarios de movimientos probados |
 | **F11 — E3** | Familia, vínculos, Web Push | Prueba con dispositivos reales |
 | **F12 — E4** | Modo sin conexión, limpieza de años cerrados | Según sus decisiones |
@@ -995,6 +997,9 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-30 | **Cambio de sección dentro del colegio (decidido el 20-10-2026):** en el reporte del aula anterior la fila se sombrea como **Trasladado** desde la fecha del cambio; en la nueva aula, como **Sin matrícula** antes de esa fecha |
 | N-31 | **Exportar varias aulas (decidido el 20-10-2026):** un solo archivo Excel con **una hoja por aula** |
 | N-32 | **Papel del reporte mensual (decidido el 20-10-2026):** **A4 horizontal**, ajustado al ancho de la hoja |
+| N-33 | **Compensar un lote (decidido el 20-10-2026):** RF-IMP-09 se mantiene en el **Corte 2** y se hace en **F9b** como bloque separado. Posponerlo cambiaría el alcance aprobado |
+| N-34 | **Activar el año siguiente (decidido el 20-10-2026):** no se activa mientras el año activo siga abarcando la fecha de hoy; se permite **desde el día siguiente a su fecha de fin**. Mientras tanto, el año nuevo se prepara sin activarlo. Un año en `PREPARACION` no admite asistencia, correcciones, justificaciones ni cierres (§7.9) |
+| N-35 | **Pendientes técnicos D02 y D06 (decidido el 20-10-2026):** D02 se **cumple** como pide §9.7 (contrato `contracts/openapi.json` comparado en la CI y sobre de respuesta de los comandos). D06: **no** se reescriben los formularios solo para incorporar bibliotecas; se redacta un ADR (propuesta) que justifique mantener la validación actual o adoptar React Hook Form + Zod de forma gradual. Hasta que se apruebe, §13 no cambia |
 
 **Abiertos**
 
@@ -1005,7 +1010,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-20 | **Documento ya registrado con otro nombre o fecha de nacimiento** (**ratificado el 20-10-2026**): la fila queda **en conflicto** y no se importa; se revisa en la ficha (corrección con motivo) y se vuelve a importar. Nunca se une ni se corrige solo | Decidido: así funciona la importación |
 | N-21 | **Silueta por sexo en el carnet:** la Base no guarda el sexo del estudiante (N-02). Para imprimir una silueta de hombre y otra de mujer habría que guardarlo (la nómina lo trae; el registro manual tendría que pedirlo) | El carnet lleva una **silueta neutra** |
 
-Los pendientes nuevos se registran aquí con el siguiente número (N-33…).
+Los pendientes nuevos se registran aquí con el siguiente número (N-36…).
 
 ## 19. Riesgos vigentes
 
@@ -1024,6 +1029,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-33…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.17 — 20 de octubre de 2026
+
+- Decisiones de la usuaria tras la segunda revisión de la auditoría: **N-33** (RF-IMP-09 en F9b, bloque separado), **N-34** (activar el año siguiente solo después del fin del activo; marcación del día solo en el año `ACTIVO`; §7.9) y **N-35** (cumplir D02; propuesta de ADR para D06). Plan (§15): F9b incluye RF-IMP-09. Siguiente pendiente: **N-36**.
 
 ### v2.16 — 20 de octubre de 2026
 
