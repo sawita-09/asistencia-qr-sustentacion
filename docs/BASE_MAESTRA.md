@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.17 — 20 de octubre de 2026**.
+Versión documental: **2.18 — 20 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -999,6 +999,10 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-32 | **Papel del reporte mensual (decidido el 20-10-2026):** **A4 horizontal**, ajustado al ancho de la hoja |
 | N-33 | **Compensar un lote (decidido el 20-10-2026):** RF-IMP-09 se mantiene en el **Corte 2** y se hace en **F9b** como bloque separado. Posponerlo cambiaría el alcance aprobado |
 | N-34 | **Activar el año siguiente (decidido el 20-10-2026):** no se activa mientras el año activo siga abarcando la fecha de hoy; se permite **desde el día siguiente a su fecha de fin**. Mientras tanto, el año nuevo se prepara sin activarlo. Un año en `PREPARACION` no admite asistencia, correcciones, justificaciones ni cierres (§7.9) |
+| N-36 | **Estudiantes sin asignación (RF-EST-10, decidido el 20-10-2026):** la lista abarca a los estudiantes con alguna asignación en el año consultado o en el **año anterior**, más los que no tienen **ninguna** aula registrada («Sin aula anterior registrada»). Así no se acumulan los egresados de años antiguos. Quien ya tiene una asignación futura en el año consultado no figura (ya está preparado) |
+| N-37 | **Preparar el año nuevo (RF-EST-09, decidido el 20-10-2026):** la vía principal es importar las nóminas del año nuevo en sus aulas (en `PREPARACION`). La lista de RF-EST-10 de ese año muestra quién falta y permite **incorporar a cada estudiante** en un aula, con la fecha de inicio del año. No hay asignación en bloque ni promoción automática |
+| N-38 | **Compensar un lote (RF-IMP-09, decidido el 20-10-2026):** las asignaciones creadas por el lote quedan **anuladas**: pasan completas al historial de asignaciones anuladas (quién, cuándo, motivo y lote) y dejan de contar en todo el sistema. Los estudiantes que creó el lote conservan su ID y sus documentos, quedan sin aula y pueden importarse de nuevo en el aula correcta. Los carnets no se tocan (son del estudiante) |
+| N-39 | **Dependencias al compensar (decidido el 20-10-2026):** si alguna asignación del lote tiene ingresos o salidas, regularizaciones, justificaciones, un mes cerrado o un movimiento posterior (cambio de aula), la compensación **no se aplica** (todo o nada) y la vista previa muestra qué lo impide. Precisión: las F que el sistema derivó del cierre diario no bloquean; se recalculan y desaparecen (invariante 8) |
 | N-35 | **Pendientes técnicos D02 y D06 (decidido el 20-10-2026):** D02 se **cumple** como pide §9.7 (contrato `contracts/openapi.json` comparado en la CI y sobre de respuesta de los comandos). D06: **no** se reescriben los formularios solo para incorporar bibliotecas; se redacta un ADR (propuesta) que justifique mantener la validación actual o adoptar React Hook Form + Zod de forma gradual. Hasta que se apruebe, §13 no cambia |
 
 **Abiertos**
@@ -1010,7 +1014,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-20 | **Documento ya registrado con otro nombre o fecha de nacimiento** (**ratificado el 20-10-2026**): la fila queda **en conflicto** y no se importa; se revisa en la ficha (corrección con motivo) y se vuelve a importar. Nunca se une ni se corrige solo | Decidido: así funciona la importación |
 | N-21 | **Silueta por sexo en el carnet:** la Base no guarda el sexo del estudiante (N-02). Para imprimir una silueta de hombre y otra de mujer habría que guardarlo (la nómina lo trae; el registro manual tendría que pedirlo) | El carnet lleva una **silueta neutra** |
 
-Los pendientes nuevos se registran aquí con el siguiente número (N-36…).
+Los pendientes nuevos se registran aquí con el siguiente número (N-40…).
 
 ## 19. Riesgos vigentes
 
@@ -1029,6 +1033,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-36…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.18 — 20 de octubre de 2026
+
+- Decisiones para F9b: **N-36** (alcance de la lista de estudiantes sin asignación), **N-37** (preparación del año nuevo: importar e incorporar uno a uno), **N-38** (compensar un lote anula sus asignaciones) y **N-39** (las dependencias bloquean la compensación). Siguiente pendiente: **N-40**.
 
 ### v2.17 — 20 de octubre de 2026
 
