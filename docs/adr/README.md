@@ -16,3 +16,4 @@ Cada decisión importante se registra en un archivo `ADR-NN-tema.md`. Una decisi
 | [ADR-10](ADR-10-canales-como-adaptadores.md) | Canales de notificación como adaptadores |
 | [ADR-11](ADR-11-migraciones-y-pgtap.md) | Migraciones con Supabase CLI y pruebas pgTAP |
 | [ADR-12](ADR-12-cuentas-separadas.md) | Cuentas separadas para personal y familia |
+| [ADR-13](ADR-13-validacion-de-formularios.md) | Validación de formularios en el cliente (**propuesto**) |

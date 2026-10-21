@@ -8,7 +8,8 @@ su registro detallado en esta carpeta.
 
 **Al 20-10-2026:** subidas a GitHub todas las ramas hasta `fase-08b/ajustes-interfaz`, con sus
 migraciones aplicadas en la nube (confirmado por la usuaria). `fase-09/cierre-mensual` y
-`fase-09/auditoria-integral` terminadas pero **sin subir**. Ningún PR fusionado todavía.
+`fase-09/auditoria-integral` subidas por la usuaria (sin `db push`). `fase-09/correcciones-revision`
+terminada, **sin subir**. Ningún PR fusionado todavía.
 
 | Fase | Contenido | Rama | Estado | Registro |
 |---|---|---|---|---|
@@ -25,7 +26,8 @@ migraciones aplicadas en la nube (confirmado por la usuaria). `fase-09/cierre-me
 | F8b | Ajustes de interfaz pedidos por la usuaria: documento solo con número, botones en Carnets, registro manual por lista, filtro por grado, calendario por colores (N-28), filtros de excepciones | `fase-08b/ajustes-interfaz` | ✅ (PR pendiente) | — (commits de la rama; Base v2.12) |
 | F9 | Cierre mensual, año escolar, reporte Excel, estadísticas, actividad y auditoría — **Corte 2** | `fase-09/cierre-mensual` | ✅ (PR pendiente; para declarar el Corte 2 faltan RF-EST-09/10) | [F9](F9-cierre-mensual.md) |
 | Auditoría | Auditoría integral y estabilización de F0–F9: 4 defectos SQL corregidos (migración `20261029100000`), 1 del escáner, Playwright configurado con pila efímera y CI | `fase-09/auditoria-integral` (desde `fase-09/cierre-mensual`) | ✅ (PR pendiente) | [Informe](../auditoria/2026-10-20-auditoria-integral.md) |
-| F9b | Completar el **Corte 2**: estudiantes sin asignación y preparación del año nuevo (RF-EST-09/10) con sus flujos Playwright | — (crear `fase-09b/corte-2` desde `fase-09/auditoria-integral`) | ⬜ **siguiente** | — |
+| Correcciones | Segunda revisión de la auditoría: CI rota por la semilla e2e (P1), marcación en años no activos y activación anticipada (P2, N-34), F sin asignación tras un retiro retroactivo (P3), deadlock cierre mensual/calendario (P4), artefacto versionado (P5) y pruebas más estrictas (migración `20261030100000`) | `fase-09/correcciones-revision` (desde `fase-09/auditoria-integral`) | ✅ (PR pendiente) | [Informe](../auditoria/2026-10-20-segunda-revision.md) |
+| F9b | Completar el **Corte 2**: estudiantes sin asignación y preparación del año nuevo (RF-EST-09/10) y **compensar un lote (RF-IMP-09, N-33)** como bloque separado, con sus flujos Playwright | — (crear `fase-09b/corte-2` desde `fase-09/correcciones-revision`) | ⬜ **siguiente** | — |
 | F10 | E2: movimientos, automatizaciones, incidencias | — | ⬜ | — |
 | F11 | E3: apoderados y Web Push | — | ⬜ | — |
 | F12 | E4: sin conexión y limpieza | — | ⬜ | — |
@@ -41,8 +43,8 @@ migraciones aplicadas en la nube (confirmado por la usuaria). `fase-09/cierre-me
 
 Orden sugerido. Antes de empezar, leer `AGENTS.md` y `ESTADO_ACTUAL.md` (carpeta de trabajo,
 fuera del repositorio) y la [Base Maestra](../BASE_MAESTRA.md). Las decisiones vigentes llegan
-hasta **N-32** (Base §18). La rama más reciente es `fase-09/auditoria-integral` (sobre
-`fase-09/cierre-mensual`): las fases nuevas parten de ella.
+hasta **N-35** (Base §18). La rama más reciente es `fase-09/correcciones-revision` (sobre
+`fase-09/auditoria-integral`): las fases nuevas parten de ella.
 
 ### 1. F9b — Completar el Corte 2 (siguiente)
 
@@ -54,6 +56,10 @@ hasta **N-32** (Base §18). La rama más reciente es `fase-09/auditoria-integral
   estudiante no aparezca en una nómina no lo retira. Revisar con la usuaria qué apoyo de
   pantalla necesita (por ejemplo, partir de la lista de RF-EST-10 del año nuevo); si falta una
   regla, preguntar y registrarla como N-33 en adelante.
+- **RF-IMP-09 (N-33), bloque separado:** solo el administrador compensa un lote de
+  importación equivocado, con vista previa de dependencias (asignaciones, asistencia,
+  carnets), motivo y auditoría, sin borrados en cascada. Si falta una regla (por ejemplo,
+  qué hacer si el lote ya tiene asistencia), preguntar y registrarla como N-36 en adelante.
 - **Playwright (Base §13 y §16):** ya está configurado (auditoría del 20-10-2026): pila
   efímera con datos ficticios, 14 flujos por rol (ingreso QR por lector y manual, cierre del
   día, justificación, cierre mensual, reporte, carnets, importación, invitación) y trabajo de
@@ -87,10 +93,12 @@ hasta **N-32** (Base §18). La rama más reciente es `fase-09/auditoria-integral
 
 ### 5. Pendientes técnicos de la auditoría (F2, «Queda pendiente»)
 
-- **D02:** sobre de respuesta y `contracts/openapi.json` comprobado en la CI.
-- **D03:** flujo `implicit`/CSP antes de publicar (ver punto 2).
-- **D04:** logs JSON con `request_id` (RNF-16).
-- **D06:** decidir React Hook Form + Zod para los formularios (Base §13).
+- **D02 (se cumple, N-35):** `contracts/openapi.json` exportado y comparado en la CI, y sobre
+  de respuesta de los comandos (§9.7). Antes de publicar.
+- **D03:** flujo `implicit`/CSP antes de publicar (ver punto 2). Bloquea usar datos reales.
+- **D04:** logs JSON con `request_id` (RNF-16). Antes de publicar.
+- **D06:** propuesta [ADR-13](../adr/ADR-13-validacion-de-formularios.md) (mantener la
+  validación actual); falta que la usuaria la apruebe o elija la adopción gradual.
 
 ### 6. Decisiones abiertas de la usuaria
 
