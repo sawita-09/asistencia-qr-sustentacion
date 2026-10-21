@@ -19,8 +19,10 @@ from app.modules.students.schemas import (
     IncorporacionEntrada,
     Limite,
     PaginaEstudiantes,
+    PaginaSinAsignacion,
     RegistroEntrada,
     ResultadoEstudiante,
+    SituacionSinAsignacion,
     TerminoEntrada,
 )
 
@@ -91,6 +93,37 @@ async def registrar_estudiante(
         request_id,
     )
     return ResultadoEstudiante.model_validate(resultado)
+
+
+@router.get("/estudiantes/sin-asignacion")
+async def estudiantes_sin_asignacion(
+    cliente: Cliente,
+    token: Token,
+    request_id: RequestId,
+    anio_id: UUID,
+    fecha: date | None = None,
+    buscar: Annotated[str | None, Query(max_length=100)] = None,
+    situacion: SituacionSinAsignacion | None = None,
+    grado: Annotated[int | None, Query(ge=1, le=5)] = None,
+    limite: Limite = 50,
+    desplazamiento: Annotated[int, Query(ge=0)] = 0,
+) -> PaginaSinAsignacion:
+    """RF-EST-10 (N-36): estudiantes sin asignación vigente en la fecha del año."""
+    datos = await cliente.rpc(
+        "estudiantes_sin_asignacion",
+        _parametros(
+            p_anio_id=anio_id,
+            p_fecha=fecha,
+            p_buscar=buscar,
+            p_situacion=situacion,
+            p_grado=grado,
+            p_limite=limite,
+            p_desplazamiento=desplazamiento,
+        ),
+        token,
+        request_id,
+    )
+    return PaginaSinAsignacion.model_validate(datos)
 
 
 @router.get("/estudiantes/{estudiante_id}")

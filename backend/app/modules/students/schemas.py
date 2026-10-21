@@ -66,6 +66,39 @@ class PaginaEstudiantes(BaseModel):
     filas: list[EstudianteResumen]
 
 
+SituacionSinAsignacion = Literal["AUN_NO_ASIGNADO", "ASIGNACION_TERMINADA"]
+
+
+class UltimaAula(BaseModel):
+    id: UUID
+    nombre: str
+    anio: int
+    hasta: date
+
+
+class EstudianteSinAsignacion(BaseModel):
+    """RF-EST-10: `ultima_aula` nula = «Sin aula anterior registrada»; `causa` solo si terminó."""
+
+    id: UUID
+    codigo: str
+    apellidos: str
+    nombres: str
+    documento: DocumentoPrincipal | None
+    situacion: SituacionSinAsignacion
+    causa: str | None
+    causa_descripcion: str | None
+    ultima_aula: UltimaAula | None
+
+
+class PaginaSinAsignacion(BaseModel):
+    anio_id: UUID
+    fecha: date
+    total: int
+    limite: int
+    desplazamiento: int
+    filas: list[EstudianteSinAsignacion]
+
+
 class Documento(BaseModel):
     id: UUID
     tipo: TipoDocumento
