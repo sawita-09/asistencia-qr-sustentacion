@@ -56,10 +56,14 @@ npx supabase db push                     # muestra las migraciones y pide confir
 | Contraseña mínima | 8 caracteres, con letras y dígitos |
 | Cambio de contraseña seguro | Activado |
 | Duración del JWT | 3600 s (1 hora) |
-| *Site URL* | La URL pública del frontend. Mientras no esté desplegado: `http://127.0.0.1:5173` |
+| *Site URL* | La URL pública del frontend (`https://<proyecto>.pages.dev`, ver `despliegue.md`). Mientras no esté desplegado: `http://127.0.0.1:5173` |
 | *Redirect URLs* | `http://127.0.0.1:5173/**` y, cuando exista, `https://<dominio-del-frontend>/**` |
 
 ### 3.3 Plantillas de correo
+
+> Desde D03 (20-10-2026) el enlace lleva un código de un solo uso
+> (`{{ .RedirectTo }}?token_hash=…&type=…`), no la sesión. Si las plantillas de la nube son
+> anteriores, actualízalas: los enlaces viejos ya no funcionan.
 
 - **Invite user:**
   - asunto: «Invitación al sistema de asistencia — I. E. Alfonso Ugarte»;

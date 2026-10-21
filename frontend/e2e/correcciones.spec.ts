@@ -1,6 +1,4 @@
-import { expect, test } from '@playwright/test'
-
-import { hoyLima, ingresar } from './apoyo'
+import { expect, hoyLima, ingresar, test } from './apoyo'
 
 test.describe('Justificaciones (RF-JUS-01, RF-JUS-02)', () => {
   test('una justificación convierte la F del cierre en J y anularla la revierte', async ({

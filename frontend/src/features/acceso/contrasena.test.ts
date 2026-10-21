@@ -1,6 +1,11 @@
 import { describe, expect, test } from 'vitest'
 
-import { errorDelEnlace, validarContrasenaNueva } from './contrasena'
+import {
+  datosDelEnlace,
+  errorDeVerificacion,
+  errorDelEnlace,
+  validarContrasenaNueva,
+} from './contrasena'
 
 describe('validarContrasenaNueva', () => {
   test('exige al menos 8 caracteres', () => {
@@ -32,5 +37,30 @@ describe('errorDelEnlace', () => {
 
   test('otro error del enlace', () => {
     expect(errorDelEnlace('#error=server_error')).toMatch(/no es válido/)
+  })
+})
+
+describe('datosDelEnlace (D03: sin sesión en la URL)', () => {
+  const CODIGO = 'pkce_0123456789abcdef0123456789abcdef'
+
+  test('lee el código de un solo uso del tipo esperado', () => {
+    expect(datosDelEnlace(`?token_hash=${CODIGO}&type=invite`, 'invite')).toEqual({
+      tokenHash: CODIGO,
+      tipo: 'invite',
+    })
+  })
+
+  test('rechaza otro tipo, un código con forma rara o la falta de código', () => {
+    expect(datosDelEnlace(`?token_hash=${CODIGO}&type=recovery`, 'invite')).toBeNull()
+    expect(datosDelEnlace('?token_hash=<script>&type=invite', 'invite')).toBeNull()
+    expect(datosDelEnlace('?token_hash=corto&type=invite', 'invite')).toBeNull()
+    expect(datosDelEnlace('', 'recovery')).toBeNull()
+  })
+
+  test('el código vencido o usado tiene su propio mensaje', () => {
+    expect(errorDeVerificacion({ code: 'otp_expired' })).toBe(
+      'El enlace venció o ya se usó. Solicita uno nuevo.',
+    )
+    expect(errorDeVerificacion(null)).toBe('El enlace no es válido. Solicita uno nuevo.')
   })
 })

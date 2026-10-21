@@ -1,0 +1,35 @@
+# Backend (FastAPI) en Render Free (Base Maestra §12.1). Blueprint: Render lee este
+# archivo al crear el servicio desde el repositorio («New → Blueprint»).
+# Guía paso a paso: docs/operacion/despliegue.md. Los valores marcados con
+# `sync: false` se escriben en el panel de Render: NUNCA en este archivo.
+services:
+  - type: web
+    name: asistencia-qr-api
+    runtime: python
+    plan: free
+    # La región más cercana a Perú y a Supabase (São Paulo) entre las de Render.
+    region: virginia
+    branch: main
+    rootDir: backend
+    # uv fijado y Python 3.13 (como la CI), sin las dependencias de desarrollo.
+    buildCommand: pip install uv==0.13.0 && uv sync --locked --no-dev --python 3.13
+    # Sin el registro de accesos de Uvicorn: imprimiría la consulta de cada URL (RNF-16).
+    startCommand: .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*" --no-access-log
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: LOG_FORMATO
+        value: json
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      # URL pública del sitio (Cloudflare Pages), para los enlaces de invitación.
+      - key: FRONTEND_URL
+        sync: false

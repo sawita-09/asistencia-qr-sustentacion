@@ -1,6 +1,4 @@
-import { expect, test } from '@playwright/test'
-
-import { ingresar } from './apoyo'
+import { expect, ingresar, test } from './apoyo'
 
 test.describe('Carnets QR (RF-QR-02 a RF-QR-04)', () => {
   test('emitir devuelve el PDF al navegador; emitir de nuevo exige reponer', async ({ page }) => {

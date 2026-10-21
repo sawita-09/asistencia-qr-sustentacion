@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     app_env: Literal["local", "test", "staging", "production"] = "local"
     app_version: str = "0.1.0"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    # json en producción (RNF-16): una línea JSON por evento, con request_id.
+    log_formato: Literal["texto", "json"] = "texto"
 
     # Supabase. Los valores por defecto apuntan a la base local (`npm run db:start`).
     supabase_url: str = "http://127.0.0.1:54321"

@@ -2,7 +2,29 @@
  * Apoyo común de las pruebas de punta a punta (Playwright) contra la pila
  * efímera de supabase/e2e/entorno_e2e.sh. Cuentas y datos FICTICIOS.
  */
-import { expect, request, type APIRequestContext, type Page } from '@playwright/test'
+import { test as base, expect, request, type APIRequestContext, type Page } from '@playwright/test'
+
+/**
+ * `test` de todas las pruebas: además, cada página registra las violaciones de la CSP
+ * (Base §11.2, D03) y la prueba falla si hubo alguna. Así todos los flujos corren con la
+ * política activa que sirve `vite preview` (las mismas cabeceras que el sitio publicado).
+ */
+export const test = base.extend<{ sinViolacionesCsp: void }>({
+  sinViolacionesCsp: [
+    async ({ page }, usar) => {
+      const violaciones: string[] = []
+      page.on('console', (mensaje) => {
+        if (mensaje.type() === 'error' && /Content Security Policy/i.test(mensaje.text())) {
+          violaciones.push(mensaje.text())
+        }
+      })
+      await usar()
+      expect(violaciones, 'la página no debe violar la CSP').toEqual([])
+    },
+    { auto: true },
+  ],
+})
+export { expect }
 
 export const CUENTAS = {
   admin: { correo: 'admin@e2e.local', contrasena: 'AdminE2E2026', nombres: 'Directora' },

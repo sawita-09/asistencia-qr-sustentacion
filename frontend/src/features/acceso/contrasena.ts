@@ -27,3 +27,30 @@ export function errorDelEnlace(fragmento: string): string | null {
   }
   return 'El enlace no es válido. Solicita uno nuevo.'
 }
+
+export type TipoEnlace = 'invite' | 'recovery'
+
+/**
+ * Código de un solo uso que traen los enlaces de invitación y recuperación
+ * (`?token_hash=…&type=…`, plantillas de supabase/templates). No es una sesión:
+ * la página lo canjea con Auth y lo borra de la URL (Base §11.2, D03).
+ */
+export function datosDelEnlace(
+  busqueda: string,
+  esperado: TipoEnlace,
+): { tokenHash: string; tipo: TipoEnlace } | null {
+  const parametros = new URLSearchParams(busqueda)
+  const tokenHash = parametros.get('token_hash') ?? ''
+  const tipo = parametros.get('type')
+  if (tipo !== esperado || !/^[A-Za-z0-9_-]{16,200}$/.test(tokenHash)) {
+    return null
+  }
+  return { tokenHash, tipo }
+}
+
+/** Mensaje para un código que Auth no aceptó. */
+export function errorDeVerificacion(error: { code?: string } | null): string {
+  return error?.code === 'otp_expired'
+    ? 'El enlace venció o ya se usó. Solicita uno nuevo.'
+    : 'El enlace no es válido. Solicita uno nuevo.'
+}

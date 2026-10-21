@@ -1,6 +1,4 @@
-import { expect, test } from '@playwright/test'
-
-import { ingresar, mesAnterior, primerDiaLectivo } from './apoyo'
+import { expect, ingresar, mesAnterior, primerDiaLectivo, test } from './apoyo'
 
 const NOMBRE_MES = new Intl.DateTimeFormat('es-PE', {
   month: 'long',

@@ -1,0 +1,34 @@
+# Despierta el backend antes de la apertura y lo mantiene despierto en horario escolar
+# (Base Maestra §12.1 y §12.2: Render Free se duerme tras unos 15 minutos sin tráfico).
+# Llama a /api/v1/health a través del sitio publicado (misma ruta que usa el personal).
+#
+# Configuración (una vez): en GitHub → Settings → Secrets and variables → Actions →
+# pestaña «Variables», crear URL_SITIO = https://<proyecto>.pages.dev (sin barra final).
+# Sin esa variable el trabajo no hace nada.
+name: Mantener activo
+
+on:
+  schedule:
+    # Cada 10 minutos de lunes a viernes, de 11:00 a 20:50 UTC (06:00–15:50 en Lima).
+    - cron: '*/10 11-20 * * 1-5'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    name: Ping a la API
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Despertar el backend
+        env:
+          URL_SITIO: ${{ vars.URL_SITIO }}
+        run: |
+          if [ -z "$URL_SITIO" ]; then
+            echo "Sin la variable URL_SITIO: nada que hacer."
+            exit 0
+          fi
+          # El primer intento puede tardar mientras Render despierta.
+          curl --fail --silent --show-error --max-time 90 --retry 2 --retry-delay 10 \
+            "$URL_SITIO/api/v1/health"

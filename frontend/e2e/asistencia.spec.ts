@@ -1,6 +1,4 @@
-import { expect, test } from '@playwright/test'
-
-import { ENTORNO, ingresar } from './apoyo'
+import { ENTORNO, expect, ingresar, test } from './apoyo'
 
 /** Teclea un token como lo haría un lector USB (rápido y con Enter). */
 async function leerConLector(page: import('@playwright/test').Page, token: string) {

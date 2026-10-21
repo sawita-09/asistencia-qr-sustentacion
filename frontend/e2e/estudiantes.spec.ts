@@ -1,6 +1,4 @@
-import { expect, test } from '@playwright/test'
-
-import { ingresar } from './apoyo'
+import { expect, ingresar, test } from './apoyo'
 
 test.describe('Estudiantes (RF-EST-02, RF-EST-06, RF-IMP-01 a 11)', () => {
   test('alta individual con documento con cero inicial y rechazo del duplicado', async ({

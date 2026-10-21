@@ -1,5 +1,5 @@
 import { LockKeyhole } from 'lucide-react'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { useSesion } from '../../auth/contexto'
@@ -8,7 +8,12 @@ import { Boton } from '../../components/Boton'
 import { Campo } from '../../components/Campo'
 import { Cargando } from '../../components/Cargando'
 import { supabase } from '../../lib/supabase'
-import { errorDelEnlace, validarContrasenaNueva } from './contrasena'
+import {
+  datosDelEnlace,
+  errorDeVerificacion,
+  errorDelEnlace,
+  validarContrasenaNueva,
+} from './contrasena'
 import { PantallaAcceso } from './PantallaAcceso'
 
 type Variante = 'activar' | 'restablecer'
@@ -31,17 +36,39 @@ const TEXTOS: Record<
   },
 }
 
+/** Canjea el código del enlace por una sesión; null si no había código. */
+async function canjearEnlace(variante: Variante): Promise<string | null | 'sin-enlace'> {
+  const enlace = datosDelEnlace(
+    window.location.search,
+    variante === 'activar' ? 'invite' : 'recovery',
+  )
+  if (!enlace) {
+    return 'sin-enlace'
+  }
+  // El código sale de la barra de direcciones y del historial antes de usarlo.
+  window.history.replaceState(null, '', window.location.pathname)
+  const { data, error } = await supabase.auth.verifyOtp({
+    token_hash: enlace.tokenHash,
+    type: enlace.tipo,
+  })
+  return error || !data.session ? errorDeVerificacion(error) : null
+}
+
 /**
  * Activación (enlace de invitación) y restablecimiento (enlace de recuperación).
- * Supabase convierte el enlace en una sesión; aquí se fija la contraseña y se
- * registra el ingreso en el sistema.
+ * El enlace trae un código de un solo uso (nunca la sesión en la URL, §11.2): se
+ * canjea por una sesión, se fija la contraseña y se registra el ingreso.
  */
 export function NuevaContrasenaPage({ variante }: { variante: Variante }) {
   const textos = TEXTOS[variante]
   const { completarIngreso } = useSesion()
   const navegar = useNavigate()
-  const [errorEnlace] = useState(() => errorDelEnlace(window.location.hash))
+  const [errorFragmento] = useState(() => errorDelEnlace(window.location.hash))
+  const [errorCanje, setErrorCanje] = useState<string | null>(null)
+  const errorEnlace = errorFragmento ?? errorCanje
   const [hayEnlace, setHayEnlace] = useState<boolean | null>(null)
+  // Un solo canje aunque el efecto se ejecute dos veces (StrictMode): el código es de un uso.
+  const canje = useRef<Promise<string | null | 'sin-enlace'> | null>(null)
   const [contrasena, setContrasena] = useState('')
   const [confirmacion, setConfirmacion] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -49,7 +76,17 @@ export function NuevaContrasenaPage({ variante }: { variante: Variante }) {
 
   useEffect(() => {
     let vigente = true
-    void supabase.auth.getSession().then(({ data }) => {
+    canje.current ??= canjearEnlace(variante)
+    void canje.current.then(async (resultado) => {
+      if (resultado !== 'sin-enlace' && resultado !== null) {
+        if (vigente) {
+          setErrorCanje(resultado)
+          setHayEnlace(false)
+        }
+        return
+      }
+      // Canjeado ahora o en una visita anterior (recarga de la página): vale la sesión guardada.
+      const { data } = await supabase.auth.getSession()
       if (vigente) {
         setHayEnlace(Boolean(data.session))
       }
@@ -57,7 +94,7 @@ export function NuevaContrasenaPage({ variante }: { variante: Variante }) {
     return () => {
       vigente = false
     }
-  }, [])
+  }, [variante])
 
   async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
