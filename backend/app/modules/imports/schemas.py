@@ -1,11 +1,12 @@
 """Contratos HTTP de la importación de nóminas (Base §6.4)."""
 
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.modules.access.schemas import Motivo
 from app.modules.school.schemas import Aula
 
 Clasificacion = Literal["VALIDA", "DUPLICADA", "EN_CONFLICTO", "RECHAZADA"]
@@ -103,3 +104,88 @@ class ResultadoImportacion(BaseModel):
     aula: Aula
     resumen: ResumenImportacion
     filas: list[FilaResultado]
+
+
+# --- Compensación de lotes (RF-IMP-09, N-38, N-39) ---------------------------------------------
+
+
+class Compensacion(BaseModel):
+    id: UUID
+    creada_en: datetime
+    por: str | None
+    motivo: str
+    resumen: dict[str, int]
+
+
+class LoteImportacion(BaseModel):
+    id: UUID
+    creado_en: datetime
+    autor: str | None
+    aula: str
+    anio: int
+    registradas: int
+    incorporadas: int
+    omitidas: int
+    compensacion: Compensacion | None
+
+
+class PaginaLotes(BaseModel):
+    total: int
+    limite: int
+    desplazamiento: int
+    filas: list[LoteImportacion]
+
+
+class DependenciasAsignacion(BaseModel):
+    ingresos: int
+    regularizaciones: int
+    justificaciones: int
+    meses_cerrados: list[str]
+    movimiento_posterior: bool
+    dias_derivados: int
+    bloqueada: bool
+
+
+class EstudianteDelLote(BaseModel):
+    id: UUID
+    codigo: str
+    apellidos: str
+    nombres: str
+
+
+class AsignacionDelLote(BaseModel):
+    id: UUID
+    inicio: date
+    fin: date
+
+
+class FilaCompensacion(BaseModel):
+    orden: int
+    resultado: Literal["REGISTRADA", "INCORPORADA"]
+    estudiante: EstudianteDelLote
+    asignacion: AsignacionDelLote | None
+    dependencias: DependenciasAsignacion | None
+
+
+class LoteResumido(BaseModel):
+    id: UUID
+    creado_en: datetime
+    autor: str | None
+    aula: str
+    anio: int
+
+
+class VistaCompensacion(BaseModel):
+    lote: LoteResumido
+    compensacion: Compensacion | None
+    filas: list[FilaCompensacion]
+    bloqueadas: int
+    compensable: bool
+    resultado: dict[str, int] | None = None
+
+
+class CompensacionEntrada(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    operation_id: UUID
+    motivo: Motivo

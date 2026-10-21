@@ -192,3 +192,150 @@ def test_sin_token_no_se_procesa(cliente: TestClient, supabase: SupabaseFalso) -
 
     assert respuesta.status_code == 401
     assert supabase.llamadas == []
+
+
+# --- Compensar un lote (RF-IMP-09) ---------------------------------------------------------------
+
+LOTE_ID = "abababab-0000-0000-0000-000000000001"
+OP_COMPENSAR = "22222222-3333-4444-5555-666666666666"
+VISTA_COMPENSACION: dict[str, Any] = {
+    "lote": {
+        "id": LOTE_ID,
+        "creado_en": "2026-10-20T13:00:00Z",
+        "autor": "Auxiliar Prueba",
+        "aula": "5.º A",
+        "anio": 2026,
+    },
+    "compensacion": None,
+    "filas": [
+        {
+            "orden": 1,
+            "resultado": "REGISTRADA",
+            "estudiante": {
+                "id": "aaaaaaaa-0000-0000-0000-000000000001",
+                "codigo": "EST-000001",
+                "apellidos": "QUISPE",
+                "nombres": "Ana",
+            },
+            "asignacion": {
+                "id": "cccccccc-0000-0000-0000-000000000001",
+                "inicio": "2026-03-16",
+                "fin": "2026-12-18",
+            },
+            "dependencias": {
+                "ingresos": 0,
+                "regularizaciones": 0,
+                "justificaciones": 1,
+                "meses_cerrados": ["2026-04"],
+                "movimiento_posterior": False,
+                "dias_derivados": 2,
+                "bloqueada": True,
+            },
+        }
+    ],
+    "bloqueadas": 1,
+    "compensable": False,
+}
+
+
+def test_vista_de_compensacion_conserva_las_dependencias(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    supabase.respuestas["lote_compensacion_vista_previa"] = VISTA_COMPENSACION
+
+    respuesta = cliente.get(
+        f"/api/v1/importaciones/lotes/{LOTE_ID}/compensacion", headers=CABECERAS
+    )
+
+    assert respuesta.status_code == 200
+    dependencias = respuesta.json()["filas"][0]["dependencias"]
+    assert dependencias["meses_cerrados"] == ["2026-04"]
+    assert dependencias["bloqueada"] is True
+    assert supabase.llamadas[0][:2] == ("lote_compensacion_vista_previa", {"p_lote_id": LOTE_ID})
+
+
+def test_compensar_reenvia_la_clave_y_el_motivo(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    supabase.respuestas["lote_compensar"] = {
+        **VISTA_COMPENSACION,
+        "filas": [
+            {**VISTA_COMPENSACION["filas"][0], "asignacion": None, "dependencias": None},
+        ],
+        "bloqueadas": 0,
+        "compensacion": {
+            "id": "dededede-0000-0000-0000-000000000001",
+            "creada_en": "2026-10-20T14:00:00Z",
+            "por": "Directora Prueba",
+            "motivo": "Aula equivocada",
+            "resumen": {"asignaciones_anuladas": 1, "dias_recalculados": 2, "casos_descartados": 0},
+        },
+        "resultado": {"asignaciones_anuladas": 1, "dias_recalculados": 2, "casos_descartados": 0},
+    }
+
+    respuesta = cliente.post(
+        f"/api/v1/importaciones/lotes/{LOTE_ID}/compensacion",
+        headers=CABECERAS,
+        json={"operation_id": OP_COMPENSAR, "motivo": "  Aula equivocada  "},
+    )
+
+    assert respuesta.status_code == 200
+    assert respuesta.json()["resultado"]["asignaciones_anuladas"] == 1
+    assert supabase.llamadas[0][:2] == (
+        "lote_compensar",
+        {"p_operation_id": OP_COMPENSAR, "p_lote_id": LOTE_ID, "p_motivo": "Aula equivocada"},
+    )
+
+
+def test_compensar_exige_motivo_y_no_acepta_campos_de_mas(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    sin_motivo = cliente.post(
+        f"/api/v1/importaciones/lotes/{LOTE_ID}/compensacion",
+        headers=CABECERAS,
+        json={"operation_id": OP_COMPENSAR, "motivo": "x"},
+    )
+    de_mas = cliente.post(
+        f"/api/v1/importaciones/lotes/{LOTE_ID}/compensacion",
+        headers=CABECERAS,
+        json={"operation_id": OP_COMPENSAR, "motivo": "Aula equivocada", "forzar": True},
+    )
+
+    assert sin_motivo.status_code == 422
+    assert de_mas.status_code == 422
+    assert supabase.llamadas == []
+
+
+def test_listar_lotes_reenvia_el_anio_y_la_pagina(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    supabase.respuestas["lotes_importacion_listar"] = {
+        "total": 1,
+        "limite": 20,
+        "desplazamiento": 0,
+        "filas": [
+            {
+                "id": LOTE_ID,
+                "creado_en": "2026-10-20T13:00:00Z",
+                "autor": "Auxiliar Prueba",
+                "aula": "5.º A",
+                "anio": 2026,
+                "registradas": 2,
+                "incorporadas": 1,
+                "omitidas": 0,
+                "compensacion": None,
+            }
+        ],
+    }
+    anio = "eeeeeeee-0000-0000-0000-000000000001"
+
+    respuesta = cliente.get(
+        "/api/v1/importaciones/lotes", headers=CABECERAS, params={"anio_id": anio, "limite": 20}
+    )
+
+    assert respuesta.status_code == 200
+    assert respuesta.json()["filas"][0]["registradas"] == 2
+    assert supabase.llamadas[0][:2] == (
+        "lotes_importacion_listar",
+        {"p_anio_id": anio, "p_limite": 20, "p_desplazamiento": 0},
+    )

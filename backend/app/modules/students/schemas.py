@@ -131,12 +131,26 @@ class AsignacionEstudiante(BaseModel):
     vigente: bool
 
 
+class AsignacionAnulada(BaseModel):
+    """Asignación anulada al compensar un lote (RF-IMP-09, N-38)."""
+
+    id: UUID
+    aula: str
+    anio: int
+    inicio: date
+    fin: date
+    anulada_en: datetime
+    anulada_por: str | None
+    motivo: str
+
+
 class EstudianteDetalle(EstudianteResumen):
     """Ficha. El docente recibe solo el resumen (sin documentos ni historial)."""
 
     creado_en: datetime | None = None
     documentos: list[Documento] | None = None
     asignaciones: list[AsignacionEstudiante] | None = None
+    asignaciones_anuladas: list[AsignacionAnulada] | None = None
     casos_abiertos: int | None = None
 
 

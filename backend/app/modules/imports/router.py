@@ -14,14 +14,21 @@ from dataclasses import asdict
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
 from pydantic import TypeAdapter, ValidationError
 
 from app.core.errors import ApiError
 from app.core.security import RequestId, Token
 from app.core.supabase import SupabaseClient, get_supabase
 from app.modules.imports.lector import Nomina, NominaRechazadaError, leer_nomina
-from app.modules.imports.schemas import FilaElegida, ResultadoImportacion, VistaPrevia
+from app.modules.imports.schemas import (
+    CompensacionEntrada,
+    FilaElegida,
+    PaginaLotes,
+    ResultadoImportacion,
+    VistaCompensacion,
+    VistaPrevia,
+)
 
 router = APIRouter(tags=["importación"])
 Cliente = Annotated[SupabaseClient, Depends(get_supabase)]
@@ -130,3 +137,59 @@ async def confirmar(
         request_id,
     )
     return ResultadoImportacion.model_validate(resultado)
+
+
+# --- Compensar un lote equivocado (RF-IMP-09): solo ADMIN, lo decide la RPC -----------------------
+
+
+@router.get("/importaciones/lotes")
+async def listar_lotes(
+    cliente: Cliente,
+    token: Token,
+    request_id: RequestId,
+    anio_id: UUID | None = None,
+    limite: Annotated[int, Query(ge=1, le=100)] = 50,
+    desplazamiento: Annotated[int, Query(ge=0)] = 0,
+) -> PaginaLotes:
+    datos = await cliente.rpc(
+        "lotes_importacion_listar",
+        {
+            "p_anio_id": str(anio_id) if anio_id else None,
+            "p_limite": limite,
+            "p_desplazamiento": desplazamiento,
+        },
+        token,
+        request_id,
+    )
+    return PaginaLotes.model_validate(datos)
+
+
+@router.get("/importaciones/lotes/{lote_id}/compensacion")
+async def vista_compensacion(
+    lote_id: UUID, cliente: Cliente, token: Token, request_id: RequestId
+) -> VistaCompensacion:
+    datos = await cliente.rpc(
+        "lote_compensacion_vista_previa", {"p_lote_id": str(lote_id)}, token, request_id
+    )
+    return VistaCompensacion.model_validate(datos)
+
+
+@router.post("/importaciones/lotes/{lote_id}/compensacion")
+async def compensar_lote(
+    lote_id: UUID,
+    datos: CompensacionEntrada,
+    cliente: Cliente,
+    token: Token,
+    request_id: RequestId,
+) -> VistaCompensacion:
+    resultado = await cliente.rpc(
+        "lote_compensar",
+        {
+            "p_operation_id": str(datos.operation_id),
+            "p_lote_id": str(lote_id),
+            "p_motivo": datos.motivo,
+        },
+        token,
+        request_id,
+    )
+    return VistaCompensacion.model_validate(resultado)
