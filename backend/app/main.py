@@ -10,6 +10,7 @@ from fastapi import FastAPI
 from app.core.config import get_settings
 from app.core.errors import registrar_manejadores
 from app.core.health import router as health_router
+from app.core.registro import configurar_registro
 from app.core.request_id import RequestIdMiddleware
 from app.modules.access.router import router as access_router
 from app.modules.attendance.router import router as attendance_router
@@ -41,7 +42,7 @@ async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
 
 def create_app() -> FastAPI:
     settings = get_settings()
-    logging.basicConfig(level=settings.log_level)
+    configurar_registro(settings.log_level, settings.log_formato)
     app = FastAPI(
         title="Asistencia QR — Alfonso Ugarte",
         version=settings.app_version,
