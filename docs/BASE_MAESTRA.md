@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.15 — 20 de octubre de 2026**.
+Versión documental: **2.16 — 20 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -817,7 +817,7 @@ Se usará la **última versión estable** de cada pieza al crear el repositorio 
 | Backend | Python 3.13 + FastAPI + Pydantic v2 + httpx; **uv** para las dependencias con lockfile |
 | Lectura de PDF | pdfplumber |
 | Base de datos | Supabase (PostgreSQL 17), Supabase CLI para migraciones y entorno local (Docker), **pgTAP** para pruebas |
-| Pruebas | pgTAP (SQL), pytest (backend), Vitest (frontend), Playwright (flujos de punta a punta, desde el corte 2) |
+| Pruebas | pgTAP (SQL), pytest (backend), Vitest (frontend), Playwright (flujos de punta a punta, desde el corte 2; configurado el 20-10-2026: `docs/guias/pruebas-punta-a-punta.md`) |
 | Calidad | ruff + mypy (Python), ESLint u oxlint + Prettier (frontend), gitleaks (secretos) |
 | CI | GitHub Actions: lint, pruebas, base de datos local con pgTAP, construcción |
 
@@ -1005,7 +1005,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-20 | **Documento ya registrado con otro nombre o fecha de nacimiento** (**ratificado el 20-10-2026**): la fila queda **en conflicto** y no se importa; se revisa en la ficha (corrección con motivo) y se vuelve a importar. Nunca se une ni se corrige solo | Decidido: así funciona la importación |
 | N-21 | **Silueta por sexo en el carnet:** la Base no guarda el sexo del estudiante (N-02). Para imprimir una silueta de hombre y otra de mujer habría que guardarlo (la nómina lo trae; el registro manual tendría que pedirlo) | El carnet lleva una **silueta neutra** |
 
-Los pendientes nuevos se registran aquí con el siguiente número (N-22…).
+Los pendientes nuevos se registran aquí con el siguiente número (N-33…).
 
 ## 19. Riesgos vigentes
 
@@ -1024,6 +1024,14 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-22…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.16 — 20 de octubre de 2026
+
+- **Auditoría integral y estabilización** (`docs/auditoria/2026-10-20-auditoria-integral.md`, rama `fase-09/auditoria-integral`). Sin reglas nuevas; precisiones de implementación:
+  - cerrar el año pone la causa `FIN_DE_AÑO` a las asignaciones que llegaban abiertas hasta el fin del año (RF-EST-07, previsto en F4 para C2);
+  - un día sin asignación efectiva ni ingreso físico (por ejemplo, tras un retiro retroactivo) no produce estado diario (invariante 8), aunque tenga una regularización o una justificación;
+  - toda modificación de un mes toma un bloqueo compartido del mes y el cierre mensual uno exclusivo: la instantánea del cierre coincide siempre con el estado vivo (invariante 11, ADR-08); reabrir un mes bloquea la fila del año igual que cerrar el año (E-19 bajo concurrencia).
+- Playwright queda configurado (§13): pila efímera completa con datos ficticios, 14 flujos por rol y trabajo de CI. Siguiente pendiente: **N-33**.
 
 ### v2.15 — 20 de octubre de 2026
 

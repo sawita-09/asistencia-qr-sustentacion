@@ -7,8 +7,8 @@ su registro detallado en esta carpeta.
 **Estados:** ⬜ pendiente · 🔄 en curso · ✅ terminada (verificada localmente) · 🔀 fusionada en `main`
 
 **Al 20-10-2026:** subidas a GitHub todas las ramas hasta `fase-08b/ajustes-interfaz`, con sus
-migraciones aplicadas en la nube (confirmado por la usuaria). `fase-09/cierre-mensual`
-terminada pero **sin subir**. Ningún PR fusionado todavía.
+migraciones aplicadas en la nube (confirmado por la usuaria). `fase-09/cierre-mensual` y
+`fase-09/auditoria-integral` terminadas pero **sin subir**. Ningún PR fusionado todavía.
 
 | Fase | Contenido | Rama | Estado | Registro |
 |---|---|---|---|---|
@@ -23,8 +23,9 @@ terminada pero **sin subir**. Ningún PR fusionado todavía.
 | F7 | Ingreso, salida y cierre diario — **Corte 1: piloto mínimo** | `fase-07/asistencia` | ✅ (PR pendiente; faltan pruebas de campo y respaldo operativo) | [F7](F7-asistencia.md) |
 | F8 | Justificaciones, regularización, suspensiones, bloqueos, casos en revisión | `fase-08/regularizacion` | ✅ (PR pendiente) | [F8](F8-regularizacion.md) |
 | F8b | Ajustes de interfaz pedidos por la usuaria: documento solo con número, botones en Carnets, registro manual por lista, filtro por grado, calendario por colores (N-28), filtros de excepciones | `fase-08b/ajustes-interfaz` | ✅ (PR pendiente) | — (commits de la rama; Base v2.12) |
-| F9 | Cierre mensual, año escolar, reporte Excel, estadísticas, actividad y auditoría — **Corte 2** | `fase-09/cierre-mensual` | ✅ (PR pendiente; para declarar el Corte 2 faltan RF-EST-09/10 y Playwright) | [F9](F9-cierre-mensual.md) |
-| F9b | Completar el **Corte 2**: estudiantes sin asignación y preparación del año nuevo (RF-EST-09/10) y flujos Playwright | — (crear `fase-09b/corte-2` desde `fase-09/cierre-mensual`) | ⬜ **siguiente** | — |
+| F9 | Cierre mensual, año escolar, reporte Excel, estadísticas, actividad y auditoría — **Corte 2** | `fase-09/cierre-mensual` | ✅ (PR pendiente; para declarar el Corte 2 faltan RF-EST-09/10) | [F9](F9-cierre-mensual.md) |
+| Auditoría | Auditoría integral y estabilización de F0–F9: 4 defectos SQL corregidos (migración `20261029100000`), 1 del escáner, Playwright configurado con pila efímera y CI | `fase-09/auditoria-integral` (desde `fase-09/cierre-mensual`) | ✅ (PR pendiente) | [Informe](../auditoria/2026-10-20-auditoria-integral.md) |
+| F9b | Completar el **Corte 2**: estudiantes sin asignación y preparación del año nuevo (RF-EST-09/10) con sus flujos Playwright | — (crear `fase-09b/corte-2` desde `fase-09/auditoria-integral`) | ⬜ **siguiente** | — |
 | F10 | E2: movimientos, automatizaciones, incidencias | — | ⬜ | — |
 | F11 | E3: apoderados y Web Push | — | ⬜ | — |
 | F12 | E4: sin conexión y limpieza | — | ⬜ | — |
@@ -40,8 +41,8 @@ terminada pero **sin subir**. Ningún PR fusionado todavía.
 
 Orden sugerido. Antes de empezar, leer `AGENTS.md` y `ESTADO_ACTUAL.md` (carpeta de trabajo,
 fuera del repositorio) y la [Base Maestra](../BASE_MAESTRA.md). Las decisiones vigentes llegan
-hasta **N-32** (Base §18). La rama más reciente es `fase-09/cierre-mensual`: las fases nuevas
-parten de ella.
+hasta **N-32** (Base §18). La rama más reciente es `fase-09/auditoria-integral` (sobre
+`fase-09/cierre-mensual`): las fases nuevas parten de ella.
 
 ### 1. F9b — Completar el Corte 2 (siguiente)
 
@@ -53,10 +54,10 @@ parten de ella.
   estudiante no aparezca en una nómina no lo retira. Revisar con la usuaria qué apoyo de
   pantalla necesita (por ejemplo, partir de la lista de RF-EST-10 del año nuevo); si falta una
   regla, preguntar y registrarla como N-33 en adelante.
-- **Playwright (Base §13 y §16):** flujos completos por rol desde el Corte 2. Todavía no está
-  configurado: hay que elegir el entorno (Supabase local con datos ficticios) y agregarlo a la
-  CI. Flujos mínimos: ingreso por QR y manual, cierre del día, justificación, cierre mensual y
-  descarga del reporte.
+- **Playwright (Base §13 y §16):** ya está configurado (auditoría del 20-10-2026): pila
+  efímera con datos ficticios, 14 flujos por rol (ingreso QR por lector y manual, cierre del
+  día, justificación, cierre mensual, reporte, carnets, importación, invitación) y trabajo de
+  CI (`docs/guias/pruebas-punta-a-punta.md`). En F9b se agregan los flujos de RF-EST-09/10.
 - Al terminar: `docs/avances/F9b-*.md`, fila F9b en ✅ y declarar el **Corte 2** en la Base §15.
 
 ### 2. Para declarar el Corte 1 (lo hace la usuaria con el colegio)

@@ -42,11 +42,12 @@ Pantallas nuevas: **Cierre mensual** (Asistencia), **Reporte mensual**, **Estad�
 2. Los cambios que afectan un mes cerrado se bloquean con triggers sobre calendario, excepciones de horario y asignaciones, además de `periodo_abierto_o_error` en los comandos.
 3. Un mes se considera terminado en su último día o en el fin del año escolar, lo que ocurra antes.
 4. Las filas sombreadas llevan una abreviatura (SM, TR, RE, FA) en su primera celda para no depender solo del color (RF-REP-02).
+5. **Estabilización (auditoría del 20-10-2026, migración `20261029100000`):** toda modificación de un mes toma un bloqueo compartido del mes y el cierre mensual uno exclusivo (la instantánea nunca queda desactualizada por una carrera); reabrir un mes bloquea la fila del año como cerrar el año (E-19 bajo concurrencia); cerrar el año pone `FIN_DE_AÑO` a las asignaciones abiertas; un día sin asignación efectiva ni ingreso no produce estado. Script de concurrencia `cierre_mensual.sh` y pgTAP 32.
 
 ## Para declarar el Corte 2 (no estaba en F9)
 
-- **RF-EST-09 / RF-EST-10:** preparar el año nuevo sin promoción automática y la **lista de estudiantes sin asignación** (con su última aula o «Sin aula anterior registrada»). Son del Corte 2 y no tienen fase en §15.
-- **Playwright:** la Base pide flujos completos por rol «desde el corte 2»; todavía no está configurado.
+- **RF-EST-09 / RF-EST-10:** preparar el año nuevo sin promoción automática y la **lista de estudiantes sin asignación** (con su última aula o «Sin aula anterior registrada»). Son del Corte 2 y están planificados en **F9b** (Base v2.15, §15).
+- **Playwright:** la Base pide flujos completos por rol «desde el corte 2». La auditoría del 20-10-2026 (`docs/auditoria/2026-10-20-auditoria-integral.md`) dejó configurada la pila efímera, 14 flujos y el trabajo de CI (`docs/guias/pruebas-punta-a-punta.md`); F9b los amplía con RF-EST-09/10.
 - **Validación del Excel impreso** con el monitor y el auxiliar antes de declararlo oficial (§6.10.1), y pruebas de campo de las pantallas nuevas.
 
 ## Para la usuaria
@@ -56,4 +57,4 @@ Pantallas nuevas: **Cierre mensual** (Asistencia), **Reporte mensual**, **Estad�
 
 ## Siguiente fase
 
-Completar el Corte 2 (RF-EST-09/10 y Playwright) y después **F10 — E2**: movimientos, permanencias, salida y cierre automáticos (`pg_cron`), incidencias.
+Completar el Corte 2 (RF-EST-09/10 y sus flujos Playwright) y después **F10 — E2**: movimientos, permanencias, salida y cierre automáticos (`pg_cron`), incidencias.
