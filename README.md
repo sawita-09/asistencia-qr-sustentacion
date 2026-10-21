@@ -47,7 +47,7 @@ npm run db:test             # ejecuta pruebas pgTAP
 npm run db:test:aislado     # TODA la batería SQL en una base efímera (lint, pgTAP, concurrencia)
 
 # Punta a punta (Playwright): pila efímera completa con datos ficticios
-DETENER=1 bash supabase/tests/entorno_e2e.sh   # ver docs/guias/pruebas-punta-a-punta.md
+DETENER=1 bash supabase/e2e/entorno_e2e.sh   # ver docs/guias/pruebas-punta-a-punta.md
 ```
 
 ## Reglas del repositorio

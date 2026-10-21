@@ -1,6 +1,6 @@
 /**
  * Apoyo común de las pruebas de punta a punta (Playwright) contra la pila
- * efímera de supabase/tests/entorno_e2e.sh. Cuentas y datos FICTICIOS.
+ * efímera de supabase/e2e/entorno_e2e.sh. Cuentas y datos FICTICIOS.
  */
 import { expect, request, type APIRequestContext, type Page } from '@playwright/test'
 
@@ -14,7 +14,7 @@ export type Rol = keyof typeof CUENTAS
 
 function variable(nombre: string): string {
   const valor = process.env[nombre]
-  if (!valor) throw new Error(`Falta ${nombre}: levanta la pila con supabase/tests/entorno_e2e.sh`)
+  if (!valor) throw new Error(`Falta ${nombre}: levanta la pila con supabase/e2e/entorno_e2e.sh`)
   return valor
 }
 

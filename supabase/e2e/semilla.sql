@@ -1,4 +1,4 @@
--- Semilla FICTICIA del entorno de punta a punta (supabase/tests/entorno_e2e.sh).
+-- Semilla FICTICIA del entorno de punta a punta (supabase/e2e/entorno_e2e.sh).
 -- Variables: :admin, :aux, :doc (ids de auth.users ya creados por la API de Auth)
 -- y :token_qr (token en claro de un carnet; en la base solo va su huella).
 -- Se ejecuta como postgres sobre la pila efímera; nunca sobre otra base.

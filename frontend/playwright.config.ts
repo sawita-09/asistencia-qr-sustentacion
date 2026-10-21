@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 
 /**
  * Pruebas de punta a punta contra la pila efímera que levanta
- * supabase/tests/entorno_e2e.sh (Supabase + API + frontend con datos ficticios).
+ * supabase/e2e/entorno_e2e.sh (Supabase + API + frontend con datos ficticios).
  * Las variables E2E_* salen de /tmp/asistencia-qr-e2e/entorno.env.
  */
 const archivo = process.env.E2E_ENTORNO ?? '/tmp/asistencia-qr-e2e/entorno.env'

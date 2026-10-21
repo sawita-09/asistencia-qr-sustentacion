@@ -8,7 +8,7 @@ export default defineConfig({
   server: {
     // 127.0.0.1 (no "localhost"): es la dirección permitida en los enlaces de Supabase Auth.
     host: '127.0.0.1',
-    // El entorno de punta a punta (supabase/tests/entorno_e2e.sh) usa otro puerto y otra API.
+    // El entorno de punta a punta (supabase/e2e/entorno_e2e.sh) usa otro puerto y otra API.
     port: Number(process.env.VITE_PORT) || 5173,
     strictPort: true,
     // En desarrollo, /api se envía al backend local para trabajar con un mismo origen

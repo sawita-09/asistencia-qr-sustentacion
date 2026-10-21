@@ -4,9 +4,9 @@
 # frontend, todo con datos FICTICIOS y separado de la base local de demostración
 # (`npm run db:start`) y de la base efímera de la batería SQL.
 #
-# Uso:   bash supabase/tests/entorno_e2e.sh            # levanta, siembra y deja todo arriba
-#        DETENER=1 bash supabase/tests/entorno_e2e.sh  # además lo apaga al terminar
-#        bash supabase/tests/entorno_e2e.sh apagar     # solo apaga
+# Uso:   bash supabase/e2e/entorno_e2e.sh            # levanta, siembra y deja todo arriba
+#        DETENER=1 bash supabase/e2e/entorno_e2e.sh  # además lo apaga al terminar
+#        bash supabase/e2e/entorno_e2e.sh apagar     # solo apaga
 # Después: cd frontend && npm run test:e2e   (lee /tmp/asistencia-qr-e2e/entorno.env)
 # Requiere Docker, la Supabase CLI fijada en package.json, uv y psql.
 set -euo pipefail
@@ -93,11 +93,11 @@ DOC_ID="$(crear_usuario docente@e2e.local 'DocenteE2E2026')"
 E2E_TOKEN_QR="E2EQRTOKENABCDEFGHJKLMN01"
 psql -X -q -v ON_ERROR_STOP=1 -At "$DB_URL" \
   -v admin="$ADMIN_ID" -v aux="$AUX_ID" -v doc="$DOC_ID" -v token_qr="$E2E_TOKEN_QR" \
-  -f "$RAIZ/supabase/tests/e2e_semilla.sql"
+  -f "$RAIZ/supabase/e2e/semilla.sql"
 
 # Nómina PDF sintética (datos ficticios) para la importación: 1.º B del año actual,
 # dos estudiantes nuevos y uno que ya está en el aula (sale DUPLICADA).
-(cd "$RAIZ/backend" && uv run --quiet python "$RAIZ/supabase/tests/e2e_nomina.py" "$TRABAJO/nomina_1B.pdf")
+(cd "$RAIZ/backend" && uv run --quiet python "$RAIZ/supabase/e2e/nomina.py" "$TRABAJO/nomina_1B.pdf")
 
 echo "== API (puerto $PUERTO_BACKEND)"
 (

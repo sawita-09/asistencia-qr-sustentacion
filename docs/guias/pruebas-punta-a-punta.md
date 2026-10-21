@@ -12,13 +12,13 @@ local de demostración (`npm run db:start`), la base de la batería SQL ni la nu
 cd frontend && npx playwright install chromium && cd ..
 
 # Levanta la pila (Docker), siembra los datos y deja todo encendido
-bash supabase/tests/entorno_e2e.sh
+bash supabase/e2e/entorno_e2e.sh
 cd frontend && npm run test:e2e          # repetible mientras la pila siga arriba
 
 # Todo en uno (lo mismo que hace la CI): levanta, prueba y apaga
-DETENER=1 bash supabase/tests/entorno_e2e.sh
+DETENER=1 bash supabase/e2e/entorno_e2e.sh
 
-bash supabase/tests/entorno_e2e.sh apagar   # solo apagar
+bash supabase/e2e/entorno_e2e.sh apagar   # solo apagar
 ```
 
 - Directorio de trabajo: `/tmp/asistencia-qr-e2e` (configuración, `entorno.env` con las
@@ -29,8 +29,9 @@ bash supabase/tests/entorno_e2e.sh apagar   # solo apagar
   ejecución parte del mismo estado.
 - Las cuentas de prueba están en `frontend/e2e/apoyo.ts` (`admin@e2e.local`,
   `auxiliar@e2e.local`, `docente@e2e.local`). La semilla vive en
-  `supabase/tests/e2e_semilla.sql`; la nómina PDF sintética la genera
-  `supabase/tests/e2e_nomina.py`.
+  `supabase/e2e/semilla.sql`; la nómina PDF sintética la genera
+  `supabase/e2e/nomina.py`. Viven fuera de `supabase/tests/` a propósito: `supabase test db`
+  ejecuta como pgTAP **todo** `.sql` de esa carpeta (y sus subcarpetas).
 
 ## Qué cubren (`frontend/e2e/*.spec.ts`)
 

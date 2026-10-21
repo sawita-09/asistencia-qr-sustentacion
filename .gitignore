@@ -49,6 +49,10 @@ dist/
 coverage/
 *.tsbuildinfo
 .vite/
+# Artefactos de Playwright (la configuración los escribe en /tmp; por si se cambia).
+frontend/e2e/resultados/
+frontend/test-results/
+frontend/playwright-report/
 
 # ---------------------------------------------------------------------------
 # Supabase local
