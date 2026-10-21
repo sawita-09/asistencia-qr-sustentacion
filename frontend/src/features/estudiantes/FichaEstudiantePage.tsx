@@ -14,6 +14,7 @@ import {
   ABREVIATURA_TIPO_DOCUMENTO,
   ETIQUETA_TIPO_DOCUMENTO,
   type Advertencia,
+  type AsignacionEstudiante,
   type Documento,
   type EstudianteDetalle,
 } from '../../types/estudiantes'
@@ -260,9 +261,38 @@ export function FichaEstudiantePage() {
 
 function HistorialAsignaciones({ estudiante }: { estudiante: EstudianteDetalle }) {
   const asignaciones = estudiante.asignaciones ?? []
-  if (asignaciones.length === 0) {
-    return <p className="text-sm text-texto-suave">Sin aulas asignadas.</p>
-  }
+  const anuladas = estudiante.asignaciones_anuladas ?? []
+  return (
+    <>
+      {asignaciones.length === 0 ? (
+        <p className="text-sm text-texto-suave">Sin aulas asignadas.</p>
+      ) : (
+        <ListaAsignaciones asignaciones={asignaciones} />
+      )}
+      {anuladas.length > 0 ? (
+        <div className="mt-3 border-t border-borde pt-3">
+          <h3 className="text-sm font-semibold text-texto">Asignaciones anuladas</h3>
+          <ol className="divide-y divide-borde text-sm">
+            {anuladas.map((a) => (
+              <li key={a.id} className="py-2">
+                <p className="font-medium">
+                  {a.aula} · {a.anio} <Insignia tono="aviso">Anulada</Insignia>
+                </p>
+                <p className="text-texto-suave">
+                  Era del {fechaLegible(a.inicio)} al {fechaLegible(a.fin)}. Anulada el{' '}
+                  {fechaLegible(a.anulada_en.slice(0, 10))}
+                  {a.anulada_por ? ` por ${a.anulada_por}` : ''}: {a.motivo}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      ) : null}
+    </>
+  )
+}
+
+function ListaAsignaciones({ asignaciones }: { asignaciones: AsignacionEstudiante[] }) {
   return (
     <ol className="divide-y divide-borde text-sm">
       {[...asignaciones].reverse().map((a) => (

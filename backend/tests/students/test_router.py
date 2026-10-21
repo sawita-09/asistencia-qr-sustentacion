@@ -334,3 +334,85 @@ def test_causas_de_termino(cliente: TestClient, supabase: SupabaseFalso) -> None
 def test_sin_token_no_se_llama_a_la_base(cliente: TestClient, supabase: SupabaseFalso) -> None:
     assert cliente.get("/api/v1/estudiantes").status_code == 401
     assert supabase.llamadas == []
+
+
+ANIO_ID = "eeeeeeee-0000-0000-0000-000000000002"
+
+
+def test_sin_asignacion_reenvia_filtros_y_admite_sin_aula_anterior(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    supabase.respuestas["estudiantes_sin_asignacion"] = {
+        "anio_id": ANIO_ID,
+        "fecha": "2027-03-01",
+        "total": 2,
+        "limite": 50,
+        "desplazamiento": 0,
+        "filas": [
+            {
+                "id": ESTUDIANTE_ID,
+                "codigo": "EST-000001",
+                "apellidos": "Quispe Rojas",
+                "nombres": "Ana",
+                "documento": {"tipo": "DNI", "numero": "01234567"},
+                "situacion": "ASIGNACION_TERMINADA",
+                "causa": "RETIRO",
+                "causa_descripcion": "Retiro",
+                "ultima_aula": {
+                    "id": AULA_ID,
+                    "nombre": "1.º A",
+                    "anio": 2026,
+                    "hasta": "2026-12-18",
+                },
+            },
+            {
+                "id": "aaaaaaaa-0000-0000-0000-000000000002",
+                "codigo": "EST-000002",
+                "apellidos": "Rojas",
+                "nombres": "Luis",
+                "documento": None,
+                "situacion": "AUN_NO_ASIGNADO",
+                "causa": None,
+                "causa_descripcion": None,
+                "ultima_aula": None,
+            },
+        ],
+    }
+
+    respuesta = cliente.get(
+        "/api/v1/estudiantes/sin-asignacion",
+        headers=CABECERAS,
+        params={"anio_id": ANIO_ID, "situacion": "AUN_NO_ASIGNADO", "grado": 1},
+    )
+
+    assert respuesta.status_code == 200
+    cuerpo = respuesta.json()
+    assert cuerpo["filas"][0]["documento"]["numero"] == "01234567"
+    assert cuerpo["filas"][1]["ultima_aula"] is None
+    assert supabase.llamadas[0][:2] == (
+        "estudiantes_sin_asignacion",
+        {
+            "p_anio_id": ANIO_ID,
+            "p_fecha": None,
+            "p_buscar": None,
+            "p_situacion": "AUN_NO_ASIGNADO",
+            "p_grado": 1,
+            "p_limite": 50,
+            "p_desplazamiento": 0,
+        },
+    )
+
+
+def test_sin_asignacion_exige_el_anio_y_una_situacion_valida_sin_llamar(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    sin_anio = cliente.get("/api/v1/estudiantes/sin-asignacion", headers=CABECERAS)
+    mala = cliente.get(
+        "/api/v1/estudiantes/sin-asignacion",
+        headers=CABECERAS,
+        params={"anio_id": ANIO_ID, "situacion": "OTRA"},
+    )
+
+    assert sin_anio.status_code == 422
+    assert mala.status_code == 422
+    assert supabase.llamadas == []

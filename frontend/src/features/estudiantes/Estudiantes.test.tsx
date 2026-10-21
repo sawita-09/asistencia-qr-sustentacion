@@ -263,6 +263,34 @@ describe('Registrar estudiante', () => {
 })
 
 describe('FichaEstudiantePage', () => {
+  test('muestra las asignaciones anuladas al compensar un lote (RF-IMP-09)', async () => {
+    organizacion()
+    vi.spyOn(servicioEstudiantes, 'obtener').mockResolvedValue({
+      ...FICHA,
+      aula: null,
+      asignaciones: [],
+      asignaciones_anuladas: [
+        {
+          id: 'asig-9',
+          aula: '5.º A',
+          anio: 2026,
+          inicio: '2026-03-16',
+          fin: '2026-12-18',
+          anulada_en: '2026-03-21T15:00:00Z',
+          anulada_por: 'María Gómez',
+          motivo: 'Importada en el aula equivocada',
+        },
+      ],
+    })
+    como(['ADMIN'], <FichaEstudiantePage />, '/estudiantes/est-1')
+
+    expect(
+      await screen.findByRole('heading', { name: 'Asignaciones anuladas' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/por María Gómez: Importada en el aula equivocada/)).toBeInTheDocument()
+    expect(screen.getByText('Sin aulas asignadas.')).toBeInTheDocument()
+  })
+
   test('el auxiliar no puede elegir FALLECIMIENTO; el administrador sí', async () => {
     organizacion()
     vi.spyOn(servicioEstudiantes, 'obtener').mockResolvedValue(FICHA)

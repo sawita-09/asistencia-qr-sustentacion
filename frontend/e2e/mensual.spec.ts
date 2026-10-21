@@ -65,7 +65,14 @@ test.describe('Cierre mensual y reporte (RF-MES-01 a 05, RF-REP-01 a 03)', () =>
     await page.getByLabel('Mes').selectOption({ label: nombreMes(mes!) })
     await page.getByLabel('Alcance').selectOption({ label: 'Un aula' })
     await page.getByLabel('Aula').selectOption({ label: '1.º A' })
-    await page.getByRole('button', { name: 'Reabrir' }).click()
+    // Espera a que la vista previa muestre solo el aula elegida (antes, el alcance anterior).
+    const vista = page.getByRole('region', { name: 'Vista previa del cierre mensual' })
+    await expect(vista.getByRole('listitem')).toHaveCount(1)
+    await vista
+      .getByRole('listitem')
+      .filter({ hasText: '1.º A' })
+      .getByRole('button', { name: 'Reabrir' })
+      .click()
     const dialogo = page.getByRole('dialog')
     await dialogo.getByRole('button', { name: 'Reabrir el mes' }).click()
     await expect(dialogo.getByText(/Indica el motivo/)).toBeVisible()

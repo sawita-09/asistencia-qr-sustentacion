@@ -8,8 +8,8 @@ su registro detallado en esta carpeta.
 
 **Al 20-10-2026:** subidas a GitHub todas las ramas hasta `fase-08b/ajustes-interfaz`, con sus
 migraciones aplicadas en la nube (confirmado por la usuaria). `fase-09/cierre-mensual` y
-`fase-09/auditoria-integral` subidas por la usuaria (sin `db push`). `fase-09/correcciones-revision`
-terminada, **sin subir**. Ningún PR fusionado todavía.
+`fase-09/auditoria-integral` y `fase-09/correcciones-revision` subidas; esta última fusionada en
+`main` (PR #3, con F2–F9). Ningún `db push` de F9 en adelante. `fase-09b/corte-2` terminada, **sin subir**.
 
 | Fase | Contenido | Rama | Estado | Registro |
 |---|---|---|---|---|
@@ -27,7 +27,7 @@ terminada, **sin subir**. Ningún PR fusionado todavía.
 | F9 | Cierre mensual, año escolar, reporte Excel, estadísticas, actividad y auditoría — **Corte 2** | `fase-09/cierre-mensual` | ✅ (PR pendiente; para declarar el Corte 2 faltan RF-EST-09/10) | [F9](F9-cierre-mensual.md) |
 | Auditoría | Auditoría integral y estabilización de F0–F9: 4 defectos SQL corregidos (migración `20261029100000`), 1 del escáner, Playwright configurado con pila efímera y CI | `fase-09/auditoria-integral` (desde `fase-09/cierre-mensual`) | ✅ (PR pendiente) | [Informe](../auditoria/2026-10-20-auditoria-integral.md) |
 | Correcciones | Segunda revisión de la auditoría: CI rota por la semilla e2e (P1), marcación en años no activos y activación anticipada (P2, N-34), F sin asignación tras un retiro retroactivo (P3), deadlock cierre mensual/calendario (P4), artefacto versionado (P5) y pruebas más estrictas (migración `20261030100000`) | `fase-09/correcciones-revision` (desde `fase-09/auditoria-integral`) | ✅ (PR pendiente) | [Informe](../auditoria/2026-10-20-segunda-revision.md) |
-| F9b | Completar el **Corte 2**: estudiantes sin asignación y preparación del año nuevo (RF-EST-09/10) y **compensar un lote (RF-IMP-09, N-33)** como bloque separado, con sus flujos Playwright | — (crear `fase-09b/corte-2` desde `fase-09/correcciones-revision`) | ⬜ **siguiente** | — |
+| F9b | Completar el **Corte 2**: estudiantes sin asignación y preparación del año nuevo (RF-EST-09/10) y **compensar un lote (RF-IMP-09, N-33)** como bloque separado, con sus flujos Playwright | `fase-09b/corte-2` (desde `main`) | ✅ (PR pendiente; para declarar el Corte 2 falta validar el Excel impreso) | [F9b](F9b-corte-2.md) |
 | F10 | E2: movimientos, automatizaciones, incidencias | — | ⬜ | — |
 | F11 | E3: apoderados y Web Push | — | ⬜ | — |
 | F12 | E4: sin conexión y limpieza | — | ⬜ | — |
@@ -43,28 +43,15 @@ terminada, **sin subir**. Ningún PR fusionado todavía.
 
 Orden sugerido. Antes de empezar, leer `AGENTS.md` y `ESTADO_ACTUAL.md` (carpeta de trabajo,
 fuera del repositorio) y la [Base Maestra](../BASE_MAESTRA.md). Las decisiones vigentes llegan
-hasta **N-35** (Base §18). La rama más reciente es `fase-09/correcciones-revision` (sobre
-`fase-09/auditoria-integral`): las fases nuevas parten de ella.
+hasta **N-39** (Base §18). La rama más reciente es `fase-09b/corte-2` (sobre `main`): las fases
+nuevas parten de ella o de `main` una vez fusionada.
 
-### 1. F9b — Completar el Corte 2 (siguiente)
+### 1. Corte 2: software completo (F9b), falta validarlo
 
-- **RF-EST-10 (Base §6.3):** lista de estudiantes **sin asignación vigente** para un año y una
-  fecha, con su última aula o «Sin aula anterior registrada», distinguiendo «aún no asignado»
-  de «asignación terminada» y su causa. Va como RPC de consulta (ADMIN y AUXILIAR, matriz §5)
-  con prueba pgTAP, ruta del backend y pantalla en Estudiantes.
-- **RF-EST-09 (Base §6.3):** preparar el año nuevo **sin promoción automática**: que un
-  estudiante no aparezca en una nómina no lo retira. Revisar con la usuaria qué apoyo de
-  pantalla necesita (por ejemplo, partir de la lista de RF-EST-10 del año nuevo); si falta una
-  regla, preguntar y registrarla como N-33 en adelante.
-- **RF-IMP-09 (N-33), bloque separado:** solo el administrador compensa un lote de
-  importación equivocado, con vista previa de dependencias (asignaciones, asistencia,
-  carnets), motivo y auditoría, sin borrados en cascada. Si falta una regla (por ejemplo,
-  qué hacer si el lote ya tiene asistencia), preguntar y registrarla como N-36 en adelante.
-- **Playwright (Base §13 y §16):** ya está configurado (auditoría del 20-10-2026): pila
-  efímera con datos ficticios, 14 flujos por rol (ingreso QR por lector y manual, cierre del
-  día, justificación, cierre mensual, reporte, carnets, importación, invitación) y trabajo de
-  CI (`docs/guias/pruebas-punta-a-punta.md`). En F9b se agregan los flujos de RF-EST-09/10.
-- Al terminar: `docs/avances/F9b-*.md`, fila F9b en ✅ y declarar el **Corte 2** en la Base §15.
+- F9b terminada (`F9b-corte-2.md`): RF-EST-10, RF-EST-09 y RF-IMP-09 con sus flujos Playwright.
+- Para **declarar el Corte 2**: validar el **Excel impreso** con el monitor y el auxiliar
+  (punto 3) y ver la CI de `fase-09b/corte-2` en verde. Luego, en la Base §15, marcar el Corte 2.
+- Fase siguiente de software: **F10 — E2** (punto 7).
 
 ### 2. Para declarar el Corte 1 (lo hace la usuaria con el colegio)
 

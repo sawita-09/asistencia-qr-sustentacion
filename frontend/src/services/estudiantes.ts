@@ -2,7 +2,9 @@ import type {
   CausaManual,
   EstudianteDetalle,
   PaginaEstudiantes,
+  PaginaSinAsignacion,
   ResultadoEstudiante,
+  SituacionSinAsignacion,
   TipoDocumento,
 } from '../types/estudiantes'
 import { solicitar } from './api'
@@ -14,6 +16,16 @@ export type FiltrosEstudiantes = {
   grado?: number
   anio_id?: string
   fecha?: string
+  limite?: number
+  desplazamiento?: number
+}
+export type FiltrosSinAsignacion = {
+  anio_id: string
+  fecha?: string
+  buscar?: string
+  situacion?: SituacionSinAsignacion
+  /** Grado de la última aula. */
+  grado?: number
   limite?: number
   desplazamiento?: number
 }
@@ -42,6 +54,11 @@ const conOperacion = (operationId: string, datos: object) => ({
 export const servicioEstudiantes = {
   buscar: (filtros: FiltrosEstudiantes, senal?: AbortSignal) =>
     solicitar<PaginaEstudiantes>('GET', '/estudiantes', { consulta: filtros, senal }),
+  sinAsignacion: (filtros: FiltrosSinAsignacion, senal?: AbortSignal) =>
+    solicitar<PaginaSinAsignacion>('GET', '/estudiantes/sin-asignacion', {
+      consulta: filtros,
+      senal,
+    }),
   obtener: (id: string, senal?: AbortSignal) =>
     solicitar<EstudianteDetalle>('GET', `/estudiantes/${id}`, { senal }),
   registrar: (operationId: string, datos: DatosRegistro) =>

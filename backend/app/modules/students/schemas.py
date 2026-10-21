@@ -66,6 +66,39 @@ class PaginaEstudiantes(BaseModel):
     filas: list[EstudianteResumen]
 
 
+SituacionSinAsignacion = Literal["AUN_NO_ASIGNADO", "ASIGNACION_TERMINADA"]
+
+
+class UltimaAula(BaseModel):
+    id: UUID
+    nombre: str
+    anio: int
+    hasta: date
+
+
+class EstudianteSinAsignacion(BaseModel):
+    """RF-EST-10: `ultima_aula` nula = «Sin aula anterior registrada»; `causa` solo si terminó."""
+
+    id: UUID
+    codigo: str
+    apellidos: str
+    nombres: str
+    documento: DocumentoPrincipal | None
+    situacion: SituacionSinAsignacion
+    causa: str | None
+    causa_descripcion: str | None
+    ultima_aula: UltimaAula | None
+
+
+class PaginaSinAsignacion(BaseModel):
+    anio_id: UUID
+    fecha: date
+    total: int
+    limite: int
+    desplazamiento: int
+    filas: list[EstudianteSinAsignacion]
+
+
 class Documento(BaseModel):
     id: UUID
     tipo: TipoDocumento
@@ -98,12 +131,26 @@ class AsignacionEstudiante(BaseModel):
     vigente: bool
 
 
+class AsignacionAnulada(BaseModel):
+    """Asignación anulada al compensar un lote (RF-IMP-09, N-38)."""
+
+    id: UUID
+    aula: str
+    anio: int
+    inicio: date
+    fin: date
+    anulada_en: datetime
+    anulada_por: str | None
+    motivo: str
+
+
 class EstudianteDetalle(EstudianteResumen):
     """Ficha. El docente recibe solo el resumen (sin documentos ni historial)."""
 
     creado_en: datetime | None = None
     documentos: list[Documento] | None = None
     asignaciones: list[AsignacionEstudiante] | None = None
+    asignaciones_anuladas: list[AsignacionAnulada] | None = None
     casos_abiertos: int | None = None
 
 

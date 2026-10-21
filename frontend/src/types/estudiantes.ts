@@ -56,6 +56,28 @@ export type EstudianteResumen = {
   documento: { tipo: TipoDocumento; numero: string } | null
 }
 
+/** RF-EST-10 (N-36). `ultima_aula` nula = «Sin aula anterior registrada». */
+export type SituacionSinAsignacion = 'AUN_NO_ASIGNADO' | 'ASIGNACION_TERMINADA'
+export type EstudianteSinAsignacion = {
+  id: string
+  codigo: string
+  apellidos: string
+  nombres: string
+  documento: { tipo: TipoDocumento; numero: string } | null
+  situacion: SituacionSinAsignacion
+  causa: string | null
+  causa_descripcion: string | null
+  ultima_aula: { id: string; nombre: string; anio: number; hasta: string } | null
+}
+export type PaginaSinAsignacion = {
+  anio_id: string
+  fecha: string
+  total: number
+  limite: number
+  desplazamiento: number
+  filas: EstudianteSinAsignacion[]
+}
+
 export type PaginaEstudiantes = {
   total: number
   limite: number
@@ -95,10 +117,23 @@ export type AsignacionEstudiante = {
 }
 
 /** Ficha. Para el docente, los campos del historial llegan en null. */
+/** Asignación anulada al compensar un lote de importación (RF-IMP-09, N-38). */
+export type AsignacionAnulada = {
+  id: string
+  aula: string
+  anio: number
+  inicio: string
+  fin: string
+  anulada_en: string
+  anulada_por: string | null
+  motivo: string
+}
+
 export type EstudianteDetalle = EstudianteResumen & {
   creado_en: string | null
   documentos: Documento[] | null
   asignaciones: AsignacionEstudiante[] | null
+  asignaciones_anuladas?: AsignacionAnulada[] | null
   casos_abiertos: number | null
 }
 
