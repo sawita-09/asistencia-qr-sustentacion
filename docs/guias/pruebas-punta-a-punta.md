@@ -43,6 +43,7 @@ bash supabase/e2e/entorno_e2e.sh apagar   # solo apagar
 | `carnets` | Emisión con descarga del PDF; con carnet activo solo cabe reponer |
 | `asistencia` | Escáner con lector (teclado): fallo de red **antes** de llegar al servidor (incierto y reintento con la misma clave) y **después** de que el servidor confirme un ingreso nuevo (no se reenvía con otra clave: se consulta la operación con la misma, se muestra «Registrado» y una nueva lectura responde «ya estaba registrado»); token desconocido rechazado; registro manual; cierre del día y relación diaria (F para quien no ingresó; el docente solo hoy y sin documentos) |
 | `correcciones` | Justificación que convierte la F en J y anulación que la revierte |
+| `sin-aula` | Lista de estudiantes sin aula (RF-EST-10): un estudiante sin aula registrada figura como «aún no asignado» y «Sin aula anterior registrada»; incorporarlo (RF-EST-09) lo saca de la lista |
 | `mensual` | Cierre mensual del mes anterior, reporte definitivo con versión, descarga del Excel; en el mes cerrado el servidor rechaza la contingencia y la fila conserva su F (E-22); reapertura solo del administrador con motivo y vuelta a preliminar |
 
 Lo que estas pruebas **no** acreditan: cámara real, lector USB físico, impresión, varios

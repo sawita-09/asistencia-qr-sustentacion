@@ -41,6 +41,12 @@ select e.id, x.id, x.anio_id, daterange(a.inicio, a.fin, '[]'), 'REGISTRO', :'ad
   from app.estudiante e join alumnos al on al.apellidos = e.apellidos
   join app.aula x on x.grado = 1 and x.seccion = al.seccion join app.anio_escolar a on a.id = x.anio_id;
 
+-- Un estudiante sin ninguna aula registrada (lista «Sin aula», RF-EST-10).
+with e as (insert into app.estudiante (apellidos, nombres, fecha_nacimiento, creado_por)
+           values ('Huamán Prueba', 'Teo', date '2012-05-01', :'admin') returning id)
+insert into app.documento_estudiante (estudiante_id, tipo, numero, registrado_por)
+select e.id, 'DNI', '90000009', :'admin' from e;
+
 -- El docente es tutor de 1.º A.
 insert into app.asignacion_docente (cuenta_id, aula_id, tipo, vigencia, creada_por)
 select :'doc', x.id, 'TUTORIA', daterange(a.inicio, a.fin + 1, '[)'), :'admin'
