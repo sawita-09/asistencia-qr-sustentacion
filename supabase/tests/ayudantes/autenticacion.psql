@@ -1,0 +1,74 @@
+-- Ayudantes para las pruebas pgTAP (no es una prueba: se incluye con \ir).
+-- Crean usuarios, sesiones y cuentas ficticios y permiten actuar como un
+-- usuario autenticado real: rol `authenticated` + claims del JWT, igual que la
+-- API de datos de Supabase.
+
+create function pg_temp.crear_usuario(p_correo text)
+returns uuid
+language sql
+as $$
+  insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
+                          email_confirmed_at, created_at, updated_at,
+                          raw_app_meta_data, raw_user_meta_data)
+  values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated',
+          'authenticated', p_correo, '', now(), now(), now(), '{}', '{}')
+  returning id;
+$$;
+
+create function pg_temp.crear_sesion(p_usuario uuid)
+returns uuid
+language sql
+as $$
+  insert into auth.sessions (id, user_id, created_at, updated_at)
+  values (gen_random_uuid(), p_usuario, now(), now())
+  returning id;
+$$;
+
+-- Usuario + cuenta de personal ACTIVA + roles vigentes.
+create function pg_temp.crear_personal(p_correo text, p_roles text[])
+returns uuid
+language plpgsql
+as $$
+declare
+  v_id uuid := pg_temp.crear_usuario(p_correo);
+begin
+  insert into app.cuenta (id, tipo, nombres, apellidos)
+  values (v_id, 'PERSONAL', 'Nombre', 'Apellido Prueba');
+  insert into app.cuenta_rol (cuenta_id, rol)
+  select v_id, unnest(p_roles);
+  return v_id;
+end;
+$$;
+
+-- Actuar como un usuario autenticado con una sesión concreta.
+create function pg_temp.actuar_como(p_usuario uuid, p_sesion uuid)
+returns void
+language plpgsql
+as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object(
+    'sub', p_usuario, 'role', 'authenticated', 'session_id', p_sesion)::text, true);
+  execute 'set local role authenticated';
+end;
+$$;
+
+-- Volver a ser postgres (para preparar datos o inspeccionar tablas).
+create function pg_temp.actuar_como_postgres()
+returns void
+language plpgsql
+as $$
+begin
+  execute 'reset role';
+  perform set_config('request.jwt.claims', '', true);
+end;
+$$;
+
+-- Solo simula el JWT (sin cambiar de rol): para probar funciones internas de
+-- `app`, que el rol authenticated no puede invocar directamente.
+create function pg_temp.simular_jwt(p_usuario uuid, p_sesion uuid)
+returns void
+language sql
+as $$
+  select set_config('request.jwt.claims', json_build_object(
+    'sub', p_usuario, 'role', 'authenticated', 'session_id', p_sesion)::text, true);
+$$;

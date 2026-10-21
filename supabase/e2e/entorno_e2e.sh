@@ -1,0 +1,146 @@
+#!/usr/bin/env bash
+# Pila COMPLETA y efímera para las pruebas de punta a punta (Playwright): Supabase
+# (PostgreSQL + Auth + API de datos + correo capturado), la API FastAPI y el
+# frontend, todo con datos FICTICIOS y separado de la base local de demostración
+# (`npm run db:start`) y de la base efímera de la batería SQL.
+#
+# Uso:   bash supabase/e2e/entorno_e2e.sh            # levanta, siembra y deja todo arriba
+#        DETENER=1 bash supabase/e2e/entorno_e2e.sh  # además lo apaga al terminar
+#        bash supabase/e2e/entorno_e2e.sh apagar     # solo apaga
+# Después: cd frontend && npm run test:e2e   (lee /tmp/asistencia-qr-e2e/entorno.env)
+# Requiere Docker, la Supabase CLI fijada en package.json, uv y psql.
+set -euo pipefail
+
+RAIZ="$(cd "$(dirname "$0")/../.." && pwd)"
+TRABAJO="${TRABAJO:-/tmp/asistencia-qr-e2e}"
+PUERTO_API=54361
+PUERTO_DB=54362
+PUERTO_CORREO=54364
+PUERTO_BACKEND=8010
+PUERTO_FRONTEND=5174
+DB_URL="postgresql://postgres:postgres@127.0.0.1:$PUERTO_DB/postgres"
+cd "$RAIZ"
+cli() { npx --no-install supabase --workdir "$TRABAJO" "$@"; }
+
+detener_procesos() {
+  for nombre in backend frontend; do
+    if [[ -f "$TRABAJO/$nombre.pid" ]]; then
+      pkill -TERM -P "$(cat "$TRABAJO/$nombre.pid")" 2>/dev/null || true
+      kill "$(cat "$TRABAJO/$nombre.pid")" 2>/dev/null || true
+      rm -f "$TRABAJO/$nombre.pid"
+    fi
+  done
+}
+apagar() {
+  detener_procesos
+  if [[ -d "$TRABAJO/supabase" ]]; then cli stop --no-backup >/dev/null 2>&1 || true; fi
+  echo "== Entorno de punta a punta apagado"
+}
+if [[ "${1:-}" == "apagar" ]]; then apagar; exit 0; fi
+# Procesos de una ejecución anterior (la pila de Supabase se reutiliza y se reinicia).
+detener_procesos
+
+mkdir -p "$TRABAJO/supabase"
+for carpeta in migrations templates; do
+  rm -rf "${TRABAJO:?}/supabase/$carpeta"
+  cp -r "$RAIZ/supabase/$carpeta" "$TRABAJO/supabase/$carpeta"
+done
+# Misma configuración que el proyecto, con otro identificador, otros puertos, el
+# correo capturado (Mailpit, nunca sale un correo real) y sin servicios que las
+# pruebas no usan.
+awk -v puerto_api="$PUERTO_API" -v puerto_db="$PUERTO_DB" -v puerto_correo="$PUERTO_CORREO" -v puerto_frontend="$PUERTO_FRONTEND" '
+  /^\[/ { seccion = $0 }
+  /^project_id = / { print "project_id = \"asistencia-qr-e2e\""; next }
+  seccion == "[api]"          && /^port = /        { print "port = " puerto_api; next }
+  seccion == "[db]"           && /^port = /        { print "port = " puerto_db; next }
+  seccion == "[db]"           && /^shadow_port = / { print "shadow_port = 54360"; next }
+  seccion == "[db.pooler]"    && /^port = /        { print "port = 54369"; next }
+  seccion == "[studio]"       && /^port = /        { print "port = 54363"; next }
+  seccion == "[local_smtp]"   && /^port = /        { print "port = " puerto_correo; next }
+  seccion == "[analytics]"    && /^port = /        { print "port = 54367"; next }
+  seccion == "[edge_runtime]" && /^inspector_port = / { print "inspector_port = 54368"; next }
+  (seccion == "[studio]" || seccion == "[analytics]" || seccion == "[edge_runtime]") && /^enabled = true/ { print "enabled = false"; next }
+  seccion == "[auth]" && /^site_url = / { print "site_url = \"http://127.0.0.1:" puerto_frontend "\""; next }
+  seccion == "[auth]" && /^additional_redirect_urls = / { print "additional_redirect_urls = [\"http://127.0.0.1:" puerto_frontend "/**\"]"; next }
+  { print }
+' "$RAIZ/supabase/config.toml" > "$TRABAJO/supabase/config.toml"
+
+echo "== Supabase de punta a punta (API $PUERTO_API, base $PUERTO_DB, correo $PUERTO_CORREO; directorio $TRABAJO)"
+if docker ps --format '{{.Names}}' | grep -q '^supabase_db_asistencia-qr-e2e$'; then
+  cli db reset --local >/dev/null
+else
+  cli start >/dev/null
+fi
+ESTADO="$(cli status -o json)"
+leer() { printf '%s' "$ESTADO" | python3 -c "import sys, json; d = json.load(sys.stdin); print(d.get('$1', ''))"; }
+PUBLICABLE="$(leer PUBLISHABLE_KEY)"; [[ -n "$PUBLICABLE" ]] || PUBLICABLE="$(leer ANON_KEY)"
+SECRETA="$(leer SECRET_KEY)"; [[ -n "$SECRETA" ]] || SECRETA="$(leer SERVICE_ROLE_KEY)"
+if [[ -z "$PUBLICABLE" || -z "$SECRETA" ]]; then
+  echo "No se pudieron leer las claves de demostración de la pila (supabase status)."; exit 1
+fi
+
+echo "== Datos ficticios"
+# Usuarios de Auth con contraseña (el correo capturado no se usa aquí).
+crear_usuario() {  # $1 correo, $2 contraseña → id
+  curl -sS -X POST "http://127.0.0.1:$PUERTO_API/auth/v1/admin/users" \
+    -H "apikey: $SECRETA" -H "Authorization: Bearer $SECRETA" -H "Content-Type: application/json" \
+    -d "{\"email\": \"$1\", \"password\": \"$2\", \"email_confirm\": true}" \
+    | python3 -c "import sys, json; print(json.load(sys.stdin)['id'])"
+}
+ADMIN_ID="$(crear_usuario admin@e2e.local 'AdminE2E2026')"
+AUX_ID="$(crear_usuario auxiliar@e2e.local 'AuxiliarE2E2026')"
+DOC_ID="$(crear_usuario docente@e2e.local 'DocenteE2E2026')"
+# Usuario de Auth sin cuenta en el sistema: la API debe negarle todo.
+crear_usuario sincuenta@e2e.local 'SinCuentaE2E2026' >/dev/null
+E2E_TOKEN_QR="E2EQRTOKENABCDEFGHJKLMN01"
+E2E_TOKEN_QR_2="E2EQRTOKENPQRSTUVWXYZ2345"
+psql -X -q -v ON_ERROR_STOP=1 -At "$DB_URL" \
+  -v admin="$ADMIN_ID" -v aux="$AUX_ID" -v doc="$DOC_ID" -v token_qr="$E2E_TOKEN_QR" -v token_qr_2="$E2E_TOKEN_QR_2" \
+  -f "$RAIZ/supabase/e2e/semilla.sql"
+
+# Nómina PDF sintética (datos ficticios) para la importación: 1.º B del año actual,
+# dos estudiantes nuevos y uno que ya está en el aula (sale DUPLICADA).
+(cd "$RAIZ/backend" && uv run --quiet python "$RAIZ/supabase/e2e/nomina.py" "$TRABAJO/nomina_1B.pdf")
+
+echo "== API (puerto $PUERTO_BACKEND)"
+(
+  cd "$RAIZ/backend"
+  APP_ENV=test SUPABASE_URL="http://127.0.0.1:$PUERTO_API" SUPABASE_PUBLISHABLE_KEY="$PUBLICABLE" \
+  SUPABASE_SECRET_KEY="$SECRETA" FRONTEND_URL="http://127.0.0.1:$PUERTO_FRONTEND" LOG_LEVEL=WARNING \
+  nohup uv run uvicorn app.main:app --host 127.0.0.1 --port "$PUERTO_BACKEND" > "$TRABAJO/backend.log" 2>&1 &
+  echo $! > "$TRABAJO/backend.pid"
+)
+echo "== Frontend (puerto $PUERTO_FRONTEND)"
+(
+  cd "$RAIZ/frontend"
+  # Compilación de producción (como en el hosting), servida con `vite preview` y el
+  # reenvío de /api al backend de prueba.
+  VITE_SUPABASE_URL="http://127.0.0.1:$PUERTO_API" VITE_SUPABASE_PUBLISHABLE_KEY="$PUBLICABLE" \
+  npx vite build --outDir "$TRABAJO/dist" --emptyOutDir --logLevel warn > "$TRABAJO/frontend-build.log" 2>&1
+  VITE_PORT="$PUERTO_FRONTEND" VITE_API_PROXY="http://127.0.0.1:$PUERTO_BACKEND" \
+  nohup npx vite preview --outDir "$TRABAJO/dist" > "$TRABAJO/frontend.log" 2>&1 &
+  echo $! > "$TRABAJO/frontend.pid"
+)
+for intento in $(seq 1 60); do
+  if curl -sf "http://127.0.0.1:$PUERTO_BACKEND/api/v1/health" >/dev/null && curl -sf "http://127.0.0.1:$PUERTO_FRONTEND/" >/dev/null; then break; fi
+  sleep 1
+  if [[ "$intento" == "60" ]]; then echo "La API o el frontend no arrancaron (ver $TRABAJO/*.log)"; exit 1; fi
+done
+
+cat > "$TRABAJO/entorno.env" <<ENV
+E2E_BASE_URL=http://127.0.0.1:$PUERTO_FRONTEND
+E2E_API_URL=http://127.0.0.1:$PUERTO_BACKEND/api/v1
+E2E_SUPABASE_URL=http://127.0.0.1:$PUERTO_API
+E2E_SUPABASE_PUBLISHABLE_KEY=$PUBLICABLE
+E2E_CORREO_URL=http://127.0.0.1:$PUERTO_CORREO
+E2E_DB_URL=$DB_URL
+E2E_TOKEN_QR=$E2E_TOKEN_QR
+E2E_TOKEN_QR_2=$E2E_TOKEN_QR_2
+E2E_NOMINA_PDF=$TRABAJO/nomina_1B.pdf
+ENV
+echo "== Listo: variables en $TRABAJO/entorno.env"
+
+if [[ "${DETENER:-0}" == "1" ]]; then
+  trap apagar EXIT
+  (cd "$RAIZ/frontend" && npm run test:e2e)
+fi

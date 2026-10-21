@@ -6,15 +6,23 @@ requires-python = ">=3.13"
 dependencies = [
     "fastapi>=0.149.0",
     "httpx>=0.28.1",
+    "openpyxl>=3.1.5",
+    "pdfplumber>=0.11.10",
     "pydantic-settings>=2.16.0",
+    "python-multipart>=0.0.32",
+    "reportlab>=5.0.1",
     "uvicorn[standard]>=0.54.0",
 ]
 
 [dependency-groups]
 dev = [
+    "fpdf2>=2.8.9",
     "mypy>=2.4.0",
     "pytest>=9.1.1",
+    "pytest-asyncio>=1.4.0",
     "ruff>=0.17.1",
+    "types-openpyxl>=3.1.5.20261017",
+    "types-reportlab>=5.0.0.20261008",
 ]
 
 [tool.uv]
@@ -38,3 +46,5 @@ plugins = ["pydantic.mypy"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
+asyncio_mode = "auto"
+pythonpath = ["."]

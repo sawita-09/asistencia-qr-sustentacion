@@ -3,6 +3,7 @@
 from functools import lru_cache
 from typing import Literal
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -12,6 +13,31 @@ class Settings(BaseSettings):
     app_env: Literal["local", "test", "staging", "production"] = "local"
     app_version: str = "0.1.0"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+
+    # Supabase. Los valores por defecto apuntan a la base local (`npm run db:start`).
+    supabase_url: str = "http://127.0.0.1:54321"
+    # Clave pública: identifica el proyecto ante la API de datos; el permiso real
+    # lo da el JWT del usuario que se reenvía en cada RPC (ADR-04).
+    supabase_publishable_key: str = ""
+    # Clave secreta: SOLO para administrar Auth (invitar o eliminar usuarios).
+    supabase_secret_key: SecretStr = SecretStr("")
+    supabase_timeout_segundos: float = 10.0
+
+    # URL pública del frontend (enlaces de invitación y recuperación).
+    frontend_url: str = "http://127.0.0.1:5173"
+
+    def problema_clave_secreta(self) -> str | None:
+        """Explica por qué la clave secreta no sirve para administrar Auth (sin revelarla).
+
+        Una clave publicable en su lugar hace que Auth responda 401 al invitar,
+        aunque las RPC (que usan el JWT del usuario) funcionen.
+        """
+        clave = self.supabase_secret_key.get_secret_value().strip()
+        if not clave:
+            return "SUPABASE_SECRET_KEY está vacía"
+        if clave.startswith("sb_publishable_") or clave == self.supabase_publishable_key.strip():
+            return "SUPABASE_SECRET_KEY contiene la clave publicable, no la secreta (sb_secret_…)"
+        return None
 
 
 @lru_cache

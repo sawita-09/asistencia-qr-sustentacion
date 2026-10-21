@@ -1,1 +1,80 @@
 @import 'tailwindcss';
+
+/*
+ * Tokens de diseño. Base: maqueta de ingreso aprobada por la usuaria (Figma) y
+ * colores del escudo (azul real, rojo y amarillo; ajuste del 19-10-2026). La identidad se seguirá
+ * ajustando: los componentes usan solo estos nombres (bg-primario, etc.).
+ */
+@theme {
+  --color-fondo: #f4f5f9;
+  --color-superficie: #ffffff;
+  --color-borde: #dfe2ea;
+  --color-texto: #1b1f3b;
+  --color-texto-suave: #5a6075;
+
+  /* Azul del escudo (contraste 12:1 con blanco). */
+  --color-primario: #232a7d;
+  --color-primario-hover: #1a2063;
+  --color-primario-suave: #eceefa;
+  --color-sobre-primario: #ffffff;
+
+  /* Acentos institucionales (escudo y bandera): solo para detalles, no para fondos grandes. */
+  --color-acento-rojo: #d32f2f;
+  --color-acento-amarillo: #f5c400;
+  --color-campo: #f4f5f9;
+
+  --color-peligro: #b42318;
+  --color-peligro-suave: #fdecea;
+  --color-exito: #067647;
+  --color-exito-suave: #e7f6ee;
+  --color-aviso: #93370d;
+  --color-aviso-suave: #fef4e6;
+  --color-info: #232a7d;
+  --color-info-suave: #eceefa;
+
+  /* Calendario por colores (pedido de la usuaria): fondo suave + texto oscuro del mismo tono. */
+  --color-dia-lectivo: #d9f2e3;
+  --color-dia-lectivo-texto: #05603a;
+  --color-dia-sin-clases: #fbd5d1;
+  --color-dia-sin-clases-texto: #912018;
+  --color-dia-feriado: #fff1a8;
+  --color-dia-feriado-texto: #6b5300;
+  --color-dia-vacaciones: #e9ddf7;
+  --color-dia-vacaciones-texto: #53287a;
+  --color-dia-especial: #d6dcf7;
+  --color-dia-especial-texto: #232a7d;
+  --color-dia-interrupcion: #fde2c4;
+  --color-dia-interrupcion-texto: #93370d;
+  --color-dia-fin-semana: #eceef3;
+  --color-dia-fin-semana-texto: #5a6075;
+
+  /* Sombreados del reporte mensual (mismos tonos que el Excel, §6.10.1). */
+  --color-sombra-no-academico: #ededed;
+  --color-sombra-sin-matricula: #d9d9d9;
+  --color-sombra-trasladado: #bfbfbf;
+  --color-sombra-retirado: #a6a6a6;
+  --color-sombra-fallecido: #000000;
+
+  --font-sans: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+@layer base {
+  html {
+    color: var(--color-texto);
+    background: var(--color-fondo);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-primario);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

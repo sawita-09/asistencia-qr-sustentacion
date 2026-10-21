@@ -1,0 +1,188 @@
+import { Download, ListChecks } from 'lucide-react'
+import { useState } from 'react'
+
+import { tieneAlgunRol, useCuenta } from '../../auth/contexto'
+import { Aviso } from '../../components/Aviso'
+import { Boton } from '../../components/Boton'
+import { Campo } from '../../components/Campo'
+import { Cargando } from '../../components/Cargando'
+import { Insignia } from '../../components/Insignia'
+import { Selector } from '../../components/Selector'
+import { useConsulta } from '../../hooks/useConsulta'
+import { guardarArchivo } from '../../lib/archivos'
+import { servicioAsistencia } from '../../services/asistencia'
+import { ETIQUETA_CLASIFICACION, type FilaRelacion } from '../../types/asistencia'
+import { useAulas } from '../estudiantes/useAulas'
+import { hoyIso, instanteLegible } from '../organizacion/formato'
+import { useAnioElegido } from '../organizacion/useAnioElegido'
+import { relacionACsv, textoIngreso, textoSalida } from './relacion'
+
+const TONO: Record<string, 'exito' | 'aviso' | 'peligro' | 'neutro'> = {
+  PUNTUAL: 'exito',
+  TARDANZA: 'aviso',
+  FALTA: 'peligro',
+  SIN_INGRESO: 'neutro',
+  NO_LECTIVO: 'neutro',
+}
+
+/** Relación diaria (RF-ASI-11). ADMIN y AUXILIAR cualquier día; el docente solo hoy y sus aulas. */
+export function RelacionDiariaPage() {
+  const cuenta = useCuenta()
+  const gestiona = tieneAlgunRol(cuenta.roles, ['ADMIN', 'AUXILIAR'])
+  const anios = useAnioElegido()
+  const aulas = useAulas(anios.elegido?.id ?? null)
+  const [fecha, setFecha] = useState(hoyIso())
+  const [filtro, setFiltro] = useState('') // '' = todo · 'g:1' = grado · 'a:<id>' = aula
+
+  const consulta = {
+    fecha,
+    aula_id: filtro.startsWith('a:') ? filtro.slice(2) : undefined,
+    grado: filtro.startsWith('g:') ? Number(filtro.slice(2)) : undefined,
+  }
+  const relacion = useConsulta(`relacion:${JSON.stringify(consulta)}`, (senal) =>
+    fecha ? servicioAsistencia.relacion(consulta, senal) : Promise.resolve(null),
+  )
+  const datos = relacion.datos
+
+  function exportar() {
+    if (!datos) return
+    const csv = '﻿' + relacionACsv(datos, gestiona)
+    guardarArchivo(
+      new Blob([csv], { type: 'text/csv;charset=utf-8' }),
+      `relacion-diaria-${datos.fecha}.csv`,
+    )
+  }
+
+  return (
+    <div className="mx-auto flex max-w-6xl flex-col gap-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-semibold text-texto">
+            <ListChecks className="size-6" aria-hidden="true" />
+            Relación diaria
+          </h1>
+          <p className="mt-1 text-sm text-texto-suave">
+            Antes del cierre, quien no ingresó aparece «sin ingreso registrado»; después, con falta.
+          </p>
+        </div>
+        <Boton
+          variante="secundario"
+          onClick={exportar}
+          disabled={!datos || datos.filas.length === 0}
+        >
+          <Download className="size-4" aria-hidden="true" />
+          Exportar CSV
+        </Boton>
+      </div>
+
+      <div className="grid gap-3 rounded-lg border border-borde bg-superficie p-4 sm:grid-cols-2">
+        <Campo
+          etiqueta="Fecha"
+          type="date"
+          max={hoyIso()}
+          min={gestiona ? undefined : hoyIso()}
+          value={fecha}
+          onChange={(e) => setFecha(e.target.value)}
+          ayuda={gestiona ? undefined : 'Como docente solo puedes ver hoy.'}
+        />
+        <Selector
+          etiqueta="Aula o grado"
+          value={filtro}
+          onChange={(e) => setFiltro(e.target.value)}
+        >
+          <option value="">Toda la secundaria</option>
+          {[1, 2, 3, 4, 5].map((g) => (
+            <option key={g} value={`g:${g}`}>
+              {g}.º grado
+            </option>
+          ))}
+          {aulas.map((a) => (
+            <option key={a.id} value={`a:${a.id}`}>
+              Aula {a.nombre}
+            </option>
+          ))}
+        </Selector>
+      </div>
+
+      {relacion.error ? (
+        <Aviso tipo="error">{relacion.error}</Aviso>
+      ) : relacion.cargando && !datos ? (
+        <Cargando texto="Cargando la relación…" />
+      ) : datos ? (
+        <section aria-label="Relación diaria" className="flex flex-col gap-2">
+          <p className="text-xs text-texto-suave">
+            {datos.filas.length} estudiante(s) · aulas:{' '}
+            {datos.aulas
+              .map((a) => `${a.aula}${a.cerrada ? ' (cerrada)' : a.lectivo ? '' : ' (no lectivo)'}`)
+              .join(', ') || '—'}{' '}
+            · generada el {instanteLegible(datos.generado_en)}
+          </p>
+          {datos.filas.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-borde bg-superficie p-8 text-center text-sm text-texto-suave">
+              No hay estudiantes para esa fecha y ese alcance.
+            </p>
+          ) : (
+            <table className="w-full overflow-hidden rounded-lg border border-borde bg-superficie text-sm">
+              <thead className="bg-fondo text-left text-xs text-texto-suave uppercase">
+                <tr>
+                  <th scope="col" className="px-3 py-3 font-medium">
+                    ID
+                  </th>
+                  {gestiona ? (
+                    <th scope="col" className="px-3 py-3 font-medium">
+                      Documento
+                    </th>
+                  ) : null}
+                  <th scope="col" className="px-3 py-3 font-medium">
+                    Apellidos y nombres
+                  </th>
+                  <th scope="col" className="px-3 py-3 font-medium">
+                    Aula
+                  </th>
+                  <th scope="col" className="px-3 py-3 font-medium">
+                    Estado
+                  </th>
+                  <th scope="col" className="px-3 py-3 font-medium">
+                    Ingreso
+                  </th>
+                  <th scope="col" className="px-3 py-3 font-medium">
+                    Salida
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-borde">
+                {datos.filas.map((f) => (
+                  <Fila key={f.estudiante_id} f={f} conDocumento={gestiona} />
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+      ) : null}
+    </div>
+  )
+}
+
+function Fila({ f, conDocumento }: { f: FilaRelacion; conDocumento: boolean }) {
+  return (
+    <tr>
+      <td className="px-3 py-2 text-texto-suave">{f.codigo}</td>
+      {conDocumento ? (
+        <td className="px-3 py-2 text-texto-suave">
+          <span className="font-mono">{f.documento?.numero ?? '—'}</span>
+        </td>
+      ) : null}
+      <td className="px-3 py-2 font-medium text-texto">
+        {f.apellidos}, {f.nombres}
+      </td>
+      <td className="px-3 py-2">{f.aula}</td>
+      <td className="px-3 py-2">
+        <Insignia tono={TONO[f.estado] ?? 'neutro'}>
+          {ETIQUETA_CLASIFICACION[f.estado] ?? f.estado}
+        </Insignia>
+      </td>
+      <td className="px-3 py-2 text-texto-suave">{textoIngreso(f.ingreso) || '—'}</td>
+      <td className="px-3 py-2 text-texto-suave">{textoSalida(f.salida) || '—'}</td>
+    </tr>
+  )
+}

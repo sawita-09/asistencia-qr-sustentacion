@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.2 — 19 de octubre de 2026**.
+Versión documental: **2.17 — 20 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -225,7 +225,7 @@ Los identificadores son estables (los usa la Especificación). La columna **Cort
 | RF-ACC-03 | Asignaciones docentes (`CURSO` o `TUTORIA`) con vigencia dentro del año. Por defecto, todo el año. | C1 |
 | RF-ACC-04 | Inicio de sesión con correo y contraseña. Invitación y recuperación por enlace de un solo uso (correo mediante SMTP propio, Brevo). No revela si una cuenta existe. | C1 |
 | RF-ACC-05 | La sesión vence tras **una hora de inactividad humana**, comprobada en el servidor. Cuentan como actividad: clic, tecla, escaneo y envío de formulario. **No** cuentan el sondeo automático ni la renovación del token. | C1 |
-| RF-ACC-06 | Cambio de operador en laptops compartidas: botón visible de cerrar sesión que limpia la caché y los datos locales. | C1 |
+| RF-ACC-06 | Cambio de operador en laptops compartidas: botón visible «Cerrar sesión / cambiar operador» que limpia la caché y los datos locales; la pantalla de ingreso informa que la siguiente persona puede ingresar con su propia cuenta. | C1 |
 | RF-ACC-07 | La interfaz muestra solo lo permitido. La API y la base siguen negando aunque se invoque directamente. | C1 |
 
 ### 6.2 Organización escolar
@@ -300,7 +300,8 @@ Los identificadores son estables (los usa la Especificación). La columna **Cort
   - tipo de discapacidad;
   - institución de procedencia (código modular y nombre).
 - **Pie de la nómina:** «Resumen» (Hombres, Mujeres, Total), bloque de aprobación con firmas y fecha.
-- **Trampa técnica comprobada:** parte del texto usa fuentes **sin tabla Unicode**. Al extraerlo, aparece desplazado 29 posiciones (por ejemplo, `0,1,67(5,2` = `MINISTERIO`), a veces incluidos los nombres, y pegado a los dígitos del documento. Como una «N» codificada se lee como «1», contamina el número de documento. En una prueba de extracción ingenua, la nómina de 34 estudiantes dio 36 filas.
+- **Trampa técnica comprobada:** parte del texto usa fuentes **sin tabla Unicode** (`Type0`, `Identity-H`, subconjuntos `ABCDEE+Arial`). Con algunos extractores aparece desplazado 29 posiciones (por ejemplo, `0,1,67(5,2` = `MINISTERIO`), a veces incluidos los nombres, y pegado a los dígitos del documento. Como una «N» codificada se lee como «1», contamina el número de documento. **Precisión (F5, 19-10-2026):** con `pdfplumber 0.11.10` (fijado en `uv.lock`) el texto sale bien porque usa la tabla `cmap` del TrueType incrustado; el lector conserva la decodificación del desplazamiento como respaldo y marca como ilegible un glifo sin mapear.
+- **Filas repetidas (F5):** la nómina de 34 estudiantes tiene **36 filas** porque SIAGIE lista a 2 estudiantes dos veces en filas **idénticas** (no es un error de extracción). Contadas una vez, coinciden con el Resumen (H 15 + M 19 = 34). Las nóminas imprimen además filas numeradas vacías.
 - **Reglas del lector:**
   - leer **carácter por carácter con su fuente y su posición** (pdfplumber), no expresiones regulares sobre el texto plano;
   - decodificar según la fuente;
@@ -437,7 +438,7 @@ Los identificadores son estables (los usa la Especificación). La columna **Cort
 
 | ID | Requisito y criterio mínimo |
 |---|---|
-| RF-APO-01 | El apoderado **se registra por su cuenta** (correo y contraseña, con confirmación por correo) en una cuenta de tipo familia. |
+| RF-APO-01 | El apoderado **se registra por su cuenta** (correo y contraseña, con confirmación por correo) en una cuenta de tipo familia. El botón «Crear cuenta nueva» de la maqueta de ingreso aparece recién en E3 y solo para apoderados. |
 | RF-APO-02 | Solicitud de vínculo con **ID de estudiante + grado + sección** (más los datos del solicitante, N-04). Si no coinciden con una asignación vigente, se rechaza con un mensaje genérico que no revela si el estudiante existe. |
 | RF-APO-03 | El administrador o el auxiliar **ven el intento y lo aprueban o rechazan**. Saber el ID por sí solo no da acceso. Pendiente sin acceso; orientación de cinco días hábiles; nunca se aprueba solo. |
 | RF-APO-04 | Cada vínculo es independiente; revocar uno no afecta a los demás. Un apoderado puede tener varios estudiantes y un estudiante varios apoderados (N-13). |
@@ -558,6 +559,8 @@ Los identificadores son estables (los usa la Especificación). La columna **Cort
 | `REABIERTO` | No | Solo en los meses que se reabran explícitamente | El administrador, con motivo |
 
 El auxiliar puede seguir trabajando en un año `EN_CIERRE`. Un año solo se cierra cuando ya no queda nada abierto.
+
+**Activación del año siguiente (N-34):** el año siguiente se activa **desde el día siguiente a la fecha de fin del año activo** (fecha escolar posterior a su fin). Antes de esa fecha se rechaza, porque pasaría a `EN_CIERRE` un año que todavía está en curso; el año nuevo se prepara en `PREPARACION` (aulas, asignaciones, nómina) sin activarlo. La marcación del día solo se admite en el año `ACTIVO`; en `EN_CIERRE` y `REABIERTO` solo se trabaja sobre fechas pasadas, con las reglas del mes cerrado.
 
 ### 7.10 Permanencia (separada de la clasificación)
 
@@ -780,7 +783,7 @@ No se afirma el cumplimiento automático de la Ley N.º 29733. La institución v
 
 | Pieza | Servicio gratuito propuesto | Condición o mitigación |
 |---|---|---|
-| Base de datos y Auth | **Supabase Free** (PostgreSQL, Auth, `pg_cron`) | Pausa los proyectos inactivos durante unos 7 días: el uso diario lo evita; en vacaciones, un ping semanal programado (GitHub Actions). Unos 500 MB: ver la estimación de la sección 10. |
+| Base de datos y Auth | **Supabase Free** (PostgreSQL, Auth, `pg_cron`), región São Paulo | Pausa los proyectos inactivos durante unos 7 días: el uso diario lo evita; en vacaciones, un ping semanal programado (GitHub Actions). Unos 500 MB: ver la estimación de la sección 10. Creación y configuración: `docs/operacion/supabase-nube.md`. Migraciones con `supabase db push`; la configuración de Auth y de la API se hace en el panel (no con `config push`, que subiría la configuración local). Verificación de seguridad de solo lectura: `supabase/verificaciones/seguridad.sql`. |
 | Frontend | **Cloudflare Pages** (o Netlify o Vercel) | Sitio estático. *Rewrite* `/api/*` hacia el backend para tener un mismo origen y evitar CORS. |
 | Backend FastAPI | **Render Free** (o un equivalente con contenedor gratuito) | **Se duerme tras unos 15 minutos sin tráfico** y tarda en despertar (medio minuto o más). Mitigación: ping cada 10 minutos de 06:30 a 15:30 los días lectivos (cron-job.org o GitHub Actions). Las tareas programadas no dependen de este servicio (las ejecuta `pg_cron`). |
 | Correo | **Brevo Free** (unos 300 correos al día) como SMTP de Supabase Auth | Ya se usó antes. Configurar SPF y DKIM si hay dominio. |
@@ -808,15 +811,15 @@ Se usará la **última versión estable** de cada pieza al crear el repositorio 
 
 | Área | Elección |
 |---|---|
-| Frontend | React + TypeScript + Vite + Tailwind CSS + react-router; TanStack Query para la caché de lecturas (con limpieza por usuario al cerrar sesión) |
+| Frontend | React + TypeScript + Vite + Tailwind CSS + react-router + lucide-react (iconos). Lecturas con `useConsulta` y comandos con `useComando` (propios). TanStack Query **pospuesto** hasta que el número de consultas lo justifique |
 | Formularios y validación en el cliente | React Hook Form + Zod (solo validación de formato; la autoridad es el servidor) |
 | QR | `@zxing/browser` para la cámara; entrada por teclado para el lector USB; `qrcode` para generar |
-| PDF de carnets | Generación en el servidor (por ejemplo, ReportLab o WeasyPrint) o en el navegador. Se decide en la fase de carnets, conservando el formato validado de 54 × 86 mm |
+| PDF de carnets | **Decidido en F6:** generación en el servidor con **ReportLab** (QR integrado), 54 × 86 mm vertical, 9 por hoja A4 |
 | Excel | `openpyxl` en el backend (la plantilla oficial vive en el servidor) |
 | Backend | Python 3.13 + FastAPI + Pydantic v2 + httpx; **uv** para las dependencias con lockfile |
 | Lectura de PDF | pdfplumber |
 | Base de datos | Supabase (PostgreSQL 17), Supabase CLI para migraciones y entorno local (Docker), **pgTAP** para pruebas |
-| Pruebas | pgTAP (SQL), pytest (backend), Vitest (frontend), Playwright (flujos de punta a punta, desde el corte 2) |
+| Pruebas | pgTAP (SQL), pytest (backend), Vitest (frontend), Playwright (flujos de punta a punta, desde el corte 2; configurado el 20-10-2026: `docs/guias/pruebas-punta-a-punta.md`) |
 | Calidad | ruff + mypy (Python), ESLint u oxlint + Prettier (frontend), gitleaks (secretos) |
 | CI | GitHub Actions: lint, pruebas, base de datos local con pgTAP, construcción |
 
@@ -869,14 +872,15 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 |---|---|---|
 | **F0 — Fundaciones** | Repositorio, estructura, ADR, herramientas, CI, Supabase local, plantilla de migración y prueba, `.env.example` | Proyecto vacío que compila y pasa la CI |
 | **F1 — Núcleo de datos y seguridad** | Esquemas `app` y `api`, `institucion`, fecha escolar, auditoría, `operacion_idempotente`, privilegios base, pruebas de exposición | pgTAP demuestra que `anon` y `authenticated` no tocan las tablas |
-| **F2 — Acceso** | Cuentas, roles, invitación (Brevo), inicio de sesión, inactividad, cambio de operador, regla del último administrador; interfaz de inicio y estructura de la aplicación | Matriz de acceso probada |
-| **F3 — Organización escolar** | Años (preparación y activo), aulas, calendario, horario versionado y excepciones, información institucional | Validaciones de horario y precedencia probadas |
-| **F4 — Estudiantes** | ID de estudiante, documentos, registro individual, asignaciones por fecha, traslados, retiros, búsqueda | Pruebas de superposición y de D/D-1 |
-| **F5 — Importación PDF** | Lector por caracteres con decodificación por fuente, vista previa, conteo contra el Resumen, confirmación | Las 4 nóminas reales se procesan bien (de forma local) |
-| **F6 — Carnets** | Token, emisión, lotes, PDF por aula, reposición selectiva | Impresión y lectura comprobadas en papel |
-| **F7 — Ingreso, salida y cierre diario** | Escáner (cámara y USB), manual, idempotencia, estados de resultado, salida regular, cierre manual, relación diaria, avisos | **Corte 1: piloto mínimo** + respaldo operativo |
-| **F8 — Justificaciones y regularización** | Justificaciones, regularización, presencia sin hora, suspensiones, bloqueos y habilitaciones, casos en revisión, deshacer cierre | Tabla de precedencias de la sección 7.5 probada |
-| **F9 — Cierre mensual y reportes** | Cierre mensual versionado, reapertura, estados del año, Excel oficial, estadísticas, actividad | **Corte 2: núcleo E1 completo** |
+| **F2 — Acceso** | Cuentas, roles, invitación (Brevo), inicio de sesión, inactividad, cambio de operador, regla del último administrador; interfaz de inicio, estructura de la aplicación y administración del personal | Matriz de acceso probada ✅ (`docs/avances/F2-acceso.md`) |
+| **F3 — Organización escolar** | Años (preparación y activo), aulas, calendario, horario versionado y excepciones, información institucional, **asignaciones docentes** (movidas desde F2: dependen de las aulas) | Validaciones de horario y precedencia probadas ✅ (`docs/avances/F3-organizacion-escolar.md`) |
+| **F4 — Estudiantes** | ID de estudiante, documentos, registro individual, asignaciones por fecha, traslados, retiros, búsqueda | Pruebas de superposición y de D/D-1 ✅ (`docs/avances/F4-estudiantes.md`) |
+| **F5 — Importación PDF** | Lector por caracteres con decodificación por fuente, vista previa, conteo contra el Resumen, confirmación | Las 4 nóminas reales se procesan bien (de forma local) ✅ (`docs/avances/F5-importacion-pdf.md`) |
+| **F6 — Carnets** | Token, emisión, lotes, PDF por aula, reposición selectiva | Impresión y lectura comprobadas en papel ✅ (`docs/avances/F6-carnets.md`; impresión en papel pendiente de la usuaria) |
+| **F7 — Ingreso, salida y cierre diario** | Escáner (cámara y USB), manual, idempotencia, estados de resultado, salida regular, cierre manual, relación diaria, avisos | **Corte 1: piloto mínimo** + respaldo operativo ✅ software (`docs/avances/F7-asistencia.md`); faltan pruebas de campo y respaldo operativo |
+| **F8 — Justificaciones y regularización** | Justificaciones, regularización, presencia sin hora, suspensiones, bloqueos y habilitaciones, casos en revisión, deshacer cierre | Tabla de precedencias de la sección 7.5 probada ✅ (`docs/avances/F8-regularizacion.md`) |
+| **F9 — Cierre mensual y reportes** | Cierre mensual versionado, reapertura, estados del año, Excel oficial, estadísticas, actividad | **Corte 2: núcleo E1 completo** ✅ software (`docs/avances/F9-cierre-mensual.md`); faltan RF-EST-09/10 y Playwright |
+| **F9b — Completar el Corte 2** | Estudiantes sin asignación y preparación del año nuevo sin promoción automática (RF-EST-09, RF-EST-10); **compensar un lote de importación (RF-IMP-09), como bloque separado (N-33)**; flujos Playwright por rol (§16) | **Corte 2 declarado** |
 | **F10 — E2** | Movimientos, permanencias, salida y cierre automáticos (`pg_cron`), incidencias | Escenarios de movimientos probados |
 | **F11 — E3** | Familia, vínculos, Web Push | Prueba con dispositivos reales |
 | **F12 — E4** | Modo sin conexión, limpieza de años cerrados | Según sus decisiones |
@@ -979,8 +983,34 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-12 | **Se guarda la fecha de nacimiento**, visible solo para administrador y auxiliar. Sirve para reconocer identidades y distinguir homónimos |
 | N-13 | **Un estudiante puede tener varios apoderados con cuenta**; cada vínculo se aprueba por separado |
 | N-14 | El orden del reporte es **alfabético**, calculado por el sistema y congelado en la versión del cierre |
+| N-16 | **RF-EST-08 (decidido el 19-10-2026):** una incorporación con fecha efectiva anterior a hoy abre un **caso en revisión** solo si el aula ya tiene **registros o cierres** entre esa fecha y ayer. Sin registros, no se abre caso (así, cargar el año a mitad de curso no genera cientos de casos). La tabla `caso_revision` existe desde F4; la comprobación de registros la amplía F7 y la bandeja es F8. Nunca se inventan presencias ni faltas |
+| N-17 | **Formatos de documento:** DNI de 8 dígitos; código de estudiante de 14 dígitos; CE y pasaporte de 6 a 12 letras o dígitos en mayúsculas. Siempre como texto (conserva ceros iniciales) |
+| N-18 | **Código y DNI:** cuando un estudiante con código obtiene DNI, **ambos quedan vigentes** (uno por tipo) y se puede buscar por cualquiera. El documento principal en listados y reportes es DNI > CE > pasaporte > código. Corregir un documento erróneo lo deja **anulado** en el historial y libera el número |
+| N-22 | **Justificación por adelantado (decidido el 20-10-2026):** se puede registrar para fechas futuras dentro del año escolar (por ejemplo, un descanso médico ya aprobado). Al cerrar el día, quien no ingresó queda con J en lugar de F (RF-ASI-09) |
+| N-23 | **Ingreso registrado por error (decidido el 20-10-2026):** el administrador o el auxiliar **anula** el ingreso con motivo. Su salida dependiente se anula en la misma operación, mostrando antes el efecto (RF-COR-04). El día vuelve a pendiente, o a F si ya estaba cerrado. Nada se borra: el hecho queda marcado como anulado y auditado |
+| N-24 | **Excepción a una suspensión (decidido el 20-10-2026, RF-SUS-04):** el administrador autoriza, con motivo, una o varias fechas dentro de la suspensión en las que el estudiante **sí puede ingresar** (por ejemplo, para rendir un examen) |
+| N-25 | **Ingreso de un suspendido (decidido el 20-10-2026):** se responde con el resultado **RECHAZADO** («Estudiante con suspensión activa»), no con un error, para que la auditoría del intento no se revierta (RF-ASI-05, RF-SUS-02) |
+| N-26 | **Alcance de la suspensión (decidido el 20-10-2026):** también impide la presencia confirmada y la regularización como puntual o tardanza; la regularización como falta sí se permite |
+| N-27 | **Levantar una suspensión (decidido el 20-10-2026):** deja de regir desde una fecha indicada; si es la de inicio, queda sin efecto. Nada se borra |
+| N-28 | **Categoría de los días no lectivos (decidido el 20-10-2026):** una excepción NO_LECTIVO puede indicar FERIADO, VACACIONES o SIN_CLASES (cancelación u otro motivo) para ver el calendario por colores (verde lectivo, rojo sin clases, amarillo feriado, morado vacaciones, azul jornada especial, naranja interrupción, gris fin de semana). No cambia ninguna regla: los tres son igual de no lectivos |
+| N-29 | **Reporte preliminar (decidido el 20-10-2026):** un día todavía sin cierre queda en **blanco** y una presencia pendiente de puntualidad se marca **P**; la leyenda del preliminar lo explica. El definitivo no tiene ninguno de los dos (el cierre mensual lo exige) |
+| N-30 | **Cambio de sección dentro del colegio (decidido el 20-10-2026):** en el reporte del aula anterior la fila se sombrea como **Trasladado** desde la fecha del cambio; en la nueva aula, como **Sin matrícula** antes de esa fecha |
+| N-31 | **Exportar varias aulas (decidido el 20-10-2026):** un solo archivo Excel con **una hoja por aula** |
+| N-32 | **Papel del reporte mensual (decidido el 20-10-2026):** **A4 horizontal**, ajustado al ancho de la hoja |
+| N-33 | **Compensar un lote (decidido el 20-10-2026):** RF-IMP-09 se mantiene en el **Corte 2** y se hace en **F9b** como bloque separado. Posponerlo cambiaría el alcance aprobado |
+| N-34 | **Activar el año siguiente (decidido el 20-10-2026):** no se activa mientras el año activo siga abarcando la fecha de hoy; se permite **desde el día siguiente a su fecha de fin**. Mientras tanto, el año nuevo se prepara sin activarlo. Un año en `PREPARACION` no admite asistencia, correcciones, justificaciones ni cierres (§7.9) |
+| N-35 | **Pendientes técnicos D02 y D06 (decidido el 20-10-2026):** D02 se **cumple** como pide §9.7 (contrato `contracts/openapi.json` comparado en la CI y sobre de respuesta de los comandos). D06: **no** se reescriben los formularios solo para incorporar bibliotecas; se redacta un ADR (propuesta) que justifique mantener la validación actual o adoptar React Hook Form + Zod de forma gradual. Hasta que se apruebe, §13 no cambia |
 
-**Abiertos:** ninguno que bloquee el inicio. Los pendientes nuevos se registran aquí con el siguiente número (N-15…).
+**Abiertos**
+
+| ID | Pendiente | Conducta mientras falte |
+|---|---|---|
+| N-15 | **Logo institucional** (RF-ORG-05): dónde guardarlo sin Storage en el plan gratuito (archivo estático en el frontend, como el escudo actual, o en la base de datos) | El carnet y los reportes usan el escudo del repositorio (`frontend/public/images`). La configuración institucional edita solo texto |
+| N-19 | **Filas repetidas en la nómina** (**ratificado el 20-10-2026**): una fila **idéntica** a otra se cuenta una vez y se informa en la vista previa; el mismo documento con datos distintos **rechaza** la nómina | Decidido: así funciona el lector |
+| N-20 | **Documento ya registrado con otro nombre o fecha de nacimiento** (**ratificado el 20-10-2026**): la fila queda **en conflicto** y no se importa; se revisa en la ficha (corrección con motivo) y se vuelve a importar. Nunca se une ni se corrige solo | Decidido: así funciona la importación |
+| N-21 | **Silueta por sexo en el carnet:** la Base no guarda el sexo del estudiante (N-02). Para imprimir una silueta de hombre y otra de mujer habría que guardarlo (la nómina lo trae; el registro manual tendría que pedirlo) | El carnet lleva una **silueta neutra** |
+
+Los pendientes nuevos se registran aquí con el siguiente número (N-36…).
 
 ## 19. Riesgos vigentes
 
@@ -999,6 +1029,91 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.17 — 20 de octubre de 2026
+
+- Decisiones de la usuaria tras la segunda revisión de la auditoría: **N-33** (RF-IMP-09 en F9b, bloque separado), **N-34** (activar el año siguiente solo después del fin del activo; marcación del día solo en el año `ACTIVO`; §7.9) y **N-35** (cumplir D02; propuesta de ADR para D06). Plan (§15): F9b incluye RF-IMP-09. Siguiente pendiente: **N-36**.
+
+### v2.16 — 20 de octubre de 2026
+
+- **Auditoría integral y estabilización** (`docs/auditoria/2026-10-20-auditoria-integral.md`, rama `fase-09/auditoria-integral`). Sin reglas nuevas; precisiones de implementación:
+  - cerrar el año pone la causa `FIN_DE_AÑO` a las asignaciones que llegaban abiertas hasta el fin del año (RF-EST-07, previsto en F4 para C2);
+  - un día sin asignación efectiva ni ingreso físico (por ejemplo, tras un retiro retroactivo) no produce estado diario (invariante 8), aunque tenga una regularización o una justificación;
+  - toda modificación de un mes toma un bloqueo compartido del mes y el cierre mensual uno exclusivo: la instantánea del cierre coincide siempre con el estado vivo (invariante 11, ADR-08); reabrir un mes bloquea la fila del año igual que cerrar el año (E-19 bajo concurrencia).
+- Playwright queda configurado (§13): pila efímera completa con datos ficticios, 14 flujos por rol y trabajo de CI. Siguiente pendiente: **N-33**.
+
+### v2.15 — 20 de octubre de 2026
+
+- Plan (§15): se agrega **F9b** para lo que falta del Corte 2 (RF-EST-09/10 y Playwright), que no tenía fase. El tablero `docs/avances/README.md` reúne todo lo pendiente («Lo que falta») para retomar en otra sesión.
+
+### v2.14 — 20 de octubre de 2026
+
+- **F9 terminada en software** (`docs/avances/F9-cierre-mensual.md`): cierre mensual versionado con reapertura y mes cerrado protegido (E-18, E-22), cerrar y reabrir el año (E-19), reporte mensual preliminar y definitivo en pantalla y en Excel con la plantilla de los auxiliares (E-21), estadísticas (E-20), resumen de actividad, consulta de auditoría (RF-AUD-01) y bandeja de avisos internos.
+- Precisión: un mes se considera terminado en su último día o en el fin del año escolar, lo que ocurra antes.
+- Para declarar el Corte 2 faltan RF-EST-09/10 (estudiantes sin asignación y preparación del año nuevo), que no tenían fase, y los flujos Playwright.
+
+### v2.13 — 20 de octubre de 2026
+
+- Decisiones para F9 (reporte mensual): **N-29** (preliminar: blanco sin cierre, P pendiente), **N-30** (cambio de sección = Trasladado / Sin matrícula), **N-31** (una hoja por aula) y **N-32** (A4 horizontal).
+
+### v2.12 — 20 de octubre de 2026
+
+- Ajustes de interfaz pedidos por la usuaria (rama `fase-08b/ajustes-interfaz`): documento mostrado solo con su número; botones visibles en Carnets; registro manual con la lista del aula en orden alfabético, filtros y un botón por estudiante («Más…» para motivo, nota u hora anotada); filtro por grado y sección en Estudiantes; calendario mensual por colores con **N-28** (categoría de los días no lectivos).
+
+### v2.11 — 20 de octubre de 2026
+
+- **F8 terminada en software** (`docs/avances/F8-regularizacion.md`): justificaciones (también por adelantado), regularización, presencia confirmada, anulación de ingresos, suspensiones con excepciones y levantamiento, deshacer cierre, bloqueos y habilitaciones, y bandeja de casos en revisión. La función única de recálculo aplica toda la §7.5 (E-16) y la suspensión cumple E-23.
+- Precisiones de implementación: un cambio de calendario (no lectivo o jornada especial) sobre una fecha con registros abre un caso `CAMBIO_CALENDARIO`; la interrupción no. Bloqueos y habilitaciones no son retroactivos. Hasta F9, «periodo abierto» = año no cerrado.
+
+### v2.10 — 20 de octubre de 2026
+
+- Decisiones del bloque B de F8 ratificadas por la usuaria: **N-25** (RECHAZADO para el ingreso de un suspendido), **N-26** (la suspensión también impide la presencia confirmada y la regularización de presencia) y **N-27** (levantar desde una fecha).
+
+### v2.9 — 20 de octubre de 2026
+
+- Decisiones para F8: **N-22** (justificación por adelantado), **N-23** (anular un ingreso registrado por error) y **N-24** (excepción a una suspensión = fechas con ingreso permitido).
+- Precisión de implementación: mientras no exista el cierre mensual (F9), «periodo abierto» en F8 significa **año escolar no cerrado**; la comprobación vive en una sola función que F9 amplía con el cierre mensual.
+
+### v2.8 — 20 de octubre de 2026
+
+- **F7 terminada en software** (`docs/avances/F7-asistencia.md`): hechos de asistencia, estado diario con función única de recálculo (§7.5), ingreso QR y manual, salida regular y manual con motivo, cierre diario con vista previa, relación diaria (CSV) y avisos de cierre pendiente. **N-16 completado** (`app.aula_tiene_registros_entre` mira hechos y cierres).
+- Precisiones de implementación de C1: una salida por día; la relación diaria se exporta como CSV de texto desde el navegador; el escáner ignora el mismo carnet durante 4 segundos.
+- El Corte 1 se declara completo cuando la usuaria haga las pruebas de campo (cámara, lector USB, 3–5 puestos) y exista el respaldo operativo (§12.3).
+
+### v2.7 — 20 de octubre de 2026
+
+- **F6 terminada** (`docs/avances/F6-carnets.md`): credenciales con huella SHA-256 y una sola activa por estudiante, PDF en el servidor con ReportLab (§13 decidido), reposición con motivo, `credencial_resolver` solo con sesión de ADMIN o AUXILIAR. El carnet sigue la maqueta de la usuaria con **silueta neutra**.
+- **N-19 y N-20 ratificados** por la usuaria (filas repetidas de la nómina; documento ya registrado con otros datos).
+- Nuevo pendiente **N-21** (silueta por sexo requeriría guardar el sexo).
+
+### v2.6 — 19 de octubre de 2026
+
+- **F5 terminada** (`docs/avances/F5-importacion-pdf.md`). E-07 comprobado de forma local: las 4 nóminas reales coinciden con su Resumen (34, 1, 1, 1).
+- §6.4.1 precisada: la nómina de 34 tiene 36 filas porque repite 2 estudiantes en filas idénticas; con la versión fijada de `pdfplumber` no aparece el desplazamiento, que se conserva como respaldo.
+- Nuevos pendientes **N-19** (filas repetidas) y **N-20** (documento con otros datos), con la conducta aplicada mientras se ratifican.
+- Precisiones de implementación: la confirmación vuelve a leer el PDF (las filas aplicadas salen del archivo y no del navegador); el lote guarda la huella SHA-256 y el resultado por fila sin copiar datos personales; un estudiante ya registrado sin aula en el periodo se **incorpora** con su mismo ID.
+
+### v2.5 — 19 de octubre de 2026
+
+- **F4 terminada** (`docs/avances/F4-estudiantes.md`). Se resolvieron **N-16** (casos en revisión por incorporación retroactiva solo si hay registros), **N-17** (formatos de documento) y **N-18** (código y DNI vigentes a la vez; anulación de documentos erróneos).
+- Precisiones de implementación: la causa `FIN_DE_AÑO` no se elige a mano (la pondrá el cierre del año, C2) y `CAMBIO_AULA` la pone el cambio de aula; el término exige motivo para todas las causas (invariante 10); el docente consulta estudiantes solo del día de hoy y de sus aulas; corregir las fechas de un año mueve las asignaciones abiertas al nuevo fin y rechaza dejar alguna fuera.
+- Invitaciones (F2): un rechazo de Auth y una clave secreta mal configurada ya no se muestran como resultado incierto (`invitacion_rechazada`, `configuracion_incompleta`).
+
+### v2.4 — 20 de octubre de 2026
+
+- **F2 estabilizada** tras la auditoría del 19-10-2026 (`docs/avances/F2-acceso.md`, «Estabilización»): invitación con estado durable y conciliación con Auth (§9.5, §11.2), prohibición de autoasignación de roles (RF-ACC-02), motivo al corregir datos (invariante 10), resultado incierto conservado en la interfaz (RF-ASI-05), recuperación que distingue fallos técnicos (invariante 12), inactividad compartida entre pestañas (RF-ACC-05) y `reloj_escolar` con autorización.
+- **F3 terminada** (`docs/avances/F3-organizacion-escolar.md`). Precisiones de implementación: al activar un año, el ACTIVO anterior pasa a `EN_CIERRE` (§7.9); la jornada especial con horario propio se registra como excepción del calendario más excepción de horario de la misma fecha; la zona horaria no se edita desde la aplicación; el horario general no se siembra (se configura al instalar).
+- Nuevo pendiente **N-15** (logo institucional).
+- Pruebas SQL: la batería completa se ejecuta en una base efímera (`npm run db:test:aislado`); una prueba omitida no cuenta como aprobada.
+
+### v2.3 — 19 de octubre de 2026
+
+- F2 terminada (`docs/avances/F2-acceso.md`). Las asignaciones docentes pasan a F3.
+- **Diseño de ingreso aprobado** (maqueta de Figma de la usuaria): foto de fondo (`frontend/public/images/fondo-acceso.jpg`; con autorización si aparecen menores reconocibles), tarjeta con franjas roja y amarilla, colores del escudo en *tokens* (`frontend/src/index.css`). La identidad del resto de la aplicación se ajusta progresivamente.
+- «Crear cuenta nueva» solo en E3, para apoderados.
+- Cambio de operador: aviso explícito en la pantalla de ingreso (RF-ACC-06).
+- Frontend sin TanStack Query por ahora (`useConsulta` y `useComando` propios).
+- Supabase en la nube: configuración en el panel y verificación de solo lectura (§12.1). Se descarta `supabase config push` para la nube.
 
 ### v2.2 — 19 de octubre de 2026
 

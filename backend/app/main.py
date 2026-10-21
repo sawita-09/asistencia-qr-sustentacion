@@ -1,26 +1,69 @@
-"""Composición de la API. Aquí solo se registran middlewares y routers; sin lógica de negocio."""
+"""Composición de la API. Aquí solo se registran middlewares, manejadores y routers."""
 
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+import httpx
 from fastapi import FastAPI
 
 from app.core.config import get_settings
+from app.core.errors import registrar_manejadores
 from app.core.health import router as health_router
 from app.core.request_id import RequestIdMiddleware
+from app.modules.access.router import router as access_router
+from app.modules.attendance.router import router as attendance_router
+from app.modules.corrections.router import router as corrections_router
+from app.modules.credentials.router import router as credentials_router
+from app.modules.imports.router import router as imports_router
+from app.modules.monthly.router import router as monthly_router
+from app.modules.operational_rules.router import router as operational_rules_router
+from app.modules.reports.router import router as reports_router
+from app.modules.school.router import router as school_router
+from app.modules.students.router import router as students_router
 
 API_PREFIX = "/api/v1"
 
 
+@asynccontextmanager
+async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
+    settings = get_settings()
+    problema = settings.problema_clave_secreta()
+    if problema:
+        logging.getLogger(__name__).error(
+            "Configuración: %s. No se podrá invitar personal.", problema
+        )
+    # Un solo cliente HTTP compartido; la identidad va en cada petición, nunca en el cliente.
+    async with httpx.AsyncClient(timeout=settings.supabase_timeout_segundos) as http:
+        app.state.http = http
+        yield
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
+    logging.basicConfig(level=settings.log_level)
     app = FastAPI(
         title="Asistencia QR — Alfonso Ugarte",
         version=settings.app_version,
+        lifespan=ciclo_de_vida,
         # La documentación interactiva solo se publica fuera de producción.
         docs_url=None if settings.app_env == "production" else f"{API_PREFIX}/docs",
         redoc_url=None,
         openapi_url=None if settings.app_env == "production" else f"{API_PREFIX}/openapi.json",
     )
     app.add_middleware(RequestIdMiddleware)
+    registrar_manejadores(app)
     app.include_router(health_router, prefix=API_PREFIX)
+    app.include_router(access_router, prefix=API_PREFIX)
+    app.include_router(school_router, prefix=API_PREFIX)
+    app.include_router(students_router, prefix=API_PREFIX)
+    app.include_router(imports_router, prefix=API_PREFIX)
+    app.include_router(credentials_router, prefix=API_PREFIX)
+    app.include_router(attendance_router, prefix=API_PREFIX)
+    app.include_router(corrections_router, prefix=API_PREFIX)
+    app.include_router(operational_rules_router, prefix=API_PREFIX)
+    app.include_router(monthly_router, prefix=API_PREFIX)
+    app.include_router(reports_router, prefix=API_PREFIX)
     return app
 
 

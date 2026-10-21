@@ -1,0 +1,325 @@
+"""Contratos HTTP de la organización escolar (años, aulas, calendario, horarios,
+institución y asignaciones docentes). Las reglas viven en las RPC (ADR-03)."""
+
+from datetime import date, datetime, time
+from typing import Annotated, Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+from app.modules.access.schemas import Motivo
+
+EstadoAnio = Literal["PREPARACION", "ACTIVO", "EN_CIERRE", "CERRADO", "REABIERTO"]
+EstadoAula = Literal["ACTIVA", "INHABILITADA"]
+Alcance = Literal["INSTITUCION", "GRADO", "AULA"]
+TipoExcepcionCalendario = Literal["NO_LECTIVO", "JORNADA_ESPECIAL", "INTERRUPCION"]
+TipoAsignacionDocente = Literal["CURSO", "TUTORIA"]
+
+Grado = Annotated[int, Field(ge=1, le=5)]
+Seccion = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=3)]
+Tolerancia = Annotated[int, Field(ge=0, le=180)]
+TextoInstitucional = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
+]
+
+
+class _Entrada(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+# --- Años y aulas ---------------------------------------------------------------------
+
+
+class MesAbierto(BaseModel):
+    """Mes del año con aulas sin cierre mensual (lo que falta para cerrar el año)."""
+
+    mes: date
+    aulas: list[str]
+
+
+class Anio(BaseModel):
+    id: UUID
+    anio: int
+    inicio: date
+    fin: date
+    estado: EstadoAnio
+    aulas: int
+    creado_en: datetime
+
+
+class AnioEntrada(_Entrada):
+    operation_id: UUID
+    anio: Annotated[int, Field(ge=2020, le=2100)]
+    inicio: date
+    fin: date
+
+
+class SoloOperacion(_Entrada):
+    operation_id: UUID
+
+
+class FechasAnioEntrada(_Entrada):
+    operation_id: UUID
+    inicio: date
+    fin: date
+    motivo: Motivo
+
+
+class GradoCatalogo(BaseModel):
+    numero: int
+    nombre: str
+
+
+class Aula(BaseModel):
+    id: UUID
+    anio_id: UUID
+    anio: int
+    grado: int
+    grado_nombre: str
+    seccion: str
+    nombre: str
+    estado: EstadoAula
+    creada_en: datetime
+
+
+class AulaEntrada(_Entrada):
+    operation_id: UUID
+    anio_id: UUID
+    grado: Grado
+    seccion: Seccion
+
+
+class EstadoAulaEntrada(_Entrada):
+    operation_id: UUID
+    estado: EstadoAula
+    motivo: Motivo
+
+
+# --- Calendario ------------------------------------------------------------------------
+
+
+# N-28: solo en NO_LECTIVO; para ver el calendario por colores. Nula = sin categoría.
+CategoriaNoLectivo = Literal["FERIADO", "VACACIONES", "SIN_CLASES"]
+
+
+class ExcepcionCalendario(BaseModel):
+    id: UUID
+    anio_id: UUID
+    fecha: date
+    alcance: Alcance
+    grado: int | None
+    aula_id: UUID | None
+    aula: str | None
+    tipo: TipoExcepcionCalendario
+    categoria: CategoriaNoLectivo | None = None
+    hora_interrupcion: time | None
+    motivo: str
+    creada_en: datetime
+    # Solo al crear o eliminar: caso abierto si la fecha ya tenía registros (§7.2).
+    caso_revision_id: UUID | None = None
+
+
+class ExcepcionCalendarioEntrada(_Entrada):
+    operation_id: UUID
+    anio_id: UUID
+    fecha: date
+    alcance: Alcance
+    grado: Grado | None = None
+    aula_id: UUID | None = None
+    tipo: TipoExcepcionCalendario
+    hora_interrupcion: time | None = None
+    motivo: Motivo
+    categoria: CategoriaNoLectivo | None = None
+
+
+class EliminarEntrada(_Entrada):
+    operation_id: UUID
+    motivo: Motivo
+
+
+class DiaEscolar(BaseModel):
+    aula_id: UUID
+    fecha: date
+    lectivo: bool
+    origen: str
+    tipo: TipoExcepcionCalendario | None
+    excepcion_id: UUID | None
+    hora_interrupcion: time | None
+
+
+# --- Horarios ---------------------------------------------------------------------------
+
+
+class _ValoresHorario(BaseModel):
+    apertura: time
+    entrada: time
+    tolerancia_minutos: int
+    limite_qr: time
+    salida_regular: time
+    fin_salida: time
+
+
+class HorarioVersion(_ValoresHorario):
+    id: UUID
+    numero: int
+    vigente_desde: datetime
+    motivo: str
+    creada_en: datetime
+
+
+class HorarioVersionEntrada(_Entrada):
+    operation_id: UUID
+    apertura: time
+    entrada: time
+    tolerancia_minutos: Tolerancia
+    limite_qr: time
+    salida_regular: time
+    fin_salida: time
+    motivo: Motivo
+
+
+class ExcepcionHorario(_ValoresHorario):
+    id: UUID
+    anio_id: UUID
+    fecha: date
+    alcance: Alcance
+    grado: int | None
+    aula_id: UUID | None
+    aula: str | None
+    motivo: str
+    creada_en: datetime
+
+
+class ExcepcionHorarioEntrada(_Entrada):
+    operation_id: UUID
+    anio_id: UUID
+    fecha: date
+    alcance: Alcance
+    grado: Grado | None = None
+    aula_id: UUID | None = None
+    apertura: time
+    entrada: time
+    tolerancia_minutos: Tolerancia
+    limite_qr: time
+    salida_regular: time
+    fin_salida: time
+    motivo: Motivo
+
+
+class HorarioEfectivo(BaseModel):
+    aula_id: UUID
+    fecha: date
+    origen: str
+    version_id: UUID | None
+    version_numero: int | None
+    excepcion_id: UUID | None
+    apertura: time | None
+    entrada: time | None
+    tolerancia_minutos: int | None
+    limite_qr: time | None
+    salida_regular: time | None
+    fin_salida: time | None
+
+
+# --- Institución --------------------------------------------------------------------------
+
+CAMPOS_INSTITUCION = (
+    "numero_ie",
+    "nombre_ie",
+    "codigo_modular",
+    "dre_codigo",
+    "dre_nombre",
+    "ugel_codigo",
+    "ugel_nombre",
+    "gestion",
+    "nivel",
+    "turno",
+    "departamento",
+    "provincia",
+    "distrito",
+)
+
+
+class Institucion(BaseModel):
+    numero_ie: str
+    nombre_ie: str
+    codigo_modular: str
+    dre_codigo: str
+    dre_nombre: str
+    ugel_codigo: str
+    ugel_nombre: str
+    gestion: str
+    nivel: str
+    turno: str
+    departamento: str
+    provincia: str
+    distrito: str
+    zona_horaria: str
+    actualizado_en: datetime
+
+
+class DatosInstitucion(_Entrada):
+    numero_ie: TextoInstitucional | None = None
+    nombre_ie: TextoInstitucional | None = None
+    codigo_modular: TextoInstitucional | None = None
+    dre_codigo: TextoInstitucional | None = None
+    dre_nombre: TextoInstitucional | None = None
+    ugel_codigo: TextoInstitucional | None = None
+    ugel_nombre: TextoInstitucional | None = None
+    gestion: TextoInstitucional | None = None
+    nivel: TextoInstitucional | None = None
+    turno: TextoInstitucional | None = None
+    departamento: TextoInstitucional | None = None
+    provincia: TextoInstitucional | None = None
+    distrito: TextoInstitucional | None = None
+
+
+class InstitucionEntrada(_Entrada):
+    operation_id: UUID
+    datos: DatosInstitucion
+    motivo: Motivo
+
+
+# --- Asignaciones docentes ------------------------------------------------------------------
+
+
+class CuentaResumen(BaseModel):
+    id: UUID
+    nombres: str
+    apellidos: str
+    correo: str | None
+
+
+class AulaResumen(BaseModel):
+    id: UUID
+    anio_id: UUID
+    anio: int
+    nombre: str
+    estado: EstadoAula
+
+
+class AsignacionDocente(BaseModel):
+    id: UUID
+    cuenta: CuentaResumen
+    aula: AulaResumen
+    tipo: TipoAsignacionDocente
+    inicio: date
+    fin: date
+    vigente: bool
+    motivo_termino: str | None
+    creada_en: datetime
+
+
+class AsignacionDocenteEntrada(_Entrada):
+    operation_id: UUID
+    cuenta_id: UUID
+    aula_id: UUID
+    tipo: TipoAsignacionDocente
+    inicio: date | None = None
+    fin: date | None = None
+
+
+class TerminarAsignacionEntrada(_Entrada):
+    operation_id: UUID
+    fin: date
+    motivo: Motivo

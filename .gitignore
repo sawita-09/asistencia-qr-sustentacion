@@ -17,6 +17,10 @@
 *.jpeg
 *.png
 !frontend/public/**/*.png
+!backend/app/modules/credentials/recursos/*.png
+# Imágenes públicas del frontend (escudo, fondo de acceso). Ver frontend/public/images/LEEME.md.
+!frontend/public/images/*.jpg
+!frontend/public/images/*.jpeg
 Documentos*Sensibles/
 datos_reales/
 respaldos/
@@ -45,6 +49,10 @@ dist/
 coverage/
 *.tsbuildinfo
 .vite/
+# Artefactos de Playwright (la configuración los escribe en /tmp; por si se cambia).
+frontend/e2e/resultados/
+frontend/test-results/
+frontend/playwright-report/
 
 # ---------------------------------------------------------------------------
 # Supabase local

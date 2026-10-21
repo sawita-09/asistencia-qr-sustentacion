@@ -1,0 +1,330 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes } from 'react-router'
+import { afterEach, describe, expect, test, vi } from 'vitest'
+
+import { ContextoSesion, type ValorSesion } from '../../auth/contexto'
+import { servicioEstudiantes } from '../../services/estudiantes'
+import { servicioOrganizacion } from '../../services/organizacion'
+import type { CuentaActual, RolPersonal } from '../../types/acceso'
+import type { EstudianteDetalle, EstudianteResumen } from '../../types/estudiantes'
+import { ADMIN, ANIO_2026, AULA_1A } from '../organizacion/pruebas'
+import { EstudiantesPage } from './EstudiantesPage'
+import { FichaEstudiantePage } from './FichaEstudiantePage'
+
+// Datos ficticios.
+const AULA_1B = { ...AULA_1A, id: 'aula-1b', seccion: 'B', nombre: '1.º B' }
+
+const ANA: EstudianteResumen = {
+  id: 'est-1',
+  codigo: 'EST-000001',
+  apellidos: 'Quispe Rojas',
+  nombres: 'Ana',
+  aula: { id: AULA_1A.id, nombre: '1.º A', anio: 2026, asignacion_id: 'asig-1' },
+  proxima_aula: null,
+  fecha_nacimiento: '2012-05-01',
+  documento: { tipo: 'DNI', numero: '01234567' },
+}
+
+const FICHA: EstudianteDetalle = {
+  ...ANA,
+  creado_en: '2026-03-16T13:00:00Z',
+  documentos: [
+    {
+      id: 'doc-1',
+      tipo: 'DNI',
+      numero: '01234567',
+      estado: 'VIGENTE',
+      registrado_en: '2026-03-16T13:00:00Z',
+      anulado_en: null,
+      motivo_anulacion: null,
+      reemplaza_a: null,
+    },
+  ],
+  asignaciones: [
+    {
+      id: 'asig-1',
+      aula: {
+        id: AULA_1A.id,
+        nombre: '1.º A',
+        grado: 1,
+        seccion: 'A',
+        anio_id: ANIO_2026.id,
+        anio: 2026,
+      },
+      inicio: '2026-03-16',
+      fin: '2026-12-18',
+      origen: 'REGISTRO',
+      causa_termino: null,
+      causa_descripcion: null,
+      motivo_termino: null,
+      vigente: true,
+    },
+  ],
+  casos_abiertos: 0,
+}
+
+function como(roles: RolPersonal[], elemento: React.ReactNode, ruta = '/estudiantes') {
+  const cuenta: CuentaActual = { ...ADMIN, roles }
+  const valor: ValorSesion = {
+    sesion: { estado: 'autenticado', cuenta },
+    ingresar: vi.fn(),
+    completarIngreso: vi.fn(),
+    cerrarSesion: vi.fn(),
+    reintentar: vi.fn(),
+  }
+  return render(
+    <ContextoSesion.Provider value={valor}>
+      <MemoryRouter initialEntries={[ruta]}>
+        <Routes>
+          <Route path="/estudiantes" element={elemento} />
+          <Route path="/estudiantes/:id" element={elemento} />
+        </Routes>
+      </MemoryRouter>
+    </ContextoSesion.Provider>,
+  )
+}
+
+function organizacion() {
+  vi.spyOn(servicioOrganizacion, 'listarAnios').mockResolvedValue([ANIO_2026])
+  vi.spyOn(servicioOrganizacion, 'listarAulas').mockResolvedValue([AULA_1A, AULA_1B])
+}
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+describe('EstudiantesPage', () => {
+  test('el auxiliar ve documento, nacimiento y el total real', async () => {
+    organizacion()
+    const buscar = vi.spyOn(servicioEstudiantes, 'buscar').mockResolvedValue({
+      total: 41,
+      limite: 20,
+      desplazamiento: 0,
+      fecha: '2026-10-19',
+      filas: [ANA],
+    })
+
+    como(['AUXILIAR'], <EstudiantesPage />)
+
+    const tabla = await screen.findByRole('table')
+    // Solo el número (sin «DNI» delante), conservando el cero inicial (E-06).
+    expect(within(tabla).getByText('01234567')).toBeInTheDocument()
+    expect(within(tabla).queryByText(/DNI/)).toBeNull()
+    expect(within(tabla).getByRole('columnheader', { name: 'Nacimiento' })).toBeInTheDocument()
+    expect(screen.getByText('Mostrando 1–1 de 41')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Registrar estudiante/ })).toBeInTheDocument()
+    expect(buscar.mock.calls[0]![0]).toMatchObject({ limite: 20, desplazamiento: 0 })
+  })
+
+  test('filtra por grado y luego por sección del grado', async () => {
+    organizacion()
+    vi.spyOn(servicioOrganizacion, 'listarAulas').mockResolvedValue([
+      AULA_1A,
+      AULA_1B,
+      { ...AULA_1A, id: 'aula-2a', grado: 2, nombre: '2.º A' },
+    ])
+    const buscar = vi.spyOn(servicioEstudiantes, 'buscar').mockResolvedValue({
+      total: 1,
+      limite: 20,
+      desplazamiento: 0,
+      fecha: '2026-10-19',
+      filas: [ANA],
+    })
+    como(['AUXILIAR'], <EstudiantesPage />)
+    await screen.findByRole('table')
+
+    await userEvent.selectOptions(screen.getByLabelText('Grado'), '1')
+    expect(buscar.mock.lastCall![0]).toMatchObject({ grado: 1, aula_id: undefined })
+    const secciones = within(screen.getByLabelText('Sección / aula'))
+      .getAllByRole('option')
+      .map((o) => o.textContent)
+    expect(secciones).toEqual(['Todas las secciones', '1.º A', '1.º B'])
+
+    await userEvent.selectOptions(screen.getByLabelText('Sección / aula'), 'aula-1b')
+    expect(buscar.mock.lastCall![0]).toMatchObject({ grado: 1, aula_id: 'aula-1b' })
+  })
+
+  test('quien empieza en una fecha futura muestra su próxima aula, no «Sin aula»', async () => {
+    organizacion()
+    vi.spyOn(servicioEstudiantes, 'buscar').mockResolvedValue({
+      total: 1,
+      limite: 20,
+      desplazamiento: 0,
+      fecha: '2026-10-19',
+      filas: [
+        {
+          ...ANA,
+          aula: null,
+          proxima_aula: {
+            id: 'aula-5c',
+            nombre: '5.º C',
+            anio: 2026,
+            asignacion_id: 'a',
+            desde: '2026-10-20',
+          },
+        },
+      ],
+    })
+
+    como(['AUXILIAR'], <EstudiantesPage />)
+
+    const tabla = await screen.findByRole('table')
+    expect(within(tabla).getByText(/5\.º C desde el/)).toBeInTheDocument()
+    expect(within(tabla).queryByText('Sin aula')).toBeNull()
+  })
+
+  test('el docente no ve documentos ni puede registrar', async () => {
+    organizacion()
+    vi.spyOn(servicioEstudiantes, 'buscar').mockResolvedValue({
+      total: 1,
+      limite: 20,
+      desplazamiento: 0,
+      fecha: '2026-10-19',
+      filas: [{ ...ANA, documento: null, fecha_nacimiento: null }],
+    })
+
+    como(['DOCENTE'], <EstudiantesPage />)
+
+    const tabla = await screen.findByRole('table')
+    expect(within(tabla).queryByRole('columnheader', { name: 'Documento' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Registrar estudiante/ })).toBeNull()
+    expect(screen.getByText('Estudiantes de tus aulas asignadas hoy.')).toBeInTheDocument()
+  })
+})
+
+describe('Registrar estudiante', () => {
+  test('envía el documento como texto y muestra el ID y la advertencia de homónimos', async () => {
+    organizacion()
+    vi.spyOn(servicioEstudiantes, 'buscar').mockResolvedValue({
+      total: 0,
+      limite: 20,
+      desplazamiento: 0,
+      fecha: '2026-10-19',
+      filas: [],
+    })
+    const registrar = vi.spyOn(servicioEstudiantes, 'registrar').mockResolvedValue({
+      estudiante: FICHA,
+      advertencias: [
+        {
+          codigo: 'homonimos',
+          cantidad: 1,
+          caso_id: null,
+          mensaje: 'Ya hay estudiantes con los mismos apellidos y nombres.',
+        },
+      ],
+    })
+    const usuario = userEvent.setup()
+    como(['AUXILIAR'], <EstudiantesPage />)
+
+    await usuario.click(await screen.findByRole('button', { name: /Registrar estudiante/ }))
+    const dialogo = await screen.findByRole('dialog', { name: /Registrar estudiante/ })
+    await usuario.type(within(dialogo).getByLabelText('Apellidos'), 'Quispe Rojas')
+    await usuario.type(within(dialogo).getByLabelText('Nombres'), 'Ana')
+    await usuario.type(within(dialogo).getByLabelText('Número de documento'), '01234567')
+    await usuario.type(within(dialogo).getByLabelText('Fecha de nacimiento'), '2012-05-01')
+    await usuario.selectOptions(within(dialogo).getByLabelText('Aula'), AULA_1A.id)
+    await usuario.click(within(dialogo).getByRole('button', { name: 'Registrar' }))
+
+    expect(registrar).toHaveBeenCalledTimes(1)
+    expect(registrar.mock.calls[0]![1]).toMatchObject({
+      tipo_documento: 'DNI',
+      numero_documento: '01234567',
+      aula_id: AULA_1A.id,
+      fecha_nacimiento: '2012-05-01',
+    })
+    expect(await screen.findByText(/con el ID EST-000001/)).toBeInTheDocument()
+    expect(
+      screen.getByText('Ya hay estudiantes con los mismos apellidos y nombres.'),
+    ).toBeInTheDocument()
+  })
+
+  test('un DNI con formato inválido no se envía', async () => {
+    organizacion()
+    vi.spyOn(servicioEstudiantes, 'buscar').mockResolvedValue({
+      total: 0,
+      limite: 20,
+      desplazamiento: 0,
+      fecha: '2026-10-19',
+      filas: [],
+    })
+    const registrar = vi.spyOn(servicioEstudiantes, 'registrar')
+    const usuario = userEvent.setup()
+    como(['ADMIN'], <EstudiantesPage />)
+
+    await usuario.click(await screen.findByRole('button', { name: /Registrar estudiante/ }))
+    const dialogo = await screen.findByRole('dialog', { name: /Registrar estudiante/ })
+    await usuario.type(within(dialogo).getByLabelText('Número de documento'), '1234567')
+    await usuario.click(within(dialogo).getByRole('button', { name: 'Registrar' }))
+
+    expect(within(dialogo).getByText(/Formato: 8 dígitos/)).toBeInTheDocument()
+    expect(registrar).not.toHaveBeenCalled()
+  })
+})
+
+describe('FichaEstudiantePage', () => {
+  test('el auxiliar no puede elegir FALLECIMIENTO; el administrador sí', async () => {
+    organizacion()
+    vi.spyOn(servicioEstudiantes, 'obtener').mockResolvedValue(FICHA)
+    const usuario = userEvent.setup()
+    const { unmount } = como(['AUXILIAR'], <FichaEstudiantePage />, '/estudiantes/est-1')
+
+    await usuario.click(await screen.findByRole('button', { name: /Traslado o retiro/ }))
+    let causa = within(await screen.findByRole('dialog')).getByLabelText('Causa')
+    expect(within(causa).queryByRole('option', { name: 'Fallecimiento' })).toBeNull()
+    unmount()
+
+    como(['ADMIN'], <FichaEstudiantePage />, '/estudiantes/est-1')
+    await usuario.click(await screen.findByRole('button', { name: /Traslado o retiro/ }))
+    causa = within(await screen.findByRole('dialog')).getByLabelText('Causa')
+    expect(within(causa).getByRole('option', { name: 'Fallecimiento' })).toBeInTheDocument()
+  })
+
+  test('el cambio de aula envía la nueva aula, la fecha efectiva y el motivo', async () => {
+    organizacion()
+    vi.spyOn(servicioEstudiantes, 'obtener').mockResolvedValue(FICHA)
+    const cambiar = vi
+      .spyOn(servicioEstudiantes, 'cambiarAula')
+      .mockResolvedValue({ estudiante: FICHA, advertencias: [] })
+    const usuario = userEvent.setup()
+    como(['AUXILIAR'], <FichaEstudiantePage />, '/estudiantes/est-1')
+
+    await usuario.click(await screen.findByRole('button', { name: /Cambiar de aula/ }))
+    const dialogo = await screen.findByRole('dialog', { name: 'Cambiar de aula' })
+    const selector = within(dialogo).getByLabelText('Nueva aula')
+    expect(within(selector).queryByRole('option', { name: '1.º A' })).toBeNull()
+    await usuario.selectOptions(selector, AULA_1B.id)
+    const fecha = within(dialogo).getByLabelText('Fecha efectiva')
+    await usuario.clear(fecha)
+    await usuario.type(fecha, '2026-05-04')
+    await usuario.type(within(dialogo).getByLabelText('Motivo'), 'Reubicación por pedido')
+    await usuario.click(within(dialogo).getByRole('button', { name: 'Cambiar de aula' }))
+
+    expect(cambiar).toHaveBeenCalledWith(expect.any(String), 'est-1', {
+      aula_id: AULA_1B.id,
+      fecha_efectiva: '2026-05-04',
+      motivo: 'Reubicación por pedido',
+    })
+    expect(await screen.findByText('Cambio de aula registrado.')).toBeInTheDocument()
+  })
+
+  test('el docente ve solo nombre, ID y aula', async () => {
+    organizacion()
+    vi.spyOn(servicioEstudiantes, 'obtener').mockResolvedValue({
+      ...FICHA,
+      documento: null,
+      fecha_nacimiento: null,
+      documentos: null,
+      asignaciones: null,
+      creado_en: null,
+      casos_abiertos: null,
+    })
+
+    como(['DOCENTE'], <FichaEstudiantePage />, '/estudiantes/est-1')
+
+    expect(await screen.findByText('Quispe Rojas, Ana')).toBeInTheDocument()
+    expect(screen.getByText('Aula: 1.º A')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Documentos' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Corregir datos/ })).toBeNull()
+  })
+})

@@ -1,0 +1,146 @@
+/**
+ * Apoyo común de las pruebas de punta a punta (Playwright) contra la pila
+ * efímera de supabase/e2e/entorno_e2e.sh. Cuentas y datos FICTICIOS.
+ */
+import { expect, request, type APIRequestContext, type Page } from '@playwright/test'
+
+export const CUENTAS = {
+  admin: { correo: 'admin@e2e.local', contrasena: 'AdminE2E2026', nombres: 'Directora' },
+  auxiliar: { correo: 'auxiliar@e2e.local', contrasena: 'AuxiliarE2E2026', nombres: 'Auxiliar' },
+  docente: { correo: 'docente@e2e.local', contrasena: 'DocenteE2E2026', nombres: 'Docente' },
+  // Usuario de Auth sin cuenta en el sistema (no entra a la aplicación).
+  sinCuenta: { correo: 'sincuenta@e2e.local', contrasena: 'SinCuentaE2E2026', nombres: '' },
+} as const
+
+export type Rol = keyof typeof CUENTAS
+
+function variable(nombre: string): string {
+  const valor = process.env[nombre]
+  if (!valor) throw new Error(`Falta ${nombre}: levanta la pila con supabase/e2e/entorno_e2e.sh`)
+  return valor
+}
+
+export const ENTORNO = {
+  get api() {
+    return variable('E2E_API_URL')
+  },
+  get supabase() {
+    return variable('E2E_SUPABASE_URL')
+  },
+  get clavePublica() {
+    return variable('E2E_SUPABASE_PUBLISHABLE_KEY')
+  },
+  get correo() {
+    return variable('E2E_CORREO_URL')
+  },
+  get tokenQr() {
+    return variable('E2E_TOKEN_QR')
+  },
+  get tokenQr2() {
+    return variable('E2E_TOKEN_QR_2')
+  },
+}
+
+/** Inicia sesión por la pantalla de ingreso y espera el inicio. */
+export async function ingresar(page: Page, rol: Rol) {
+  const cuenta = CUENTAS[rol]
+  await page.goto('/ingresar')
+  await page.getByLabel('Correo electrónico').fill(cuenta.correo)
+  await page.getByLabel('Contraseña', { exact: true }).fill(cuenta.contrasena)
+  await page.getByRole('button', { name: 'Ingresar' }).click()
+  await expect(page.getByRole('heading', { name: `Hola, ${cuenta.nombres}` })).toBeVisible()
+}
+
+/** Token de acceso de Auth (contraseña) para llamar a la API directamente. */
+export async function tokenDeAuth(rol: Rol): Promise<string> {
+  const contexto = await request.newContext()
+  const respuesta = await contexto.post(`${ENTORNO.supabase}/auth/v1/token?grant_type=password`, {
+    headers: { apikey: ENTORNO.clavePublica },
+    data: { email: CUENTAS[rol].correo, password: CUENTAS[rol].contrasena },
+  })
+  expect(respuesta.ok(), 'Auth debe aceptar la contraseña de prueba').toBeTruthy()
+  const cuerpo = (await respuesta.json()) as { access_token: string }
+  await contexto.dispose()
+  return cuerpo.access_token
+}
+
+/** Ruta completa de la API (el prefijo /api/v1 no sobrevive a baseURL + ruta absoluta). */
+export const ruta = (camino: string) => `${ENTORNO.api}${camino}`
+
+/** Contexto HTTP contra la API con la sesión del rol (la sesión queda registrada en el servidor). */
+export async function apiComo(rol: Rol): Promise<APIRequestContext> {
+  const token = await tokenDeAuth(rol)
+  const contexto = await request.newContext({
+    extraHTTPHeaders: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+  })
+  const inicio = await contexto.post(ruta('/sesion/iniciar'))
+  expect(inicio.ok(), 'la API debe registrar la sesión').toBeTruthy()
+  return contexto
+}
+
+export function nuevoOperationId(): string {
+  return crypto.randomUUID()
+}
+
+/** Fecha escolar de hoy (America/Lima) en ISO. */
+export function hoyLima(): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Lima',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date())
+}
+
+/** Último día lectivo (lunes a viernes) anterior a hoy, en ISO. */
+export function ultimoDiaLectivoAnterior(): string {
+  const [a, m, d] = hoyLima().split('-').map(Number)
+  const fecha = new Date(Date.UTC(a!, m! - 1, d!))
+  do {
+    fecha.setUTCDate(fecha.getUTCDate() - 1)
+  } while (fecha.getUTCDay() === 0 || fecha.getUTCDay() === 6)
+  return fecha.toISOString().slice(0, 10)
+}
+
+/** Primer día del mes anterior, en ISO (null si no cae en el año escolar de hoy). */
+export function mesAnterior(): string | null {
+  const [a, m] = hoyLima().split('-').map(Number)
+  if (m === 1) return null
+  return `${a}-${String(m! - 1).padStart(2, '0')}-01`
+}
+
+/** Primer día de lunes a viernes de un mes (ISO `AAAA-MM-01`), en ISO. */
+export function primerDiaLectivo(mes: string): string {
+  const fecha = new Date(`${mes.slice(0, 7)}-01T12:00:00Z`)
+  while (fecha.getUTCDay() === 0 || fecha.getUTCDay() === 6)
+    fecha.setUTCDate(fecha.getUTCDate() + 1)
+  return fecha.toISOString().slice(0, 10)
+}
+
+type Correo = { ID: string; To: { Address: string }[]; Subject: string }
+
+/** Último correo capturado por Mailpit para un destinatario (nunca sale un correo real). */
+export async function ultimoCorreoPara(
+  destinatario: string,
+): Promise<{ asunto: string; enlaces: string[] }> {
+  const contexto = await request.newContext({ baseURL: ENTORNO.correo })
+  let elegido: Correo | undefined
+  await expect
+    .poll(
+      async () => {
+        const lista = await contexto.get('/api/v1/messages?limit=50')
+        const cuerpo = (await lista.json()) as { messages: Correo[] }
+        elegido = cuerpo.messages.find((m) => m.To.some((t) => t.Address === destinatario))
+        return Boolean(elegido)
+      },
+      { timeout: 20_000, message: `debe llegar un correo a ${destinatario}` },
+    )
+    .toBeTruthy()
+  const detalle = await contexto.get(`/api/v1/message/${elegido!.ID}`)
+  const cuerpo = (await detalle.json()) as { HTML: string; Text: string }
+  const enlaces = [...(cuerpo.HTML + '\n' + cuerpo.Text).matchAll(/https?:\/\/[^\s"'<>]+/g)].map(
+    (m) => m[0].replace(/&amp;/g, '&'),
+  )
+  await contexto.dispose()
+  return { asunto: elegido!.Subject, enlaces }
+}

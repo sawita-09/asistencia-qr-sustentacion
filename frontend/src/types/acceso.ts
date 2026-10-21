@@ -1,0 +1,46 @@
+/** Contratos del módulo de acceso (backend/app/modules/access/schemas.py). */
+
+export type RolPersonal = 'ADMIN' | 'AUXILIAR' | 'DOCENTE'
+
+export const ETIQUETA_ROL: Record<RolPersonal, string> = {
+  ADMIN: 'Administrador',
+  AUXILIAR: 'Auxiliar',
+  DOCENTE: 'Docente',
+}
+
+export type CuentaActual = {
+  id: string
+  tipo: 'PERSONAL' | 'FAMILIA'
+  nombres: string
+  apellidos: string
+  correo: string | null
+  roles: RolPersonal[]
+  sesion_vence_en: string
+}
+
+export type ActividadSesion = {
+  sesion_vence_en: string
+}
+
+export type EstadoCuenta = 'ACTIVA' | 'INACTIVA'
+
+export type Personal = {
+  id: string
+  nombres: string
+  apellidos: string
+  correo: string | null
+  roles: RolPersonal[]
+  estado: EstadoCuenta
+  activacion_pendiente: boolean
+  ultimo_ingreso: string | null
+  creada_en: string
+}
+
+export type PaginaPersonal = {
+  total: number
+  limite: number
+  desplazamiento: number
+  filas: Personal[]
+}
+
+export const ROLES_PERSONAL: readonly RolPersonal[] = ['ADMIN', 'AUXILIAR', 'DOCENTE']

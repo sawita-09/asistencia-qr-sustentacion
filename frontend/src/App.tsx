@@ -1,11 +1,103 @@
+import { lazy, Suspense } from 'react'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+
+import { ProveedorSesion } from './auth/ProveedorSesion'
+import { RutaProtegida, RutaSoloPublica } from './auth/Rutas'
+import { IngresarPage } from './features/acceso/IngresarPage'
+import { NuevaContrasenaPage } from './features/acceso/NuevaContrasenaPage'
+import { RecuperarPage } from './features/acceso/RecuperarPage'
+import { CierrePage } from './features/asistencia/CierrePage'
+import { RegistroManualPage } from './features/asistencia/RegistroManualPage'
+import { RelacionDiariaPage } from './features/asistencia/RelacionDiariaPage'
+import { CarnetsPage } from './features/carnets/CarnetsPage'
+import { CasosRevisionPage } from './features/correcciones/CasosRevisionPage'
+import { CorreccionPage } from './features/correcciones/CorreccionPage'
+import { JustificacionesPage } from './features/correcciones/JustificacionesPage'
+import { SuspensionesPage } from './features/correcciones/SuspensionesPage'
+import { EstudiantesPage } from './features/estudiantes/EstudiantesPage'
+import { ImportarNominaPage } from './features/estudiantes/ImportarNominaPage'
+import { FichaEstudiantePage } from './features/estudiantes/FichaEstudiantePage'
+import { AvisosPage } from './features/avisos/AvisosPage'
+import { InicioPage } from './features/inicio/InicioPage'
+import { CierreMensualPage } from './features/mensual/CierreMensualPage'
+import { ActividadPage } from './features/reportes/ActividadPage'
+import { AuditoriaPage } from './features/reportes/AuditoriaPage'
+import { EstadisticasPage } from './features/reportes/EstadisticasPage'
+import { ReporteMensualPage } from './features/reportes/ReporteMensualPage'
+import { AniosPage } from './features/organizacion/AniosPage'
+import { BloqueosPage } from './features/organizacion/BloqueosPage'
+import { CalendarioPage } from './features/organizacion/CalendarioPage'
+import { DocentesPage } from './features/organizacion/DocentesPage'
+import { HorariosPage } from './features/organizacion/HorariosPage'
+import { InstitucionPage } from './features/organizacion/InstitucionPage'
+import { PersonalPage } from './features/personal/PersonalPage'
+import { Cargando } from './components/Cargando'
+import { LayoutAutenticado } from './layouts/LayoutAutenticado'
+
+// El escáner carga la biblioteca de la cámara solo cuando se entra a esa pantalla.
+const EscanerPage = lazy(() =>
+  import('./features/asistencia/EscanerPage').then((m) => ({ default: m.EscanerPage })),
+)
+
 export default function App() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
-      <section className="max-w-md text-center">
-        <h1 className="text-2xl font-semibold text-slate-900">Asistencia QR</h1>
-        <p className="mt-2 text-slate-600">I. E. N.º 88021 «Alfonso Ugarte»</p>
-        <p className="mt-6 text-sm text-slate-500">Sistema en construcción.</p>
-      </section>
-    </main>
+    <BrowserRouter>
+      <ProveedorSesion>
+        <Routes>
+          <Route element={<RutaSoloPublica />}>
+            <Route path="/ingresar" element={<IngresarPage />} />
+            <Route path="/recuperar" element={<RecuperarPage />} />
+          </Route>
+          {/* Los enlaces de correo crean una sesión: estas rutas no redirigen. */}
+          <Route path="/activar" element={<NuevaContrasenaPage variante="activar" />} />
+          <Route path="/restablecer" element={<NuevaContrasenaPage variante="restablecer" />} />
+
+          <Route element={<RutaProtegida />}>
+            <Route element={<LayoutAutenticado />}>
+              <Route index element={<InicioPage />} />
+              <Route path="/avisos" element={<AvisosPage />} />
+              <Route element={<RutaProtegida roles={['ADMIN']} />}>
+                <Route path="/personal" element={<PersonalPage />} />
+                <Route path="/organizacion/anios" element={<AniosPage />} />
+                <Route path="/organizacion/institucion" element={<InstitucionPage />} />
+                <Route path="/organizacion/docentes" element={<DocentesPage />} />
+              </Route>
+              <Route element={<RutaProtegida roles={['ADMIN', 'AUXILIAR', 'DOCENTE']} />}>
+                <Route path="/estudiantes" element={<EstudiantesPage />} />
+                <Route path="/estudiantes/:id" element={<FichaEstudiantePage />} />
+                <Route path="/carnets" element={<CarnetsPage />} />
+                <Route path="/asistencia/relacion" element={<RelacionDiariaPage />} />
+                <Route path="/reportes/estadisticas" element={<EstadisticasPage />} />
+              </Route>
+              <Route element={<RutaProtegida roles={['ADMIN', 'AUXILIAR']} />}>
+                <Route path="/estudiantes/importar" element={<ImportarNominaPage />} />
+                <Route
+                  path="/asistencia/escaner"
+                  element={
+                    <Suspense fallback={<Cargando texto="Cargando el escáner…" />}>
+                      <EscanerPage />
+                    </Suspense>
+                  }
+                />
+                <Route path="/asistencia/manual" element={<RegistroManualPage />} />
+                <Route path="/asistencia/cierre" element={<CierrePage />} />
+                <Route path="/asistencia/cierre-mensual" element={<CierreMensualPage />} />
+                <Route path="/reportes/mensual" element={<ReporteMensualPage />} />
+                <Route path="/reportes/actividad" element={<ActividadPage />} />
+                <Route path="/reportes/auditoria" element={<AuditoriaPage />} />
+                <Route path="/asistencia/correccion" element={<CorreccionPage />} />
+                <Route path="/asistencia/justificaciones" element={<JustificacionesPage />} />
+                <Route path="/asistencia/suspensiones" element={<SuspensionesPage />} />
+                <Route path="/asistencia/casos" element={<CasosRevisionPage />} />
+                <Route path="/organizacion/calendario" element={<CalendarioPage />} />
+                <Route path="/organizacion/horarios" element={<HorariosPage />} />
+                <Route path="/organizacion/bloqueos" element={<BloqueosPage />} />
+              </Route>
+            </Route>
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </ProveedorSesion>
+    </BrowserRouter>
   )
 }

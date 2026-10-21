@@ -1,0 +1,191 @@
+import {
+  Activity,
+  Backpack,
+  ChartColumn,
+  ScrollText,
+  Ban,
+  Building2,
+  ClipboardPen,
+  FileSpreadsheet,
+  FileCheck,
+  FilePen,
+  ListChecks,
+  Lock,
+  ScanLine,
+  CalendarCheck2,
+  CalendarDays,
+  Clock,
+  GraduationCap,
+  House,
+  Inbox,
+  IdCard,
+  School,
+  ShieldBan,
+  Users,
+} from 'lucide-react'
+
+import type { RolPersonal } from '../types/acceso'
+
+export type ElementoMenu = {
+  ruta: string
+  texto: string
+  Icono: typeof House
+  roles: readonly RolPersonal[] | null
+}
+
+export type GrupoMenu = { titulo: string | null; elementos: ElementoMenu[] }
+
+/**
+ * Solo módulos que ya existen (cada fase agrega los suyos: asistencia en F7,
+ * correcciones en F8, cierre mensual y reportes en F9). El menú es una guía: la autorización la decide el servidor.
+ */
+export const GRUPOS_MENU: GrupoMenu[] = [
+  { titulo: null, elementos: [{ ruta: '/', texto: 'Inicio', Icono: House, roles: null }] },
+  {
+    titulo: 'Asistencia',
+    elementos: [
+      {
+        ruta: '/asistencia/escaner',
+        texto: 'Escáner',
+        Icono: ScanLine,
+        roles: ['ADMIN', 'AUXILIAR'],
+      },
+      {
+        ruta: '/asistencia/manual',
+        texto: 'Registro manual',
+        Icono: ClipboardPen,
+        roles: ['ADMIN', 'AUXILIAR'],
+      },
+      {
+        ruta: '/asistencia/cierre',
+        texto: 'Cierre del día',
+        Icono: Lock,
+        roles: ['ADMIN', 'AUXILIAR'],
+      },
+      {
+        ruta: '/asistencia/cierre-mensual',
+        texto: 'Cierre mensual',
+        Icono: CalendarCheck2,
+        roles: ['ADMIN', 'AUXILIAR'],
+      },
+      {
+        ruta: '/asistencia/correccion',
+        texto: 'Corrección del día',
+        Icono: FilePen,
+        roles: ['ADMIN', 'AUXILIAR'],
+      },
+      {
+        ruta: '/asistencia/justificaciones',
+        texto: 'Justificaciones',
+        Icono: FileCheck,
+        roles: ['ADMIN', 'AUXILIAR'],
+      },
+      {
+        ruta: '/asistencia/suspensiones',
+        texto: 'Suspensiones',
+        Icono: Ban,
+        roles: ['ADMIN', 'AUXILIAR'],
+      },
+      {
+        ruta: '/asistencia/casos',
+        texto: 'Casos en revisión',
+        Icono: Inbox,
+        roles: ['ADMIN', 'AUXILIAR'],
+      },
+      {
+        ruta: '/asistencia/relacion',
+        texto: 'Relación diaria',
+        Icono: ListChecks,
+        roles: ['ADMIN', 'AUXILIAR', 'DOCENTE'],
+      },
+    ],
+  },
+  {
+    titulo: 'Reportes',
+    elementos: [
+      {
+        ruta: '/reportes/mensual',
+        texto: 'Reporte mensual',
+        Icono: FileSpreadsheet,
+        roles: ['ADMIN', 'AUXILIAR'],
+      },
+      {
+        ruta: '/reportes/estadisticas',
+        texto: 'Estadísticas',
+        Icono: ChartColumn,
+        roles: ['ADMIN', 'AUXILIAR', 'DOCENTE'],
+      },
+      {
+        ruta: '/reportes/actividad',
+        texto: 'Actividad',
+        Icono: Activity,
+        roles: ['ADMIN', 'AUXILIAR'],
+      },
+      {
+        ruta: '/reportes/auditoria',
+        texto: 'Auditoría',
+        Icono: ScrollText,
+        roles: ['ADMIN', 'AUXILIAR'],
+      },
+    ],
+  },
+  {
+    titulo: 'Comunidad educativa',
+    elementos: [
+      {
+        ruta: '/estudiantes',
+        texto: 'Estudiantes',
+        Icono: Backpack,
+        roles: ['ADMIN', 'AUXILIAR', 'DOCENTE'],
+      },
+      {
+        ruta: '/carnets',
+        texto: 'Carnets QR',
+        Icono: IdCard,
+        roles: ['ADMIN', 'AUXILIAR', 'DOCENTE'],
+      },
+      { ruta: '/personal', texto: 'Personal', Icono: Users, roles: ['ADMIN'] },
+      {
+        ruta: '/organizacion/docentes',
+        texto: 'Asignación docente',
+        Icono: GraduationCap,
+        roles: ['ADMIN'],
+      },
+    ],
+  },
+  {
+    titulo: 'Organización escolar',
+    elementos: [
+      { ruta: '/organizacion/anios', texto: 'Años y aulas', Icono: School, roles: ['ADMIN'] },
+      {
+        ruta: '/organizacion/calendario',
+        texto: 'Calendario escolar',
+        Icono: CalendarDays,
+        roles: ['ADMIN', 'AUXILIAR'],
+      },
+      {
+        ruta: '/organizacion/horarios',
+        texto: 'Horarios',
+        Icono: Clock,
+        roles: ['ADMIN', 'AUXILIAR'],
+      },
+      {
+        ruta: '/organizacion/bloqueos',
+        texto: 'Bloqueos y habilitaciones',
+        Icono: ShieldBan,
+        roles: ['ADMIN', 'AUXILIAR'],
+      },
+    ],
+  },
+  {
+    titulo: 'Configuración',
+    elementos: [
+      {
+        ruta: '/organizacion/institucion',
+        texto: 'Institución',
+        Icono: Building2,
+        roles: ['ADMIN'],
+      },
+    ],
+  },
+]

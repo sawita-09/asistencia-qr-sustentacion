@@ -26,6 +26,9 @@ apoderados.
 - Docker (para la base de datos local de Supabase)
 - Supabase CLI: fijada en `package.json` de la raíz (`npm ci` en la raíz)
 
+Para probar la aplicación paso a paso (instalación, `.env`, primer administrador y
+qué encender), ver [`docs/guias/instalacion-local.md`](docs/guias/instalacion-local.md).
+
 ## Comandos
 
 ```bash
@@ -41,6 +44,10 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy app && uv run
 npm run db:start            # levanta PostgreSQL + Auth locales (Docker)
 npm run db:reset            # aplica migraciones desde cero
 npm run db:test             # ejecuta pruebas pgTAP
+npm run db:test:aislado     # TODA la batería SQL en una base efímera (lint, pgTAP, concurrencia)
+
+# Punta a punta (Playwright): pila efímera completa con datos ficticios
+DETENER=1 bash supabase/e2e/entorno_e2e.sh   # ver docs/guias/pruebas-punta-a-punta.md
 ```
 
 ## Reglas del repositorio
