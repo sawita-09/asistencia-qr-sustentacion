@@ -117,10 +117,23 @@ export type AsignacionEstudiante = {
 }
 
 /** Ficha. Para el docente, los campos del historial llegan en null. */
+/** Asignación anulada al compensar un lote de importación (RF-IMP-09, N-38). */
+export type AsignacionAnulada = {
+  id: string
+  aula: string
+  anio: number
+  inicio: string
+  fin: string
+  anulada_en: string
+  anulada_por: string | null
+  motivo: string
+}
+
 export type EstudianteDetalle = EstudianteResumen & {
   creado_en: string | null
   documentos: Documento[] | null
   asignaciones: AsignacionEstudiante[] | null
+  asignaciones_anuladas?: AsignacionAnulada[] | null
   casos_abiertos: number | null
 }
 

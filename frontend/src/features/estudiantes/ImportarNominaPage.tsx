@@ -2,6 +2,7 @@ import { ArrowLeft, FileUp } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 
+import { tieneAlgunRol, useCuenta } from '../../auth/contexto'
 import { Aviso } from '../../components/Aviso'
 import { Boton } from '../../components/Boton'
 import { EstadoComandoAviso } from '../../components/EstadoComandoAviso'
@@ -40,6 +41,7 @@ const TONO: Record<Clasificacion, 'exito' | 'neutro' | 'aviso' | 'peligro'> = {
  * o nada; el PDF no se guarda.
  */
 export function ImportarNominaPage() {
+  const esAdmin = tieneAlgunRol(useCuenta().roles, ['ADMIN'])
   const anios = useAnioElegido()
   const aulas = useAulas(anios.elegido?.id ?? null).filter((a) => a.estado === 'ACTIVA')
   const [aulaId, setAulaId] = useState('')
@@ -85,12 +87,22 @@ export function ImportarNominaPage() {
         <ArrowLeft className="size-4" aria-hidden="true" />
         Estudiantes
       </Link>
-      <div>
-        <h1 className="text-2xl font-semibold text-texto">Importar nómina</h1>
-        <p className="mt-1 text-sm text-texto-suave">
-          Solo la «Nómina de Matrícula» en PDF descargada de SIAGIE. El archivo se lee y se
-          descarta: no se guarda. Importar nunca quita estudiantes.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold text-texto">Importar nómina</h1>
+          <p className="mt-1 text-sm text-texto-suave">
+            Solo la «Nómina de Matrícula» en PDF descargada de SIAGIE. El archivo se lee y se
+            descarta: no se guarda. Importar nunca quita estudiantes.
+          </p>
+        </div>
+        {esAdmin ? (
+          <Link
+            to="/estudiantes/importar/lotes"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-borde bg-superficie px-4 text-sm font-medium text-texto hover:bg-fondo"
+          >
+            Lotes importados
+          </Link>
+        ) : null}
       </div>
 
       {resultado ? (

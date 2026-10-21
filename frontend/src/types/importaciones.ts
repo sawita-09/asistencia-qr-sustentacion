@@ -77,3 +77,62 @@ export type ResultadoImportacion = {
     caso_revision_id: string | null
   }[]
 }
+
+// --- Compensar un lote equivocado (RF-IMP-09, N-38, N-39) ---------------------------------------
+
+export type Compensacion = {
+  id: string
+  creada_en: string
+  por: string | null
+  motivo: string
+  resumen: Partial<
+    Record<'asignaciones_anuladas' | 'dias_recalculados' | 'casos_descartados', number>
+  >
+}
+
+export type LoteImportacion = {
+  id: string
+  creado_en: string
+  autor: string | null
+  aula: string
+  anio: number
+  registradas: number
+  incorporadas: number
+  omitidas: number
+  compensacion: Compensacion | null
+}
+
+export type PaginaLotes = {
+  total: number
+  limite: number
+  desplazamiento: number
+  filas: LoteImportacion[]
+}
+
+export type DependenciasAsignacion = {
+  ingresos: number
+  regularizaciones: number
+  justificaciones: number
+  meses_cerrados: string[]
+  movimiento_posterior: boolean
+  /** F derivadas del cierre: no bloquean, se quitan al compensar. */
+  dias_derivados: number
+  bloqueada: boolean
+}
+
+export type FilaCompensacion = {
+  orden: number
+  resultado: 'REGISTRADA' | 'INCORPORADA'
+  estudiante: { id: string; codigo: string; apellidos: string; nombres: string }
+  asignacion: { id: string; inicio: string; fin: string } | null
+  dependencias: DependenciasAsignacion | null
+}
+
+export type VistaCompensacion = {
+  lote: { id: string; creado_en: string; autor: string | null; aula: string; anio: number }
+  compensacion: Compensacion | null
+  filas: FilaCompensacion[]
+  bloqueadas: number
+  compensable: boolean
+  resultado?: Compensacion['resumen'] | null
+}
