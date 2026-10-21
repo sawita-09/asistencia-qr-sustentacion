@@ -102,8 +102,12 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     void cargar(controlador.signal)
     // Si la sesión se cierra en otra pestaña, esta también vuelve al ingreso.
     const { data } = supabase.auth.onAuthStateChange((evento) => {
-      if (evento === 'SIGNED_OUT' && sesionRef.current.estado === 'autenticado') {
-        setSesion({ estado: 'anonimo', aviso: null })
+      // Sobre el estado MÁS RECIENTE: si esta pestaña ya cerró la sesión (con su aviso)
+      // pero aún no redibujó, el evento no debe borrar ese aviso.
+      if (evento === 'SIGNED_OUT') {
+        setSesion((previa) =>
+          previa.estado === 'autenticado' ? { estado: 'anonimo', aviso: null } : previa,
+        )
       }
     })
     return () => {
