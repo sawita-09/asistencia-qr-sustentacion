@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Invariante 11 y E-19 bajo concurrencia (auditoría 20-10-2026), con dos sesiones reales:
-#   a) el cierre mensual y una anulación de justificación del mismo mes a la vez: la
-#      instantánea VIGENTE coincide con el estado vivo (la modificación espera al
-#      cierre y entonces ve el mes cerrado);
+#   a) el cierre mensual y una anulación de justificación del mismo mes a la vez, en los
+#      dos órdenes: la instantánea VIGENTE coincide con el estado vivo
+#        a1) la anulación empieza primero: el cierre la espera y la refleja;
+#        a2) el cierre empieza primero: la anulación lo espera y ve el mes cerrado;
 #   b) cerrar el año y reabrir un mes a la vez: nunca queda un año CERRADO con un mes
 #      abierto, en ninguno de los dos órdenes.
 #
@@ -48,7 +49,7 @@ SQL
 )
 
 # Año EN_CIERRE que va del primer día del mes anterior al último día de ese mes, un aula y un estudiante.
-read -r ANIO AULA E1 MES D1 < <("${PSQL[@]}" <<SQL
+read -r ANIO AULA E1 MES D1 D2 < <("${PSQL[@]}" <<SQL
 with p as (select (date_trunc('month', app.fecha_escolar()) - interval '1 month')::date as mes,
                   (date_trunc('month', app.fecha_escolar()) - interval '1 day')::date as fin),
 a as (insert into app.anio_escolar (anio, inicio, fin, estado) select extract(year from mes)::int, mes, fin, 'EN_CIERRE' from p returning id, inicio),
@@ -60,6 +61,8 @@ h as (insert into app.horario_version (apertura, entrada, tolerancia_minutos, li
       values (time '00:00', time '00:00', 0, time '23:58', time '23:58', time '23:59', 'Concurrencia mensual') returning id)
 select (select id from a) || ' ' || (select id from x) || ' ' || (select id from e) || ' ' || (select mes from p) || ' '
        || (select d::date from p, generate_series(p.mes, p.mes + 6, interval '1 day') d where extract(isodow from d) <= 5 limit 1)
+       || ' '
+       || (select d::date from p, generate_series(p.mes, p.mes + 6, interval '1 day') d where extract(isodow from d) <= 5 offset 1 limit 1)
   from (select count(*) from s) ss, (select count(*) from h) hh;
 SQL
 )
@@ -105,10 +108,35 @@ fallo=0
 
 # Preparación: justificación del primer día lectivo y cierre de todos los días del mes.
 como "$X2" "$S2" "select api.justificacion_registrar(gen_random_uuid(), '$E1', array['$D1'::date], 'FALTA', 'Certificado') ->> 'omitidas'" 0 >/dev/null
+como "$X2" "$S2" "select api.justificacion_registrar(gen_random_uuid(), '$E1', array['$D2'::date], 'FALTA', 'Certificado') ->> 'omitidas'" 0 >/dev/null
 como "$X1" "$S1" "select count(*) from (select api.cierre_diario_ejecutar(gen_random_uuid(), 'AULA', g::date, '$AULA') from generate_series('$MES'::date, ('$MES'::date + interval '1 month - 1 day')::date, interval '1 day') g where extract(isodow from g) <= 5) t" 0 >/dev/null
-J1="$("${PSQL[@]}" -c "select id from app.justificacion where estudiante_id = '$E1'")"
+J1="$("${PSQL[@]}" -c "select j.id from app.justificacion j join app.justificacion_fecha f on f.justificacion_id = j.id where j.estudiante_id = '$E1' and f.fecha = '$D1'")"
+J2="$("${PSQL[@]}" -c "select j.id from app.justificacion j join app.justificacion_fecha f on f.justificacion_id = j.id where j.estudiante_id = '$E1' and f.fecha = '$D2'")"
+celda() {  # $1 fecha → símbolo en la versión VIGENTE
+  "${PSQL[@]}" -c "select f.celdas -> (extract(day from '$1'::date)::int - 1) ->> 's' from app.cierre_mensual c join app.cierre_mensual_fila f on f.cierre_id = c.id where c.aula_id = '$AULA' and c.estado = 'VIGENTE'"
+}
 
-# a) Cierre mensual y anulación de la justificación a la vez (invariante 11) --------------------------------
+# a1) La anulación empieza primero y el cierre llega mientras (invariante 11) ---------------------------------
+como "$X2" "$S2" "select api.justificacion_anular(gen_random_uuid(), '$J2', 'Registrada por error') -> 'justificacion' ->> 'estado'" 2 >/tmp/concurrencia_mes_a0.log 2>&1 &
+PID=$!
+sleep 0.7
+set +e
+como "$X1" "$S1" "select api.cierre_mensual_ejecutar(gen_random_uuid(), '$MES', 'SECUNDARIA') -> 'aulas' -> 0 ->> 'estado'" 0 >/tmp/concurrencia_mes_a0c.log 2>&1
+RA0C=$?
+wait "$PID"
+RA0=$?
+set -e
+VIVO0="$("${PSQL[@]}" -c "select coalesce((select clasificacion_final from app.estado_diario where estudiante_id = '$E1' and fecha = '$D2'), 'SIN_ESTADO')")"
+CELDA0="$(celda "$D2")"
+echo "a1) anular justificación: código $RA0 · cierre mensual: código $RA0C ($(grep -h -m1 -o 'ERROR: .*' /tmp/concurrencia_mes_a0c.log || echo 'aceptado')) · estado vivo: $VIVO0 · celda de la versión vigente: $CELDA0"
+if [[ "$RA0" != "0" || "$RA0C" != "0" || "$VIVO0" != "FALTA" || "$CELDA0" != "F" ]]; then
+  echo "FALLO a1): el cierre no esperó a la anulación en curso: su instantánea no refleja el estado vivo."
+  fallo=1
+fi
+# Reapertura para repetir con el otro orden.
+como "$X1" "$S1" "select api.cierre_mensual_reabrir(gen_random_uuid(), '$AULA', '$MES', 'Prueba de concurrencia') ->> 'estado'" 0 >/dev/null
+
+# a2) El cierre empieza primero y la anulación llega mientras (invariante 11) --------------------------------
 como "$X1" "$S1" "select api.cierre_mensual_ejecutar(gen_random_uuid(), '$MES', 'SECUNDARIA') -> 'aulas' -> 0 ->> 'estado'" 2 >/tmp/concurrencia_mes_a1.log 2>&1 &
 PID=$!
 sleep 0.7
@@ -119,10 +147,10 @@ wait "$PID"
 RA1=$?
 set -e
 VIVO="$("${PSQL[@]}" -c "select coalesce((select clasificacion_final from app.estado_diario where estudiante_id = '$E1' and fecha = '$D1'), 'SIN_ESTADO')")"
-CELDA="$("${PSQL[@]}" -c "select f.celdas -> (extract(day from '$D1'::date)::int - 1) ->> 's' from app.cierre_mensual c join app.cierre_mensual_fila f on f.cierre_id = c.id where c.aula_id = '$AULA' and c.estado = 'VIGENTE'")"
-echo "a) cierre mensual: código $RA1 · anular justificación: código $RA2 ($(grep -h -m1 -o 'ERROR: .*' /tmp/concurrencia_mes_a2.log || echo 'aceptada')) · estado vivo: $VIVO · celda de la versión vigente: $CELDA"
+CELDA="$(celda "$D1")"
+echo "a2) cierre mensual: código $RA1 · anular justificación: código $RA2 ($(grep -h -m1 -o 'ERROR: .*' /tmp/concurrencia_mes_a2.log || echo 'aceptada')) · estado vivo: $VIVO · celda de la versión vigente: $CELDA"
 if [[ "$RA1" != "0" || "$CELDA" != "J" || "$VIVO" != "JUSTIFICADA" || "$RA2" == "0" ]]; then
-  echo "FALLO a): la instantánea del cierre mensual no coincide con el estado vivo, o la modificación entró en un mes cerrado."
+  echo "FALLO a2): la instantánea del cierre mensual no coincide con el estado vivo, o la modificación entró en un mes cerrado."
   fallo=1
 fi
 
