@@ -62,7 +62,40 @@ jobs:
       - run: supabase db lint --schema app,api --level warning --fail-on warning
       - run: supabase test db
       - name: Pruebas de concurrencia
-        run: for f in supabase/tests/concurrencia/*.sh; do bash "$f"; done
+        # Cada script sale con 1 si falla y con 2 si se omite: ambos detienen el trabajo.
+        run: for f in supabase/tests/concurrencia/*.sh; do bash "$f" || exit 1; done
+
+  punta-a-punta:
+    name: Punta a punta (Playwright sobre Supabase + API + frontend)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.121.0
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm ci
+        working-directory: frontend
+      - run: uv sync --locked
+        working-directory: backend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - name: Pila efímera con datos ficticios y pruebas Playwright
+        run: DETENER=1 bash supabase/tests/entorno_e2e.sh
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-informe
+          path: /tmp/asistencia-qr-e2e/informe
+          retention-days: 7
 
   secretos:
     name: Búsqueda de secretos

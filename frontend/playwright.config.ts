@@ -1,0 +1,37 @@
+import { defineConfig, devices } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+
+/**
+ * Pruebas de punta a punta contra la pila efímera que levanta
+ * supabase/tests/entorno_e2e.sh (Supabase + API + frontend con datos ficticios).
+ * Las variables E2E_* salen de /tmp/asistencia-qr-e2e/entorno.env.
+ */
+const archivo = process.env.E2E_ENTORNO ?? '/tmp/asistencia-qr-e2e/entorno.env'
+try {
+  for (const linea of readFileSync(archivo, 'utf8').split('\n')) {
+    const [clave, ...resto] = linea.split('=')
+    if (clave && resto.length > 0 && !process.env[clave]) process.env[clave] = resto.join('=')
+  }
+} catch {
+  // Sin el archivo: se exigen las variables en el entorno (lo comprueban las pruebas).
+}
+
+export default defineConfig({
+  testDir: './e2e',
+  fullyParallel: false,
+  workers: 1,
+  retries: 0,
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
+  // Los artefactos van fuera del repositorio (y fuera del directorio que vigila Vite).
+  reporter: [['list'], ['html', { open: 'never', outputFolder: '/tmp/asistencia-qr-e2e/informe' }]],
+  outputDir: '/tmp/asistencia-qr-e2e/resultados',
+  use: {
+    baseURL: process.env.E2E_BASE_URL ?? 'http://127.0.0.1:5174',
+    locale: 'es-PE',
+    timezoneId: 'America/Lima',
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+  },
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+})

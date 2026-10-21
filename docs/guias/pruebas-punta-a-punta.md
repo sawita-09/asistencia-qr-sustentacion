@@ -1,0 +1,57 @@
+# Pruebas de punta a punta (Playwright)
+
+Flujos completos por rol (Base Maestra §13 y §16) contra una **pila efímera completa**:
+Supabase (PostgreSQL + Auth + API de datos + correo capturado con Mailpit), la API FastAPI y
+el frontend compilado para producción. Todo con **datos ficticios**; nunca toca la base
+local de demostración (`npm run db:start`), la base de la batería SQL ni la nube.
+
+## Ejecutar
+
+```bash
+# Una sola vez: navegador de Playwright (se guarda en la caché del usuario, no es global)
+cd frontend && npx playwright install chromium && cd ..
+
+# Levanta la pila (Docker), siembra los datos y deja todo encendido
+bash supabase/tests/entorno_e2e.sh
+cd frontend && npm run test:e2e          # repetible mientras la pila siga arriba
+
+# Todo en uno (lo mismo que hace la CI): levanta, prueba y apaga
+DETENER=1 bash supabase/tests/entorno_e2e.sh
+
+bash supabase/tests/entorno_e2e.sh apagar   # solo apagar
+```
+
+- Directorio de trabajo: `/tmp/asistencia-qr-e2e` (configuración, `entorno.env` con las
+  direcciones y claves de demostración, registros de la API y del frontend, informe y trazas
+  de Playwright). Puertos: API de datos 54361, base 54362, correo 54364, API 8010,
+  frontend 5174.
+- Al repetir el script, la base se reinicia (`db reset`) y se vuelve a sembrar: cada
+  ejecución parte del mismo estado.
+- Las cuentas de prueba están en `frontend/e2e/apoyo.ts` (`admin@e2e.local`,
+  `auxiliar@e2e.local`, `docente@e2e.local`). La semilla vive en
+  `supabase/tests/e2e_semilla.sql`; la nómina PDF sintética la genera
+  `supabase/tests/e2e_nomina.py`.
+
+## Qué cubren (`frontend/e2e/*.spec.ts`)
+
+| Archivo | Flujos |
+|---|---|
+| `acceso` | Ingreso por rol y menú según rol; contraseña incorrecta; cierre de sesión / cambio de operador; la API niega por rol aunque se invoque directamente (docente sin documentos, auxiliar sin reabrir meses); sin token, 401 |
+| `personal` | Invitación durable: el correo se captura en Mailpit, la persona activa su cuenta desde el enlace e ingresa; el mismo correo no se invita dos veces |
+| `estudiantes` | Alta individual con DNI con cero inicial y rechazo del documento duplicado; importación de la nómina sintética (vista previa, fila duplicada, confirmación todo o nada, segunda importación sin válidas) |
+| `carnets` | Emisión con descarga del PDF; con carnet activo solo cabe reponer |
+| `asistencia` | Escáner con lector (teclado): fallo de red **antes** de llegar al servidor (incierto y reintento con la misma clave) y **después** de confirmar (se consulta la operación y se muestra el resultado real); token desconocido rechazado; registro manual; cierre del día y relación diaria (F para quien no ingresó; el docente solo hoy y sin documentos) |
+| `correcciones` | Justificación que convierte la F en J y anulación que la revierte |
+| `mensual` | Cierre mensual del mes anterior, reporte definitivo con versión, descarga del Excel; reapertura solo del administrador con motivo y vuelta a preliminar |
+
+Lo que estas pruebas **no** acreditan: cámara real, lector USB físico, impresión, varios
+puestos a la vez ni la red del colegio (pruebas de campo, Base §16). Un token tecleado
+no equivale a un lector USB real (E-15).
+
+## Escribir pruebas nuevas
+
+- Selectores por rol y etiqueta (`getByRole`, `getByLabel`), nunca por clases.
+- Un comando que puede fallar por la red se prueba con `page.route` (abortar antes, o
+  `route.fetch()` + `route.abort()` para «después de confirmar»).
+- Los artefactos van fuera del repositorio (`/tmp/asistencia-qr-e2e`): el servidor de
+  desarrollo de Vite recarga la página si se escriben archivos dentro del proyecto.

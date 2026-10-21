@@ -1,0 +1,92 @@
+-- Semilla FICTICIA del entorno de punta a punta (supabase/tests/entorno_e2e.sh).
+-- Variables: :admin, :aux, :doc (ids de auth.users ya creados por la API de Auth)
+-- y :token_qr (token en claro de un carnet; en la base solo va su huella).
+-- Se ejecuta como postgres sobre la pila efímera; nunca sobre otra base.
+\set ON_ERROR_STOP on
+begin;
+
+-- Cuentas de personal (la primera administradora por el procedimiento de instalación).
+select app.crear_primer_administrador(:'admin', 'Directora', 'Prueba E2E');
+insert into app.cuenta (id, tipo, nombres, apellidos) values
+  (:'aux', 'PERSONAL', 'Auxiliar', 'Prueba E2E'),
+  (:'doc', 'PERSONAL', 'Docente', 'Prueba E2E');
+insert into app.cuenta_rol (cuenta_id, rol) values (:'aux', 'AUXILIAR'), (:'doc', 'DOCENTE');
+
+-- Año escolar del año actual (ACTIVO), tres aulas y un horario de prueba con la
+-- ventana QR abierta todo el día (el cierre de hoy se permite a cualquier hora).
+create temp table semilla as
+select extract(year from app.fecha_escolar())::int as anio, app.fecha_escolar() as hoy,
+       (date_trunc('month', app.fecha_escolar()) - interval '1 month')::date as mes_anterior;
+insert into app.anio_escolar (anio, inicio, fin, estado)
+select anio, make_date(anio, 1, 2), make_date(anio, 12, 30), 'ACTIVO' from semilla;
+insert into app.aula (anio_id, grado, seccion)
+select a.id, g, s from app.anio_escolar a, (values (1, 'A'), (1, 'B'), (2, 'A')) v(g, s);
+insert into app.horario_version (apertura, entrada, tolerancia_minutos, limite_qr, salida_regular, fin_salida, motivo)
+values (time '00:00', time '00:00', 0, time '23:58', time '23:58', time '23:59', 'Horario de prueba E2E');
+-- Hoy es lectivo aunque sea fin de semana (jornada especial).
+insert into app.calendario_excepcion (anio_id, fecha, alcance, tipo, motivo)
+select a.id, s.hoy, 'INSTITUCION', 'JORNADA_ESPECIAL', 'Prueba E2E' from app.anio_escolar a, semilla s;
+
+-- Estudiantes ficticios: tres en 1.º A, dos en 1.º B, desde el inicio del año.
+create temp table alumnos (apellidos text, nombres text, dni text, seccion text);
+insert into alumnos values
+  ('Aguilar Prueba', 'Ana', '90000001', 'A'), ('Benites Prueba', 'Luis', '90000002', 'A'), ('Cruz Prueba', 'Mía', '90000003', 'A'),
+  ('Díaz Prueba', 'Pedro', '90000004', 'B'), ('Espinoza Prueba', 'Rosa', '90000005', 'B');
+insert into app.estudiante (apellidos, nombres, fecha_nacimiento, creado_por)
+select apellidos, nombres, date '2012-05-01', :'admin' from alumnos order by dni;
+insert into app.documento_estudiante (estudiante_id, tipo, numero, registrado_por)
+select e.id, 'DNI', al.dni, :'admin' from app.estudiante e join alumnos al on al.apellidos = e.apellidos;
+insert into app.asignacion_estudiante (estudiante_id, aula_id, anio_id, vigencia, origen, registrada_por)
+select e.id, x.id, x.anio_id, daterange(a.inicio, a.fin, '[]'), 'REGISTRO', :'admin'
+  from app.estudiante e join alumnos al on al.apellidos = e.apellidos
+  join app.aula x on x.grado = 1 and x.seccion = al.seccion join app.anio_escolar a on a.id = x.anio_id;
+
+-- El docente es tutor de 1.º A.
+insert into app.asignacion_docente (cuenta_id, aula_id, tipo, vigencia, creada_por)
+select :'doc', x.id, 'TUTORIA', daterange(a.inicio, a.fin + 1, '[)'), :'admin'
+  from app.aula x join app.anio_escolar a on a.id = x.anio_id where x.grado = 1 and x.seccion = 'A';
+
+-- Carnet de Ana con un token conocido (solo para teclearlo en el escáner).
+with l as (
+  insert into app.lote_credencial (tipo, aula_id, cantidad, huella_lote, emitido_por)
+  select 'EMISION', x.id, 1, repeat('0', 64), :'admin' from app.aula x where x.grado = 1 and x.seccion = 'A' returning id
+)
+insert into app.credencial (estudiante_id, token_hash, lote_id, emitida_por)
+select e.id, encode(sha256(convert_to(:'token_qr', 'UTF8')), 'hex'), l.id, :'admin'
+  from app.estudiante e, l where e.apellidos = 'Aguilar Prueba';
+
+-- Mes anterior (si cae dentro del año): días lectivos cerrados en 1.º A y 1.º B,
+-- con dos ingresos manuales de Ana, para probar el cierre mensual y el reporte.
+-- (psql no sustituye variables dentro de un bloque DO: se pasa por un parámetro de sesión.)
+select set_config('e2e.admin', :'admin', false);
+do $$
+declare
+  v_mes date; v_fin date; v_admin uuid := current_setting('e2e.admin')::uuid; v_aula record; d date; v_est record; n int := 0;
+begin
+  select mes_anterior into v_mes from semilla;
+  v_fin := (v_mes + interval '1 month - 1 day')::date;
+  if not exists (select 1 from app.anio_escolar a where daterange(a.inicio, a.fin, '[]') @> v_mes) then
+    raise notice 'El mes anterior no cae dentro del año escolar: sin datos de cierre mensual.';
+    return;
+  end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
+  for v_est in select e.id from app.estudiante e where e.apellidos = 'Aguilar Prueba' loop
+    for d in select g::date from generate_series(v_mes, v_fin, interval '1 day') g where extract(isodow from g) <= 5 limit 2 loop
+      n := n + 1;
+      insert into app.hecho_asistencia (estudiante_id, fecha, tipo, origen, clasificacion, actor_id, operation_id, asignacion_id, aula_id)
+      select v_est.id, d, 'INGRESO', 'MANUAL', case when n = 1 then 'PUNTUAL' else 'TARDANZA' end, v_admin, gen_random_uuid(), s.id, s.aula_id
+        from app.asignacion_estudiante s where s.estudiante_id = v_est.id;
+      perform app.recalcular_estado_diario(v_est.id, d);
+    end loop;
+  end loop;
+  for v_aula in select x.id from app.aula x where x.grado = 1 loop
+    for d in select g::date from generate_series(v_mes, v_fin, interval '1 day') g where extract(isodow from g) <= 5 loop
+      insert into app.cierre_diario (aula_id, fecha, modalidad, responsable_id) values (v_aula.id, d, 'MANUAL', v_admin);
+      for v_est in select s.estudiante_id from app.asignacion_estudiante s where s.aula_id = v_aula.id and s.vigencia @> d loop
+        perform app.recalcular_estado_diario(v_est.estudiante_id, d);
+      end loop;
+    end loop;
+  end loop;
+end $$;
+
+commit;
