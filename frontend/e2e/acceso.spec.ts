@@ -1,6 +1,4 @@
-import { expect, test } from '@playwright/test'
-
-import { apiComo, CUENTAS, ingresar, ruta, tokenDeAuth } from './apoyo'
+import { apiComo, CUENTAS, expect, ingresar, ruta, test, tokenDeAuth } from './apoyo'
 
 test.describe('Acceso del personal (RF-ACC-01, RF-ACC-04, RF-ACC-06, RF-ACC-07)', () => {
   test('cada rol ingresa y ve solo su menú; cerrar sesión cambia de operador', async ({ page }) => {
@@ -86,4 +84,13 @@ test.describe('Acceso del personal (RF-ACC-01, RF-ACC-04, RF-ACC-06, RF-ACC-07)'
       expect([401, 403]).toContain(respuesta.status())
     }
   })
+})
+
+test('el sitio sirve la CSP y las cabeceras de seguridad (Base §11.2, D03)', async ({ page }) => {
+  const respuesta = await page.goto('/ingresar')
+  const cabeceras = respuesta!.headers()
+  expect(cabeceras['content-security-policy']).toContain("script-src 'self'")
+  expect(cabeceras['content-security-policy']).toContain("frame-ancestors 'none'")
+  expect(cabeceras['referrer-policy']).toBe('no-referrer')
+  expect(cabeceras['x-frame-options']).toBe('DENY')
 })

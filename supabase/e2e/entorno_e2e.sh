@@ -117,7 +117,9 @@ echo "== Frontend (puerto $PUERTO_FRONTEND)"
   # reenvío de /api al backend de prueba.
   VITE_SUPABASE_URL="http://127.0.0.1:$PUERTO_API" VITE_SUPABASE_PUBLISHABLE_KEY="$PUBLICABLE" \
   npx vite build --outDir "$TRABAJO/dist" --emptyOutDir --logLevel warn > "$TRABAJO/frontend-build.log" 2>&1
-  VITE_PORT="$PUERTO_FRONTEND" VITE_API_PROXY="http://127.0.0.1:$PUERTO_BACKEND" \
+  # La vista previa sirve las mismas cabeceras que el sitio publicado (CSP con esta Supabase).
+  VITE_SUPABASE_URL="http://127.0.0.1:$PUERTO_API" VITE_PORT="$PUERTO_FRONTEND" \
+  VITE_API_PROXY="http://127.0.0.1:$PUERTO_BACKEND" \
   nohup npx vite preview --outDir "$TRABAJO/dist" > "$TRABAJO/frontend.log" 2>&1 &
   echo $! > "$TRABAJO/frontend.pid"
 )

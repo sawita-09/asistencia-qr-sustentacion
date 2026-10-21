@@ -1,6 +1,4 @@
-import { expect, test } from '@playwright/test'
-
-import { hoyLima, ingresar } from './apoyo'
+import { expect, hoyLima, ingresar, test } from './apoyo'
 
 test.describe('Estudiantes sin aula (RF-EST-10) y preparación del año (RF-EST-09)', () => {
   test('el auxiliar ve a quien no tiene aula y lo incorpora; deja de figurar en la lista', async ({

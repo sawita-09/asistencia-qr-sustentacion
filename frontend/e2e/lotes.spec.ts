@@ -1,6 +1,4 @@
-import { expect, test } from '@playwright/test'
-
-import { apiComo, ingresar, ruta } from './apoyo'
+import { apiComo, expect, ingresar, ruta, test } from './apoyo'
 
 // Corre después de `estudiantes` (importa la nómina sintética en 1.º B) y antes de `mensual`.
 test.describe('Compensar un lote de importación (RF-IMP-09, N-38, N-39)', () => {

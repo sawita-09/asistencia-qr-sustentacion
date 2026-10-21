@@ -1,0 +1,72 @@
+// @vitest-environment node
+import { describe, expect, test, vi } from 'vitest'
+
+import { archivoDeCabeceras, cabecerasDeSeguridad, politicaDeContenido } from './cabeceras.ts'
+import { reenviarAlBackend } from './proxy.ts'
+
+describe('cabeceras de seguridad (Base §11.2, D03)', () => {
+  test('la CSP solo permite el propio sitio y el origen de Supabase', () => {
+    const csp = politicaDeContenido('https://abc.supabase.co/')
+    expect(csp).toContain("script-src 'self'")
+    expect(csp).toContain("connect-src 'self' https://abc.supabase.co")
+    expect(csp).toContain("frame-ancestors 'none'")
+    expect(csp).not.toContain('unsafe-inline')
+    expect(csp).not.toContain('unsafe-eval')
+  })
+
+  test('HSTS solo con HTTPS; el archivo _headers aplica a todas las rutas', () => {
+    expect(cabecerasDeSeguridad('http://127.0.0.1:54321', { https: false })).not.toHaveProperty(
+      'Strict-Transport-Security',
+    )
+    const archivo = archivoDeCabeceras(
+      cabecerasDeSeguridad('https://abc.supabase.co', { https: true }),
+    )
+    expect(archivo.startsWith('/*\n')).toBe(true)
+    expect(archivo).toContain('  Strict-Transport-Security: max-age=31536000')
+    expect(archivo).toContain('  Referrer-Policy: no-referrer')
+  })
+})
+
+describe('reenvío de /api al backend (Base §12.1)', () => {
+  test('conserva ruta, consulta, método, cabeceras y cuerpo; quita las cookies', async () => {
+    const enviar = vi.fn().mockResolvedValue(new Response('{}', { status: 201 }))
+    const solicitud = new Request('https://sitio.pages.dev/api/v1/estudiantes?buscar=ana', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer x', 'X-Request-ID': 'abcdefgh-1234', Cookie: 'a=b' },
+      body: '{"operation_id":"1"}',
+    })
+
+    const respuesta = await reenviarAlBackend(solicitud, 'https://api.onrender.com', enviar)
+
+    expect(respuesta.status).toBe(201)
+    const [destino, opciones] = enviar.mock.calls[0]!
+    expect(destino).toBe('https://api.onrender.com/api/v1/estudiantes?buscar=ana')
+    expect(opciones.method).toBe('POST')
+    const cabeceras = opciones.headers as Headers
+    expect(cabeceras.get('authorization')).toBe('Bearer x')
+    expect(cabeceras.get('x-request-id')).toBe('abcdefgh-1234')
+    expect(cabeceras.get('cookie')).toBeNull()
+    expect(new TextDecoder().decode(opciones.body as ArrayBuffer)).toBe('{"operation_id":"1"}')
+  })
+
+  test('sin backend configurado o si no responde, contesta con el formato de error de la API', async () => {
+    const sinConfigurar = await reenviarAlBackend(
+      new Request('https://s.dev/api/v1/health'),
+      undefined,
+    )
+    expect(sinConfigurar.status).toBe(503)
+    expect(((await sinConfigurar.json()) as { error: { codigo: string } }).error.codigo).toBe(
+      'configuracion_incompleta',
+    )
+
+    const caida = await reenviarAlBackend(
+      new Request('https://s.dev/api/v1/health'),
+      'https://api.onrender.com',
+      vi.fn().mockRejectedValue(new TypeError('fetch failed')),
+    )
+    expect(caida.status).toBe(502)
+    expect(((await caida.json()) as { error: { codigo: string } }).error.codigo).toBe(
+      'api_no_disponible',
+    )
+  })
+})
