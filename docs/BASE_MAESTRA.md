@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.19 — 20 de octubre de 2026**.
+Versión documental: **2.20 — 21 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -1033,6 +1033,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-40…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.20 — 21 de octubre de 2026
+
+- **Despliegue seguro** (`docs/avances/F10a-despliegue-seguro.md`, guía `docs/operacion/despliegue.md`): D03 y D04 cumplidos. Precisiones de implementación de §11.2 y §12.1: los correos de invitación y recuperación llevan un código de un solo uso (no la sesión) que la página canjea y borra de la URL; la CSP y las demás cabeceras salen de `frontend/despliegue/cabeceras.ts`; el reenvío de `/api` es una función de Cloudflare Pages; los logs de producción son JSON con `request_id` y sin la consulta de las URL (RNF-16).
 
 ### v2.19 — 20 de octubre de 2026
 
