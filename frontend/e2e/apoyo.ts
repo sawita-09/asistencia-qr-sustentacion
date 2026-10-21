@@ -8,6 +8,8 @@ export const CUENTAS = {
   admin: { correo: 'admin@e2e.local', contrasena: 'AdminE2E2026', nombres: 'Directora' },
   auxiliar: { correo: 'auxiliar@e2e.local', contrasena: 'AuxiliarE2E2026', nombres: 'Auxiliar' },
   docente: { correo: 'docente@e2e.local', contrasena: 'DocenteE2E2026', nombres: 'Docente' },
+  // Usuario de Auth sin cuenta en el sistema (no entra a la aplicación).
+  sinCuenta: { correo: 'sincuenta@e2e.local', contrasena: 'SinCuentaE2E2026', nombres: '' },
 } as const
 
 export type Rol = keyof typeof CUENTAS
@@ -33,6 +35,9 @@ export const ENTORNO = {
   },
   get tokenQr() {
     return variable('E2E_TOKEN_QR')
+  },
+  get tokenQr2() {
+    return variable('E2E_TOKEN_QR_2')
   },
 }
 
@@ -102,6 +107,14 @@ export function mesAnterior(): string | null {
   const [a, m] = hoyLima().split('-').map(Number)
   if (m === 1) return null
   return `${a}-${String(m! - 1).padStart(2, '0')}-01`
+}
+
+/** Primer día de lunes a viernes de un mes (ISO `AAAA-MM-01`), en ISO. */
+export function primerDiaLectivo(mes: string): string {
+  const fecha = new Date(`${mes.slice(0, 7)}-01T12:00:00Z`)
+  while (fecha.getUTCDay() === 0 || fecha.getUTCDay() === 6)
+    fecha.setUTCDate(fecha.getUTCDate() + 1)
+  return fecha.toISOString().slice(0, 10)
 }
 
 type Correo = { ID: string; To: { Address: string }[]; Subject: string }

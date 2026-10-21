@@ -77,5 +77,13 @@ test.describe('Acceso del personal (RF-ACC-01, RF-ACC-04, RF-ACC-06, RF-ACC-07)'
       headers: { Authorization: `Bearer ${token}` },
     })
     expect(conToken.ok()).toBeTruthy()
+    // Un usuario que existe en Auth pero no tiene cuenta del personal no obtiene nada.
+    const ajeno = { Authorization: `Bearer ${await tokenDeAuth('sinCuenta')}` }
+    for (const respuesta of [
+      await request.post(ruta('/sesion/iniciar'), { headers: ajeno }),
+      await request.get(ruta('/estudiantes'), { headers: ajeno }),
+    ]) {
+      expect([401, 403]).toContain(respuesta.status())
+    }
   })
 })

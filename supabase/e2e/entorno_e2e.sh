@@ -90,9 +90,12 @@ crear_usuario() {  # $1 correo, $2 contraseña → id
 ADMIN_ID="$(crear_usuario admin@e2e.local 'AdminE2E2026')"
 AUX_ID="$(crear_usuario auxiliar@e2e.local 'AuxiliarE2E2026')"
 DOC_ID="$(crear_usuario docente@e2e.local 'DocenteE2E2026')"
+# Usuario de Auth sin cuenta en el sistema: la API debe negarle todo.
+crear_usuario sincuenta@e2e.local 'SinCuentaE2E2026' >/dev/null
 E2E_TOKEN_QR="E2EQRTOKENABCDEFGHJKLMN01"
+E2E_TOKEN_QR_2="E2EQRTOKENPQRSTUVWXYZ2345"
 psql -X -q -v ON_ERROR_STOP=1 -At "$DB_URL" \
-  -v admin="$ADMIN_ID" -v aux="$AUX_ID" -v doc="$DOC_ID" -v token_qr="$E2E_TOKEN_QR" \
+  -v admin="$ADMIN_ID" -v aux="$AUX_ID" -v doc="$DOC_ID" -v token_qr="$E2E_TOKEN_QR" -v token_qr_2="$E2E_TOKEN_QR_2" \
   -f "$RAIZ/supabase/e2e/semilla.sql"
 
 # Nómina PDF sintética (datos ficticios) para la importación: 1.º B del año actual,
@@ -132,6 +135,7 @@ E2E_SUPABASE_PUBLISHABLE_KEY=$PUBLICABLE
 E2E_CORREO_URL=http://127.0.0.1:$PUERTO_CORREO
 E2E_DB_URL=$DB_URL
 E2E_TOKEN_QR=$E2E_TOKEN_QR
+E2E_TOKEN_QR_2=$E2E_TOKEN_QR_2
 E2E_NOMINA_PDF=$TRABAJO/nomina_1B.pdf
 ENV
 echo "== Listo: variables en $TRABAJO/entorno.env"

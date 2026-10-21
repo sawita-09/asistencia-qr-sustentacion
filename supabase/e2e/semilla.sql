@@ -1,6 +1,6 @@
 -- Semilla FICTICIA del entorno de punta a punta (supabase/e2e/entorno_e2e.sh).
 -- Variables: :admin, :aux, :doc (ids de auth.users ya creados por la API de Auth)
--- y :token_qr (token en claro de un carnet; en la base solo va su huella).
+-- y :token_qr, :token_qr_2 (tokens en claro de dos carnets; en la base solo va su huella).
 -- Se ejecuta como postgres sobre la pila efímera; nunca sobre otra base.
 \set ON_ERROR_STOP on
 begin;
@@ -18,7 +18,7 @@ create temp table semilla as
 select extract(year from app.fecha_escolar())::int as anio, app.fecha_escolar() as hoy,
        (date_trunc('month', app.fecha_escolar()) - interval '1 month')::date as mes_anterior;
 insert into app.anio_escolar (anio, inicio, fin, estado)
-select anio, make_date(anio, 1, 2), make_date(anio, 12, 30), 'ACTIVO' from semilla;
+select anio, make_date(anio, 1, 1), make_date(anio, 12, 31), 'ACTIVO' from semilla;
 insert into app.aula (anio_id, grado, seccion)
 select a.id, g, s from app.anio_escolar a, (values (1, 'A'), (1, 'B'), (2, 'A')) v(g, s);
 insert into app.horario_version (apertura, entrada, tolerancia_minutos, limite_qr, salida_regular, fin_salida, motivo)
@@ -54,6 +54,14 @@ with l as (
 insert into app.credencial (estudiante_id, token_hash, lote_id, emitida_por)
 select e.id, encode(sha256(convert_to(:'token_qr', 'UTF8')), 'hex'), l.id, :'admin'
   from app.estudiante e, l where e.apellidos = 'Aguilar Prueba';
+-- Carnet de Rosa (1.º B), para el ingreso cuya respuesta se pierde tras confirmarse.
+with l as (
+  insert into app.lote_credencial (tipo, aula_id, cantidad, huella_lote, emitido_por)
+  select 'EMISION', x.id, 1, repeat('1', 64), :'admin' from app.aula x where x.grado = 1 and x.seccion = 'B' returning id
+)
+insert into app.credencial (estudiante_id, token_hash, lote_id, emitida_por)
+select e.id, encode(sha256(convert_to(:'token_qr_2', 'UTF8')), 'hex'), l.id, :'admin'
+  from app.estudiante e, l where e.apellidos = 'Espinoza Prueba';
 
 -- Mes anterior (si cae dentro del año): días lectivos cerrados en 1.º A y 1.º B,
 -- con dos ingresos manuales de Ana, para probar el cierre mensual y el reporte.

@@ -37,17 +37,22 @@ bash supabase/e2e/entorno_e2e.sh apagar   # solo apagar
 
 | Archivo | Flujos |
 |---|---|
-| `acceso` | Ingreso por rol y menú según rol; contraseña incorrecta; cierre de sesión / cambio de operador; la API niega por rol aunque se invoque directamente (docente sin documentos, auxiliar sin reabrir meses); sin token, 401 |
+| `acceso` | Ingreso por rol y menú según rol; contraseña incorrecta; cierre de sesión / cambio de operador; la API niega por rol aunque se invoque directamente (docente sin documentos, auxiliar sin reabrir meses); sin token, 401; un usuario de Auth **sin cuenta** del personal no obtiene nada (401/403) |
 | `personal` | Invitación durable: el correo se captura en Mailpit, la persona activa su cuenta desde el enlace e ingresa; el mismo correo no se invita dos veces |
 | `estudiantes` | Alta individual con DNI con cero inicial y rechazo del documento duplicado; importación de la nómina sintética (vista previa, fila duplicada, confirmación todo o nada, segunda importación sin válidas) |
 | `carnets` | Emisión con descarga del PDF; con carnet activo solo cabe reponer |
-| `asistencia` | Escáner con lector (teclado): fallo de red **antes** de llegar al servidor (incierto y reintento con la misma clave) y **después** de confirmar (se consulta la operación y se muestra el resultado real); token desconocido rechazado; registro manual; cierre del día y relación diaria (F para quien no ingresó; el docente solo hoy y sin documentos) |
+| `asistencia` | Escáner con lector (teclado): fallo de red **antes** de llegar al servidor (incierto y reintento con la misma clave) y **después** de que el servidor confirme un ingreso nuevo (no se reenvía con otra clave: se consulta la operación con la misma, se muestra «Registrado» y una nueva lectura responde «ya estaba registrado»); token desconocido rechazado; registro manual; cierre del día y relación diaria (F para quien no ingresó; el docente solo hoy y sin documentos) |
 | `correcciones` | Justificación que convierte la F en J y anulación que la revierte |
-| `mensual` | Cierre mensual del mes anterior, reporte definitivo con versión, descarga del Excel; reapertura solo del administrador con motivo y vuelta a preliminar |
+| `mensual` | Cierre mensual del mes anterior, reporte definitivo con versión, descarga del Excel; en el mes cerrado el servidor rechaza la contingencia y la fila conserva su F (E-22); reapertura solo del administrador con motivo y vuelta a preliminar |
 
 Lo que estas pruebas **no** acreditan: cámara real, lector USB físico, impresión, varios
 puestos a la vez ni la red del colegio (pruebas de campo, Base §16). Un token tecleado
 no equivale a un lector USB real (E-15).
+
+Límites conocidos: los archivos dependen del orden en que corren (por ejemplo,
+`correcciones` usa la F que deja el cierre de `asistencia`), así que se ejecutan
+completos y en serie (`workers: 1`). `mensual` se omite en enero, porque el mes anterior
+no pertenece al año escolar de la semilla.
 
 ## Escribir pruebas nuevas
 

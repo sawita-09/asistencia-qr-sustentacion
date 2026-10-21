@@ -38,16 +38,32 @@ test.describe('Asistencia del día (RF-ASI-01 a RF-ASI-12)', () => {
     expect(enviados[0]).toBe(enviados[1])
     await page.unroute('**/api/v1/asistencia/ingresos/qr')
 
-    // 2) El servidor confirma pero la respuesta se pierde: se consulta la operación y se
-    //    muestra el resultado real (aquí, duplicado), no un fracaso.
-    await page.waitForTimeout(4_100) // el escáner ignora el mismo carnet durante 4 s
+    // 2) El servidor CONFIRMA un ingreso nuevo pero la respuesta se pierde: el escáner no
+    //    reenvía con otra clave; consulta la operación con la misma y muestra «Registrado».
+    const confirmados: string[] = []
+    const consultas: string[] = []
     await page.route('**/api/v1/asistencia/ingresos/qr', async (route) => {
-      await route.fetch()
+      confirmados.push((route.request().postDataJSON() as { operation_id: string }).operation_id)
+      const respuesta = await route.fetch()
+      expect(respuesta.ok(), 'el servidor confirma el ingreso').toBeTruthy()
       await route.abort('connectionfailed')
     })
-    await leerConLector(page, ENTORNO.tokenQr)
-    await expect(page.getByRole('article').first()).toContainText('Ya estaba registrado')
+    await page.route('**/api/v1/operaciones/**', async (route) => {
+      consultas.push(route.request().url())
+      await route.continue()
+    })
+    await leerConLector(page, ENTORNO.tokenQr2)
+    const tarjeta2 = page.getByRole('article').filter({ hasText: 'Espinoza Prueba, Rosa' })
+    await expect(tarjeta2).toContainText('Registrado')
+    expect(confirmados).toHaveLength(1)
+    expect(consultas.some((url) => url.includes(confirmados[0]!))).toBeTruthy()
     await page.unroute('**/api/v1/asistencia/ingresos/qr')
+    await page.unroute('**/api/v1/operaciones/**')
+    // Sin duplicados: una nueva lectura del mismo carnet (pasados los 4 s en que el
+    // escáner lo ignora) responde que ya estaba registrado.
+    await page.waitForTimeout(4_100)
+    await leerConLector(page, ENTORNO.tokenQr2)
+    await expect(page.getByRole('article').first()).toContainText('Ya estaba registrado')
 
     // 3) Un token con forma válida pero desconocido se rechaza (RF-QR-05), sin crear nada.
     await leerConLector(page, 'DESCONOCIDO12345678901234')

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { ingresar, mesAnterior } from './apoyo'
+import { ingresar, mesAnterior, primerDiaLectivo } from './apoyo'
 
 const NOMBRE_MES = new Intl.DateTimeFormat('es-PE', {
   month: 'long',
@@ -46,11 +46,14 @@ test.describe('Cierre mensual y reporte (RF-MES-01 a 05, RF-REP-01 a 03)', () =>
     const archivo = await descarga
     expect(archivo.suggestedFilename()).toMatch(/^informe-asistencia-\d{4}-\d{2}-1A-v1\.xlsx$/)
 
-    // El mes cerrado ya no admite contingencia (E-22): el botón de la fila desaparece.
+    // El mes cerrado ya no admite contingencia (E-22): el servidor rechaza el ingreso y
+    // la fila conserva su falta.
     await page.goto('/asistencia/manual')
-    await page.getByLabel('Fecha').fill(`${mes!.slice(0, 8)}02`)
+    await page.getByLabel('Fecha').fill(primerDiaLectivo(mes!))
     await page.getByLabel('Aula').selectOption({ label: '1.º A' })
-    await expect(page.getByText('Cruz Prueba, Mía')).toBeVisible()
+    await page.getByRole('button', { name: 'Puntual: Cruz Prueba, Mía' }).click()
+    await expect(page.getByRole('alert').filter({ hasText: 'ya está cerrado' })).toBeVisible()
+    await expect(page.getByText(/Cruz Prueba, Mía.*Falta/)).toBeVisible()
   })
 
   test('solo el administrador reabre, con motivo; el reporte vuelve a ser preliminar', async ({
