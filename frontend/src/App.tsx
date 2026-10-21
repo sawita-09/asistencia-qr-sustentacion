@@ -16,6 +16,7 @@ import { JustificacionesPage } from './features/correcciones/JustificacionesPage
 import { SuspensionesPage } from './features/correcciones/SuspensionesPage'
 import { EstudiantesPage } from './features/estudiantes/EstudiantesPage'
 import { ImportarNominaPage } from './features/estudiantes/ImportarNominaPage'
+import { SinAsignacionPage } from './features/estudiantes/SinAsignacionPage'
 import { FichaEstudiantePage } from './features/estudiantes/FichaEstudiantePage'
 import { AvisosPage } from './features/avisos/AvisosPage'
 import { InicioPage } from './features/inicio/InicioPage'
@@ -71,6 +72,7 @@ export default function App() {
               </Route>
               <Route element={<RutaProtegida roles={['ADMIN', 'AUXILIAR']} />}>
                 <Route path="/estudiantes/importar" element={<ImportarNominaPage />} />
+                <Route path="/estudiantes/sin-aula" element={<SinAsignacionPage />} />
                 <Route
                   path="/asistencia/escaner"
                   element={

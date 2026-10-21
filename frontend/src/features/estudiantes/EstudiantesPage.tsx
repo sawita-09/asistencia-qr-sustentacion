@@ -1,4 +1,4 @@
-import { FileUp, Search, UserPlus } from 'lucide-react'
+import { FileUp, Search, UserPlus, UserX } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 
@@ -79,6 +79,13 @@ export function EstudiantesPage() {
         </div>
         {gestiona ? (
           <div className="flex flex-wrap gap-2">
+            <Link
+              to="/estudiantes/sin-aula"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-borde bg-superficie px-4 text-sm font-medium text-texto hover:bg-fondo"
+            >
+              <UserX className="size-4" aria-hidden="true" />
+              Sin aula
+            </Link>
             <Link
               to="/estudiantes/importar"
               className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-borde bg-superficie px-4 text-sm font-medium text-texto hover:bg-fondo"

@@ -25,7 +25,10 @@ import { CamposDocumento } from './CamposDocumento'
 import { problemaDocumento } from './documento'
 import { fechaEfectivaPropuesta, useAulas } from './useAulas'
 
-const nombre = (e: EstudianteDetalle) => `${e.nombres} ${e.apellidos}`
+/** Lo mínimo para nombrar a un estudiante (sirve la ficha o una fila de lista). */
+type EstudianteBasico = Pick<EstudianteDetalle, 'id' | 'codigo' | 'apellidos' | 'nombres'>
+
+const nombre = (e: EstudianteBasico) => `${e.nombres} ${e.apellidos}`
 
 /** Hoy, si cabe un cambio en esa fecha (posterior al inicio y dentro de la asignación). */
 function fechaPropuestaCambio(actual: AsignacionEstudiante): string {
@@ -320,29 +323,39 @@ export function DialogoTerminar({
 export function DialogoIncorporar({
   estudiante,
   abierto,
+  anioInicial,
   alCerrar,
   alCompletar,
 }: {
-  estudiante: EstudianteDetalle
+  estudiante: EstudianteBasico
   abierto: boolean
+  /** Año preelegido; sin él, el año activo. */
+  anioInicial?: string
   alCerrar: () => void
   alCompletar: (resultado: ResultadoEstudiante) => void
 }) {
   return abierto ? (
-    <FormularioIncorporar estudiante={estudiante} alCerrar={alCerrar} alCompletar={alCompletar} />
+    <FormularioIncorporar
+      estudiante={estudiante}
+      anioInicial={anioInicial}
+      alCerrar={alCerrar}
+      alCompletar={alCompletar}
+    />
   ) : null
 }
 
 function FormularioIncorporar({
   estudiante,
+  anioInicial,
   alCerrar,
   alCompletar,
 }: {
-  estudiante: EstudianteDetalle
+  estudiante: EstudianteBasico
+  anioInicial?: string
   alCerrar: () => void
   alCompletar: (resultado: ResultadoEstudiante) => void
 }) {
-  const anios = useAnioElegido()
+  const anios = useAnioElegido(anioInicial)
   const anio = anios.elegido
   const aulas = useAulas(anio?.id ?? null).filter((a) => a.estado === 'ACTIVA')
   const [aulaId, setAulaId] = useState('')

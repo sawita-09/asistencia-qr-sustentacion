@@ -56,6 +56,28 @@ export type EstudianteResumen = {
   documento: { tipo: TipoDocumento; numero: string } | null
 }
 
+/** RF-EST-10 (N-36). `ultima_aula` nula = «Sin aula anterior registrada». */
+export type SituacionSinAsignacion = 'AUN_NO_ASIGNADO' | 'ASIGNACION_TERMINADA'
+export type EstudianteSinAsignacion = {
+  id: string
+  codigo: string
+  apellidos: string
+  nombres: string
+  documento: { tipo: TipoDocumento; numero: string } | null
+  situacion: SituacionSinAsignacion
+  causa: string | null
+  causa_descripcion: string | null
+  ultima_aula: { id: string; nombre: string; anio: number; hasta: string } | null
+}
+export type PaginaSinAsignacion = {
+  anio_id: string
+  fecha: string
+  total: number
+  limite: number
+  desplazamiento: number
+  filas: EstudianteSinAsignacion[]
+}
+
 export type PaginaEstudiantes = {
   total: number
   limite: number
