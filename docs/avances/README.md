@@ -31,8 +31,8 @@ migraciones aplicadas en la nube (confirmado por la usuaria). `fase-09/cierre-me
 | F10a | Despliegue seguro: sin tokens en la URL, CSP y mismo origen (D03), logs JSON (D04), Render, Cloudflare Pages y ping | `fase-10a/despliegue-seguro` (desde `main`) | ✅ Fusionada (PR #5–#7) y **publicada** el 21-10 | [F10a](F10a-despliegue-seguro.md) |
 | F10i | Interfaz con las referencias de Figma (N-42 a N-46): barra superior, menú contraíble, Configuración, Inicio, Estudiantes, Estadísticas | `fase-10/interfaz` (desde `main`) | 🔀 Fusionada (PR #9) | [F10i](F10i-interfaz.md) |
 | F10b | E2: salidas y retornos (RF-SAL-01 a 05, §7.10, N-47 a N-60) | `fase-10b/salidas-y-retornos` (desde `main`) | 🔀 Fusionada (PR #10), migraciones en la nube | [F10b](F10b-salidas-y-retornos.md) |
-| F10b2 | Cierre mensual sin casillas en blanco (N-61) | `fase-10b2/incorporacion-dia-cerrado` (desde `main`) | ✅ Cerrada; falta el PR y luego `db push` de 1 migración | [F10b2](F10b2-cierre-mensual-sin-clasificar.md) |
-| F10c | E2: permanencias y pendientes de salida (RF-SAL-06, 08) | — | ⬜ | — |
+| F10b2 | Cierre mensual sin casillas en blanco (N-61) | `fase-10b2/incorporacion-dia-cerrado` (desde `main`) | 🔀 Fusionada (PR #11), migración en la nube | [F10b2](F10b2-cierre-mensual-sin-clasificar.md) |
+| F10c | E2: permanencias y pendientes de salida (RF-SAL-06, 08, N-62 a N-71) | `fase-10c/permanencias-y-pendientes` (desde `main`) | ✅ Cerrada; falta `db push` de 3 migraciones y luego el PR | [F10c](F10c-permanencias-y-pendientes.md) |
 | F10d | E2: cierre diario y salida automáticos con `pg_cron` (RF-ASI-14, RF-SAL-07, RF-ORG-09) | — | ⬜ | — |
 | F10e | E2: incidencias docentes (§6.12) | — | ⬜ | — |
 | F11 | E3: apoderados y Web Push | — | ⬜ | — |
@@ -49,7 +49,7 @@ migraciones aplicadas en la nube (confirmado por la usuaria). `fase-09/cierre-me
 
 Orden sugerido. Antes de empezar, leer `AGENTS.md` y `ESTADO_ACTUAL.md` (carpeta de trabajo,
 fuera del repositorio) y la [Base Maestra](../BASE_MAESTRA.md). Las decisiones vigentes llegan
-hasta **N-61** (Base §18). La rama más reciente es `fase-09b/corte-2` (sobre `main`): las fases
+hasta **N-71** (Base §18). La rama más reciente es `fase-09b/corte-2` (sobre `main`): las fases
 nuevas parten de ella o de `main` una vez fusionada.
 
 ### 1. Corte 2: software completo (F9b), falta validarlo
@@ -57,7 +57,7 @@ nuevas parten de ella o de `main` una vez fusionada.
 - F9b terminada (`F9b-corte-2.md`): RF-EST-10, RF-EST-09 y RF-IMP-09 con sus flujos Playwright.
 - Para **declarar el Corte 2**: validar el **Excel impreso** con el monitor y el auxiliar
   (punto 3) y ver la CI de `fase-09b/corte-2` en verde. Luego, en la Base §15, marcar el Corte 2.
-- Fase siguiente de software: **F10c — permanencias y pendientes de salida** (punto 7).
+- Fase siguiente de software: **F10d — cierre diario y salida automáticos con `pg_cron`** (punto 7).
 
 ### 2. Para declarar el Corte 1 (lo hace la usuaria con el colegio)
 
