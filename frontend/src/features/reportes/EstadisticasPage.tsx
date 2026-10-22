@@ -4,7 +4,6 @@ import {
   CircleCheck,
   CircleX,
   Clock,
-  type LucideIcon,
   TriangleAlert,
   Trophy,
 } from 'lucide-react'
@@ -26,6 +25,14 @@ import { fechaLegible, hoyIso } from '../organizacion/formato'
 import { SelectorAnio } from '../organizacion/SelectorAnio'
 import { useAnioElegido } from '../organizacion/useAnioElegido'
 import { porcentajeLegible, rangoDelMes } from './formato'
+import { CuadroEstudiantes, DestacadosPorGrupo } from './Destacados'
+import {
+  type ConRegistro,
+  type Grupo,
+  masFaltas,
+  sinFaltas,
+  useEstudiantesDeAulas,
+} from './destacados'
 import { BarrasPorcentaje, DonaAsistencia, type FilaBarra } from './graficos'
 
 function Fila({ nombre, ruta, c }: { nombre: string; ruta?: string; c: Conteo | null }) {
@@ -178,89 +185,6 @@ function relacionDelAula(
     .map(({ orden: _orden, ...fila }) => fila)
 }
 
-type ConRegistro = { id: string; nombre: string; conteo: Conteo }
-
-/**
- * Sin faltas: quien tiene días evaluables y ninguna F (primero más puntuales,
- * luego menos tardanzas). Con más faltas: de mayor a menor. Empates: alfabético
- * (la relación ya viene en ese orden y el ordenamiento es estable).
- */
-function destacadosDelAula(relacion: FilaRelacion[]) {
-  const con = relacion.filter((r): r is ConRegistro => r.conteo !== null)
-  const tardanzas = (c: Conteo) => c.tardanzas + c.tardanzas_justificadas
-  return {
-    sinFaltas: con
-      .filter((r) => r.conteo.faltas === 0 && r.conteo.porcentaje !== null)
-      .sort(
-        (a, b) =>
-          b.conteo.puntuales - a.conteo.puntuales || tardanzas(a.conteo) - tardanzas(b.conteo),
-      ),
-    masFaltas: con
-      .filter((r) => r.conteo.faltas > 0)
-      .sort((a, b) => b.conteo.faltas - a.conteo.faltas),
-  }
-}
-
-function CuadroEstudiantes({
-  titulo,
-  subtitulo,
-  Icono,
-  tono,
-  filas,
-  resto,
-  vacio,
-}: {
-  titulo: string
-  subtitulo: string
-  Icono: LucideIcon
-  tono: 'exito' | 'peligro'
-  filas: { id: string; nombre: string; dato: string }[]
-  resto: number
-  vacio: string
-}) {
-  const color = tono === 'exito' ? 'bg-exito-suave text-exito' : 'bg-peligro-suave text-peligro'
-  return (
-    <section
-      aria-label={titulo}
-      className="flex flex-col gap-3 rounded-xl border border-borde bg-superficie p-4"
-    >
-      <div className="flex items-center gap-3">
-        <span
-          aria-hidden="true"
-          className={`inline-flex size-9 shrink-0 items-center justify-center rounded-lg ${color}`}
-        >
-          <Icono className="size-5" />
-        </span>
-        <div>
-          <h2 className="text-base font-semibold text-texto">{titulo}</h2>
-          <p className="text-xs text-texto-suave">{subtitulo}</p>
-        </div>
-      </div>
-      {filas.length === 0 ? (
-        <p className="text-sm text-texto-suave">{vacio}</p>
-      ) : (
-        <ol className="flex flex-col divide-y divide-borde">
-          {filas.map((f, i) => (
-            <li key={f.id} className="flex items-center gap-3 py-2 text-sm">
-              <span className="w-4 text-center font-semibold text-texto-suave">{i + 1}</span>
-              <Link
-                to={`/estudiantes/${f.id}`}
-                className="min-w-0 flex-1 truncate font-medium text-texto hover:text-primario hover:underline"
-              >
-                {f.nombre}
-              </Link>
-              <span className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold ${color}`}>
-                {f.dato}
-              </span>
-            </li>
-          ))}
-        </ol>
-      )}
-      {resto > 0 ? <p className="text-xs text-texto-suave">y {resto} más sin faltas.</p> : null}
-    </section>
-  )
-}
-
 /**
  * Estadísticas de asistencia (RF-REP-05/06): conteos y porcentaje por
  * secundaria, grado, aula y estudiante. ADMIN y AUXILIAR; el docente, sus
@@ -357,7 +281,27 @@ export function EstadisticasPage() {
             })),
           }
         : null // En un aula, la relación completa va en «Detalle por estudiante».
-  const destacados = relacion ? destacadosDelAula(relacion) : null
+  const conRegistro = (relacion ?? []).filter((r): r is ConRegistro => r.conteo !== null)
+  const destacados = relacion
+    ? { sinFaltas: sinFaltas(conRegistro), masFaltas: masFaltas(conRegistro) }
+    : null
+  // Grado y secundaria: el detalle por estudiante sale de cada aula.
+  const porAula = useEstudiantesDeAulas(
+    e && e.alcance !== 'AULA' ? e.aulas : null,
+    e?.desde ?? desde,
+    e?.hasta ?? hasta,
+  )
+  const grupos: Grupo[] | null = !porAula.datos
+    ? null
+    : alcance === 'GRADO'
+      ? porAula.datos.map((d) => ({ clave: d.aula_id, titulo: d.aula, estudiantes: d.estudiantes }))
+      : [1, 2, 3, 4, 5]
+          .map((g) => ({
+            clave: String(g),
+            titulo: `${g}.º grado`,
+            estudiantes: porAula.datos!.filter((d) => d.grado === g).flatMap((d) => d.estudiantes),
+          }))
+          .filter((g) => porAula.datos!.some((d) => d.grado === Number(g.clave)))
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6">
@@ -569,6 +513,23 @@ export function EstadisticasPage() {
             </Panel>
           </div>
 
+          {e.alcance !== 'AULA' ? (
+            <section aria-label="Estudiantes destacados" className="flex flex-col gap-3">
+              <h2 className="text-base font-semibold text-texto">Estudiantes destacados</h2>
+              {porAula.error ? (
+                <Aviso tipo="error">{porAula.error}</Aviso>
+              ) : grupos ? (
+                <DestacadosPorGrupo
+                  grupos={grupos}
+                  porGrupo={e.alcance === 'GRADO' ? 2 : 3}
+                  de={e.alcance === 'GRADO' ? 'sección' : 'grado'}
+                />
+              ) : (
+                <Cargando texto="Revisando cada aula…" />
+              )}
+            </section>
+          ) : null}
+
           {e.alcance === 'GRADO' && e.aulas.length > 0 ? (
             <section aria-label={`Aulas de ${grado}.º grado`} className="flex flex-col gap-3">
               <h2 className="text-base font-semibold text-texto">Aulas de {grado}.º grado</h2>
@@ -606,7 +567,7 @@ export function EstadisticasPage() {
               }))}
             />
           ) : null}
-          {e.aulas.length > 1 ? (
+          {e.alcance === 'GRADO' && e.aulas.length > 1 ? (
             <Tabla
               titulo="Resumen comparativo por aula"
               columna="Aula"

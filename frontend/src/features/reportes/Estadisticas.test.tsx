@@ -46,7 +46,9 @@ describe('EstadisticasPage', () => {
     })
     renderizarAutenticado(<EstadisticasPage />)
     expect(await screen.findAllByText('83,3 %')).not.toHaveLength(0)
-    expect(screen.getAllByText('Sin días evaluables')).toHaveLength(2)
+    // En toda la secundaria ya no va la tabla por aula (está al entrar a cada grado).
+    expect(screen.getAllByText('Sin días evaluables')).toHaveLength(1)
+    expect(screen.queryByRole('region', { name: 'Resumen comparativo por aula' })).toBeNull()
     expect(screen.getByText(/1 día\(s\) con puntualidad pendiente/)).toBeInTheDocument()
   })
 
@@ -228,6 +230,116 @@ describe('EstadisticasPage', () => {
       expect.objectContaining({ aula_id: AULA_1A.id, limite: 100, desplazamiento: 0 }),
       expect.anything(),
     )
+  })
+
+  describe('estudiantes destacados', () => {
+    const est = (id: string, apellidos: string, cambios: Partial<Conteo>) => ({
+      ...C,
+      tardanzas: 0,
+      tardanzas_justificadas: 0,
+      faltas: 0,
+      justificadas: 0,
+      pendientes: 0,
+      porcentaje: 100,
+      ...cambios,
+      estudiante_id: id,
+      codigo: id,
+      apellidos,
+      nombres: 'Ana',
+    })
+    const POR_AULA: Record<string, { grado: number; estudiantes: ReturnType<typeof est>[] }> = {
+      a1: {
+        grado: 1,
+        estudiantes: [
+          est('a', 'Alva', { puntuales: 10 }),
+          est('b', 'Bravo', { puntuales: 7, tardanzas: 3, faltas: 2, porcentaje: 83.3 }),
+          est('c', 'Cano', { puntuales: 12, tardanzas: 1 }),
+        ],
+      },
+      b1: { grado: 1, estudiantes: [est('d', 'Díaz', { puntuales: 9, porcentaje: 95 })] },
+      a2: {
+        grado: 2,
+        estudiantes: [
+          est('e', 'Egas', { puntuales: 4, faltas: 1, porcentaje: 80 }),
+          est('f', 'Flores', { puntuales: 4, faltas: 4, porcentaje: 50 }),
+        ],
+      },
+    }
+    const AULAS = [
+      { ...C, aula_id: 'a1', aula: '1.º A' },
+      { ...C, aula_id: 'b1', aula: '1.º B' },
+      { ...C, aula_id: 'a2', aula: '2.º A' },
+    ]
+
+    beforeEach(() => {
+      vi.spyOn(servicioReportes, 'estadisticas').mockImplementation(async (f) => {
+        const aula = f.aula_id ? POR_AULA[f.aula_id] : undefined
+        return {
+          desde: f.desde,
+          hasta: f.hasta,
+          alcance: f.alcance,
+          total: C,
+          grados: aula
+            ? [{ ...C, grado: aula.grado }]
+            : [
+                { ...C, grado: 1 },
+                { ...C, grado: 2 },
+              ],
+          aulas:
+            f.alcance === 'GRADO'
+              ? AULAS.filter((a) => POR_AULA[a.aula_id]!.grado === f.grado)
+              : f.alcance === 'SECUNDARIA'
+                ? AULAS
+                : [],
+          estudiantes: aula ? aula.estudiantes : null,
+        }
+      })
+    })
+
+    const puestos = (cuadro: string, grupo: string) =>
+      within(
+        within(screen.getByRole('region', { name: cuadro })).getByRole('group', { name: grupo }),
+      )
+        .queryAllByRole('link')
+        .map((l) => l.textContent)
+
+    test('en un grado: 2 por sección en cada cuadro', async () => {
+      const usuario = userEvent.setup()
+      renderizarAutenticado(<EstadisticasPage />)
+      await usuario.selectOptions(await screen.findByLabelText('Alcance'), 'GRADO')
+
+      await screen.findByRole('region', { name: 'Mejor asistencia' })
+      // Empate al 100 %: primero el de más puntuales, aunque tenga una tardanza.
+      expect(puestos('Mejor asistencia', '1.º A')).toEqual(['Cano, Ana', 'Alva, Ana'])
+      expect(puestos('Mejor asistencia', '1.º B')).toEqual(['Díaz, Ana'])
+      expect(puestos('Más tardanzas', '1.º A')).toEqual(['Bravo, Ana', 'Cano, Ana'])
+      expect(puestos('Más faltas', '1.º A')).toEqual(['Bravo, Ana'])
+      expect(
+        within(
+          within(screen.getByRole('region', { name: 'Más faltas' })).getByRole('group', {
+            name: '1.º B',
+          }),
+        ).getByText('Nadie con faltas'),
+      ).toBeInTheDocument()
+      expect(screen.queryByRole('group', { name: '2.º A' })).toBeNull()
+    })
+
+    test('en toda la secundaria: 3 por grado, juntando sus secciones', async () => {
+      renderizarAutenticado(<EstadisticasPage />)
+
+      await screen.findByRole('region', { name: 'Mejor asistencia' })
+      expect(puestos('Mejor asistencia', '1.º grado')).toEqual([
+        'Cano, Ana',
+        'Alva, Ana',
+        'Díaz, Ana',
+      ])
+      expect(puestos('Más faltas', '2.º grado')).toEqual(['Flores, Ana', 'Egas, Ana'])
+      expect(
+        within(screen.getByRole('region', { name: 'Más faltas' })).getByRole('link', {
+          name: 'Flores, Ana',
+        }),
+      ).toHaveAttribute('href', '/estudiantes/f')
+    })
   })
 
   test('el docente solo elige un aula', async () => {
