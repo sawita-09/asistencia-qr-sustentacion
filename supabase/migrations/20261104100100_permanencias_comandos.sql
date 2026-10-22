@@ -255,7 +255,7 @@ begin
     'generado_en', v_ahora,
     'permanencias', coalesce((
       select jsonb_agg(app.resumen_autorizacion(m.id) || jsonb_build_object(
-               'situacion', (
+               'situacion', coalesce((
                  select jsonb_agg(jsonb_build_object(
                           'estudiante_id', x.estudiante_id,
                           'estado', case
@@ -268,7 +268,7 @@ begin
                                     where s.estudiante_id = x.estudiante_id and s.vigencia @> v_fecha)))
                    from app.autorizacion_movimiento_estudiante x
                    cross join lateral (select app.permanencia(x.estudiante_id, v_fecha) as estado) p
-                  where x.autorizacion_id = m.id and x.quitado_en is null))
+                  where x.autorizacion_id = m.id and x.quitado_en is null), '[]'::jsonb))
              order by m.hora_limite, m.registrada_en)
         from app.autorizacion_movimiento m
        where m.tipo = 'PERMANENCIA' and m.anulada_en is null and v_fecha between m.fecha and m.hasta), '[]'::jsonb));
