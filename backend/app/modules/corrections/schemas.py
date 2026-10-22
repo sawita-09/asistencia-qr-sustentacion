@@ -9,7 +9,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.modules.access.schemas import Motivo
-from app.modules.attendance.schemas import HechoResumen, Nota
+from app.modules.attendance.schemas import HechoResumen, Nota, Permanencia
 
 AlcanceJustificacion = Literal["FALTA", "TARDANZA", "AMBAS"]
 ClasificacionRegularizacion = Literal[
@@ -158,6 +158,7 @@ class DiaEstudiante(BaseModel):
     con_asignacion: bool
     cerrado: bool
     estado: EstadoDia | None
+    permanencia: Permanencia | None = None
     hechos: list[HechoDia]
     regularizaciones: list[Regularizacion]
     justificaciones: list[Justificacion]

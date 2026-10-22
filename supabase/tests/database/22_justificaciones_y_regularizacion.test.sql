@@ -105,7 +105,7 @@ select is(api.asistencia_ingreso_qr(gen_random_uuid(), 'TOKENF8E3QQQQQQQQQQQQQQQ
 select is(pg_temp.estado(:'e3', pg_temp.hoy()), 'REGULARIZACION/PUNTUAL', 'la regularización de presencia fija el resultado');
 select throws_ok(format($$ select api.asistencia_ingreso_manual(gen_random_uuid(), %L, null, 'TARDANZA') $$, :'e3'),
   'PT409', 'El estudiante ya tiene un ingreso registrado ese día.', 'tampoco admite otro ingreso manual');
-select is(api.asistencia_salida_manual(gen_random_uuid(), :'e3', null, null, 'Salió con su apoderado') ->> 'resultado', 'CONFIRMADO',
+select is(api.movimiento_salida_anticipada(gen_random_uuid(), :'e3', null, 'Salió con su apoderado', 'Subdirectora') ->> 'resultado', 'CONFIRMADO',
   'la presencia regularizada permite registrar la salida');
 
 -- §7.5: presencia confirmada sin hora → pendiente; QR posterior no cambia; regularizar la resuelve -----------------------
@@ -125,7 +125,7 @@ select is(pg_temp.estado(:'e4', pg_temp.hoy()), 'REGULARIZACION/TARDANZA', 'regu
 select api.asistencia_ingreso_manual(gen_random_uuid(), :'e5', null, 'TARDANZA');
 select api.asistencia_regularizar(gen_random_uuid(), :'e7', pg_temp.hoy(), 'FALTA', 'No vino', 'Lista de clase');
 select api.asistencia_ingreso_manual(gen_random_uuid(), :'e8', null, 'PUNTUAL') -> 'hecho' ->> 'id' as ing8 \gset
-select api.asistencia_salida_manual(gen_random_uuid(), :'e8', null, null, 'Cita médica');
+select api.movimiento_salida_anticipada(gen_random_uuid(), :'e8', null, 'Cita médica', 'Subdirectora');
 select throws_ok(format($$ select api.asistencia_regularizar(gen_random_uuid(), %L, pg_temp.hoy(), 'FALTA', 'No vino', 'Lista') $$, :'e5'),
   'PT409', null, 'un ingreso manual tampoco se reemplaza con «Ausente»');
 

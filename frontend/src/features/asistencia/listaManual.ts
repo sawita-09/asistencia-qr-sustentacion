@@ -19,11 +19,16 @@ function esPresenciaFijada(fila: FilaRelacion): boolean {
   )
 }
 
-/** ¿Se le puede registrar algo en este modo? (la salida exige ingreso previo). */
+/**
+ * ¿Se le puede registrar algo en este modo? La salida exige ingreso previo y que
+ * el estudiante no esté fuera con una salida temporal (N-51: primero su retorno).
+ */
 export function admiteRegistro(fila: FilaRelacion, modo: ModoManual): boolean {
   if (fila.estado === 'NO_LECTIVO') return false
   if (modo === 'INGRESO') return !yaRegistrado(fila, 'INGRESO')
-  return yaRegistrado(fila, 'INGRESO') && fila.salida === null
+  return (
+    yaRegistrado(fila, 'INGRESO') && fila.salida === null && fila.permanencia !== 'FUERA_TEMPORAL'
+  )
 }
 
 function normalizar(texto: string): string {

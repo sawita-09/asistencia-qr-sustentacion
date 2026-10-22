@@ -14,6 +14,14 @@ AlcanceCierre = Literal["AULA", "GRADO", "SECUNDARIA"]
 ResultadoComando = Literal["CONFIRMADO", "DUPLICADO", "YA_REGISTRADO_MANUALMENTE", "RECHAZADO"]
 TokenTexto = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
 Nota = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+# Estado de permanencia (§7.10): se calcula en SQL con los hechos del día.
+Permanencia = Literal[
+    "SIN_INGRESO",
+    "DENTRO",
+    "FUERA_TEMPORAL",
+    "SALIDA_DEFINITIVA",
+    "SALIDA_AUTOMATICA_NO_CONFIRMADA",
+]
 
 
 class _Entrada(BaseModel):
@@ -71,6 +79,16 @@ class CierreEntrada(_Entrada):
 # --- Salidas ---------------------------------------------------------------------------------
 
 
+class AutorizacionResumen(BaseModel):
+    """Motivo y persona que autoriza un movimiento (N-48)."""
+
+    id: UUID
+    tipo: str
+    motivo: str
+    autoriza: str
+    hora_prevista_retorno: time | None
+
+
 class HechoResumen(BaseModel):
     id: UUID
     tipo: str
@@ -84,6 +102,10 @@ class HechoResumen(BaseModel):
     motivo: str | None
     aula_id: UUID
     aula: str
+    # Movimientos (F10b): hecho del que depende, retraso del retorno y autorización.
+    relacionado_id: UUID | None = None
+    minutos_retraso: int | None = None
+    autorizacion: AutorizacionResumen | None = None
 
 
 class EstadoResumen(BaseModel):
@@ -110,6 +132,8 @@ class ResultadoAsistencia(BaseModel):
     advertencia: str | None = None
     # Solo con RECHAZADO (p. ej. suspensión activa): el intento quedó auditado y no creó asistencia.
     rechazo: Rechazo | None = None
+    # Solo en los movimientos: cómo queda el estudiante después del comando.
+    permanencia: Permanencia | None = None
 
 
 class MotivoManual(BaseModel):
@@ -161,6 +185,8 @@ class FilaRelacion(BaseModel):
     origen: str | None
     ingreso: dict[str, Any] | None
     salida: dict[str, Any] | None
+    # Nulo para el docente (N-58).
+    permanencia: Permanencia | None = None
 
 
 class AulaRelacion(BaseModel):

@@ -12,6 +12,7 @@ const COLUMNAS: [keyof import('../../types/reportes').ActividadPersona, string][
   ['ingresos_qr', 'Ingresos QR'],
   ['ingresos_manuales', 'Ingresos manuales'],
   ['salidas', 'Salidas'],
+  ['retornos', 'Retornos'],
   ['correcciones', 'Correcciones'],
   ['cierres_diarios', 'Cierres del día'],
   ['cierres_mensuales', 'Cierres mensuales'],

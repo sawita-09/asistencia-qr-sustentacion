@@ -117,13 +117,15 @@ select pg_temp.actuar_como(:'aux', :'s_aux');
 select throws_ok(format($$ select api.asistencia_salida_manual(gen_random_uuid(), %L, null, null, 'Prueba') $$, :'e3'), 'PT409',
   'El estudiante no tiene ingreso registrado ese día: no se puede registrar su salida.', 'sin ingreso no hay salida');
 -- La ventana de salida de prueba es 23:58–23:59: ahora es «antes de salida».
-select throws_ok($$ select api.asistencia_salida_qr(gen_random_uuid(), 'TOKENE1QQQQQQQQQQQQQQQQQQ') $$, 'PT409', null,
-  'la salida QR antes de la ventana se rechaza (use salida manual con motivo)');
-select throws_ok(format($$ select api.asistencia_salida_manual(gen_random_uuid(), %L, null, null, '') $$, :'e1'), 'PT422',
-  'Indica el motivo del cambio (entre 3 y 500 caracteres).', 'la salida manual fuera de ventana exige motivo');
-select api.asistencia_salida_manual('aaaaaaaa-0000-0000-0000-000000000702', :'e1', null, time '12:30', 'Cita médica') as s1 \gset
-select is((:'s1'::jsonb) -> 'hecho' ->> 'tipo', 'SALIDA_MANUAL', 'fuera de ventana la salida es manual con motivo');
-select is((:'s1'::jsonb) -> 'hecho' ->> 'hora_observada', '12:30:00', 'la salida conserva la hora real indicada');
+select throws_ok($$ select api.asistencia_salida_qr(gen_random_uuid(), 'TOKENE1QQQQQQQQQQQQQQQQQQ') $$, 'PT409',
+  'Todavía no es hora de salida (23:58): registra una salida anticipada o temporal en Movimientos.',
+  'la salida QR antes de la ventana se rechaza (use salida anticipada)');
+select throws_ok(format($$ select api.asistencia_salida_manual(gen_random_uuid(), %L, null, null, 'Cita médica') $$, :'e1'), 'PT409',
+  'Todavía no es hora de salida (23:58): registra una salida anticipada o temporal en Movimientos.',
+  'desde F10b la salida manual antes de la ventana también se rechaza (N-50)');
+select api.movimiento_salida_anticipada('aaaaaaaa-0000-0000-0000-000000000702', :'e1', null, 'Cita médica', 'Subdirectora') as s1 \gset
+select is((:'s1'::jsonb) -> 'hecho' ->> 'tipo', 'SALIDA_ANTICIPADA', 'antes de la ventana se registra una salida anticipada');
+select ok((:'s1'::jsonb) -> 'hecho' ->> 'hora_observada' is not null, 'la salida anticipada toma la hora del servidor');
 select is(api.asistencia_salida_qr(gen_random_uuid(), 'TOKENE1QQQQQQQQQQQQQQQQQQ') ->> 'resultado', 'DUPLICADO',
   'una segunda salida por QR se informa como duplicado');
 select throws_ok(format($$ select api.asistencia_salida_manual(gen_random_uuid(), %L, null, null, 'Otra vez') $$, :'e1'), 'PT409',

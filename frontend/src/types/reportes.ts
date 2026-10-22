@@ -78,6 +78,8 @@ export type ActividadPersona = {
   ingresos_qr: number
   ingresos_manuales: number
   salidas: number
+  /** Retornos y reingresos (F10b). */
+  retornos: number
   correcciones: number
   cierres_diarios: number
   cierres_mensuales: number

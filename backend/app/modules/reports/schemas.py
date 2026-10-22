@@ -113,6 +113,8 @@ class ActividadPersona(BaseModel):
     ingresos_qr: int
     ingresos_manuales: int
     salidas: int
+    # Retornos y reingresos (F10b).
+    retornos: int = 0
     correcciones: int
     cierres_diarios: int
     cierres_mensuales: int

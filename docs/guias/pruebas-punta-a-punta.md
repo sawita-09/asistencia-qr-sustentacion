@@ -46,6 +46,7 @@ bash supabase/e2e/entorno_e2e.sh apagar   # solo apagar
 | `lotes` | Compensar un lote (RF-IMP-09): el auxiliar recibe 403; el administrador revisa el lote importado en `estudiantes`, lo compensa con motivo y la ficha muestra la asignación anulada |
 | `sin-aula` | Lista de estudiantes sin aula (RF-EST-10): un estudiante sin aula registrada figura como «aún no asignado» y «Sin aula anterior registrada»; incorporarlo (RF-EST-09) lo saca de la lista |
 | `mensual` | Cierre mensual del mes anterior, reporte definitivo con versión, descarga del Excel; en el mes cerrado el servidor rechaza la contingencia y la fila conserva su F (E-22); reapertura solo del administrador con motivo y vuelta a preliminar |
+| `movimientos` | Crea sus propios estudiantes en 2.º A (DNI y apellido aleatorios). Salida temporal vencida: «Fuera ahora» y la campana la avisan y el retorno guarda el retraso; «No volverá» la convierte en definitiva y conserva la temporal; salida anticipada (exige quién autoriza) y reingreso sin segundo ingreso ni cambio de clasificación; un bloqueo `RETORNO` del aula rechaza el retorno con su motivo (se termina al final). Se salta entre las 23:50 y las 00:05 de Lima |
 
 Lo que estas pruebas **no** acreditan: cámara real, lector USB físico, impresión, varios
 puestos a la vez ni la red del colegio (pruebas de campo, Base §16). Un token tecleado

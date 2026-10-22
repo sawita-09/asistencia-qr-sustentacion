@@ -26,6 +26,31 @@ export const ETIQUETA_RESULTADO: Record<ResultadoComando, string> = {
   RECHAZADO: 'Rechazado',
 }
 
+/** Estado de permanencia (Base §7.10); lo calcula el servidor con los hechos del día. */
+export type Permanencia =
+  | 'SIN_INGRESO'
+  | 'DENTRO'
+  | 'FUERA_TEMPORAL'
+  | 'SALIDA_DEFINITIVA'
+  | 'SALIDA_AUTOMATICA_NO_CONFIRMADA'
+
+export const ETIQUETA_PERMANENCIA: Record<Permanencia, string> = {
+  SIN_INGRESO: 'Sin ingreso',
+  DENTRO: 'Dentro',
+  FUERA_TEMPORAL: 'Fuera (salida temporal)',
+  SALIDA_DEFINITIVA: 'Salió',
+  SALIDA_AUTOMATICA_NO_CONFIRMADA: 'Salida automática sin confirmar',
+}
+
+/** Motivo y persona que autoriza un movimiento (N-48). */
+export type AutorizacionResumen = {
+  id: string
+  tipo: string
+  motivo: string
+  autoriza: string
+  hora_prevista_retorno: string | null
+}
+
 export type HechoResumen = {
   id: string
   tipo: string
@@ -39,6 +64,10 @@ export type HechoResumen = {
   motivo: string | null
   aula_id: string
   aula: string
+  /** Movimientos (F10b): hecho del que depende, retraso del retorno y autorización. */
+  relacionado_id?: string | null
+  minutos_retraso?: number | null
+  autorizacion?: AutorizacionResumen | null
 }
 
 export type ResultadoAsistencia = {
@@ -55,6 +84,8 @@ export type ResultadoAsistencia = {
   advertencia?: string | null
   /** Solo con RECHAZADO (p. ej. suspensión activa): el intento quedó auditado, sin asistencia. */
   rechazo?: { codigo: string; mensaje: string } | null
+  /** Solo en los movimientos: cómo queda el estudiante después del comando. */
+  permanencia?: Permanencia | null
 }
 
 export type MotivoManual = { codigo: string; nombre: string }
@@ -103,6 +134,8 @@ export type FilaRelacion = {
   origen: string | null
   ingreso: { hora: string | null; origen: string; registrada_en: string } | null
   salida: { hora: string | null; tipo: string; motivo: string | null } | null
+  /** Nula para el docente (N-58). */
+  permanencia?: Permanencia | null
 }
 
 export type RelacionDiaria = {

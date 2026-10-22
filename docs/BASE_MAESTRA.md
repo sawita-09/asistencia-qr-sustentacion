@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.22 — 22 de octubre de 2026**.
+Versión documental: **2.24 — 22 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -423,6 +423,8 @@ Los identificadores son estables (los usa la Especificación). La columna **Cort
 | RF-SAL-06 | Permanencia posterior autorizada, individual o grupal. **El responsable de la actividad es texto libre**, con referencia opcional a una cuenta. Excluye de la salida automática. Solo administrador y auxiliar confirman la salida. |
 | RF-SAL-07 | Salida automática opcional (`pg_cron`): la elegibilidad se evalúa **a la hora programada usando el historial**. Si hay duda, el caso pasa a revisión. Se distingue siempre de una salida observada; una confirmación posterior conserva ambos hechos. |
 | RF-SAL-08 | Consulta de pendientes de salida por fecha y aula (incluidas fechas anteriores): sin salida, temporal sin retorno, permanencia vencida y automática sin confirmar. |
+
+Precisiones de F10b (salidas y retornos): **N-47** a **N-60** (sección 18).
 
 ### 6.12 Incidencias docentes (E2)
 
@@ -1011,6 +1013,21 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-44 | **Cifras de Inicio y Estudiantes (decidido el 22-10-2026):** *matriculados* = estudiantes con aula vigente o por empezar en el año (suma por grado; al docente, solo sus aulas); *pendientes de aula* = sin asignación vigente (RF-EST-10). Docentes y auxiliares: cuentas activas con ese rol (solo ADMIN). Asistencia de hoy: ADMIN y AUXILIAR. Cada tarjeta lleva a su sección |
 | N-45 | **Estadísticas navegables (decidido el 22-10-2026):** toda la secundaria → grado → aula → ficha, con el alcance y el periodo en la dirección (Atrás vuelve al nivel anterior); el filtro queda en año, desde y hasta (el docente elige su aula). La relación de un aula incluye a todos sus estudiantes, en orden alfabético, con «Sin registro» si aún no tienen. La ficha recibe el periodo elegido. Mientras carga otro periodo no se muestran los datos anteriores |
 | N-46 | **Estudiantes destacados (decidido el 22-10-2026):** en un aula, *sin faltas* (3; desempate: más puntuales, menos tardanzas) y *con más faltas* (3). En un grado, *mejor asistencia*, *más tardanzas* (T + U) y *más faltas* (F), 2 por sección; en toda la secundaria, 3 por grado. Las J no cuentan como faltas; empates en orden alfabético. Se calculan en la interfaz consultando cada aula (de a 4), sin cambiar el backend; si se vuelve lento, pasar a una RPC |
+| N-47 | **Medio de los movimientos (decidido el 22-10-2026, F10b):** la salida anticipada, la temporal, el retorno, la conversión y el reingreso se registran **solo de forma manual**. Un modo «Retorno» en el escáner queda como mejora posterior; mientras no exista, un bloqueo `RETORNO` con medio solo QR no tiene efecto |
+| N-48 | **Datos obligatorios (decidido el 22-10-2026):** la salida anticipada, la temporal, la conversión en definitiva y el reingreso exigen **motivo** y **persona que autoriza** (texto libre). La salida temporal exige además la **hora prevista de retorno**, posterior a la salida. El retorno solo admite una nota opcional |
+| N-49 | **Horario de las salidas autorizadas (decidido el 22-10-2026):** la salida anticipada y la temporal solo se registran **antes de `salida_regular`**; desde esa hora se responde «use salida regular» |
+| N-50 | **Salida manual antes de la ventana (decidido el 22-10-2026, RF-ASI-07):** desde F10b se rechaza con «use salida anticipada». Las salidas manuales anteriores fuera de ventana pueden **convertirse en anticipada**: se crea un hecho nuevo ligado al original, que se conserva |
+| N-51 | **Salida regular estando fuera (decidido el 22-10-2026):** si el estudiante tiene una salida temporal sin retorno, la salida regular (QR o manual) se **rechaza** con «registre primero el retorno o conviértala en definitiva» |
+| N-52 | **Retraso del retorno (decidido el 22-10-2026, RF-SAL-03):** se calcula al consultar y no se guarda como aviso: la lista «Fuera ahora» lo resalta y la barra superior lo avisa. Tolerancia de **0 minutos**. El retorno guarda los minutos de retraso. Los avisos programados quedan para F10d |
+| N-53 | **Bloqueos del retorno y del reingreso (decidido el 22-10-2026):** ambos respetan el bloqueo `RETORNO` (las salidas, el bloqueo `SALIDA`). El reingreso se rechaza además si hay una **suspensión vigente** sin excepción ese día |
+| N-54 | **Reingreso (decidido el 22-10-2026, RF-SAL-05):** se admite después de **cualquier** salida definitiva (regular, manual o anticipada). Después del reingreso se permiten nuevos ciclos de salida |
+| N-55 | **Hora y fechas de los movimientos (decidido el 22-10-2026):** hora del servidor por defecto u hora real anterior opcional, como en el ingreso manual. Días pasados solo en un mes abierto, como contingencia (RF-ASI-15). Un retorno tardío de un día anterior se puede registrar, pero no bloquea el día nuevo (RF-SAL-04) |
+| N-56 | **Movimientos en un mes cerrado (decidido el 22-10-2026):** igual que la salida (RF-MES-03): se admiten con motivo si el año está abierto, porque no cambian el reporte (ADR-06) |
+| N-57 | **Anular un movimiento (decidido el 22-10-2026):** administrador o auxiliar anulan, con motivo, **solo el último movimiento vigente de la cadena** del día. Anular el ingreso anula toda la cadena, mostrando antes el efecto (N-23, RF-COR-04). Nada se borra |
+| N-58 | **Movimientos y docentes (decidido el 22-10-2026):** en F10b el docente no ve los movimientos (la matriz le da solo el ingreso de hoy). Se revisa en F10e |
+| N-59 | **Coherencia de la hora de un movimiento (decidido el 22-10-2026):** no puede ser futura ni anterior al último registro del estudiante ese día con hora conocida. Así no quedan secuencias imposibles (invariante 5) |
+| N-60 | **Actividad y anulaciones (decidido el 22-10-2026):** los retornos y reingresos anulados siguen contando en «Actividad», como el resto de esa pantalla, que mide lo que cada persona registró |
+| N-61 | **Incorporación en un día ya cerrado (decidido el 22-10-2026; se implementa en una fase pequeña después de F10b):** si la fecha efectiva de una incorporación cae en un día cuyo cierre diario ya se hizo, el estudiante recibe la **F derivada de ese cierre** (o J si tiene justificación), como si hubiera estado al cerrar; un ingreso posterior la reemplaza (§7.5) y deshacer el cierre la quita. Además, el cierre mensual no procede si queda un estudiante asignado sin clasificación en un día cerrado: el reporte definitivo nunca congela una casilla en blanco. Ajusta N-16 para los días ya cerrados (los días sin cierre siguen igual). Hallado en la pila de pruebas: el aula se cerró y segundos después se incorporó a un estudiante con fecha de hoy, que quedó «sin ingreso» en un día cerrado |
 
 **Abiertos**
 
@@ -1021,7 +1038,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-20 | **Documento ya registrado con otro nombre o fecha de nacimiento** (**ratificado el 20-10-2026**): la fila queda **en conflicto** y no se importa; se revisa en la ficha (corrección con motivo) y se vuelve a importar. Nunca se une ni se corrige solo | Decidido: así funciona la importación |
 | N-21 | **Silueta por sexo en el carnet:** la Base no guarda el sexo del estudiante (N-02). Para imprimir una silueta de hombre y otra de mujer habría que guardarlo (la nómina lo trae; el registro manual tendría que pedirlo) | El carnet lleva una **silueta neutra** |
 
-Los pendientes nuevos se registran aquí con el siguiente número (N-47…).
+Los pendientes nuevos se registran aquí con el siguiente número (N-62…).
 
 ## 19. Riesgos vigentes
 
@@ -1040,6 +1057,14 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-47…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.24 — 22 de octubre de 2026
+
+- **F10b — salidas y retornos** cerrada (`docs/avances/F10b-salidas-y-retornos.md`). Decisiones **N-59** (coherencia de la hora de un movimiento), **N-60** (anulados en «Actividad») y **N-61** (incorporación en un día ya cerrado, para una fase pequeña posterior). Siguiente pendiente: **N-62**.
+
+### v2.23 — 22 de octubre de 2026
+
+- Reglas de **F10b — salidas y retornos** que no estaban en la Base: medio manual, datos obligatorios, horario, salida manual de C1, salida regular estando fuera, retraso, bloqueos, reingreso, fechas, mes cerrado, anulación y docentes. Decisiones **N-47** a **N-58**. Siguiente pendiente: **N-59**.
 
 ### v2.22 — 22 de octubre de 2026
 

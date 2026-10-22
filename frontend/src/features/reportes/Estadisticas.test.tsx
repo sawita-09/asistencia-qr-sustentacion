@@ -392,6 +392,7 @@ test('actividad: una fila por persona y los automáticos aparte', async () => {
         ingresos_qr: 120,
         ingresos_manuales: 4,
         salidas: 100,
+        retornos: 3,
         correcciones: 2,
         cierres_diarios: 5,
         cierres_mensuales: 0,

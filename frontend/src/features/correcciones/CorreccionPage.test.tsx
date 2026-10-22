@@ -129,7 +129,7 @@ describe('CorreccionPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Anular el ingreso' }))
     expect(screen.queryByRole('button', { name: 'Confirmar presencia sin hora' })).toBeNull()
     const dialogo = screen.getByRole('dialog', { name: 'Anular el ingreso' })
-    expect(dialogo).toHaveTextContent('También se anulará su salida de las 11:05.')
+    expect(dialogo).toHaveTextContent('También se anulará su salida manual de las 11:05.')
 
     await userEvent.type(within(dialogo).getByLabelText('Motivo'), 'Se registró al hermano')
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Anular ingreso' }))
