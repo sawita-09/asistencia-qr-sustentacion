@@ -16,6 +16,7 @@ import {
   type AulaMensual,
   type EstadoAulaMensual,
   type ResultadoMensual,
+  type SinClasificar,
 } from '../../types/mensual'
 import { useAulas } from '../estudiantes/useAulas'
 import { DialogoMotivo } from '../organizacion/DialogoMotivo'
@@ -32,6 +33,7 @@ const TONO: Record<EstadoAulaMensual, 'exito' | 'aviso' | 'neutro' | 'primario' 
   ANIO_CERRADO: 'neutro',
   DIAS_SIN_CERRAR: 'aviso',
   PENDIENTES: 'aviso',
+  SIN_CLASIFICAR: 'aviso',
 }
 
 function diasCortos(fechas: string[]): string {
@@ -39,6 +41,17 @@ function diasCortos(fechas: string[]): string {
   return dias.length <= 6
     ? dias.join(', ')
     : `${dias.slice(0, 6).join(', ')} y ${dias.length - 6} más`
+}
+
+/** Agrupa por estudiante los días cerrados que quedaron sin clasificar (N-61). */
+function sinClasificarPorEstudiante(lista: SinClasificar[]) {
+  const grupos = new Map<string, Omit<SinClasificar, 'fecha'> & { fechas: string[] }>()
+  for (const { fecha, ...estudiante } of lista) {
+    const grupo = grupos.get(estudiante.estudiante_id) ?? { ...estudiante, fechas: [] }
+    grupo.fechas.push(fecha)
+    grupos.set(estudiante.estudiante_id, grupo)
+  }
+  return [...grupos.values()]
 }
 
 /**
@@ -193,6 +206,24 @@ export function CierreMensualPage() {
                         Regularizar en Corrección del día
                       </Link>
                     </p>
+                  ) : null}
+                  {a.estado === 'SIN_CLASIFICAR' ? (
+                    <div className="text-xs text-texto-suave">
+                      <p>
+                        Sin clasificación en días ya cerrados (se incorporaron después del cierre).
+                        Registra su ingreso o regularízalos:{' '}
+                        <Link to="/asistencia/correccion" className="text-primario underline">
+                          Corrección del día
+                        </Link>
+                      </p>
+                      <ul className="mt-1 list-disc pl-5">
+                        {sinClasificarPorEstudiante(a.sin_clasificar ?? []).map((s) => (
+                          <li key={s.estudiante_id}>
+                            {s.apellidos}, {s.nombres} ({s.codigo}): día(s) {diasCortos(s.fechas)}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   ) : null}
                   {a.salidas_sin_registrar > 0 && a.estado !== 'MES_EN_CURSO' ? (
                     <p className="text-xs text-texto-suave">

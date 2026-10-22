@@ -64,6 +64,34 @@ def test_vista_previa_y_cierre_por_grado(cliente: TestClient, supabase: Supabase
     assert cierre.json()["aulas"][0]["estado"] == "CERRADO"
 
 
+def test_aula_con_estudiantes_sin_clasificar(cliente: TestClient, supabase: SupabaseFalso) -> None:
+    """N-61: el estado y la lista llegan al cliente; una base anterior no trae la lista."""
+    zapata = {
+        "estudiante_id": "11111111-0000-0000-0000-000000000007",
+        "codigo": "EST-000007",
+        "apellidos": "Zapata Prueba",
+        "nombres": "Nuevo",
+        "fecha": "2026-09-14",
+    }
+    supabase.respuestas["cierre_mensual_vista_previa"] = {
+        "mes": "2026-09-01",
+        "alcance": "AULA",
+        "aulas": [
+            {**EVAL, "estado": "SIN_CLASIFICAR", "dias_sin_cerrar": [], "sin_clasificar": [zapata]},
+            {**EVAL, "aula_id": "44444444-0000-0000-0000-000000000002", "estado": "LISTO"},
+        ],
+    }
+    vista = cliente.get(
+        f"/api/v1/cierres-mensuales/vista-previa?mes=2026-09-01&alcance=AULA&aula_id={AULA}",
+        headers=CABECERAS,
+    )
+    assert vista.status_code == 200
+    aulas = vista.json()["aulas"]
+    assert aulas[0]["estado"] == "SIN_CLASIFICAR"
+    assert aulas[0]["sin_clasificar"] == [zapata]
+    assert aulas[1]["sin_clasificar"] == []
+
+
 def test_reabrir_exige_motivo_y_transmite_el_rechazo(
     cliente: TestClient, supabase: SupabaseFalso
 ) -> None:

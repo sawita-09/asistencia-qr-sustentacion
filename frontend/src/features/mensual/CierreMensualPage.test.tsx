@@ -41,6 +41,27 @@ const VISTA = {
       estado: 'YA_CERRADO',
       cierre: { id: 'x', version: 1, cerrado_en: '2026-10-01T15:00:00Z', cerrado_por: 'Directora' },
     }),
+    aula({
+      aula_id: 'd',
+      aula: '2.º B',
+      estado: 'SIN_CLASIFICAR',
+      sin_clasificar: [
+        {
+          estudiante_id: 'z',
+          codigo: 'EST-000007',
+          apellidos: 'Zapata Prueba',
+          nombres: 'Nuevo',
+          fecha: '2026-09-14',
+        },
+        {
+          estudiante_id: 'z',
+          codigo: 'EST-000007',
+          apellidos: 'Zapata Prueba',
+          nombres: 'Nuevo',
+          fecha: '2026-09-15',
+        },
+      ],
+    }),
   ],
 }
 
@@ -70,6 +91,9 @@ describe('CierreMensualPage', () => {
       await screen.findByText('Días sin cerrar: 14, 15.', { exact: false }),
     ).toBeInTheDocument()
     expect(screen.getByText(/4 ingreso\(s\) sin salida registrada/)).toBeInTheDocument()
+    // N-61: quien quedó sin clasificar en días cerrados, agrupado por estudiante.
+    expect(screen.getByText('Hay estudiantes sin clasificar')).toBeInTheDocument()
+    expect(screen.getByText('Zapata Prueba, Nuevo (EST-000007): día(s) 14, 15')).toBeInTheDocument()
     // El auxiliar no reabre.
     expect(screen.queryByRole('button', { name: 'Reabrir' })).toBeNull()
 
