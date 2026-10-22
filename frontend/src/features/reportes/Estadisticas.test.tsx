@@ -100,6 +100,59 @@ describe('EstadisticasPage', () => {
     )
   })
 
+  test('se entra de la secundaria a un grado, a un aula y a la ficha', async () => {
+    const usuario = userEvent.setup()
+    const aula1b = { ...AULA_1A, id: 'aula-1b', seccion: 'B', nombre: '1.º B' }
+    vi.spyOn(servicioOrganizacion, 'listarAulas').mockResolvedValue([AULA_1A, aula1b])
+    const est = vi.spyOn(servicioReportes, 'estadisticas').mockImplementation(async (f) => ({
+      desde: f.desde,
+      hasta: f.hasta,
+      alcance: f.alcance,
+      total: C,
+      grados: [
+        { ...C, grado: 1 },
+        { ...C, grado: 2 },
+      ],
+      aulas: [
+        { ...C, aula_id: AULA_1A.id, aula: '1.º A' },
+        { ...C, aula_id: 'aula-1b', aula: '1.º B' },
+      ],
+      estudiantes:
+        f.alcance === 'AULA'
+          ? [{ ...C, estudiante_id: 'est-9', codigo: 'EST-9', apellidos: 'Rojas', nombres: 'Luz' }]
+          : null,
+    }))
+    renderizarAutenticado(<EstadisticasPage />)
+
+    const porGrado = within(
+      await screen.findByRole('region', { name: 'Resumen comparativo por grado' }),
+    )
+    await usuario.click(porGrado.getByRole('link', { name: '1.º grado' }))
+    expect(est).toHaveBeenLastCalledWith(
+      expect.objectContaining({ alcance: 'GRADO', grado: 1 }),
+      expect.anything(),
+    )
+    const ruta = within(screen.getByRole('navigation', { name: 'Ruta' }))
+    expect(ruta.getByText('1.º grado')).toHaveAttribute('aria-current', 'page')
+
+    // Una tarjeta con su anillo por cada aula del grado.
+    const aulas = within(await screen.findByRole('region', { name: 'Aulas de 1.º grado' }))
+    expect(aulas.getAllByRole('img', { name: /Distribución de registros/ })).toHaveLength(2)
+    await usuario.click(aulas.getByRole('link', { name: /1\.º B/ }))
+    expect(est).toHaveBeenLastCalledWith(
+      expect.objectContaining({ alcance: 'AULA', aula_id: 'aula-1b' }),
+      expect.anything(),
+    )
+    expect(ruta.getByRole('link', { name: '1.º grado' })).toBeInTheDocument()
+    expect(ruta.getByText('1.º B')).toHaveAttribute('aria-current', 'page')
+
+    const detalle = within(await screen.findByRole('region', { name: 'Detalle por estudiante' }))
+    expect(detalle.getByRole('link', { name: 'Rojas, Luz' })).toHaveAttribute(
+      'href',
+      '/estudiantes/est-9',
+    )
+  })
+
   test('el docente solo elige un aula', async () => {
     const est = vi.spyOn(servicioReportes, 'estadisticas')
     renderizarAutenticado(<EstadisticasPage />, { ...ADMIN, roles: ['DOCENTE'] })

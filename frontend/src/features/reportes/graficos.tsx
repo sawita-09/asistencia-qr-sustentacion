@@ -89,7 +89,7 @@ export function DonaAsistencia({
           <span className="text-[11px] text-texto-suave">asistencia</span>
         </div>
       </div>
-      <ul className="flex w-full flex-col gap-1.5 text-sm">
+      <ul className={`flex w-full flex-col gap-1.5 ${tamano === 'chico' ? 'text-xs' : 'text-sm'}`}>
         {partes.map((p) => (
           <li key={p.clave} className="flex items-center justify-between gap-3">
             <span className="flex items-center gap-2 text-texto">

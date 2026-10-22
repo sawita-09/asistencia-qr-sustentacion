@@ -1,6 +1,5 @@
-import { ChartColumn, CircleCheck, CircleX, Clock } from 'lucide-react'
-import { useState } from 'react'
-import { Link } from 'react-router'
+import { ChartColumn, ChevronRight, CircleCheck, CircleX, Clock } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router'
 
 import { tieneAlgunRol, useCuenta } from '../../auth/contexto'
 import { Aviso } from '../../components/Aviso'
@@ -137,14 +136,32 @@ export function EstadisticasPage() {
   const gestiona = tieneAlgunRol(useCuenta().roles, ['ADMIN', 'AUXILIAR'])
   const anios = useAnioElegido()
   const aulas = useAulas(anios.elegido?.id ?? null)
+  // Los filtros viven en la dirección: cada nivel (secundaria › grado › aula) tiene la suya
+  // y «Atrás» vuelve al anterior.
+  const [parametros, setParametros] = useSearchParams()
   const inicial = rangoDelMes(hoyIso())
-  const [desde, setDesde] = useState(inicial.desde)
-  const [hasta, setHasta] = useState(inicial.hasta)
-  const [alcance, setAlcance] = useState<FiltrosReporte['alcance']>(
-    gestiona ? 'SECUNDARIA' : 'AULA',
-  )
-  const [aulaId, setAulaId] = useState('')
-  const [grado, setGrado] = useState('1')
+  const desde = parametros.get('desde') ?? inicial.desde
+  const hasta = parametros.get('hasta') ?? inicial.hasta
+  const pedido = parametros.get('alcance')
+  const alcance: FiltrosReporte['alcance'] = !gestiona
+    ? 'AULA'
+    : pedido === 'GRADO' || pedido === 'AULA'
+      ? pedido
+      : 'SECUNDARIA'
+  const aulaId = parametros.get('aula') ?? ''
+  const grado = parametros.get('grado') ?? '1'
+
+  function con(cambios: Record<string, string>): URLSearchParams {
+    const nuevos = new URLSearchParams({ desde, hasta, alcance, grado, aula: aulaId })
+    for (const [clave, valor] of Object.entries(cambios)) nuevos.set(clave, valor)
+    if (nuevos.get('alcance') !== 'GRADO') nuevos.delete('grado')
+    if (nuevos.get('alcance') !== 'AULA') nuevos.delete('aula')
+    return nuevos
+  }
+  const enlace = (cambios: Record<string, string>) => `?${con(cambios).toString()}`
+  const cambiar = (cambios: Record<string, string>) =>
+    setParametros(con(cambios), { replace: true })
+  const aulaElegida = aulas.find((a) => a.id === aulaId)
 
   const filtros = {
     desde,
@@ -170,6 +187,7 @@ export function EstadisticasPage() {
             clave: String(g.grado),
             nombre: `${g.grado}.º grado`,
             porcentaje: g.porcentaje,
+            ruta: enlace({ alcance: 'GRADO', grado: String(g.grado) }),
           })),
         }
       : e.alcance === 'GRADO'
@@ -179,6 +197,7 @@ export function EstadisticasPage() {
               clave: a.aula_id,
               nombre: a.aula,
               porcentaje: a.porcentaje,
+              ruta: enlace({ alcance: 'AULA', aula: a.aula_id }),
             })),
           }
         : {
@@ -203,6 +222,54 @@ export function EstadisticasPage() {
         </p>
       </div>
 
+      {gestiona ? (
+        <nav aria-label="Ruta" className="-mb-2 text-sm">
+          <ol className="flex flex-wrap items-center gap-1.5 text-texto-suave">
+            <li>
+              {alcance === 'SECUNDARIA' ? (
+                <span aria-current="page" className="font-semibold text-texto">
+                  Toda la secundaria
+                </span>
+              ) : (
+                <Link
+                  to={enlace({ alcance: 'SECUNDARIA' })}
+                  className="text-primario hover:underline"
+                >
+                  Toda la secundaria
+                </Link>
+              )}
+            </li>
+            {alcance !== 'SECUNDARIA' ? (
+              <li className="flex items-center gap-1.5">
+                <ChevronRight className="size-4" aria-hidden="true" />
+                {alcance === 'GRADO' ? (
+                  <span aria-current="page" className="font-semibold text-texto">
+                    {grado}.º grado
+                  </span>
+                ) : aulaElegida ? (
+                  <Link
+                    to={enlace({ alcance: 'GRADO', grado: String(aulaElegida.grado) })}
+                    className="text-primario hover:underline"
+                  >
+                    {aulaElegida.grado}.º grado
+                  </Link>
+                ) : (
+                  <span>Aula</span>
+                )}
+              </li>
+            ) : null}
+            {alcance === 'AULA' && aulaElegida ? (
+              <li className="flex items-center gap-1.5">
+                <ChevronRight className="size-4" aria-hidden="true" />
+                <span aria-current="page" className="font-semibold text-texto">
+                  {aulaElegida.nombre}
+                </span>
+              </li>
+            ) : null}
+          </ol>
+        </nav>
+      ) : null}
+
       <section
         aria-label="Filtros"
         className="grid gap-3 rounded-xl border border-borde bg-superficie p-4 sm:grid-cols-2 lg:grid-cols-5"
@@ -212,26 +279,30 @@ export function EstadisticasPage() {
           etiqueta="Desde"
           type="date"
           value={desde}
-          onChange={(ev) => setDesde(ev.target.value)}
+          onChange={(ev) => cambiar({ desde: ev.target.value })}
         />
         <Campo
           etiqueta="Hasta"
           type="date"
           min={desde}
           value={hasta}
-          onChange={(ev) => setHasta(ev.target.value)}
+          onChange={(ev) => cambiar({ hasta: ev.target.value })}
         />
         <Selector
           etiqueta="Alcance"
           value={alcance}
-          onChange={(ev) => setAlcance(ev.target.value as FiltrosReporte['alcance'])}
+          onChange={(ev) => cambiar({ alcance: ev.target.value })}
         >
           {gestiona ? <option value="SECUNDARIA">Toda la secundaria</option> : null}
           {gestiona ? <option value="GRADO">Un grado</option> : null}
           <option value="AULA">Un aula (por estudiante)</option>
         </Selector>
         {alcance === 'AULA' ? (
-          <Selector etiqueta="Aula" value={aulaId} onChange={(ev) => setAulaId(ev.target.value)}>
+          <Selector
+            etiqueta="Aula"
+            value={aulaId}
+            onChange={(ev) => cambiar({ aula: ev.target.value })}
+          >
             <option value="">Elige un aula</option>
             {aulas.map((a) => (
               <option key={a.id} value={a.id}>
@@ -240,7 +311,11 @@ export function EstadisticasPage() {
             ))}
           </Selector>
         ) : alcance === 'GRADO' ? (
-          <Selector etiqueta="Grado" value={grado} onChange={(ev) => setGrado(ev.target.value)}>
+          <Selector
+            etiqueta="Grado"
+            value={grado}
+            onChange={(ev) => cambiar({ grado: ev.target.value })}
+          >
             {[1, 2, 3, 4, 5].map((g) => (
               <option key={g} value={g}>
                 {g}.º grado
@@ -317,18 +392,51 @@ export function EstadisticasPage() {
             </Panel>
           </div>
 
+          {e.alcance === 'GRADO' && e.aulas.length > 0 ? (
+            <section aria-label={`Aulas de ${grado}.º grado`} className="flex flex-col gap-3">
+              <h2 className="text-base font-semibold text-texto">Aulas de {grado}.º grado</h2>
+              <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {e.aulas.map((a) => (
+                  <li key={a.aula_id}>
+                    <Link
+                      to={enlace({ alcance: 'AULA', aula: a.aula_id })}
+                      className="flex h-full flex-col gap-3 rounded-xl border border-borde bg-superficie p-4 transition-shadow hover:shadow-md motion-reduce:transition-none"
+                    >
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="text-lg font-semibold text-texto">{a.aula}</span>
+                        <span className="inline-flex items-center gap-1 text-sm font-semibold text-primario">
+                          Ver estudiantes
+                          <ChevronRight className="size-4" aria-hidden="true" />
+                        </span>
+                      </span>
+                      <DonaAsistencia conteo={a} tamano="chico" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
           {e.alcance === 'SECUNDARIA' && e.grados.length > 1 ? (
             <Tabla
               titulo="Resumen comparativo por grado"
               columna="Grado"
-              filas={e.grados.map((g) => ({ nombre: `${g.grado}.º grado`, c: g }))}
+              filas={e.grados.map((g) => ({
+                nombre: `${g.grado}.º grado`,
+                ruta: enlace({ alcance: 'GRADO', grado: String(g.grado) }),
+                c: g,
+              }))}
             />
           ) : null}
           {e.aulas.length > 1 ? (
             <Tabla
               titulo="Resumen comparativo por aula"
               columna="Aula"
-              filas={e.aulas.map((a) => ({ nombre: a.aula, c: a }))}
+              filas={e.aulas.map((a) => ({
+                nombre: a.aula,
+                ruta: enlace({ alcance: 'AULA', aula: a.aula_id }),
+                c: a,
+              }))}
             />
           ) : null}
           {e.estudiantes ? (
