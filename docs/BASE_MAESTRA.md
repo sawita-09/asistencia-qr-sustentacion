@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.25 — 22 de octubre de 2026**.
+Versión documental: **2.26 — 22 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -424,7 +424,7 @@ Los identificadores son estables (los usa la Especificación). La columna **Cort
 | RF-SAL-07 | Salida automática opcional (`pg_cron`): la elegibilidad se evalúa **a la hora programada usando el historial**. Si hay duda, el caso pasa a revisión. Se distingue siempre de una salida observada; una confirmación posterior conserva ambos hechos. |
 | RF-SAL-08 | Consulta de pendientes de salida por fecha y aula (incluidas fechas anteriores): sin salida, temporal sin retorno, permanencia vencida y automática sin confirmar. |
 
-Precisiones de F10b (salidas y retornos): **N-47** a **N-60** (sección 18).
+Precisiones de F10b (salidas y retornos): **N-47** a **N-60**; de F10c (permanencias y pendientes): **N-62** a **N-71** (sección 18).
 
 ### 6.12 Incidencias docentes (E2)
 
@@ -1028,6 +1028,16 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-59 | **Coherencia de la hora de un movimiento (decidido el 22-10-2026):** no puede ser futura ni anterior al último registro del estudiante ese día con hora conocida. Así no quedan secuencias imposibles (invariante 5) |
 | N-60 | **Actividad y anulaciones (decidido el 22-10-2026):** los retornos y reingresos anulados siguen contando en «Actividad», como el resto de esa pantalla, que mide lo que cada persona registró |
 | N-61 | **Incorporación en un día ya cerrado (decidido el 22-10-2026, cambiado el mismo día):** el estudiante incorporado con fecha de un día cuyo cierre diario ya se hizo **queda «sin ingreso»** en ese día: no se le pone falta automática, porque no estaba en el aula al cerrar (N-16). Si corresponde, se registra su ingreso o se regulariza a mano. Como resguardo, el **cierre mensual no procede** mientras un estudiante asignado no tenga clasificación en un día cerrado de su aula, y la vista previa dice quién y qué día: el reporte definitivo nunca congela una casilla en blanco |
+| N-62 | **Vigencia de la permanencia autorizada (decidido el 22-10-2026, F10c, RF-SAL-06):** uno o varios días (desde–hasta, máximo 31) con la misma **hora límite** cada día. Solo rige los días lectivos en que el estudiante tiene aula e ingresó |
+| N-63 | **Fechas de registro de la permanencia (decidido el 22-10-2026):** hoy o fechas futuras dentro del año escolar (se planifica); no hacia atrás |
+| N-64 | **Estudiantes de la permanencia (decidido el 22-10-2026):** uno o varios, de una o más aulas. Puede crearse antes de que ingresen; cada uno debe tener aula en esas fechas |
+| N-65 | **Salida con permanencia (decidido el 22-10-2026):** desde `salida_regular` y hasta el final del día se registra por **QR o manual sin motivo**, como **salida regular ligada a la permanencia**. Antes de `salida_regular` rigen las reglas normales (anticipada o temporal) |
+| N-66 | **Permanencia vencida (decidido el 22-10-2026):** pasada la hora límite sin salida, figura como **permanencia vencida** en Pendientes de salida y en la campana (como N-52); la salida se sigue registrando sin motivo |
+| N-67 | **Anular una permanencia (decidido el 22-10-2026):** se anula completa o se **quita a un estudiante**, siempre con motivo. Las salidas ya registradas no se tocan; deja de cubrir lo que sigue. No hay edición: se anula y se crea otra |
+| N-68 | **Responsable de la actividad (decidido el 22-10-2026, Q49):** nombre en texto **obligatorio** y cuenta **opcional** elegida de una lista del personal activo que muestra solo nombres y roles (administrador y auxiliar) |
+| N-69 | **«Sin salida» en Pendientes de salida (decidido el 22-10-2026, RF-SAL-08):** hoy cuenta solo **después de `fin_salida`**, y quien tiene permanencia vigente no cuenta hasta su hora límite; en días pasados, todo el que no terminó con una salida definitiva. Filtro por fecha y por aula, grado o secundaria |
+| N-70 | **Acciones desde Pendientes de salida (decidido el 22-10-2026):** registrar la salida (manual, con la hora real), el retorno o la conversión en definitiva, con los diálogos existentes; en días pasados rigen las reglas de contingencia |
+| N-71 | **Docentes y permanencias (decidido el 22-10-2026):** el docente no ve ni crea permanencias aunque figure como responsable (matriz §5); se revisa en F10e |
 
 **Abiertos**
 
@@ -1038,7 +1048,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-20 | **Documento ya registrado con otro nombre o fecha de nacimiento** (**ratificado el 20-10-2026**): la fila queda **en conflicto** y no se importa; se revisa en la ficha (corrección con motivo) y se vuelve a importar. Nunca se une ni se corrige solo | Decidido: así funciona la importación |
 | N-21 | **Silueta por sexo en el carnet:** la Base no guarda el sexo del estudiante (N-02). Para imprimir una silueta de hombre y otra de mujer habría que guardarlo (la nómina lo trae; el registro manual tendría que pedirlo) | El carnet lleva una **silueta neutra** |
 
-Los pendientes nuevos se registran aquí con el siguiente número (N-62…).
+Los pendientes nuevos se registran aquí con el siguiente número (N-72…).
 
 ## 19. Riesgos vigentes
 
@@ -1057,6 +1067,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-62…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.26 — 22 de octubre de 2026
+
+- Reglas de **F10c — permanencias y pendientes de salida** que no estaban en la Base: vigencia y fechas, estudiantes, salida con permanencia, vencida, anulación, responsable, «sin salida», acciones y docentes. Decisiones **N-62** a **N-71**. Siguiente pendiente: **N-72**.
 
 ### v2.25 — 22 de octubre de 2026
 
