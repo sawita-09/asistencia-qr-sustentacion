@@ -95,6 +95,15 @@ describe('LayoutAutenticado', () => {
     ).toBeInTheDocument()
   })
 
+  test('los avisos y el operador están en la barra superior, no en el menú', () => {
+    como(['AUXILIAR'])
+
+    const barra = within(screen.getByRole('banner'))
+    expect(barra.getByRole('link', { name: /Avisos/ })).toHaveAttribute('href', '/avisos')
+    expect(barra.getByText('MG')).toBeInTheDocument()
+    expect(enlaces()).not.toContain('Avisos')
+  })
+
   test('en el celular el menú se abre y se cierra con Esc', async () => {
     const usuario = userEvent.setup()
     como(['ADMIN'])
