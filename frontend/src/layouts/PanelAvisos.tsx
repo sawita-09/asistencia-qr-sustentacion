@@ -1,0 +1,165 @@
+import { Bell } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation } from 'react-router'
+
+import { useConsulta } from '../hooks/useConsulta'
+import { ErrorApi } from '../services/api'
+import { servicioMensual } from '../services/mensual'
+import { instanteLegible } from '../features/organizacion/formato'
+
+const MAXIMO_VISIBLE = 5
+
+/**
+ * Campana de la barra superior: despliega los últimos avisos sin salir de la
+ * pantalla; «Ver todos» lleva a la bandeja completa. Se revisa al cambiar de
+ * pantalla y al abrirse (sin sondeo automático).
+ */
+export function PanelAvisos() {
+  const ubicacion = useLocation()
+  const [abierto, setAbierto] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const contenedor = useRef<HTMLDivElement>(null)
+  const boton = useRef<HTMLButtonElement>(null)
+  const avisos = useConsulta(`avisos-panel:${ubicacion.pathname}`, (senal) =>
+    servicioMensual.avisos(false, senal),
+  )
+  const sinLeer = avisos.datos?.no_leidos ?? 0
+  const lista = avisos.datos?.avisos.slice(0, MAXIMO_VISIBLE) ?? []
+
+  // Se cierra al navegar, con Esc o al tocar fuera.
+  const [rutaAnterior, setRutaAnterior] = useState(ubicacion.pathname)
+  if (rutaAnterior !== ubicacion.pathname) {
+    setRutaAnterior(ubicacion.pathname)
+    setAbierto(false)
+  }
+  useEffect(() => {
+    if (!abierto) return
+    const alPresionar = (evento: KeyboardEvent) => {
+      if (evento.key === 'Escape') {
+        setAbierto(false)
+        boton.current?.focus()
+      }
+    }
+    const alTocar = (evento: PointerEvent) => {
+      if (!contenedor.current?.contains(evento.target as Node)) setAbierto(false)
+    }
+    window.addEventListener('keydown', alPresionar)
+    window.addEventListener('pointerdown', alTocar)
+    return () => {
+      window.removeEventListener('keydown', alPresionar)
+      window.removeEventListener('pointerdown', alTocar)
+    }
+  }, [abierto])
+
+  function alternar() {
+    if (!abierto) avisos.recargar()
+    setError(null)
+    setAbierto(!abierto)
+  }
+
+  async function marcar(id: string) {
+    setError(null)
+    try {
+      await servicioMensual.marcarLeido(id)
+      avisos.recargar()
+    } catch (e) {
+      setError(e instanceof ErrorApi ? e.message : 'No se pudo marcar el aviso.')
+    }
+  }
+
+  return (
+    <div ref={contenedor} className="relative">
+      <button
+        ref={boton}
+        type="button"
+        onClick={alternar}
+        aria-expanded={abierto}
+        aria-controls="panel-avisos"
+        aria-label={sinLeer > 0 ? `Avisos, ${sinLeer} sin leer` : 'Avisos'}
+        className={`relative inline-flex size-11 items-center justify-center rounded-full ${
+          abierto
+            ? 'bg-primario text-sobre-primario'
+            : 'bg-primario-suave text-primario hover:bg-borde'
+        }`}
+      >
+        <Bell className="size-5" aria-hidden="true" />
+        {sinLeer > 0 ? (
+          <span
+            aria-hidden="true"
+            className="absolute -top-0.5 -right-0.5 min-w-5 rounded-full bg-acento-rojo px-1.5 text-center text-[11px] leading-5 font-semibold text-white"
+          >
+            {sinLeer}
+          </span>
+        ) : null}
+      </button>
+
+      {abierto ? (
+        <section
+          id="panel-avisos"
+          aria-labelledby="titulo-panel-avisos"
+          className="absolute top-full right-0 z-40 mt-2 flex w-80 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border border-borde bg-superficie shadow-lg"
+        >
+          <div className="flex items-center justify-between border-b border-borde px-4 py-3">
+            <h2 id="titulo-panel-avisos" className="text-sm font-semibold text-texto">
+              Avisos
+            </h2>
+            <span className="text-xs text-texto-suave">
+              {sinLeer > 0 ? `${sinLeer} sin leer` : 'Todo leído'}
+            </span>
+          </div>
+
+          <div className="max-h-80 overflow-y-auto">
+            {error || avisos.error ? (
+              <p role="alert" className="px-4 py-3 text-sm text-peligro">
+                {error ?? avisos.error}
+              </p>
+            ) : null}
+            {!avisos.datos && !avisos.error ? (
+              <p className="px-4 py-6 text-center text-sm text-texto-suave">Cargando avisos…</p>
+            ) : null}
+            {avisos.datos && lista.length === 0 ? (
+              <p className="px-4 py-6 text-center text-sm text-texto-suave">No tienes avisos.</p>
+            ) : null}
+            {lista.length > 0 ? (
+              <ul className="divide-y divide-borde">
+                {lista.map((a) => (
+                  <li
+                    key={a.id}
+                    className={`flex flex-col gap-1 px-4 py-3 text-sm ${
+                      a.leido_en ? '' : 'bg-primario-suave'
+                    }`}
+                  >
+                    <p className={a.leido_en ? 'text-texto' : 'font-semibold text-texto'}>
+                      {a.titulo}
+                    </p>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs text-texto-suave">
+                        {instanteLegible(a.creado_en)}
+                      </span>
+                      {a.leido_en ? null : (
+                        <button
+                          type="button"
+                          onClick={() => marcar(a.id)}
+                          className="rounded text-xs font-medium text-primario underline-offset-2 hover:underline"
+                        >
+                          Marcar como leído
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+
+          <Link
+            to="/avisos"
+            className="border-t border-borde px-4 py-3 text-center text-sm font-semibold text-primario hover:bg-primario-suave"
+          >
+            Ver todos los avisos
+          </Link>
+        </section>
+      ) : null}
+    </div>
+  )
+}

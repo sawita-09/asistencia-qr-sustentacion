@@ -1,13 +1,22 @@
-import { Bell, LogOut, Menu, X } from 'lucide-react'
+import { ChevronsLeft, ChevronsRight, LogOut, Menu, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 
 import { tieneAlgunRol, useCuenta, useSesion } from '../auth/contexto'
 import { Escudo } from '../components/Escudo'
-import { useConsulta } from '../hooks/useConsulta'
-import { servicioMensual } from '../services/mensual'
 import { ETIQUETA_ROL } from '../types/acceso'
 import { GRUPOS_MENU } from './menu'
+import { PanelAvisos } from './PanelAvisos'
+
+const CLAVE_CONTRAIDO = 'menu-contraido'
+
+function leerContraido(): boolean {
+  try {
+    return localStorage.getItem(CLAVE_CONTRAIDO) === '1'
+  } catch {
+    return false
+  }
+}
 
 function iniciales(nombres: string, apellidos: string): string {
   return `${nombres.trim()[0] ?? ''}${apellidos.trim()[0] ?? ''}`.toUpperCase()
@@ -20,11 +29,8 @@ export function LayoutAutenticado() {
   const ubicacion = useLocation()
   const [cerrando, setCerrando] = useState(false)
   const [menuAbierto, setMenuAbierto] = useState(false)
-  // Avisos sin leer: se revisan al cambiar de pantalla (sin sondeo automático).
-  const avisos = useConsulta(`avisos-sin-leer:${ubicacion.pathname}`, (senal) =>
-    servicioMensual.avisos(true, senal),
-  )
-  const sinLeer = avisos.datos?.no_leidos ?? 0
+  // En la computadora el menú se puede contraer a solo iconos; se recuerda en este equipo.
+  const [contraido, setContraido] = useState(leerContraido)
   const grupos = GRUPOS_MENU.map((g) => ({
     ...g,
     elementos: g.elementos.filter((e) => tieneAlgunRol(cuenta.roles, e.roles)),
@@ -45,6 +51,16 @@ export function LayoutAutenticado() {
     return () => window.removeEventListener('keydown', alPresionar)
   }, [menuAbierto])
 
+  function alternarContraido() {
+    const nuevo = !contraido
+    setContraido(nuevo)
+    try {
+      localStorage.setItem(CLAVE_CONTRAIDO, nuevo ? '1' : '0')
+    } catch {
+      // Sin almacenamiento (modo privado estricto): solo dura hasta recargar.
+    }
+  }
+
   async function cambiarOperador() {
     setCerrando(true)
     await cerrarSesion()
@@ -52,6 +68,9 @@ export function LayoutAutenticado() {
   }
 
   const roles = cuenta.roles.map((rol) => ETIQUETA_ROL[rol]).join(' · ')
+  // Clases que solo aplican en la computadora (md:); en el celular el menú siempre va completo.
+  const soloAbierto = contraido ? 'md:hidden' : ''
+  const textoOculto = contraido ? 'md:sr-only' : ''
 
   return (
     <div className="min-h-screen bg-fondo md:flex">
@@ -66,18 +85,19 @@ export function LayoutAutenticado() {
 
       <aside
         id="menu-lateral"
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col gap-4 overflow-y-auto border-r border-borde bg-superficie p-4 transition-transform md:sticky md:top-0 md:h-screen md:w-64 md:translate-x-0 ${
-          menuAbierto ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col gap-4 overflow-y-auto border-r border-borde bg-superficie p-4 transition-transform md:sticky md:top-0 md:h-screen md:translate-x-0 motion-reduce:transition-none ${
+          contraido ? 'md:w-20 md:px-3' : 'md:w-64'
+        } ${menuAbierto ? 'translate-x-0' : '-translate-x-full'}`}
       >
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-3">
-            <Escudo className="size-11" />
-            <div className="leading-tight">
+          <Link to="/" title="Ir al inicio" className="flex items-center gap-3 rounded-lg">
+            <Escudo className="size-11 shrink-0" />
+            <div className={`leading-tight ${soloAbierto}`}>
               <p className="font-semibold text-texto">Alfonso Ugarte</p>
               <p className="text-xs text-texto-suave">I. E. 88021 · Nuevo Chimbote</p>
             </div>
-          </div>
+            <span className="sr-only">Ir al inicio</span>
+          </Link>
           <button
             type="button"
             onClick={() => setMenuAbierto(false)}
@@ -92,10 +112,12 @@ export function LayoutAutenticado() {
           {grupos.map((grupo) => (
             <div
               key={grupo.titulo ?? 'inicio'}
-              className={grupo.titulo ? 'rounded-xl bg-fondo p-2' : ''}
+              className={grupo.titulo ? `rounded-xl bg-fondo p-2 ${contraido ? 'md:p-1' : ''}` : ''}
             >
               {grupo.titulo ? (
-                <p className="px-2 pt-1 pb-1.5 text-[11px] font-semibold tracking-wide text-texto-suave uppercase">
+                <p
+                  className={`px-2 pt-1 pb-1.5 text-[11px] font-semibold tracking-wide text-texto-suave uppercase ${soloAbierto}`}
+                >
                   {grupo.titulo}
                 </p>
               ) : null}
@@ -105,8 +127,11 @@ export function LayoutAutenticado() {
                     <NavLink
                       to={ruta}
                       end={ruta === '/'}
+                      title={contraido ? texto : undefined}
                       className={({ isActive }) =>
                         `flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-sm ${
+                          contraido ? 'md:justify-center md:px-0' : ''
+                        } ${
                           isActive
                             ? 'bg-primario font-semibold text-sobre-primario'
                             : 'text-texto hover:bg-primario-suave'
@@ -116,11 +141,11 @@ export function LayoutAutenticado() {
                       {({ isActive }) => (
                         <>
                           <Icono className="size-4 shrink-0" aria-hidden="true" />
-                          <span className="flex-1">{texto}</span>
+                          <span className={`flex-1 ${textoOculto}`}>{texto}</span>
                           {isActive ? (
                             <span
                               aria-hidden="true"
-                              className="size-2 rounded-full bg-acento-amarillo"
+                              className={`size-2 rounded-full bg-acento-amarillo ${soloAbierto}`}
                             />
                           ) : null}
                         </>
@@ -138,12 +163,17 @@ export function LayoutAutenticado() {
             type="button"
             onClick={cambiarOperador}
             disabled={cerrando}
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-borde bg-superficie px-3 py-2 text-left text-sm font-medium text-texto hover:bg-fondo disabled:opacity-60"
+            title={contraido ? 'Cerrar sesión / cambiar operador' : undefined}
+            className={`inline-flex min-h-11 items-center gap-2 rounded-lg border border-borde bg-superficie px-3 py-2 text-left text-sm font-medium text-texto hover:bg-fondo disabled:opacity-60 ${
+              contraido ? 'md:justify-center md:px-0' : ''
+            }`}
           >
-            <LogOut className="size-4" aria-hidden="true" />
-            {cerrando ? 'Cerrando…' : 'Cerrar sesión / cambiar operador'}
+            <LogOut className="size-4 shrink-0" aria-hidden="true" />
+            <span className={textoOculto}>
+              {cerrando ? 'Cerrando…' : 'Cerrar sesión / cambiar operador'}
+            </span>
           </button>
-          <p className="text-center text-[11px] text-texto-suave">
+          <p className={`text-center text-[11px] text-texto-suave ${soloAbierto}`}>
             La sesión se cierra tras una hora sin actividad.
           </p>
         </div>
@@ -162,33 +192,31 @@ export function LayoutAutenticado() {
             <Menu className="size-5" aria-hidden="true" />
             <span className="sr-only">Abrir menú</span>
           </button>
-          <div className="flex items-center gap-2 md:hidden">
+          <button
+            type="button"
+            onClick={alternarContraido}
+            aria-expanded={!contraido}
+            aria-controls="menu-lateral"
+            title={contraido ? 'Expandir menú' : 'Contraer menú'}
+            className="hidden size-10 items-center justify-center rounded-lg border border-borde text-texto-suave hover:bg-fondo hover:text-texto md:inline-flex"
+          >
+            {contraido ? (
+              <ChevronsRight className="size-5" aria-hidden="true" />
+            ) : (
+              <ChevronsLeft className="size-5" aria-hidden="true" />
+            )}
+            <span className="sr-only">{contraido ? 'Expandir menú' : 'Contraer menú'}</span>
+          </button>
+          <Link to="/" className="flex items-center gap-2 rounded-lg md:hidden">
             <Escudo className="size-9" />
-            <p className="hidden text-sm font-semibold text-texto min-[400px]:block">
+            <span className="hidden text-sm font-semibold text-texto min-[400px]:inline">
               Alfonso Ugarte
-            </p>
-          </div>
+            </span>
+            <span className="sr-only">Ir al inicio</span>
+          </Link>
 
           <div className="ml-auto flex items-center gap-3">
-            <NavLink
-              to="/avisos"
-              className={({ isActive }) =>
-                `relative inline-flex size-11 items-center justify-center rounded-full ${
-                  isActive
-                    ? 'bg-primario text-sobre-primario'
-                    : 'bg-primario-suave text-primario hover:bg-borde'
-                }`
-              }
-            >
-              <Bell className="size-5" aria-hidden="true" />
-              <span className="sr-only">Avisos</span>
-              {sinLeer > 0 ? (
-                <span className="absolute -top-0.5 -right-0.5 min-w-5 rounded-full bg-acento-rojo px-1.5 text-center text-[11px] leading-5 font-semibold text-white">
-                  {sinLeer}
-                  <span className="sr-only"> sin leer</span>
-                </span>
-              ) : null}
-            </NavLink>
+            <PanelAvisos />
 
             <div className="flex items-center gap-3">
               <div className="hidden min-w-0 text-right leading-tight sm:block">
