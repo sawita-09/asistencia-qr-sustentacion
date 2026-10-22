@@ -22,6 +22,7 @@ import { FichaEstudiantePage } from './features/estudiantes/FichaEstudiantePage'
 import { AvisosPage } from './features/avisos/AvisosPage'
 import { InicioPage } from './features/inicio/InicioPage'
 import { CierreMensualPage } from './features/mensual/CierreMensualPage'
+import { MovimientosPage } from './features/movimientos/MovimientosPage'
 import { ActividadPage } from './features/reportes/ActividadPage'
 import { AuditoriaPage } from './features/reportes/AuditoriaPage'
 import { EstadisticasPage } from './features/reportes/EstadisticasPage'
@@ -83,6 +84,7 @@ export default function App() {
                   }
                 />
                 <Route path="/asistencia/manual" element={<RegistroManualPage />} />
+                <Route path="/asistencia/movimientos" element={<MovimientosPage />} />
                 <Route path="/asistencia/cierre" element={<CierrePage />} />
                 <Route path="/asistencia/cierre-mensual" element={<CierreMensualPage />} />
                 <Route path="/reportes/mensual" element={<ReporteMensualPage />} />

@@ -1,6 +1,6 @@
 /** Contratos de las correcciones de asistencia (backend/app/modules/corrections/schemas.py). */
 
-import type { HechoResumen } from './asistencia'
+import type { HechoResumen, Permanencia } from './asistencia'
 import type { EstudianteResumen } from './estudiantes'
 
 export type AlcanceJustificacion = 'FALTA' | 'TARDANZA' | 'AMBAS'
@@ -26,6 +26,12 @@ export const ETIQUETA_TIPO_HECHO: Record<string, string> = {
   PRESENCIA_CONFIRMADA: 'Presencia confirmada (sin hora)',
   SALIDA_REGULAR: 'Salida regular',
   SALIDA_MANUAL: 'Salida manual',
+  SALIDA_ANTICIPADA: 'Salida anticipada',
+  SALIDA_TEMPORAL: 'Salida temporal',
+  RETORNO: 'Retorno',
+  REINGRESO: 'Reingreso',
+  SALIDA_AUTOMATICA: 'Salida automática',
+  CONFIRMACION_SALIDA: 'Confirmación de salida',
 }
 
 export const RAZON_OMITIDA: Record<FechaOmitida['razon'], string> = {
@@ -85,6 +91,8 @@ export type DiaEstudiante = {
   con_asignacion: boolean
   cerrado: boolean
   estado: EstadoDia | null
+  /** Ausente en respuestas anteriores a F10b. */
+  permanencia?: Permanencia | null
   hechos: HechoDia[]
   regularizaciones: Regularizacion[]
   justificaciones: Justificacion[]

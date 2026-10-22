@@ -29,9 +29,15 @@ export function ingresoVigente(dia: DiaEstudiante): HechoDia | null {
   )
 }
 
-/** Hechos vigentes que se anularían junto con el ingreso (su salida). */
+/** Hechos vigentes que se anularían junto con el ingreso: todos los movimientos del día (N-57). */
 export function dependientesVigentes(dia: DiaEstudiante, ingreso: HechoDia): HechoDia[] {
-  return dia.hechos.filter((h) => h.relacionado_id === ingreso.id && !h.anulado_en)
+  return dia.hechos.filter(
+    (h) =>
+      h.id !== ingreso.id &&
+      !h.anulado_en &&
+      h.tipo !== 'INGRESO' &&
+      h.tipo !== 'PRESENCIA_CONFIRMADA',
+  )
 }
 
 export type AccionesDia = {

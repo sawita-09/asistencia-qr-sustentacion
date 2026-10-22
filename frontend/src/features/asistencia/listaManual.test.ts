@@ -56,6 +56,8 @@ describe('lista del registro manual', () => {
     }
     expect(admiteRegistro(salio, 'SALIDA')).toBe(false)
     expect(yaRegistrado(salio, 'SALIDA')).toBe(true)
+    // N-51: estando fuera con una salida temporal, primero se registra su retorno.
+    expect(admiteRegistro({ ...conIngreso, permanencia: 'FUERA_TEMPORAL' }, 'SALIDA')).toBe(false)
   })
 
   test('la búsqueda ignora tildes y mayúsculas y encuentra por ID o documento', () => {

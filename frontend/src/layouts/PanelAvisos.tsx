@@ -2,9 +2,11 @@ import { Bell } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 
+import { tieneAlgunRol, useCuenta } from '../auth/contexto'
 import { useConsulta } from '../hooks/useConsulta'
 import { ErrorApi } from '../services/api'
 import { servicioMensual } from '../services/mensual'
+import { servicioMovimientos } from '../services/movimientos'
 import { instanteLegible } from '../features/organizacion/formato'
 
 const MAXIMO_VISIBLE = 5
@@ -12,7 +14,9 @@ const MAXIMO_VISIBLE = 5
 /**
  * Campana de la barra superior: despliega los últimos avisos sin salir de la
  * pantalla; «Ver todos» lleva a la bandeja completa. Se revisa al cambiar de
- * pantalla y al abrirse (sin sondeo automático).
+ * pantalla y al abrirse (sin sondeo automático). A administración y auxiliares
+ * también les avisa quién no volvió a la hora prevista de una salida temporal
+ * (N-52); ese aviso se calcula al consultar y no se marca como leído.
  */
 export function PanelAvisos() {
   const ubicacion = useLocation()
@@ -23,7 +27,13 @@ export function PanelAvisos() {
   const avisos = useConsulta(`avisos-panel:${ubicacion.pathname}`, (senal) =>
     servicioMensual.avisos(false, senal),
   )
-  const sinLeer = avisos.datos?.no_leidos ?? 0
+  const veMovimientos = tieneAlgunRol(useCuenta().roles, ['ADMIN', 'AUXILIAR'])
+  const fuera = useConsulta(`fuera-panel:${ubicacion.pathname}:${veMovimientos}`, (senal) =>
+    veMovimientos ? servicioMovimientos.fuera({}, senal) : Promise.resolve(null),
+  )
+  // Si la consulta falla, la campana sigue funcionando con los demás avisos.
+  const vencidos = (fuera.datos?.filas ?? []).filter((f) => (f.minutos_retraso ?? 0) > 0).length
+  const sinLeer = (avisos.datos?.no_leidos ?? 0) + vencidos
   const lista = avisos.datos?.avisos.slice(0, MAXIMO_VISIBLE) ?? []
 
   // Se cierra al navegar, con Esc o al tocar fuera.
@@ -52,7 +62,10 @@ export function PanelAvisos() {
   }, [abierto])
 
   function alternar() {
-    if (!abierto) avisos.recargar()
+    if (!abierto) {
+      avisos.recargar()
+      fuera.recargar()
+    }
     setError(null)
     setAbierto(!abierto)
   }
@@ -109,6 +122,21 @@ export function PanelAvisos() {
           </div>
 
           <div className="max-h-80 overflow-y-auto">
+            {vencidos > 0 ? (
+              <Link
+                to="/asistencia/movimientos"
+                className="flex flex-col gap-1 border-b border-borde bg-primario-suave px-4 py-3 text-sm hover:bg-borde"
+              >
+                <span className="font-semibold text-peligro">
+                  {vencidos === 1
+                    ? '1 estudiante no volvió a la hora prevista'
+                    : `${vencidos} estudiantes no volvieron a la hora prevista`}
+                </span>
+                <span className="text-xs text-texto-suave">
+                  Revisa «Fuera ahora» en Movimientos.
+                </span>
+              </Link>
+            ) : null}
             {error || avisos.error ? (
               <p role="alert" className="px-4 py-3 text-sm text-peligro">
                 {error ?? avisos.error}
@@ -117,7 +145,7 @@ export function PanelAvisos() {
             {!avisos.datos && !avisos.error ? (
               <p className="px-4 py-6 text-center text-sm text-texto-suave">Cargando avisos…</p>
             ) : null}
-            {avisos.datos && lista.length === 0 ? (
+            {avisos.datos && lista.length === 0 && vencidos === 0 ? (
               <p className="px-4 py-6 text-center text-sm text-texto-suave">No tienes avisos.</p>
             ) : null}
             {lista.length > 0 ? (

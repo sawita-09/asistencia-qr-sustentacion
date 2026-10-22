@@ -286,6 +286,9 @@ function FilaManual({
               Salió{fila.salida.hora ? ` ${horaCorta(fila.salida.hora)}` : ''}
             </Insignia>
           ) : null}
+          {fila.permanencia === 'FUERA_TEMPORAL' ? (
+            <Insignia tono="aviso">Fuera (salida temporal): su retorno va en Movimientos</Insignia>
+          ) : null}
         </p>
         {estado?.fase === 'error' ? (
           <p

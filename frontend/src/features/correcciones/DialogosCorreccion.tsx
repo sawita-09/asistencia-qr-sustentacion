@@ -2,7 +2,12 @@ import { useState } from 'react'
 
 import { AreaTexto } from '../../components/AreaTexto'
 import { servicioCorrecciones } from '../../services/correcciones'
-import type { ClasificacionRegularizacion, DiaEstudiante, HechoDia } from '../../types/correcciones'
+import {
+  ETIQUETA_TIPO_HECHO,
+  type ClasificacionRegularizacion,
+  type DiaEstudiante,
+  type HechoDia,
+} from '../../types/correcciones'
 import { DialogoMotivo } from '../organizacion/DialogoMotivo'
 import { fechaLegible, horaCorta } from '../organizacion/formato'
 import { dependientesVigentes } from './reglas'
@@ -132,7 +137,7 @@ export function DialogoPresencia({ dia, abierto, alCerrar, alCompletar }: Base) 
   )
 }
 
-/** Anular un ingreso registrado por error (N-23): también su salida, que se muestra antes. */
+/** Anular un ingreso registrado por error (N-23): también los movimientos del día, que se muestran antes (N-57). */
 export function DialogoAnularIngreso({
   dia,
   ingreso,
@@ -140,11 +145,16 @@ export function DialogoAnularIngreso({
   alCerrar,
   alCompletar,
 }: Base & { ingreso: HechoDia }) {
-  const salidas = dependientesVigentes(dia, ingreso)
+  const movimientos = dependientesVigentes(dia, ingreso).map(
+    (h) =>
+      `${(ETIQUETA_TIPO_HECHO[h.tipo] ?? h.tipo).toLowerCase()}${h.hora_observada ? ` de las ${horaCorta(h.hora_observada)}` : ''}`,
+  )
   const efecto =
-    salidas.length > 0
-      ? ` También se anulará su salida${salidas[0]!.hora_observada ? ` de las ${horaCorta(salidas[0]!.hora_observada)}` : ''}.`
-      : ''
+    movimientos.length === 0
+      ? ''
+      : movimientos.length === 1
+        ? ` También se anulará su ${movimientos[0]}.`
+        : ` También se anularán sus ${movimientos.length} movimientos del día: ${movimientos.join(', ')}.`
   return (
     <DialogoMotivo
       abierto={abierto}

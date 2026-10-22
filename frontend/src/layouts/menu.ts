@@ -1,5 +1,6 @@
 import {
   Activity,
+  ArrowLeftRight,
   Backpack,
   ChartColumn,
   ScrollText,
@@ -53,6 +54,12 @@ export const GRUPOS_MENU: GrupoMenu[] = [
         ruta: '/asistencia/manual',
         texto: 'Registro manual',
         Icono: ClipboardPen,
+        roles: ['ADMIN', 'AUXILIAR'],
+      },
+      {
+        ruta: '/asistencia/movimientos',
+        texto: 'Movimientos',
+        Icono: ArrowLeftRight,
         roles: ['ADMIN', 'AUXILIAR'],
       },
       {
