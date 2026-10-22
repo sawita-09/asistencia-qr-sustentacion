@@ -90,13 +90,17 @@ export function LayoutAutenticado() {
         } ${menuAbierto ? 'translate-x-0' : '-translate-x-full'}`}
       >
         <div className="flex items-center justify-between gap-2">
-          <Link to="/" title="Ir al inicio" className="flex items-center gap-3 rounded-lg">
+          <Link
+            to="/"
+            title="Ir al inicio"
+            aria-label="Ir al inicio"
+            className="flex items-center gap-3 rounded-lg"
+          >
             <Escudo className="size-11 shrink-0" />
             <div className={`leading-tight ${soloAbierto}`}>
               <p className="font-semibold text-texto">Alfonso Ugarte</p>
               <p className="text-xs text-texto-suave">I. E. 88021 · Nuevo Chimbote</p>
             </div>
-            <span className="sr-only">Ir al inicio</span>
           </Link>
           <button
             type="button"
@@ -207,12 +211,15 @@ export function LayoutAutenticado() {
             )}
             <span className="sr-only">{contraido ? 'Expandir menú' : 'Contraer menú'}</span>
           </button>
-          <Link to="/" className="flex items-center gap-2 rounded-lg md:hidden">
+          <Link
+            to="/"
+            aria-label="Ir al inicio"
+            className="flex items-center gap-2 rounded-lg md:hidden"
+          >
             <Escudo className="size-9" />
             <span className="hidden text-sm font-semibold text-texto min-[400px]:inline">
               Alfonso Ugarte
             </span>
-            <span className="sr-only">Ir al inicio</span>
           </Link>
 
           <div className="ml-auto flex items-center gap-3">

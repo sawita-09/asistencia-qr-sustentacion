@@ -18,7 +18,9 @@ test.describe('Estudiantes (RF-EST-02, RF-EST-06, RF-IMP-01 a 11)', () => {
       page.getByText(/Se registró a Nuevo Zapata Prueba con el ID EST-\d{6}\./),
     ).toBeVisible()
     await page.getByLabel('Buscar').fill('01234560')
-    await expect(page.getByRole('link', { name: 'Zapata Prueba, Nuevo' })).toBeVisible()
+    await expect(
+      page.getByRole('link', { name: 'Zapata Prueba, Nuevo', exact: true }),
+    ).toBeVisible()
 
     // El mismo documento para otra persona se rechaza y nunca se fusiona (RF-EST-05, E-06).
     await page.getByRole('button', { name: 'Registrar estudiante' }).click()

@@ -6,7 +6,7 @@ test.describe('Estudiantes sin aula (RF-EST-10) y preparación del año (RF-EST-
   }) => {
     await ingresar(page, 'auxiliar')
     await page.goto('/estudiantes')
-    await page.getByRole('link', { name: 'Sin aula' }).click()
+    await page.getByRole('link', { name: 'Sin aula', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Estudiantes sin aula' })).toBeVisible()
 
     const tabla = page.getByRole('table')
