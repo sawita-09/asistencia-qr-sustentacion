@@ -50,7 +50,9 @@ Navegador ──► Supabase Auth (solo para iniciar sesión)
    responder `{"status":"ok", …}`. La primera vez de cada mañana puede tardar un minuto
    (el plan gratuito se duerme).
 4. Revisa los *Logs*: líneas JSON con `request_id`, sin claves ni documentos. Si aparece
-   `configuracion_incompleta`, la clave secreta no es la `sb_secret_…`.
+   `configuracion_incompleta`, la clave secreta no es la `sb_secret_…`. Si la compilación
+   dice `No interpreter found for Python 3.13`, falta `PYTHON_VERSION` (la fija
+   `render.yaml`; Render no permite que `uv` descargue Python).
 
 ## 2. Sitio en Cloudflare Pages
 
