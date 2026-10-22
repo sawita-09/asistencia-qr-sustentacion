@@ -18,6 +18,10 @@ services:
     healthCheckPath: /api/v1/health
     autoDeploy: true
     envVars:
+      # Render no deja que uv descargue Python («downloads are set to 'never'»): el
+      # intérprete 3.13 tiene que ser el de Render, que exige la versión completa.
+      - key: PYTHON_VERSION
+        value: 3.13.16
       - key: APP_ENV
         value: production
       - key: LOG_LEVEL
