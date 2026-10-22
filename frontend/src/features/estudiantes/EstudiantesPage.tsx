@@ -1,4 +1,13 @@
-import { FileUp, Search, UserPlus, UserX } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  FileUp,
+  School,
+  Search,
+  UserPlus,
+  Users,
+  UserX,
+} from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 
@@ -8,6 +17,7 @@ import { Boton } from '../../components/Boton'
 import { Campo } from '../../components/Campo'
 import { Cargando } from '../../components/Cargando'
 import { Selector } from '../../components/Selector'
+import { TarjetaDato } from '../../components/TarjetaDato'
 import { useConsulta } from '../../hooks/useConsulta'
 import { servicioEstudiantes } from '../../services/estudiantes'
 import { type EstudianteResumen, type ResultadoEstudiante } from '../../types/estudiantes'
@@ -16,6 +26,7 @@ import { useAnioElegido } from '../organizacion/useAnioElegido'
 import { textoAula } from './aula'
 import { DialogoRegistrar } from './DialogoRegistrar'
 import { useAulas } from './useAulas'
+import { useMatriculados } from './useMatriculados'
 
 const POR_PAGINA = 20
 
@@ -63,11 +74,19 @@ export function EstudiantesPage() {
     servicioEstudiantes.buscar(filtros, senal),
   )
   const datos = consulta.datos
+  const matriculados = useMatriculados(anio?.id ?? null)
+  // «Pendientes de aula»: sin aula vigente en el año (RF-EST-10); solo ADMIN y AUXILIAR.
+  const pendientes = useConsulta(`pendientes:${gestiona}:${anio?.id ?? ''}`, (senal) =>
+    gestiona && anio
+      ? servicioEstudiantes.sinAsignacion({ anio_id: anio.id, limite: 1 }, senal)
+      : Promise.resolve(null),
+  )
+  const grados = new Set(aulas.map((a) => a.grado)).size
   const desde = datos && datos.total > 0 ? datos.desplazamiento + 1 : 0
   const hasta = datos ? datos.desplazamiento + datos.filas.length : 0
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-5">
+    <div className="mx-auto flex max-w-6xl flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-texto">Estudiantes</h1>
@@ -101,6 +120,36 @@ export function EstudiantesPage() {
         ) : null}
       </div>
 
+      {anio ? (
+        <section
+          aria-label="Resumen del año"
+          className={`grid gap-4 sm:grid-cols-2 ${gestiona ? 'lg:grid-cols-3' : ''}`}
+        >
+          <TarjetaDato
+            titulo={gestiona ? 'Estudiantes matriculados' : 'Estudiantes de tus aulas'}
+            Icono={Users}
+            destacada
+            valor={matriculados.total ?? (matriculados.error ? '—' : null)}
+            detalle={matriculados.detalle ?? `Año escolar ${anio.anio}`}
+          />
+          {gestiona ? (
+            <TarjetaDato
+              titulo="Pendientes de aula"
+              Icono={UserX}
+              ruta="/estudiantes/sin-aula"
+              valor={pendientes.datos?.total ?? (pendientes.error ? '—' : null)}
+              detalle="Sin aula vigente en el año: asignar o revisar"
+            />
+          ) : null}
+          <TarjetaDato
+            titulo={`Aulas del año ${anio.anio}`}
+            Icono={School}
+            valor={aulas.length}
+            detalle={`${grados} grado(s) · solo secundaria`}
+          />
+        </section>
+      ) : null}
+
       {registrado ? (
         <div className="flex flex-col gap-2">
           <Aviso tipo="exito">
@@ -118,190 +167,224 @@ export function EstudiantesPage() {
         </div>
       ) : null}
 
-      <div
-        className={`grid gap-3 rounded-lg border border-borde bg-superficie p-4 sm:grid-cols-2 ${gestiona ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}
+      <section
+        aria-labelledby="titulo-listado"
+        className="overflow-hidden rounded-xl border border-borde bg-superficie"
       >
-        <Campo
-          etiqueta="Buscar"
-          type="search"
-          icono={Search}
-          placeholder={gestiona ? 'Nombre, apellido, ID o documento' : 'Nombre, apellido o ID'}
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          className="sm:col-span-2 lg:col-span-1"
-          maxLength={100}
-        />
-        <Selector
-          etiqueta="Año escolar"
-          value={anio?.id ?? ''}
-          onChange={(e) => {
-            anios.elegir(e.target.value)
-            setAulaId('')
-            setGrado('')
-            setPagina(0)
-          }}
+        <div className="flex flex-wrap items-center gap-2 px-4 pt-4 md:px-5">
+          <h2 id="titulo-listado" className="text-lg font-semibold text-texto">
+            Listado de estudiantes
+          </h2>
+          {anio ? (
+            <span className="rounded-md bg-fondo px-2 py-0.5 text-xs font-medium text-texto-suave">
+              Año escolar {anio.anio}
+            </span>
+          ) : null}
+        </div>
+
+        <div
+          className={`grid gap-3 border-b border-borde p-4 sm:grid-cols-2 md:px-5 ${gestiona ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}
         >
-          {anios.anios.length === 0 ? <option value="">Sin años registrados</option> : null}
-          {anios.anios.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.anio}
-            </option>
-          ))}
-        </Selector>
-        <Selector
-          etiqueta="Grado"
-          value={grado}
-          onChange={(e) => {
-            setGrado(e.target.value)
-            setAulaId('')
-            setPagina(0)
-          }}
-        >
-          <option value="">Todos</option>
-          {[1, 2, 3, 4, 5].map((g) => (
-            <option key={g} value={g}>
-              {g}.º grado
-            </option>
-          ))}
-        </Selector>
-        <Selector
-          etiqueta="Sección / aula"
-          value={aulaId}
-          onChange={(e) => {
-            setAulaId(e.target.value)
-            setPagina(0)
-          }}
-        >
-          <option value="">{grado ? 'Todas las secciones' : 'Todas'}</option>
-          {aulas
-            .filter((a) => !grado || String(a.grado) === grado)
-            .map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.nombre}
-              </option>
-            ))}
-        </Selector>
-        {gestiona ? (
           <Campo
-            etiqueta="Aula a la fecha"
-            type="date"
-            ayuda="Vacío: hoy."
-            value={fecha}
+            etiqueta="Buscar"
+            type="search"
+            icono={Search}
+            placeholder={gestiona ? 'Nombre, apellido, ID o documento' : 'Nombre, apellido o ID'}
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            className="sm:col-span-2 lg:col-span-1"
+            maxLength={100}
+          />
+          <Selector
+            etiqueta="Año escolar"
+            value={anio?.id ?? ''}
             onChange={(e) => {
-              setFecha(e.target.value)
+              anios.elegir(e.target.value)
+              setAulaId('')
+              setGrado('')
               setPagina(0)
             }}
-          />
-        ) : null}
-      </div>
-
-      {consulta.error ? (
-        <div className="flex flex-col items-start gap-3">
-          <Aviso tipo="error">{consulta.error}</Aviso>
-          <Boton variante="secundario" onClick={consulta.recargar}>
-            Reintentar
-          </Boton>
-        </div>
-      ) : consulta.cargando && !datos ? (
-        <Cargando texto="Cargando estudiantes…" />
-      ) : datos && datos.filas.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-borde bg-superficie p-8 text-center text-sm text-texto-suave">
-          {buscar || aulaId || grado
-            ? 'Ningún estudiante coincide con la búsqueda.'
-            : gestiona
-              ? 'Todavía no hay estudiantes registrados.'
-              : 'No tienes estudiantes en aulas asignadas hoy.'}
-        </p>
-      ) : datos ? (
-        <section aria-label="Lista de estudiantes" aria-busy={consulta.cargando}>
-          <p className="mb-2 text-xs text-texto-suave">Aula al {fechaLegible(datos.fecha)}.</p>
-          <ul className="flex flex-col gap-3 md:hidden">
-            {datos.filas.map((estudiante) => (
-              <li key={estudiante.id} className="rounded-lg border border-borde bg-superficie p-4">
-                <FichaBreve estudiante={estudiante} />
-              </li>
+          >
+            {anios.anios.length === 0 ? <option value="">Sin años registrados</option> : null}
+            {anios.anios.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.anio}
+              </option>
             ))}
-          </ul>
-          <table className="hidden w-full overflow-hidden rounded-lg border border-borde bg-superficie text-sm md:table">
-            <thead className="bg-fondo text-left text-xs text-texto-suave uppercase">
-              <tr>
-                <th scope="col" className="px-4 py-3 font-medium">
-                  ID
-                </th>
-                <th scope="col" className="px-4 py-3 font-medium">
-                  Apellidos y nombres
-                </th>
-                <th scope="col" className="px-4 py-3 font-medium">
-                  Aula
-                </th>
-                {gestiona ? (
-                  <>
-                    <th scope="col" className="px-4 py-3 font-medium">
-                      Documento
-                    </th>
-                    <th scope="col" className="px-4 py-3 font-medium">
-                      Nacimiento
-                    </th>
-                  </>
-                ) : null}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-borde">
+          </Selector>
+          <Selector
+            etiqueta="Grado"
+            value={grado}
+            onChange={(e) => {
+              setGrado(e.target.value)
+              setAulaId('')
+              setPagina(0)
+            }}
+          >
+            <option value="">Todos</option>
+            {[1, 2, 3, 4, 5].map((g) => (
+              <option key={g} value={g}>
+                {g}.º grado
+              </option>
+            ))}
+          </Selector>
+          <Selector
+            etiqueta="Sección / aula"
+            value={aulaId}
+            onChange={(e) => {
+              setAulaId(e.target.value)
+              setPagina(0)
+            }}
+          >
+            <option value="">{grado ? 'Todas las secciones' : 'Todas'}</option>
+            {aulas
+              .filter((a) => !grado || String(a.grado) === grado)
+              .map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.nombre}
+                </option>
+              ))}
+          </Selector>
+          {gestiona ? (
+            <Campo
+              etiqueta="Aula a la fecha"
+              type="date"
+              ayuda="Vacío: hoy."
+              value={fecha}
+              onChange={(e) => {
+                setFecha(e.target.value)
+                setPagina(0)
+              }}
+            />
+          ) : null}
+        </div>
+
+        {consulta.error ? (
+          <div className="flex flex-col items-start gap-3 p-4 md:px-5">
+            <Aviso tipo="error">{consulta.error}</Aviso>
+            <Boton variante="secundario" onClick={consulta.recargar}>
+              Reintentar
+            </Boton>
+          </div>
+        ) : consulta.cargando && !datos ? (
+          <Cargando texto="Cargando estudiantes…" />
+        ) : datos && datos.filas.length === 0 ? (
+          <p className="p-8 text-center text-sm text-texto-suave">
+            {buscar || aulaId || grado
+              ? 'Ningún estudiante coincide con la búsqueda.'
+              : gestiona
+                ? 'Todavía no hay estudiantes registrados.'
+                : 'No tienes estudiantes en aulas asignadas hoy.'}
+          </p>
+        ) : datos ? (
+          <div aria-label="Lista de estudiantes" role="region" aria-busy={consulta.cargando}>
+            <ul className="divide-y divide-borde md:hidden">
               {datos.filas.map((estudiante) => (
-                <tr key={estudiante.id}>
-                  <td className="px-4 py-3 font-mono text-xs">{estudiante.codigo}</td>
-                  <td className="px-4 py-3">
-                    <Link
-                      to={`/estudiantes/${estudiante.id}`}
-                      className="font-medium text-primario hover:underline"
-                    >
-                      {estudiante.apellidos}, {estudiante.nombres}
-                    </Link>
-                  </td>
-                  <td className="px-4 py-3">{textoAula(estudiante)}</td>
+                <li key={estudiante.id} className="p-4">
+                  <FichaBreve estudiante={estudiante} gestiona={gestiona} />
+                </li>
+              ))}
+            </ul>
+            <table className="hidden w-full text-sm md:table">
+              <thead className="bg-fondo text-left text-xs text-texto-suave uppercase">
+                <tr>
+                  <th scope="col" className="px-5 py-3 font-medium">
+                    Estudiante
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Aula
+                  </th>
                   {gestiona ? (
                     <>
-                      <td className="px-4 py-3">
-                        <span className="font-mono">{estudiante.documento?.numero ?? '—'}</span>
-                      </td>
-                      <td className="px-4 py-3">
-                        {estudiante.fecha_nacimiento
-                          ? fechaLegible(estudiante.fecha_nacimiento)
-                          : '—'}
-                      </td>
+                      <th scope="col" className="px-4 py-3 font-medium">
+                        Documento
+                      </th>
+                      <th scope="col" className="px-4 py-3 font-medium">
+                        Nacimiento
+                      </th>
                     </>
                   ) : null}
+                  <th scope="col" className="px-5 py-3 text-right font-medium">
+                    <span className="sr-only">Acciones</span>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-borde">
+                {datos.filas.map((estudiante) => (
+                  <tr key={estudiante.id} className="hover:bg-fondo/60">
+                    <td className="px-5 py-3">
+                      <div className="flex items-center gap-3">
+                        <Iniciales estudiante={estudiante} />
+                        <div className="min-w-0">
+                          <Link
+                            to={`/estudiantes/${estudiante.id}`}
+                            className="font-semibold text-texto hover:text-primario hover:underline"
+                          >
+                            {estudiante.apellidos}, {estudiante.nombres}
+                          </Link>
+                          <p className="font-mono text-xs text-texto-suave">{estudiante.codigo}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <EtiquetaAula estudiante={estudiante} />
+                    </td>
+                    {gestiona ? (
+                      <>
+                        <td className="px-4 py-3">
+                          <span className="font-mono">{estudiante.documento?.numero ?? '—'}</span>
+                        </td>
+                        <td className="px-4 py-3">
+                          {estudiante.fecha_nacimiento
+                            ? fechaLegible(estudiante.fecha_nacimiento)
+                            : '—'}
+                        </td>
+                      </>
+                    ) : null}
+                    <td className="px-5 py-3 text-right">
+                      <Link
+                        to={`/estudiantes/${estudiante.id}`}
+                        aria-label={`Ver ficha de ${estudiante.apellidos}, ${estudiante.nombres}`}
+                        className="rounded text-sm font-semibold whitespace-nowrap text-primario hover:underline"
+                      >
+                        Ver ficha
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
 
-          <nav
-            aria-label="Paginación"
-            className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm"
-          >
-            <p className="text-texto-suave">
-              Mostrando {desde}–{hasta} de {datos.total}
-            </p>
-            <div className="flex gap-2">
-              <Boton
-                variante="secundario"
-                disabled={pagina === 0}
-                onClick={() => setPagina((p) => p - 1)}
-              >
-                Anterior
-              </Boton>
-              <Boton
-                variante="secundario"
-                disabled={hasta >= datos.total}
-                onClick={() => setPagina((p) => p + 1)}
-              >
-                Siguiente
-              </Boton>
-            </div>
-          </nav>
-        </section>
-      ) : null}
+            <nav
+              aria-label="Paginación"
+              className="flex flex-wrap items-center justify-between gap-2 border-t border-borde px-4 py-3 text-sm md:px-5"
+            >
+              <p className="text-texto-suave">
+                Mostrando {desde}–{hasta} de {datos.total}
+                <span className="hidden sm:inline"> · aula al {fechaLegible(datos.fecha)}</span>
+              </p>
+              <div className="flex gap-2">
+                <Boton
+                  variante="secundario"
+                  disabled={pagina === 0}
+                  onClick={() => setPagina((p) => p - 1)}
+                >
+                  <ChevronLeft className="size-4" aria-hidden="true" />
+                  Anterior
+                </Boton>
+                <Boton
+                  variante="secundario"
+                  disabled={hasta >= datos.total}
+                  onClick={() => setPagina((p) => p + 1)}
+                >
+                  Siguiente
+                  <ChevronRight className="size-4" aria-hidden="true" />
+                </Boton>
+              </div>
+            </nav>
+          </div>
+        ) : null}
+      </section>
 
       {gestiona && anio ? (
         <DialogoRegistrar
@@ -320,20 +403,57 @@ export function EstudiantesPage() {
   )
 }
 
-function FichaBreve({ estudiante }: { estudiante: EstudianteResumen }) {
+function Iniciales({ estudiante }: { estudiante: EstudianteResumen }) {
+  const letras = `${estudiante.apellidos.trim()[0] ?? ''}${estudiante.nombres.trim()[0] ?? ''}`
   return (
-    <div className="flex flex-col gap-1">
-      <Link to={`/estudiantes/${estudiante.id}`} className="font-medium text-primario">
-        {estudiante.apellidos}, {estudiante.nombres}
-      </Link>
-      <p className="font-mono text-xs text-texto-suave">{estudiante.codigo}</p>
-      <p className="text-sm">{textoAula(estudiante)}</p>
-      {estudiante.documento ? (
-        <p className="text-xs text-texto-suave">
-          <span className="font-mono">{estudiante.documento.numero}</span>
-          {estudiante.fecha_nacimiento ? ` · ${fechaLegible(estudiante.fecha_nacimiento)}` : ''}
-        </p>
-      ) : null}
+    <span
+      aria-hidden="true"
+      className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primario-suave text-xs font-semibold text-primario"
+    >
+      {letras.toUpperCase()}
+    </span>
+  )
+}
+
+/** Aula como etiqueta: azul si es vigente, ámbar si empieza después, gris si no tiene. */
+function EtiquetaAula({ estudiante }: { estudiante: EstudianteResumen }) {
+  const color = estudiante.aula
+    ? 'bg-primario-suave text-primario'
+    : estudiante.proxima_aula
+      ? 'bg-aviso-suave text-aviso'
+      : 'bg-fondo text-texto-suave'
+  return (
+    <span className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold ${color}`}>
+      {textoAula(estudiante)}
+    </span>
+  )
+}
+
+function FichaBreve({
+  estudiante,
+  gestiona,
+}: {
+  estudiante: EstudianteResumen
+  gestiona: boolean
+}) {
+  return (
+    <div className="flex items-start gap-3">
+      <Iniciales estudiante={estudiante} />
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <Link to={`/estudiantes/${estudiante.id}`} className="font-semibold text-texto">
+          {estudiante.apellidos}, {estudiante.nombres}
+        </Link>
+        <p className="font-mono text-xs text-texto-suave">{estudiante.codigo}</p>
+        <div>
+          <EtiquetaAula estudiante={estudiante} />
+        </div>
+        {gestiona && estudiante.documento ? (
+          <p className="text-xs text-texto-suave">
+            <span className="font-mono">{estudiante.documento.numero}</span>
+            {estudiante.fecha_nacimiento ? ` · ${fechaLegible(estudiante.fecha_nacimiento)}` : ''}
+          </p>
+        ) : null}
+      </div>
     </div>
   )
 }

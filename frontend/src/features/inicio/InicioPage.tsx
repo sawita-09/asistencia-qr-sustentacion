@@ -5,7 +5,6 @@ import { Link } from 'react-router'
 import { tieneAlgunRol, useCuenta } from '../../auth/contexto'
 import { TarjetaDato } from '../../components/TarjetaDato'
 import { useConsulta } from '../../hooks/useConsulta'
-import { servicioEstudiantes } from '../../services/estudiantes'
 import { servicioMensual } from '../../services/mensual'
 import { servicioOrganizacion } from '../../services/organizacion'
 import { servicioPersonal } from '../../services/personal'
@@ -13,9 +12,9 @@ import { servicioReportes } from '../../services/reportes'
 import type { Personal } from '../../types/acceso'
 import { hoyIso, instanteLegible } from '../organizacion/formato'
 import { anioPorDefecto } from '../organizacion/useAnioElegido'
+import { useMatriculados } from '../estudiantes/useMatriculados'
 import { CalendarioResumen } from './CalendarioResumen'
 
-const GRADOS = [1, 2, 3, 4, 5]
 const ZONA = 'America/Lima'
 
 function saludo(ahora: Date): string {
@@ -69,17 +68,7 @@ export function InicioPage() {
   const anios = useConsulta('inicio:anios', (senal) => servicioOrganizacion.listarAnios(senal))
   const anio = anioPorDefecto(anios.datos ?? [])
 
-  // Matriculados: aula vigente o por empezar en el año (misma regla del filtro por grado).
-  const matriculados = useConsulta(`inicio:matriculados:${anio?.id ?? ''}`, async (senal) => {
-    if (!anio) return null
-    const conteos = await Promise.all(
-      GRADOS.map((grado) =>
-        servicioEstudiantes.buscar({ anio_id: anio.id, grado, limite: 1 }, senal),
-      ),
-    )
-    return conteos.map((c) => c.total)
-  })
-  const totalMatriculados = matriculados.datos?.reduce((a, b) => a + b, 0)
+  const matriculados = useMatriculados(anio?.id ?? null)
 
   const personal = useConsulta(`inicio:personal:${esAdmin}`, (senal) =>
     esAdmin ? personalActivo(senal) : Promise.resolve(null),
@@ -126,16 +115,14 @@ export function InicioPage() {
           ruta="/estudiantes"
           destacada
           valor={
-            totalMatriculados !== undefined
-              ? cifra(totalMatriculados)
+            matriculados.total !== null
+              ? cifra(matriculados.total)
               : sinDato(matriculados.error ?? anios.error)
           }
           detalle={
             anio
               ? `Año escolar ${anio.anio}${
-                  matriculados.datos
-                    ? ` · ${matriculados.datos.map((n, i) => `${i + 1}.º ${n}`).join(' · ')}`
-                    : ''
+                  matriculados.detalle ? ` · ${matriculados.detalle}` : ''
                 }`
               : anios.datos
                 ? 'Aún no hay un año escolar registrado.'

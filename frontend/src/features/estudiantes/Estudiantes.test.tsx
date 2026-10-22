@@ -193,6 +193,57 @@ describe('EstudiantesPage', () => {
   })
 })
 
+describe('Resumen de Estudiantes', () => {
+  function pagina(total: number) {
+    return { total, limite: 1, desplazamiento: 0, fecha: '2026-10-19', filas: [ANA] }
+  }
+
+  test('el auxiliar ve matriculados por grado y los pendientes de aula', async () => {
+    organizacion()
+    vi.spyOn(servicioEstudiantes, 'buscar').mockImplementation(async (f) =>
+      pagina(f.grado && f.limite === 1 ? f.grado * 10 : 41),
+    )
+    const sinAsignacion = vi.spyOn(servicioEstudiantes, 'sinAsignacion').mockResolvedValue({
+      total: 7,
+      limite: 1,
+      desplazamiento: 0,
+      fecha: '2026-10-19',
+      filas: [],
+    } as never)
+
+    como(['AUXILIAR'], <EstudiantesPage />)
+
+    const resumen = within(await screen.findByRole('region', { name: 'Resumen del año' }))
+    expect(await resumen.findByText('150')).toBeInTheDocument()
+    expect(resumen.getByText('1.º 10 · 2.º 20 · 3.º 30 · 4.º 40 · 5.º 50')).toBeInTheDocument()
+    expect(await resumen.findByRole('link', { name: /Pendientes de aula\s*7/ })).toHaveAttribute(
+      'href',
+      '/estudiantes/sin-aula',
+    )
+    expect(sinAsignacion).toHaveBeenCalledWith(
+      { anio_id: ANIO_2026.id, limite: 1 },
+      expect.anything(),
+    )
+    expect(resumen.getByText('Aulas del año 2026')).toBeInTheDocument()
+    expect(
+      await screen.findByRole('link', { name: 'Ver ficha de Quispe Rojas, Ana' }),
+    ).toHaveAttribute('href', `/estudiantes/${ANA.id}`)
+  })
+
+  test('el docente no consulta los pendientes de aula', async () => {
+    organizacion()
+    vi.spyOn(servicioEstudiantes, 'buscar').mockResolvedValue(pagina(3))
+    const sinAsignacion = vi.spyOn(servicioEstudiantes, 'sinAsignacion')
+
+    como(['DOCENTE'], <EstudiantesPage />)
+
+    const resumen = within(await screen.findByRole('region', { name: 'Resumen del año' }))
+    expect(resumen.getByText('Estudiantes de tus aulas')).toBeInTheDocument()
+    expect(resumen.queryByText('Pendientes de aula')).toBeNull()
+    expect(sinAsignacion).not.toHaveBeenCalled()
+  })
+})
+
 describe('Registrar estudiante', () => {
   test('envía el documento como texto y muestra el ID y la advertencia de homónimos', async () => {
     organizacion()
