@@ -9,6 +9,12 @@ import { ProveedorSesion } from './ProveedorSesion'
 
 type Oyente = (evento: string) => void
 
+// Con un vencimiento pasado (como el de ADMIN), el reloj de inactividad cerraría la
+// sesión apenas monta el proveedor y la prueba dependería de la velocidad del equipo.
+function cuentaVigente() {
+  return { ...ADMIN, sesion_vence_en: new Date(Date.now() + 60 * 60_000).toISOString() }
+}
+
 function Estado() {
   const { sesion, cerrarSesion } = useSesion()
   return (
@@ -35,7 +41,7 @@ describe('ProveedorSesion: cerrar sesión', () => {
       data: { session: { access_token: 'token-ficticio' } },
       error: null,
     } as never)
-    vi.spyOn(servicioSesion, 'yo').mockResolvedValue(ADMIN)
+    vi.spyOn(servicioSesion, 'yo').mockResolvedValue(cuentaVigente())
     vi.spyOn(servicioSesion, 'cerrar').mockResolvedValue(undefined)
     // Como en una máquina lenta: el evento llega dentro de signOut, antes del siguiente render.
     vi.spyOn(supabase.auth, 'signOut').mockImplementation((async () => {
@@ -68,7 +74,7 @@ describe('ProveedorSesion: cerrar sesión', () => {
       data: { session: { access_token: 'token-ficticio' } },
       error: null,
     } as never)
-    vi.spyOn(servicioSesion, 'yo').mockResolvedValue(ADMIN)
+    vi.spyOn(servicioSesion, 'yo').mockResolvedValue(cuentaVigente())
 
     render(
       <ProveedorSesion>
