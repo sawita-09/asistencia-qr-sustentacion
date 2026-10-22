@@ -179,7 +179,9 @@ def _hoja(hoja: Worksheet, rep: ReporteMensual, aula: AulaReporte) -> None:
 
     hoja.column_dimensions["A"].width = 4
     hoja.column_dimensions["B"].width = 38
-    hoja.freeze_panes = f"C{PRIMERA_FILA}"
+    # Solo el encabezado queda fijo (N-40): en el teléfono, la columna de nombres fija
+    # tapaba las casillas de los días.
+    hoja.freeze_panes = f"A{PRIMERA_FILA}"
     hoja.print_title_rows = f"{FILA_CABECERA}:{FILA_INICIALES}"
     hoja.page_setup.orientation = "landscape"
     hoja.page_setup.paperSize = hoja.PAPERSIZE_A4

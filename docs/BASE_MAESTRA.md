@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.20 — 21 de octubre de 2026**.
+Versión documental: **2.21 — 22 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -881,7 +881,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | **F8 — Justificaciones y regularización** | Justificaciones, regularización, presencia sin hora, suspensiones, bloqueos y habilitaciones, casos en revisión, deshacer cierre | Tabla de precedencias de la sección 7.5 probada ✅ (`docs/avances/F8-regularizacion.md`) |
 | **F9 — Cierre mensual y reportes** | Cierre mensual versionado, reapertura, estados del año, Excel oficial, estadísticas, actividad | **Corte 2: núcleo E1 completo** ✅ software (`docs/avances/F9-cierre-mensual.md`); faltan RF-EST-09/10 y Playwright |
 | **F9b — Completar el Corte 2** | Estudiantes sin asignación y preparación del año nuevo sin promoción automática (RF-EST-09, RF-EST-10); **compensar un lote de importación (RF-IMP-09), como bloque separado (N-33)**; flujos Playwright por rol (§16) | **Corte 2 declarado** ✅ software (`docs/avances/F9b-corte-2.md`); falta validar el Excel impreso (§6.10.1) |
-| **F10 — E2** | Movimientos, permanencias, salida y cierre automáticos (`pg_cron`), incidencias | Escenarios de movimientos probados |
+| **F10 — E2** | Movimientos, permanencias, salida y cierre automáticos (`pg_cron`), incidencias. Se divide en subfases (N-41): **F10b** salidas y retornos (RF-SAL-01 a 05, §7.10); **F10c** permanencias y pendientes de salida (RF-SAL-06, RF-SAL-08); **F10d** cierre diario y salida automáticos (RF-ASI-14, RF-SAL-07, RF-ORG-09); **F10e** incidencias docentes (§6.12). F10a fue el despliegue seguro | Escenarios de movimientos probados |
 | **F11 — E3** | Familia, vínculos, Web Push | Prueba con dispositivos reales |
 | **F12 — E4** | Modo sin conexión, limpieza de años cerrados | Según sus decisiones |
 
@@ -1004,6 +1004,8 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-38 | **Compensar un lote (RF-IMP-09, decidido el 20-10-2026):** las asignaciones creadas por el lote quedan **anuladas**: pasan completas al historial de asignaciones anuladas (quién, cuándo, motivo y lote) y dejan de contar en todo el sistema. Los estudiantes que creó el lote conservan su ID y sus documentos, quedan sin aula y pueden importarse de nuevo en el aula correcta. Los carnets no se tocan (son del estudiante) |
 | N-39 | **Dependencias al compensar (decidido el 20-10-2026):** si alguna asignación del lote tiene ingresos o salidas, regularizaciones, justificaciones, un mes cerrado o un movimiento posterior (cambio de aula), la compensación **no se aplica** (todo o nada) y la vista previa muestra qué lo impide. Precisión: las F que el sistema derivó del cierre diario no bloquean; se recalculan y desaparecen (invariante 8) |
 | N-35 | **Pendientes técnicos D02 y D06 (decidido el 20-10-2026):** D02 se **cumple** como pide §9.7 (contrato `contracts/openapi.json` comparado en la CI y sobre de respuesta de los comandos). D06: **no** se reescriben los formularios solo para incorporar bibliotecas; se redacta un ADR (propuesta) que justifique mantener la validación actual o adoptar React Hook Form + Zod de forma gradual. Hasta que se apruebe, §13 no cambia |
+| N-40 | **Excel en pantalla (decidido el 22-10-2026):** solo las filas del encabezado quedan fijas; las columnas N.º y Nombres se desplazan con el resto. En el teléfono, la columna de nombres fija tapaba las casillas de los días. El impreso no cambia |
+| N-41 | **División de E2 (decidido el 22-10-2026):** F10 se hace en cuatro subfases, en este orden: F10b salidas y retornos → F10c permanencias y pendientes → F10d automatizaciones (`pg_cron`) → F10e incidencias docentes. Cada una con su rama, PR y registro en `docs/avances/` |
 
 **Abiertos**
 
@@ -1014,7 +1016,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-20 | **Documento ya registrado con otro nombre o fecha de nacimiento** (**ratificado el 20-10-2026**): la fila queda **en conflicto** y no se importa; se revisa en la ficha (corrección con motivo) y se vuelve a importar. Nunca se une ni se corrige solo | Decidido: así funciona la importación |
 | N-21 | **Silueta por sexo en el carnet:** la Base no guarda el sexo del estudiante (N-02). Para imprimir una silueta de hombre y otra de mujer habría que guardarlo (la nómina lo trae; el registro manual tendría que pedirlo) | El carnet lleva una **silueta neutra** |
 
-Los pendientes nuevos se registran aquí con el siguiente número (N-40…).
+Los pendientes nuevos se registran aquí con el siguiente número (N-42…).
 
 ## 19. Riesgos vigentes
 
@@ -1033,6 +1035,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-40…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.21 — 22 de octubre de 2026
+
+- Decisiones **N-40** (en pantalla, el Excel deja fijo solo el encabezado) y **N-41** (E2 se divide en F10b–F10e). Siguiente pendiente: **N-42**.
 
 ### v2.20 — 21 de octubre de 2026
 

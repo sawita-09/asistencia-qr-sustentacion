@@ -151,6 +151,14 @@ def test_pagina_a4_horizontal_y_pie_en_hora_de_lima() -> None:
     assert "Generado el: 20/10/2026 15:00:00" in _valores(hoja)
 
 
+def test_solo_el_encabezado_queda_fijo_en_pantalla() -> None:
+    # N-40: en el teléfono, la columna de nombres fija tapaba las casillas.
+    hoja = _libro(_reporte(DEFINITIVO))["1.º A"]
+    assert hoja.freeze_panes == "A10"
+    # El impreso no cambia: el encabezado se repite en cada página.
+    assert hoja.print_title_rows == "$8:$9"
+
+
 def test_nombre_del_archivo() -> None:
     assert nombre_archivo(_reporte(DEFINITIVO), "AULA") == "informe-asistencia-2026-09-1A-v2.xlsx"
     assert (
