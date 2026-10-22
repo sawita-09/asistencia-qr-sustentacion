@@ -121,10 +121,22 @@ Navegador ──► Supabase Auth (solo para iniciar sesión)
 - No uses `supabase config push`.
 - No desactives las cabeceras de seguridad para «arreglar» algo: avisa y se autoriza lo justo.
 
-## Límites anotados (completar al configurar)
+## Límites anotados
 
-| Servicio | Límite relevante | Fecha de verificación |
-|---|---|---|
-| Render Free | Se duerme tras ~15 min; horas de instancia por mes | |
-| Cloudflare Pages | Compilaciones por mes; peticiones a funciones por día | |
-| Supabase Free | Pausa por inactividad; tamaño de la base | |
+Tomados de la documentación oficial el 2026-10-21. Falta contrastarlos con el uso real en
+cada panel (Render → *Billing → Monthly Included Usage*; Cloudflare → el proyecto →
+*Metrics*; Supabase → *Usage*).
+
+| Servicio | Límite relevante | Si se supera | Fuente |
+|---|---|---|---|
+| Render Free | Se duerme tras **15 min** sin tráfico; despertar ≈ **1 min**. **750 horas** de instancia por mes y por espacio de trabajo. Puede reiniciarse en cualquier momento | Sin horas: **suspende** los servicios Free hasta el mes siguiente. Sin ancho de banda (cifra no publicada) y sin tarjeta: también suspende | [render.com/docs/free](https://render.com/docs/free) |
+| Cloudflare Pages | **500** compilaciones por mes, de a 1, máximo 20 min cada una; 20 000 archivos; 25 MiB por archivo | Sin compilaciones: el sitio publicado sigue, pero no se actualiza | [Pages limits](https://developers.cloudflare.com/pages/platform/limits/) |
+| Cloudflare (funciones) | Las peticiones a `/api` cuentan como Workers: **100 000 por día** (se reinicia a las 00:00 UTC = 19:00 en Lima), 10 ms de CPU por petición | Error 1027 en `/api` hasta el reinicio | [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) |
+| Supabase Free | Base de **500 MB**; 5 GB de salida; 1 GB de archivos; 50 000 usuarios activos por mes; 2 proyectos gratis | Más de 500 MB: la base queda en **solo lectura** (no se registra asistencia) | [Billing](https://supabase.com/docs/guides/platform/billing-on-supabase), [Database size](https://supabase.com/docs/guides/platform/database-size) |
+| Supabase Free | **Pausa** si hay poca actividad durante **7 días**; se puede restaurar desde el panel hasta 1 año después | El sistema deja de funcionar hasta restaurarlo (vacaciones: entrar al panel o usar el sistema al menos una vez por semana) | [Project pausing](https://supabase.com/docs/guides/platform/free-project-pausing) |
+
+Uso previsto: el ping de «Mantener activo» mantiene Render despierto unas 10 h por día
+hábil (≈ 220 h al mes, dentro de las 750) y suma unas 60 peticiones diarias a `/api`, muy
+por debajo de las 100 000. Ese ping **no** consulta la base (`/api/v1/health` no toca
+Supabase), así que no evita la pausa de Supabase: en clases la evita el uso diario; en
+vacaciones hay que entrar al sistema o al panel al menos una vez por semana.
