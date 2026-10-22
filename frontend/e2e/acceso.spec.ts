@@ -1,4 +1,4 @@
-import { apiComo, CUENTAS, expect, ingresar, ruta, test, tokenDeAuth } from './apoyo'
+import { apiComo, CUENTAS, expect, ingresar, ruta, saludo, test, tokenDeAuth } from './apoyo'
 
 test.describe('Acceso del personal (RF-ACC-01, RF-ACC-04, RF-ACC-06, RF-ACC-07)', () => {
   test('cada rol ingresa y ve solo su menú; cerrar sesión cambia de operador', async ({ page }) => {
@@ -9,9 +9,7 @@ test.describe('Acceso del personal (RF-ACC-01, RF-ACC-04, RF-ACC-06, RF-ACC-07)'
     await expect(menu.getByRole('link', { name: 'Personal' })).toHaveCount(0)
     // Una ruta de administrador escrita a mano vuelve al inicio (y la API la niega).
     await page.goto('/personal')
-    await expect(
-      page.getByRole('heading', { name: `Hola, ${CUENTAS.docente.nombres}` }),
-    ).toBeVisible()
+    await expect(page.getByRole('heading', { name: saludo(CUENTAS.docente.nombres) })).toBeVisible()
 
     await page.getByRole('button', { name: 'Cerrar sesión / cambiar operador' }).click()
     await expect(

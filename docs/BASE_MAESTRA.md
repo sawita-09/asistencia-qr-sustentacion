@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.21 — 22 de octubre de 2026**.
+Versión documental: **2.22 — 22 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -1006,6 +1006,11 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-35 | **Pendientes técnicos D02 y D06 (decidido el 20-10-2026):** D02 se **cumple** como pide §9.7 (contrato `contracts/openapi.json` comparado en la CI y sobre de respuesta de los comandos). D06: **no** se reescriben los formularios solo para incorporar bibliotecas; se redacta un ADR (propuesta) que justifique mantener la validación actual o adoptar React Hook Form + Zod de forma gradual. Hasta que se apruebe, §13 no cambia |
 | N-40 | **Excel en pantalla (decidido el 22-10-2026):** solo las filas del encabezado quedan fijas; las columnas N.º y Nombres se desplazan con el resto. En el teléfono, la columna de nombres fija tapaba las casillas de los días. El impreso no cambia |
 | N-41 | **División de E2 (decidido el 22-10-2026):** F10 se hace en cuatro subfases, en este orden: F10b salidas y retornos → F10c permanencias y pendientes → F10d automatizaciones (`pg_cron`) → F10e incidencias docentes. Cada una con su rama, PR y registro en `docs/avances/` |
+| N-42 | **Referencias de Figma (decidido el 22-10-2026):** guían el orden y el diseño de la interfaz, no su contenido. No se agregan secciones ni cifras que el sistema no tenga (promedios, notas, niveles de logro, noticias, exportar informe, selección múltiple): solo datos reales o un estado vacío explícito |
+| N-43 | **Estructura de la interfaz (decidido el 22-10-2026):** avisos (ventana con los últimos 5; «Ver todos» abre la bandeja) y operador en una barra superior; en la computadora el menú se contrae a iconos y se recuerda en el equipo; el escudo lleva a Inicio; pie común con el aviso de la sesión. «Organización escolar» e «Institución» se agrupan en **Configuración**, con submenú propio y sin cambiar las direcciones; el auxiliar ve calendario, horarios y bloqueos |
+| N-44 | **Cifras de Inicio y Estudiantes (decidido el 22-10-2026):** *matriculados* = estudiantes con aula vigente o por empezar en el año (suma por grado; al docente, solo sus aulas); *pendientes de aula* = sin asignación vigente (RF-EST-10). Docentes y auxiliares: cuentas activas con ese rol (solo ADMIN). Asistencia de hoy: ADMIN y AUXILIAR. Cada tarjeta lleva a su sección |
+| N-45 | **Estadísticas navegables (decidido el 22-10-2026):** toda la secundaria → grado → aula → ficha, con el alcance y el periodo en la dirección (Atrás vuelve al nivel anterior); el filtro queda en año, desde y hasta (el docente elige su aula). La relación de un aula incluye a todos sus estudiantes, en orden alfabético, con «Sin registro» si aún no tienen. La ficha recibe el periodo elegido. Mientras carga otro periodo no se muestran los datos anteriores |
+| N-46 | **Estudiantes destacados (decidido el 22-10-2026):** en un aula, *sin faltas* (3; desempate: más puntuales, menos tardanzas) y *con más faltas* (3). En un grado, *mejor asistencia*, *más tardanzas* (T + U) y *más faltas* (F), 2 por sección; en toda la secundaria, 3 por grado. Las J no cuentan como faltas; empates en orden alfabético. Se calculan en la interfaz consultando cada aula (de a 4), sin cambiar el backend; si se vuelve lento, pasar a una RPC |
 
 **Abiertos**
 
@@ -1016,7 +1021,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-20 | **Documento ya registrado con otro nombre o fecha de nacimiento** (**ratificado el 20-10-2026**): la fila queda **en conflicto** y no se importa; se revisa en la ficha (corrección con motivo) y se vuelve a importar. Nunca se une ni se corrige solo | Decidido: así funciona la importación |
 | N-21 | **Silueta por sexo en el carnet:** la Base no guarda el sexo del estudiante (N-02). Para imprimir una silueta de hombre y otra de mujer habría que guardarlo (la nómina lo trae; el registro manual tendría que pedirlo) | El carnet lleva una **silueta neutra** |
 
-Los pendientes nuevos se registran aquí con el siguiente número (N-42…).
+Los pendientes nuevos se registran aquí con el siguiente número (N-47…).
 
 ## 19. Riesgos vigentes
 
@@ -1035,6 +1040,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-42…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.22 — 22 de octubre de 2026
+
+- **Interfaz** (`docs/avances/F10i-interfaz.md`), con las referencias de Figma solo como guía: barra superior con avisos y operador, menú contraíble, Configuración con submenú, Inicio con cifras reales y el calendario del mes, Estudiantes con resumen del año, Estadísticas con gráficos, navegación por niveles y estudiantes destacados, y la asistencia en la ficha. Decisiones **N-42** a **N-46**. Siguiente pendiente: **N-47**.
 
 ### v2.21 — 22 de octubre de 2026
 

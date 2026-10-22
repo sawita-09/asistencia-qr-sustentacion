@@ -81,7 +81,11 @@ export const INSTITUCION: Institucion = {
   actualizado_en: '2026-10-19T20:00:00Z',
 }
 
-export function renderizarAutenticado(elemento: React.ReactNode, cuenta: CuentaActual = ADMIN) {
+export function renderizarAutenticado(
+  elemento: React.ReactNode,
+  cuenta: CuentaActual = ADMIN,
+  ruta = '/',
+) {
   const valor: ValorSesion = {
     sesion: { estado: 'autenticado', cuenta },
     ingresar: vi.fn(),
@@ -91,7 +95,7 @@ export function renderizarAutenticado(elemento: React.ReactNode, cuenta: CuentaA
   }
   return render(
     <ContextoSesion.Provider value={valor}>
-      <MemoryRouter>{elemento}</MemoryRouter>
+      <MemoryRouter initialEntries={[ruta]}>{elemento}</MemoryRouter>
     </ContextoSesion.Provider>,
   )
 }

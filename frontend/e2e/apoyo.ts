@@ -70,7 +70,12 @@ export async function ingresar(page: Page, rol: Rol) {
   await page.getByLabel('Correo electrónico').fill(cuenta.correo)
   await page.getByLabel('Contraseña', { exact: true }).fill(cuenta.contrasena)
   await page.getByRole('button', { name: 'Ingresar' }).click()
-  await expect(page.getByRole('heading', { name: `Hola, ${cuenta.nombres}` })).toBeVisible()
+  await expect(page.getByRole('heading', { name: saludo(cuenta.nombres) })).toBeVisible()
+}
+
+/** El saludo de Inicio («Buenos días, Ana»): cambia según la hora de Lima. */
+export function saludo(nombres: string): RegExp {
+  return new RegExp(`^(Buenos días|Buenas tardes|Buenas noches), ${nombres}$`)
 }
 
 /** Token de acceso de Auth (contraseña) para llamar a la API directamente. */

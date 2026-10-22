@@ -1,8 +1,9 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { servicioOrganizacion } from '../../services/organizacion'
+import { CAMPOS_INSTITUCION } from '../../types/organizacion'
 import { cambiosInstitucion } from './institucion'
 import { InstitucionPage } from './InstitucionPage'
 import { INSTITUCION, renderizarAutenticado } from './pruebas'
@@ -24,6 +25,23 @@ describe('cambiosInstitucion', () => {
 })
 
 describe('InstitucionPage', () => {
+  test('agrupa todos los campos en secciones, sin perder ninguno', async () => {
+    vi.spyOn(servicioOrganizacion, 'consultarInstitucion').mockResolvedValue(INSTITUCION)
+    renderizarAutenticado(<InstitucionPage />)
+
+    const ubicacion = await screen.findByRole('group', { name: 'Ubicación' })
+    expect(within(ubicacion).getByLabelText('Distrito')).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('group', { name: 'DRE y UGEL' })).getByLabelText('Nombre de la UGEL'),
+    ).toBeInTheDocument()
+    for (const { etiqueta } of CAMPOS_INSTITUCION) {
+      expect(screen.getByLabelText(etiqueta)).toBeInTheDocument()
+    }
+    expect(screen.getByRole('region', { name: 'Preferencias regionales' })).toHaveTextContent(
+      INSTITUCION.zona_horaria,
+    )
+  })
+
   test('envía solo los cambios con su motivo', async () => {
     vi.spyOn(servicioOrganizacion, 'consultarInstitucion').mockResolvedValue(INSTITUCION)
     const actualizar = vi

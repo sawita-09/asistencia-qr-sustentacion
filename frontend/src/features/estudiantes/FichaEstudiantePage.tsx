@@ -26,6 +26,7 @@ import {
   DialogoIncorporar,
   DialogoTerminar,
 } from './DialogosFicha'
+import { AsistenciaEstudiante } from './AsistenciaEstudiante'
 import { textoAula } from './aula'
 
 type Accion =
@@ -72,6 +73,8 @@ export function FichaEstudiantePage() {
     estudiante.asignaciones?.find((a) => a.inicio > hoy) ??
     null
 
+  const vigente = estudiante.asignaciones?.find((a) => a.vigente) ?? null
+
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-5">
       <Volver />
@@ -111,6 +114,8 @@ export function FichaEstudiantePage() {
           bandeja de casos (fase posterior).
         </Aviso>
       ) : null}
+
+      {vigente ? <AsistenciaEstudiante estudianteId={estudiante.id} asignacion={vigente} /> : null}
 
       {gestiona ? (
         <>

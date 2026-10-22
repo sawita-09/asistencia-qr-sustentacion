@@ -35,6 +35,7 @@ import { InstitucionPage } from './features/organizacion/InstitucionPage'
 import { PersonalPage } from './features/personal/PersonalPage'
 import { Cargando } from './components/Cargando'
 import { LayoutAutenticado } from './layouts/LayoutAutenticado'
+import { InicioConfiguracion, LayoutConfiguracion } from './layouts/LayoutConfiguracion'
 
 // El escáner carga la biblioteca de la cámara solo cuando se entra a esa pantalla.
 const EscanerPage = lazy(() =>
@@ -60,8 +61,6 @@ export default function App() {
               <Route path="/avisos" element={<AvisosPage />} />
               <Route element={<RutaProtegida roles={['ADMIN']} />}>
                 <Route path="/personal" element={<PersonalPage />} />
-                <Route path="/organizacion/anios" element={<AniosPage />} />
-                <Route path="/organizacion/institucion" element={<InstitucionPage />} />
                 <Route path="/organizacion/docentes" element={<DocentesPage />} />
                 <Route path="/estudiantes/importar/lotes" element={<LotesImportadosPage />} />
               </Route>
@@ -93,9 +92,19 @@ export default function App() {
                 <Route path="/asistencia/justificaciones" element={<JustificacionesPage />} />
                 <Route path="/asistencia/suspensiones" element={<SuspensionesPage />} />
                 <Route path="/asistencia/casos" element={<CasosRevisionPage />} />
-                <Route path="/organizacion/calendario" element={<CalendarioPage />} />
-                <Route path="/organizacion/horarios" element={<HorariosPage />} />
-                <Route path="/organizacion/bloqueos" element={<BloqueosPage />} />
+              </Route>
+              {/* Configuración: submenú propio; cada sección conserva sus permisos. */}
+              <Route element={<LayoutConfiguracion />}>
+                <Route element={<RutaProtegida roles={['ADMIN']} />}>
+                  <Route path="/organizacion/institucion" element={<InstitucionPage />} />
+                  <Route path="/organizacion/anios" element={<AniosPage />} />
+                </Route>
+                <Route element={<RutaProtegida roles={['ADMIN', 'AUXILIAR']} />}>
+                  <Route path="/configuracion" element={<InicioConfiguracion />} />
+                  <Route path="/organizacion/calendario" element={<CalendarioPage />} />
+                  <Route path="/organizacion/horarios" element={<HorariosPage />} />
+                  <Route path="/organizacion/bloqueos" element={<BloqueosPage />} />
+                </Route>
               </Route>
             </Route>
           </Route>

@@ -6,6 +6,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import { ContextoSesion, type ValorSesion } from '../../auth/contexto'
 import { servicioEstudiantes } from '../../services/estudiantes'
 import { servicioOrganizacion } from '../../services/organizacion'
+import { servicioReportes } from '../../services/reportes'
 import type { CuentaActual, RolPersonal } from '../../types/acceso'
 import type { EstudianteDetalle, EstudianteResumen } from '../../types/estudiantes'
 import { ADMIN, ANIO_2026, AULA_1A } from '../organizacion/pruebas'
@@ -193,6 +194,57 @@ describe('EstudiantesPage', () => {
   })
 })
 
+describe('Resumen de Estudiantes', () => {
+  function pagina(total: number) {
+    return { total, limite: 1, desplazamiento: 0, fecha: '2026-10-19', filas: [ANA] }
+  }
+
+  test('el auxiliar ve matriculados por grado y los pendientes de aula', async () => {
+    organizacion()
+    vi.spyOn(servicioEstudiantes, 'buscar').mockImplementation(async (f) =>
+      pagina(f.grado && f.limite === 1 ? f.grado * 10 : 41),
+    )
+    const sinAsignacion = vi.spyOn(servicioEstudiantes, 'sinAsignacion').mockResolvedValue({
+      total: 7,
+      limite: 1,
+      desplazamiento: 0,
+      fecha: '2026-10-19',
+      filas: [],
+    } as never)
+
+    como(['AUXILIAR'], <EstudiantesPage />)
+
+    const resumen = within(await screen.findByRole('region', { name: 'Resumen del año' }))
+    expect(await resumen.findByText('150')).toBeInTheDocument()
+    expect(resumen.getByText('1.º 10 · 2.º 20 · 3.º 30 · 4.º 40 · 5.º 50')).toBeInTheDocument()
+    expect(await resumen.findByRole('link', { name: /Pendientes de aula\s*7/ })).toHaveAttribute(
+      'href',
+      '/estudiantes/sin-aula',
+    )
+    expect(sinAsignacion).toHaveBeenCalledWith(
+      { anio_id: ANIO_2026.id, limite: 1 },
+      expect.anything(),
+    )
+    expect(resumen.getByText('Aulas del año 2026')).toBeInTheDocument()
+    expect(
+      await screen.findByRole('link', { name: 'Ver ficha de Quispe Rojas, Ana' }),
+    ).toHaveAttribute('href', `/estudiantes/${ANA.id}`)
+  })
+
+  test('el docente no consulta los pendientes de aula', async () => {
+    organizacion()
+    vi.spyOn(servicioEstudiantes, 'buscar').mockResolvedValue(pagina(3))
+    const sinAsignacion = vi.spyOn(servicioEstudiantes, 'sinAsignacion')
+
+    como(['DOCENTE'], <EstudiantesPage />)
+
+    const resumen = within(await screen.findByRole('region', { name: 'Resumen del año' }))
+    expect(resumen.getByText('Estudiantes de tus aulas')).toBeInTheDocument()
+    expect(resumen.queryByText('Pendientes de aula')).toBeNull()
+    expect(sinAsignacion).not.toHaveBeenCalled()
+  })
+})
+
 describe('Registrar estudiante', () => {
   test('envía el documento como texto y muestra el ID y la advertencia de homónimos', async () => {
     organizacion()
@@ -356,3 +408,93 @@ describe('FichaEstudiantePage', () => {
     expect(screen.queryByRole('button', { name: /Corregir datos/ })).toBeNull()
   })
 })
+
+describe('Asistencia en la ficha', () => {
+  afterEach(() => vi.useRealTimers())
+
+  test('muestra la del mes y la del año escolar en su aula vigente', async () => {
+    vi.useFakeTimers({ now: new Date('2026-10-21T15:00:00Z'), toFake: ['Date'] })
+    const usuario = userEvent.setup()
+    organizacion()
+    vi.spyOn(servicioEstudiantes, 'obtener').mockResolvedValue(FICHA)
+    const conteo = {
+      puntuales: 12,
+      tardanzas: 2,
+      tardanzas_justificadas: 0,
+      faltas: 1,
+      justificadas: 0,
+      pendientes: 0,
+      porcentaje: 93.3,
+    }
+    const estadisticas = vi.spyOn(servicioReportes, 'estadisticas').mockResolvedValue({
+      desde: '2026-10-01',
+      hasta: '2026-10-21',
+      alcance: 'AULA',
+      total: conteo,
+      grados: [],
+      aulas: [],
+      estudiantes: [
+        { ...conteo, estudiante_id: FICHA.id, codigo: FICHA.codigo, apellidos: 'X', nombres: 'Y' },
+      ],
+    })
+
+    como(['AUXILIAR'], <FichaEstudiantePage />, `/estudiantes/${FICHA.id}`)
+
+    const seccion = within(await screen.findByRole('region', { name: 'Asistencia' }))
+    expect(await seccion.findByRole('img', { name: /Puntuales: 12/ })).toBeInTheDocument()
+    expect(seccion.getByText('93,3 %')).toBeInTheDocument()
+    expect(estadisticas).toHaveBeenLastCalledWith(
+      { desde: '2026-10-01', hasta: '2026-10-21', alcance: 'AULA', aula_id: AULA_1A.id },
+      expect.anything(),
+    )
+
+    await usuario.click(seccion.getByRole('button', { name: 'Año escolar' }))
+    expect(estadisticas).toHaveBeenLastCalledWith(
+      { desde: '2026-03-16', hasta: '2026-10-21', alcance: 'AULA', aula_id: AULA_1A.id },
+      expect.anything(),
+    )
+  })
+
+  test('desde Estadísticas abre con el mismo periodo', async () => {
+    vi.useFakeTimers({ now: new Date('2026-10-21T15:00:00Z'), toFake: ['Date'] })
+    organizacion()
+    vi.spyOn(servicioEstudiantes, 'obtener').mockResolvedValue(FICHA)
+    const estadisticas = vi.spyOn(servicioReportes, 'estadisticas').mockResolvedValue({
+      desde: '2026-10-01',
+      hasta: '2026-10-20',
+      alcance: 'AULA',
+      total: { ...ESTADISTICA_VACIA },
+      grados: [],
+      aulas: [],
+      estudiantes: [],
+    })
+
+    como(
+      ['AUXILIAR'],
+      <FichaEstudiantePage />,
+      `/estudiantes/${FICHA.id}?desde=2026-10-01&hasta=2026-10-20`,
+    )
+
+    const seccion = within(await screen.findByRole('region', { name: 'Asistencia' }))
+    expect(seccion.getByRole('button', { name: 'Periodo elegido' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    // Hasta ayer: lo registrado hoy no entra.
+    expect(estadisticas).toHaveBeenLastCalledWith(
+      { desde: '2026-10-01', hasta: '2026-10-20', alcance: 'AULA', aula_id: AULA_1A.id },
+      expect.anything(),
+    )
+    expect(await seccion.findByText('Aún no tiene registros en este periodo.')).toBeInTheDocument()
+  })
+})
+
+const ESTADISTICA_VACIA = {
+  puntuales: 0,
+  tardanzas: 0,
+  tardanzas_justificadas: 0,
+  faltas: 0,
+  justificadas: 0,
+  pendientes: 0,
+  porcentaje: null,
+}

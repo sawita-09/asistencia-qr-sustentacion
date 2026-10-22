@@ -1,4 +1,4 @@
-import { expect, ingresar, test, ultimoCorreoPara } from './apoyo'
+import { expect, ingresar, saludo, test, ultimoCorreoPara } from './apoyo'
 
 test.describe('Invitación durable y activación (RF-ACC-04)', () => {
   test('el administrador invita; la persona activa su cuenta desde el correo e ingresa', async ({
@@ -35,7 +35,7 @@ test.describe('Invitación durable y activación (RF-ACC-04)', () => {
     await page.getByLabel('Contraseña nueva').fill('NuevaClave2026')
     await page.getByLabel('Repite la contraseña').fill('NuevaClave2026')
     await page.getByRole('button', { name: 'Activar cuenta' }).click()
-    await expect(page.getByRole('heading', { name: 'Hola, Nuevo' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: saludo('Nuevo') })).toBeVisible()
     const menu = page.getByRole('navigation', { name: 'Principal' })
     await expect(menu.getByRole('link', { name: 'Escáner' })).toBeVisible()
     await expect(menu.getByRole('link', { name: 'Personal' })).toHaveCount(0)

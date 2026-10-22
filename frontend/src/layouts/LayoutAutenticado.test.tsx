@@ -1,11 +1,12 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { describe, expect, test, vi } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { ContextoSesion, type ValorSesion } from '../auth/contexto'
 import type { RolPersonal } from '../types/acceso'
 import { ADMIN } from '../features/organizacion/pruebas'
+import { servicioMensual } from '../services/mensual'
 import { LayoutAutenticado } from './LayoutAutenticado'
 
 function como(roles: RolPersonal[]) {
@@ -35,6 +36,11 @@ const enlaces = () =>
     .map((enlace) => enlace.textContent)
 
 describe('LayoutAutenticado', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    localStorage.clear()
+  })
+
   test('el administrador ve todos los grupos del menú', () => {
     como(['ADMIN'])
 
@@ -57,13 +63,10 @@ describe('LayoutAutenticado', () => {
       'Carnets QR',
       'Personal',
       'Asignación docente',
-      'Años y aulas',
-      'Calendario escolar',
-      'Horarios',
-      'Bloqueos y habilitaciones',
-      'Institución',
+      'Configuración',
     ])
-    expect(screen.getByText('Organización escolar')).toBeInTheDocument()
+    // Organización escolar e institución van dentro de Configuración (submenú propio).
+    expect(screen.queryByText('Organización escolar')).toBeNull()
   })
 
   test('el docente solo ve lo suyo y no aparecen grupos vacíos', () => {
@@ -93,6 +96,75 @@ describe('LayoutAutenticado', () => {
     expect(
       screen.getByRole('button', { name: /Cerrar sesión \/ cambiar operador/ }),
     ).toBeInTheDocument()
+  })
+
+  test('la campana despliega los últimos avisos sin cambiar de pantalla', async () => {
+    const usuario = userEvent.setup()
+    vi.spyOn(servicioMensual, 'avisos').mockResolvedValue({
+      no_leidos: 1,
+      avisos: [
+        {
+          id: 'a1',
+          tipo: 'MES_CERRADO',
+          titulo: 'Se cerró setiembre de 1.º A',
+          referencia: {},
+          creado_en: '2026-10-01T15:00:00Z',
+          leido_en: null,
+        },
+      ],
+    })
+    como(['AUXILIAR'])
+
+    const barra = within(screen.getByRole('banner'))
+    expect(barra.getByText('MG')).toBeInTheDocument()
+    const campana = await barra.findByRole('button', { name: 'Avisos, 1 sin leer' })
+    await usuario.click(campana)
+
+    const panel = screen.getByRole('region', { name: 'Avisos' })
+    expect(within(panel).getByText('Se cerró setiembre de 1.º A')).toBeInTheDocument()
+    expect(within(panel).getByRole('link', { name: 'Ver todos los avisos' })).toHaveAttribute(
+      'href',
+      '/avisos',
+    )
+    expect(screen.getByText('Contenido')).toBeInTheDocument()
+    await usuario.keyboard('{Escape}')
+    expect(screen.queryByRole('region', { name: 'Avisos' })).toBeNull()
+    expect(campana).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  test('en la computadora el menú se contrae a iconos y lo recuerda', async () => {
+    const usuario = userEvent.setup()
+    como(['ADMIN'])
+
+    await usuario.click(screen.getByRole('button', { name: 'Contraer menú' }))
+    const expandir = screen.getByRole('button', { name: 'Expandir menú' })
+    expect(expandir).toHaveAttribute('aria-expanded', 'false')
+    expect(localStorage.getItem('menu-contraido')).toBe('1')
+    // Los enlaces conservan su nombre (lectores de pantalla y tooltip).
+    expect(screen.getByRole('link', { name: 'Estudiantes' })).toHaveAttribute(
+      'title',
+      'Estudiantes',
+    )
+
+    await usuario.click(expandir)
+    expect(localStorage.getItem('menu-contraido')).toBe('0')
+  })
+
+  test('el aviso de la sesión va en el pie común, no en el menú', () => {
+    como(['ADMIN'])
+
+    expect(
+      within(screen.getByRole('contentinfo')).getByText(/una hora sin actividad/),
+    ).toBeVisible()
+    expect(within(screen.getByRole('complementary')).queryByText(/sin actividad/)).toBeNull()
+  })
+
+  test('el escudo lleva al inicio', () => {
+    como(['ADMIN'])
+
+    for (const enlace of screen.getAllByRole('link', { name: /Ir al inicio/ })) {
+      expect(enlace).toHaveAttribute('href', '/')
+    }
   })
 
   test('en el celular el menú se abre y se cierra con Esc', async () => {

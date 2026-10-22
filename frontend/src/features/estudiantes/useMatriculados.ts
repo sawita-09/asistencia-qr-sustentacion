@@ -1,0 +1,28 @@
+import { useConsulta } from '../../hooks/useConsulta'
+import { servicioEstudiantes } from '../../services/estudiantes'
+
+const GRADOS = [1, 2, 3, 4, 5]
+
+/**
+ * Matriculados de un año por grado: aula vigente o por empezar (la misma regla
+ * del filtro por grado). Al docente, el servidor solo le cuenta sus aulas.
+ */
+export function useMatriculados(anioId: string | null) {
+  const consulta = useConsulta(`matriculados:${anioId ?? ''}`, async (senal) => {
+    if (!anioId) return null
+    const conteos = await Promise.all(
+      GRADOS.map((grado) =>
+        servicioEstudiantes.buscar({ anio_id: anioId, grado, limite: 1 }, senal),
+      ),
+    )
+    return conteos.map((c) => c.total)
+  })
+  const porGrado = consulta.datos ?? null
+  return {
+    porGrado,
+    total: porGrado ? porGrado.reduce((a, b) => a + b, 0) : null,
+    /** «1.º 120 · 2.º 118 · …» */
+    detalle: porGrado ? porGrado.map((n, i) => `${i + 1}.º ${n}`).join(' · ') : null,
+    error: consulta.error,
+  }
+}
