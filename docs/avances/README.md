@@ -28,8 +28,11 @@ migraciones aplicadas en la nube (confirmado por la usuaria). `fase-09/cierre-me
 | Auditoría | Auditoría integral y estabilización de F0–F9: 4 defectos SQL corregidos (migración `20261029100000`), 1 del escáner, Playwright configurado con pila efímera y CI | `fase-09/auditoria-integral` (desde `fase-09/cierre-mensual`) | ✅ (PR pendiente) | [Informe](../auditoria/2026-10-20-auditoria-integral.md) |
 | Correcciones | Segunda revisión de la auditoría: CI rota por la semilla e2e (P1), marcación en años no activos y activación anticipada (P2, N-34), F sin asignación tras un retiro retroactivo (P3), deadlock cierre mensual/calendario (P4), artefacto versionado (P5) y pruebas más estrictas (migración `20261030100000`) | `fase-09/correcciones-revision` (desde `fase-09/auditoria-integral`) | ✅ (PR pendiente) | [Informe](../auditoria/2026-10-20-segunda-revision.md) |
 | F9b | Completar el **Corte 2**: estudiantes sin asignación y preparación del año nuevo (RF-EST-09/10) y **compensar un lote (RF-IMP-09, N-33)** como bloque separado, con sus flujos Playwright | `fase-09b/corte-2` (desde `main`) | ✅ (PR pendiente; para declarar el Corte 2 falta validar el Excel impreso) | [F9b](F9b-corte-2.md) |
-| F10a | Despliegue seguro: sin tokens en la URL, CSP y mismo origen (D03), logs JSON (D04), Render, Cloudflare Pages y ping | `fase-10a/despliegue-seguro` (desde `main`) | ✅ (PR pendiente; publicar con `docs/operacion/despliegue.md`) | [F10a](F10a-despliegue-seguro.md) |
-| F10 | E2: movimientos, automatizaciones, incidencias | — | ⬜ | — |
+| F10a | Despliegue seguro: sin tokens en la URL, CSP y mismo origen (D03), logs JSON (D04), Render, Cloudflare Pages y ping | `fase-10a/despliegue-seguro` (desde `main`) | ✅ Fusionada (PR #5–#7) y **publicada** el 21-10 | [F10a](F10a-despliegue-seguro.md) |
+| F10b | E2: salidas y retornos (RF-SAL-01 a 05, §7.10) | — | ⬜ Siguiente | — |
+| F10c | E2: permanencias y pendientes de salida (RF-SAL-06, 08) | — | ⬜ | — |
+| F10d | E2: cierre diario y salida automáticos con `pg_cron` (RF-ASI-14, RF-SAL-07, RF-ORG-09) | — | ⬜ | — |
+| F10e | E2: incidencias docentes (§6.12) | — | ⬜ | — |
 | F11 | E3: apoderados y Web Push | — | ⬜ | — |
 | F12 | E4: sin conexión y limpieza | — | ⬜ | — |
 
@@ -52,7 +55,7 @@ nuevas parten de ella o de `main` una vez fusionada.
 - F9b terminada (`F9b-corte-2.md`): RF-EST-10, RF-EST-09 y RF-IMP-09 con sus flujos Playwright.
 - Para **declarar el Corte 2**: validar el **Excel impreso** con el monitor y el auxiliar
   (punto 3) y ver la CI de `fase-09b/corte-2` en verde. Luego, en la Base §15, marcar el Corte 2.
-- Fase siguiente de software: **F10 — E2** (punto 7).
+- Fase siguiente de software: **F10b — salidas y retornos** (E2 dividido según N-41; punto 7).
 
 ### 2. Para declarar el Corte 1 (lo hace la usuaria con el colegio)
 
