@@ -31,9 +31,19 @@ export function PanelAvisos() {
   const fuera = useConsulta(`fuera-panel:${ubicacion.pathname}:${veMovimientos}`, (senal) =>
     veMovimientos ? servicioMovimientos.fuera({}, senal) : Promise.resolve(null),
   )
-  // Si la consulta falla, la campana sigue funcionando con los demás avisos.
+  const permanencias = useConsulta(
+    `permanencias-panel:${ubicacion.pathname}:${veMovimientos}`,
+    (senal) =>
+      veMovimientos ? servicioMovimientos.permanencias(undefined, senal) : Promise.resolve(null),
+  )
+  // Si alguna consulta falla, la campana sigue funcionando con los demás avisos.
   const vencidos = (fuera.datos?.filas ?? []).filter((f) => (f.minutos_retraso ?? 0) > 0).length
-  const sinLeer = (avisos.datos?.no_leidos ?? 0) + vencidos
+  // N-66: quien se quedó con permiso y pasó la hora límite sin salida.
+  const permanenciasVencidas = (permanencias.datos?.permanencias ?? []).reduce(
+    (total, p) => total + p.situacion.filter((s) => s.estado === 'VENCIDA').length,
+    0,
+  )
+  const sinLeer = (avisos.datos?.no_leidos ?? 0) + vencidos + permanenciasVencidas
   const lista = avisos.datos?.avisos.slice(0, MAXIMO_VISIBLE) ?? []
 
   // Se cierra al navegar, con Esc o al tocar fuera.
@@ -65,6 +75,7 @@ export function PanelAvisos() {
     if (!abierto) {
       avisos.recargar()
       fuera.recargar()
+      permanencias.recargar()
     }
     setError(null)
     setAbierto(!abierto)
@@ -137,6 +148,19 @@ export function PanelAvisos() {
                 </span>
               </Link>
             ) : null}
+            {permanenciasVencidas > 0 ? (
+              <Link
+                to="/asistencia/pendientes-salida"
+                className="flex flex-col gap-1 border-b border-borde bg-primario-suave px-4 py-3 text-sm hover:bg-borde"
+              >
+                <span className="font-semibold text-peligro">
+                  {permanenciasVencidas === 1
+                    ? '1 permanencia vencida sin salida registrada'
+                    : `${permanenciasVencidas} permanencias vencidas sin salida registrada`}
+                </span>
+                <span className="text-xs text-texto-suave">Revisa Pendientes de salida.</span>
+              </Link>
+            ) : null}
             {error || avisos.error ? (
               <p role="alert" className="px-4 py-3 text-sm text-peligro">
                 {error ?? avisos.error}
@@ -145,7 +169,7 @@ export function PanelAvisos() {
             {!avisos.datos && !avisos.error ? (
               <p className="px-4 py-6 text-center text-sm text-texto-suave">Cargando avisos…</p>
             ) : null}
-            {avisos.datos && lista.length === 0 && vencidos === 0 ? (
+            {avisos.datos && lista.length === 0 && vencidos === 0 && permanenciasVencidas === 0 ? (
               <p className="px-4 py-6 text-center text-sm text-texto-suave">No tienes avisos.</p>
             ) : null}
             {lista.length > 0 ? (

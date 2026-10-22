@@ -49,6 +49,7 @@ describe('LayoutAutenticado', () => {
       'Escáner',
       'Registro manual',
       'Movimientos',
+      'Pendientes de salida',
       'Cierre del día',
       'Cierre mensual',
       'Corrección del día',

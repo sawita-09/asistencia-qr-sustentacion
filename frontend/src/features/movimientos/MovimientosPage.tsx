@@ -22,6 +22,7 @@ import {
   type Destino,
 } from './DialogosMovimiento'
 import { PanelFuera } from './PanelFuera'
+import { PanelPermanencias } from './PanelPermanencias'
 import { accionesMovimiento, type AccionMovimiento } from './reglas'
 
 type Abierto = AccionMovimiento | 'ANULAR' | null
@@ -70,14 +71,17 @@ export function MovimientosPage() {
           Movimientos
         </h1>
         <p className="mt-1 text-sm text-texto-suave">
-          Salidas antes de hora, salidas temporales y retornos. Cada salida necesita el motivo y
-          quién la autoriza. Ningún movimiento cambia la clasificación del ingreso.
+          Salidas antes de hora, salidas temporales, retornos y permanencias después de la salida.
+          Cada salida necesita el motivo y quién la autoriza. Ningún movimiento cambia la
+          clasificación del ingreso.
         </p>
       </div>
 
       {mensaje ? <Aviso tipo="exito">{mensaje}</Aviso> : null}
 
       <PanelFuera version={version} alCompletar={completar} />
+
+      <PanelPermanencias version={version} alCompletar={completar} />
 
       <section
         aria-labelledby="titulo-estudiante"

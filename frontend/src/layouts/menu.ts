@@ -13,6 +13,7 @@ import {
   Lock,
   ScanLine,
   CalendarCheck2,
+  ClockAlert,
   GraduationCap,
   House,
   Inbox,
@@ -60,6 +61,12 @@ export const GRUPOS_MENU: GrupoMenu[] = [
         ruta: '/asistencia/movimientos',
         texto: 'Movimientos',
         Icono: ArrowLeftRight,
+        roles: ['ADMIN', 'AUXILIAR'],
+      },
+      {
+        ruta: '/asistencia/pendientes-salida',
+        texto: 'Pendientes de salida',
+        Icono: ClockAlert,
         roles: ['ADMIN', 'AUXILIAR'],
       },
       {
