@@ -9,7 +9,9 @@ import { Selector } from '../../components/Selector'
 import { TarjetaDato } from '../../components/TarjetaDato'
 import { useConsulta } from '../../hooks/useConsulta'
 import { servicioReportes, type FiltrosReporte } from '../../services/reportes'
-import type { Conteo } from '../../types/reportes'
+import { servicioEstudiantes } from '../../services/estudiantes'
+import type { EstudianteResumen } from '../../types/estudiantes'
+import type { Conteo, Estadisticas } from '../../types/reportes'
 import { useAulas } from '../estudiantes/useAulas'
 import { fechaLegible, hoyIso } from '../organizacion/formato'
 import { SelectorAnio } from '../organizacion/SelectorAnio'
@@ -17,7 +19,7 @@ import { useAnioElegido } from '../organizacion/useAnioElegido'
 import { porcentajeLegible, rangoDelMes } from './formato'
 import { BarrasPorcentaje, DonaAsistencia, type FilaBarra } from './graficos'
 
-function Fila({ nombre, ruta, c }: { nombre: string; ruta?: string; c: Conteo }) {
+function Fila({ nombre, ruta, c }: { nombre: string; ruta?: string; c: Conteo | null }) {
   return (
     <tr className="hover:bg-fondo/60">
       <th scope="row" className="px-4 py-2.5 text-left font-medium text-texto">
@@ -29,13 +31,23 @@ function Fila({ nombre, ruta, c }: { nombre: string; ruta?: string; c: Conteo })
           nombre
         )}
       </th>
-      <td className="px-3 py-2.5 text-right font-semibold">{porcentajeLegible(c.porcentaje)}</td>
-      <td className="px-3 py-2.5 text-right">{c.puntuales}</td>
-      <td className="px-3 py-2.5 text-right">{c.tardanzas}</td>
-      <td className="px-3 py-2.5 text-right">{c.tardanzas_justificadas}</td>
-      <td className="px-3 py-2.5 text-right">{c.faltas}</td>
-      <td className="px-3 py-2.5 text-right">{c.justificadas}</td>
-      <td className="px-4 py-2.5 text-right text-texto-suave">{c.pendientes || '—'}</td>
+      {c === null ? (
+        <td colSpan={7} className="px-4 py-2.5 text-right text-texto-suave">
+          Sin registro en el periodo
+        </td>
+      ) : (
+        <>
+          <td className="px-3 py-2.5 text-right font-semibold">
+            {porcentajeLegible(c.porcentaje)}
+          </td>
+          <td className="px-3 py-2.5 text-right">{c.puntuales}</td>
+          <td className="px-3 py-2.5 text-right">{c.tardanzas}</td>
+          <td className="px-3 py-2.5 text-right">{c.tardanzas_justificadas}</td>
+          <td className="px-3 py-2.5 text-right">{c.faltas}</td>
+          <td className="px-3 py-2.5 text-right">{c.justificadas}</td>
+          <td className="px-4 py-2.5 text-right text-texto-suave">{c.pendientes || '—'}</td>
+        </>
+      )}
     </tr>
   )
 }
@@ -47,7 +59,7 @@ function Tabla({
 }: {
   titulo: string
   columna: string
-  filas: { nombre: string; ruta?: string; c: Conteo }[]
+  filas: { clave: string; nombre: string; ruta?: string; c: Conteo | null }[]
 }) {
   return (
     <section
@@ -95,7 +107,7 @@ function Tabla({
           </thead>
           <tbody className="divide-y divide-borde">
             {filas.map((f) => (
-              <Fila key={f.nombre} nombre={f.nombre} ruta={f.ruta} c={f.c} />
+              <Fila key={f.clave} nombre={f.nombre} ruta={f.ruta} c={f.c} />
             ))}
           </tbody>
         </table>
@@ -125,6 +137,36 @@ function Panel({
       {children}
     </section>
   )
+}
+
+type FilaRelacion = { id: string; nombre: string; conteo: Conteo | null }
+
+/** Une el padrón del aula con sus estadísticas, en orden alfabético (apellidos, nombres). */
+function relacionDelAula(
+  estadisticas: NonNullable<Estadisticas['estudiantes']>,
+  padron: EstudianteResumen[],
+): FilaRelacion[] {
+  const filas = new Map<string, FilaRelacion & { orden: string }>()
+  for (const p of padron) {
+    filas.set(p.id, {
+      id: p.id,
+      nombre: `${p.apellidos}, ${p.nombres}`,
+      orden: `${p.apellidos} ${p.nombres}`,
+      conteo: null,
+    })
+  }
+  // También quien tuvo registros en el periodo aunque ya no esté en el aula.
+  for (const s of estadisticas) {
+    filas.set(s.estudiante_id, {
+      id: s.estudiante_id,
+      nombre: `${s.apellidos}, ${s.nombres}`,
+      orden: `${s.apellidos} ${s.nombres}`,
+      conteo: s,
+    })
+  }
+  return [...filas.values()]
+    .sort((a, b) => a.orden.localeCompare(b.orden, 'es', { sensitivity: 'base' }))
+    .map(({ orden: _orden, ...fila }) => fila)
 }
 
 /**
@@ -176,6 +218,28 @@ export function EstadisticasPage() {
   )
   const e = datos.datos
 
+  // Relación completa del aula: también quien aún no tiene registros («Sin registro»).
+  const hoy = hoyIso()
+  const padron = useConsulta(`padron:${alcance}:${aulaId}:${hasta}`, async (senal) => {
+    if (alcance !== 'AULA' || !aulaId) return null
+    const filas: EstudianteResumen[] = []
+    for (;;) {
+      const pagina = await servicioEstudiantes.buscar(
+        {
+          aula_id: aulaId,
+          // El aula al cierre del periodo (o hoy); el docente siempre ve la de hoy.
+          fecha: gestiona ? (hasta < hoy ? hasta : hoy) : undefined,
+          limite: 100,
+          desplazamiento: filas.length,
+        },
+        senal,
+      )
+      filas.push(...pagina.filas)
+      if (pagina.filas.length === 0 || filas.length >= pagina.total) return filas
+    }
+  })
+  const relacion = e?.estudiantes ? relacionDelAula(e.estudiantes, padron.datos ?? []) : null
+
   const periodo = `Del ${fechaLegible(desde)} al ${fechaLegible(hasta)}`
   // Barras: los grados en toda la secundaria; las aulas en un grado; los estudiantes en un aula.
   const barras: { titulo: string; filas: FilaBarra[] } | null = !e
@@ -202,11 +266,12 @@ export function EstadisticasPage() {
           }
         : {
             titulo: 'Asistencia por estudiante',
-            filas: (e.estudiantes ?? []).map((s) => ({
-              clave: s.estudiante_id,
-              nombre: `${s.apellidos}, ${s.nombres}`,
-              porcentaje: s.porcentaje,
-              ruta: `/estudiantes/${s.estudiante_id}`,
+            filas: (relacion ?? []).map((r) => ({
+              clave: r.id,
+              nombre: r.nombre,
+              porcentaje: r.conteo?.porcentaje ?? null,
+              sinRegistro: r.conteo === null,
+              ruta: `/estudiantes/${r.id}`,
             })),
           }
 
@@ -422,6 +487,7 @@ export function EstadisticasPage() {
               titulo="Resumen comparativo por grado"
               columna="Grado"
               filas={e.grados.map((g) => ({
+                clave: String(g.grado),
                 nombre: `${g.grado}.º grado`,
                 ruta: enlace({ alcance: 'GRADO', grado: String(g.grado) }),
                 c: g,
@@ -433,20 +499,22 @@ export function EstadisticasPage() {
               titulo="Resumen comparativo por aula"
               columna="Aula"
               filas={e.aulas.map((a) => ({
+                clave: a.aula_id,
                 nombre: a.aula,
                 ruta: enlace({ alcance: 'AULA', aula: a.aula_id }),
                 c: a,
               }))}
             />
           ) : null}
-          {e.estudiantes ? (
+          {relacion ? (
             <Tabla
               titulo="Detalle por estudiante"
               columna="Estudiante"
-              filas={e.estudiantes.map((s) => ({
-                nombre: `${s.apellidos}, ${s.nombres}`,
-                ruta: `/estudiantes/${s.estudiante_id}`,
-                c: s,
+              filas={relacion.map((r) => ({
+                clave: r.id,
+                nombre: r.nombre,
+                ruta: `/estudiantes/${r.id}`,
+                c: r.conteo,
               }))}
             />
           ) : null}

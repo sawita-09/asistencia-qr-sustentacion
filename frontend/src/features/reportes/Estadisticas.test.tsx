@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
+import { servicioEstudiantes } from '../../services/estudiantes'
 import { servicioOrganizacion } from '../../services/organizacion'
 import { servicioReportes } from '../../services/reportes'
 import type { Conteo } from '../../types/reportes'
@@ -150,6 +151,56 @@ describe('EstadisticasPage', () => {
     expect(detalle.getByRole('link', { name: 'Rojas, Luz' })).toHaveAttribute(
       'href',
       '/estudiantes/est-9',
+    )
+  })
+
+  test('en un aula salen todos sus estudiantes en orden alfabético, con o sin registros', async () => {
+    const usuario = userEvent.setup()
+    const persona = (id: string, apellidos: string) => ({
+      id,
+      codigo: id,
+      apellidos,
+      nombres: 'Ana',
+      aula: null,
+      proxima_aula: null,
+      fecha_nacimiento: null,
+      documento: null,
+    })
+    const buscar = vi.spyOn(servicioEstudiantes, 'buscar').mockResolvedValue({
+      total: 3,
+      limite: 100,
+      desplazamiento: 0,
+      fecha: '2026-09-30',
+      filas: [persona('z', 'Zapata'), persona('a', 'Álvarez'), persona('r', 'Rojas')],
+    })
+    vi.spyOn(servicioReportes, 'estadisticas').mockResolvedValue({
+      desde: '2026-09-01',
+      hasta: '2026-09-30',
+      alcance: 'AULA',
+      total: C,
+      grados: [],
+      aulas: [],
+      estudiantes: [{ ...C, estudiante_id: 'r', codigo: 'r', apellidos: 'Rojas', nombres: 'Ana' }],
+    })
+    renderizarAutenticado(<EstadisticasPage />)
+    await usuario.selectOptions(await screen.findByLabelText('Alcance'), 'AULA')
+    await usuario.selectOptions(await screen.findByLabelText('Aula'), AULA_1A.id)
+
+    const detalle = within(await screen.findByRole('region', { name: 'Detalle por estudiante' }))
+    await detalle.findByText('Zapata, Ana')
+    const filas = detalle.getAllByRole('row').slice(1)
+    expect(filas.map((f) => within(f).getByRole('rowheader').textContent)).toEqual([
+      'Álvarez, Ana',
+      'Rojas, Ana',
+      'Zapata, Ana',
+    ])
+    expect(filas[0]).toHaveTextContent('Sin registro en el periodo')
+    expect(filas[1]).toHaveTextContent('83,3 %')
+    const barras = within(screen.getByRole('region', { name: 'Asistencia por estudiante' }))
+    expect(barras.getAllByText('Sin registro')).toHaveLength(2)
+    expect(buscar).toHaveBeenCalledWith(
+      expect.objectContaining({ aula_id: AULA_1A.id, limite: 100, desplazamiento: 0 }),
+      expect.anything(),
     )
   })
 
