@@ -55,6 +55,14 @@
   --color-sombra-retirado: #a6a6a6;
   --color-sombra-fallecido: #000000;
 
+  /* Gráficos de estadísticas: un tono por clasificación (siempre con su leyenda y cifra). */
+  --color-grafico-puntual: #1f7a4d;
+  --color-grafico-tardanza: #e0a100;
+  --color-grafico-tardanza-justificada: #f3d77a;
+  --color-grafico-falta: #c4321f;
+  --color-grafico-justificada: #6b74c6;
+  --color-grafico-pendiente: #c3c7d4;
+
   --font-sans: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 

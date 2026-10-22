@@ -6,6 +6,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import { ContextoSesion, type ValorSesion } from '../../auth/contexto'
 import { servicioEstudiantes } from '../../services/estudiantes'
 import { servicioOrganizacion } from '../../services/organizacion'
+import { servicioReportes } from '../../services/reportes'
 import type { CuentaActual, RolPersonal } from '../../types/acceso'
 import type { EstudianteDetalle, EstudianteResumen } from '../../types/estudiantes'
 import { ADMIN, ANIO_2026, AULA_1A } from '../organizacion/pruebas'
@@ -405,5 +406,52 @@ describe('FichaEstudiantePage', () => {
     expect(screen.getByText('Aula: 1.º A')).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Documentos' })).toBeNull()
     expect(screen.queryByRole('button', { name: /Corregir datos/ })).toBeNull()
+  })
+})
+
+describe('Asistencia en la ficha', () => {
+  afterEach(() => vi.useRealTimers())
+
+  test('muestra la del mes y la del año escolar en su aula vigente', async () => {
+    vi.useFakeTimers({ now: new Date('2026-10-21T15:00:00Z'), toFake: ['Date'] })
+    const usuario = userEvent.setup()
+    organizacion()
+    vi.spyOn(servicioEstudiantes, 'obtener').mockResolvedValue(FICHA)
+    const conteo = {
+      puntuales: 12,
+      tardanzas: 2,
+      tardanzas_justificadas: 0,
+      faltas: 1,
+      justificadas: 0,
+      pendientes: 0,
+      porcentaje: 93.3,
+    }
+    const estadisticas = vi.spyOn(servicioReportes, 'estadisticas').mockResolvedValue({
+      desde: '2026-10-01',
+      hasta: '2026-10-21',
+      alcance: 'AULA',
+      total: conteo,
+      grados: [],
+      aulas: [],
+      estudiantes: [
+        { ...conteo, estudiante_id: FICHA.id, codigo: FICHA.codigo, apellidos: 'X', nombres: 'Y' },
+      ],
+    })
+
+    como(['AUXILIAR'], <FichaEstudiantePage />, `/estudiantes/${FICHA.id}`)
+
+    const seccion = within(await screen.findByRole('region', { name: 'Asistencia' }))
+    expect(await seccion.findByRole('img', { name: /Puntuales: 12/ })).toBeInTheDocument()
+    expect(seccion.getByText('93,3 %')).toBeInTheDocument()
+    expect(estadisticas).toHaveBeenLastCalledWith(
+      { desde: '2026-10-01', hasta: '2026-10-21', alcance: 'AULA', aula_id: AULA_1A.id },
+      expect.anything(),
+    )
+
+    await usuario.click(seccion.getByRole('button', { name: 'Año escolar' }))
+    expect(estadisticas).toHaveBeenLastCalledWith(
+      { desde: '2026-03-16', hasta: '2026-10-21', alcance: 'AULA', aula_id: AULA_1A.id },
+      expect.anything(),
+    )
   })
 })

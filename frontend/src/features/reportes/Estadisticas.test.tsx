@@ -49,6 +49,57 @@ describe('EstadisticasPage', () => {
     expect(screen.getByText(/1 día\(s\) con puntualidad pendiente/)).toBeInTheDocument()
   })
 
+  test('tarjetas, barras por grado y anillo con cifras', async () => {
+    vi.spyOn(servicioReportes, 'estadisticas').mockResolvedValue({
+      desde: '2026-09-01',
+      hasta: '2026-09-30',
+      alcance: 'SECUNDARIA',
+      total: C,
+      grados: [
+        { ...C, grado: 1 },
+        { ...C, grado: 2, porcentaje: 91 },
+      ],
+      aulas: [],
+      estudiantes: null,
+    })
+    renderizarAutenticado(<EstadisticasPage />)
+
+    const resumen = within(await screen.findByRole('region', { name: 'Resumen del periodo' }))
+    // Tardanzas = T + U; las J van aparte de las faltas.
+    expect(resumen.getByText('Tardanzas').closest('div')?.parentElement).toHaveTextContent('2')
+    expect(resumen.getByText('Además, 3 falta(s) justificada(s) (J)')).toBeInTheDocument()
+    const barras = within(screen.getByRole('region', { name: 'Asistencia por grado' }))
+    expect(barras.getByText('2.º grado')).toBeInTheDocument()
+    expect(barras.getByText('91,0 %')).toBeInTheDocument()
+    expect(
+      screen.getByRole('img', { name: /Puntuales: 8, Tardanzas \(T\): 1, .*Faltas \(F\): 2/ }),
+    ).toBeInTheDocument()
+  })
+
+  test('en un aula, las barras son por estudiante y llevan a su ficha', async () => {
+    const usuario = userEvent.setup()
+    vi.spyOn(servicioReportes, 'estadisticas').mockResolvedValue({
+      desde: '2026-09-01',
+      hasta: '2026-09-30',
+      alcance: 'AULA',
+      total: C,
+      grados: [{ ...C, grado: 1 }],
+      aulas: [{ ...C, aula_id: AULA_1A.id, aula: '1.º A' }],
+      estudiantes: [
+        { ...C, estudiante_id: 'est-9', codigo: 'EST-000009', apellidos: 'Rojas', nombres: 'Luz' },
+      ],
+    })
+    renderizarAutenticado(<EstadisticasPage />)
+    await usuario.selectOptions(await screen.findByLabelText('Alcance'), 'AULA')
+    await usuario.selectOptions(await screen.findByLabelText('Aula'), AULA_1A.id)
+
+    const barras = within(await screen.findByRole('region', { name: 'Asistencia por estudiante' }))
+    expect(barras.getByRole('link', { name: 'Rojas, Luz' })).toHaveAttribute(
+      'href',
+      '/estudiantes/est-9',
+    )
+  })
+
   test('el docente solo elige un aula', async () => {
     const est = vi.spyOn(servicioReportes, 'estadisticas')
     renderizarAutenticado(<EstadisticasPage />, { ...ADMIN, roles: ['DOCENTE'] })

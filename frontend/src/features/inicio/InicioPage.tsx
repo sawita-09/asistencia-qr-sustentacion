@@ -11,6 +11,7 @@ import { servicioPersonal } from '../../services/personal'
 import { servicioReportes } from '../../services/reportes'
 import type { Personal } from '../../types/acceso'
 import { hoyIso, instanteLegible } from '../organizacion/formato'
+import { porcentajeLegible } from '../reportes/formato'
 import { anioPorDefecto } from '../organizacion/useAnioElegido'
 import { useMatriculados } from '../estudiantes/useMatriculados'
 import { CalendarioResumen } from './CalendarioResumen'
@@ -156,7 +157,7 @@ export function InicioPage() {
               asistencia.datos
                 ? porcentaje === null || porcentaje === undefined
                   ? '—'
-                  : `${porcentaje.toLocaleString('es-PE', { maximumFractionDigits: 1 })} %`
+                  : porcentajeLegible(porcentaje)
                 : sinDato(asistencia.error)
             }
             detalle={

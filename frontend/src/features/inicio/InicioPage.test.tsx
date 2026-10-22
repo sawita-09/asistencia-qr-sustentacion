@@ -99,9 +99,10 @@ describe('InicioPage', () => {
       expect.anything(),
     )
 
-    expect(
-      await screen.findByRole('link', { name: /Asistencia de hoy\s*94\.5 %/ }),
-    ).toHaveAttribute('href', '/reportes/estadisticas')
+    expect(await screen.findByRole('link', { name: /Asistencia de hoy\s*94,5 %/ })).toHaveAttribute(
+      'href',
+      '/reportes/estadisticas',
+    )
     expect(await screen.findByRole('link', { name: /Ver calendario/ })).toHaveAttribute(
       'href',
       '/organizacion/calendario',
