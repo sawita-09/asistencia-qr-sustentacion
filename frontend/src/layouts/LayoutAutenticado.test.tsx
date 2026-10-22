@@ -153,6 +153,15 @@ describe('LayoutAutenticado', () => {
     expect(localStorage.getItem('menu-contraido')).toBe('0')
   })
 
+  test('el aviso de la sesión va en el pie común, no en el menú', () => {
+    como(['ADMIN'])
+
+    expect(
+      within(screen.getByRole('contentinfo')).getByText(/una hora sin actividad/),
+    ).toBeVisible()
+    expect(within(screen.getByRole('complementary')).queryByText(/sin actividad/)).toBeNull()
+  })
+
   test('el escudo lleva al inicio', () => {
     como(['ADMIN'])
 

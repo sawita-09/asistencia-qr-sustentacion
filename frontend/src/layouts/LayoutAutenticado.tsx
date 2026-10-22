@@ -173,13 +173,10 @@ export function LayoutAutenticado() {
               {cerrando ? 'Cerrando…' : 'Cerrar sesión / cambiar operador'}
             </span>
           </button>
-          <p className={`text-center text-[11px] text-texto-suave ${soloAbierto}`}>
-            La sesión se cierra tras una hora sin actividad.
-          </p>
         </div>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col">
         {/* Barra superior: avisos y operador a la derecha (en el celular, también el menú). */}
         <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-borde bg-superficie px-4 md:px-8">
           <button
@@ -241,6 +238,15 @@ export function LayoutAutenticado() {
         <main className="min-w-0 flex-1 p-4 md:p-8">
           <Outlet />
         </main>
+
+        {/* Pie común: siempre al fondo, aunque el contenido sea corto. */}
+        <footer className="flex flex-col gap-1 border-t border-borde px-4 py-3 text-xs text-texto-suave sm:flex-row sm:items-center sm:justify-between md:px-8">
+          <p>I. E. N.º 88021 «Alfonso Ugarte» · Asistencia QR</p>
+          <p>
+            Por seguridad, la sesión se cierra tras una hora sin actividad. En equipos compartidos,
+            cierra sesión al terminar.
+          </p>
+        </footer>
       </div>
     </div>
   )

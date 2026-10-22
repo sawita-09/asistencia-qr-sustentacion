@@ -248,11 +248,6 @@ export function InicioPage() {
           />
         ) : null}
       </div>
-
-      <p className="text-xs text-texto-suave">
-        Por seguridad, la sesión se cierra tras una hora sin actividad. En equipos compartidos, usa
-        «Cerrar sesión / cambiar operador» al terminar.
-      </p>
     </div>
   )
 }
