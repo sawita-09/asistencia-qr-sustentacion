@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.23 — 22 de octubre de 2026**.
+Versión documental: **2.24 — 22 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -424,7 +424,7 @@ Los identificadores son estables (los usa la Especificación). La columna **Cort
 | RF-SAL-07 | Salida automática opcional (`pg_cron`): la elegibilidad se evalúa **a la hora programada usando el historial**. Si hay duda, el caso pasa a revisión. Se distingue siempre de una salida observada; una confirmación posterior conserva ambos hechos. |
 | RF-SAL-08 | Consulta de pendientes de salida por fecha y aula (incluidas fechas anteriores): sin salida, temporal sin retorno, permanencia vencida y automática sin confirmar. |
 
-Precisiones de F10b (salidas y retornos): **N-47** a **N-58** (sección 18).
+Precisiones de F10b (salidas y retornos): **N-47** a **N-60** (sección 18).
 
 ### 6.12 Incidencias docentes (E2)
 
@@ -1025,6 +1025,9 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-56 | **Movimientos en un mes cerrado (decidido el 22-10-2026):** igual que la salida (RF-MES-03): se admiten con motivo si el año está abierto, porque no cambian el reporte (ADR-06) |
 | N-57 | **Anular un movimiento (decidido el 22-10-2026):** administrador o auxiliar anulan, con motivo, **solo el último movimiento vigente de la cadena** del día. Anular el ingreso anula toda la cadena, mostrando antes el efecto (N-23, RF-COR-04). Nada se borra |
 | N-58 | **Movimientos y docentes (decidido el 22-10-2026):** en F10b el docente no ve los movimientos (la matriz le da solo el ingreso de hoy). Se revisa en F10e |
+| N-59 | **Coherencia de la hora de un movimiento (decidido el 22-10-2026):** no puede ser futura ni anterior al último registro del estudiante ese día con hora conocida. Así no quedan secuencias imposibles (invariante 5) |
+| N-60 | **Actividad y anulaciones (decidido el 22-10-2026):** los retornos y reingresos anulados siguen contando en «Actividad», como el resto de esa pantalla, que mide lo que cada persona registró |
+| N-61 | **Incorporación en un día ya cerrado (decidido el 22-10-2026; se implementa en una fase pequeña después de F10b):** si la fecha efectiva de una incorporación cae en un día cuyo cierre diario ya se hizo, el estudiante recibe la **F derivada de ese cierre** (o J si tiene justificación), como si hubiera estado al cerrar; un ingreso posterior la reemplaza (§7.5) y deshacer el cierre la quita. Además, el cierre mensual no procede si queda un estudiante asignado sin clasificación en un día cerrado: el reporte definitivo nunca congela una casilla en blanco. Ajusta N-16 para los días ya cerrados (los días sin cierre siguen igual). Hallado en la pila de pruebas: el aula se cerró y segundos después se incorporó a un estudiante con fecha de hoy, que quedó «sin ingreso» en un día cerrado |
 
 **Abiertos**
 
@@ -1035,7 +1038,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-20 | **Documento ya registrado con otro nombre o fecha de nacimiento** (**ratificado el 20-10-2026**): la fila queda **en conflicto** y no se importa; se revisa en la ficha (corrección con motivo) y se vuelve a importar. Nunca se une ni se corrige solo | Decidido: así funciona la importación |
 | N-21 | **Silueta por sexo en el carnet:** la Base no guarda el sexo del estudiante (N-02). Para imprimir una silueta de hombre y otra de mujer habría que guardarlo (la nómina lo trae; el registro manual tendría que pedirlo) | El carnet lleva una **silueta neutra** |
 
-Los pendientes nuevos se registran aquí con el siguiente número (N-59…).
+Los pendientes nuevos se registran aquí con el siguiente número (N-62…).
 
 ## 19. Riesgos vigentes
 
@@ -1054,6 +1057,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-59…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.24 — 22 de octubre de 2026
+
+- **F10b — salidas y retornos** cerrada (`docs/avances/F10b-salidas-y-retornos.md`). Decisiones **N-59** (coherencia de la hora de un movimiento), **N-60** (anulados en «Actividad») y **N-61** (incorporación en un día ya cerrado, para una fase pequeña posterior). Siguiente pendiente: **N-62**.
 
 ### v2.23 — 22 de octubre de 2026
 
