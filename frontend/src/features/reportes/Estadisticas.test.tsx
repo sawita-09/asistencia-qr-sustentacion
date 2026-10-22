@@ -77,28 +77,56 @@ describe('EstadisticasPage', () => {
     ).toBeInTheDocument()
   })
 
-  test('en un aula, las barras son por estudiante y llevan a su ficha', async () => {
+  test('en un aula: los 3 sin faltas y los 3 con más faltas, con enlace a la ficha', async () => {
     const usuario = userEvent.setup()
+    const est = (id: string, apellidos: string, cambios: Partial<Conteo>) => ({
+      ...C,
+      faltas: 0,
+      tardanzas: 0,
+      tardanzas_justificadas: 0,
+      porcentaje: 100,
+      ...cambios,
+      estudiante_id: id,
+      codigo: id,
+      apellidos,
+      nombres: 'Ana',
+    })
     vi.spyOn(servicioReportes, 'estadisticas').mockResolvedValue({
       desde: '2026-09-01',
       hasta: '2026-09-30',
       alcance: 'AULA',
       total: C,
-      grados: [{ ...C, grado: 1 }],
-      aulas: [{ ...C, aula_id: AULA_1A.id, aula: '1.º A' }],
+      grados: [],
+      aulas: [],
       estudiantes: [
-        { ...C, estudiante_id: 'est-9', codigo: 'EST-000009', apellidos: 'Rojas', nombres: 'Luz' },
+        est('a', 'Alva', { puntuales: 10 }),
+        est('b', 'Bravo', { puntuales: 12, tardanzas: 2 }),
+        est('c', 'Cano', { faltas: 3, porcentaje: 80 }),
+        est('d', 'Díaz', { faltas: 5, porcentaje: 70 }),
+        est('e', 'Egas', { puntuales: 12 }),
+        est('f', 'Flores', { puntuales: 5 }),
       ],
     })
     renderizarAutenticado(<EstadisticasPage />)
     await usuario.selectOptions(await screen.findByLabelText('Alcance'), 'AULA')
     await usuario.selectOptions(await screen.findByLabelText('Aula'), AULA_1A.id)
 
-    const barras = within(await screen.findByRole('region', { name: 'Asistencia por estudiante' }))
-    expect(barras.getByRole('link', { name: 'Rojas, Luz' })).toHaveAttribute(
-      'href',
-      '/estudiantes/est-9',
-    )
+    const nombres = (region: string) =>
+      within(screen.getByRole('region', { name: region }))
+        .getAllByRole('link')
+        .map((l) => l.textContent)
+    await screen.findByRole('region', { name: 'Sin faltas' })
+    // Empate en puntuales: primero el de menos tardanzas.
+    expect(nombres('Sin faltas')).toEqual(['Egas, Ana', 'Bravo, Ana', 'Alva, Ana'])
+    expect(screen.getByText('y 1 más sin faltas.')).toBeInTheDocument()
+    expect(nombres('Con más faltas')).toEqual(['Díaz, Ana', 'Cano, Ana'])
+    expect(
+      within(screen.getByRole('region', { name: 'Con más faltas' })).getByRole('link', {
+        name: 'Díaz, Ana',
+      }),
+    ).toHaveAttribute('href', '/estudiantes/d')
+    // La relación completa ya no se repite en barras.
+    expect(screen.queryByRole('region', { name: 'Asistencia por estudiante' })).toBeNull()
   })
 
   test('se entra de la secundaria a un grado, a un aula y a la ficha', async () => {
@@ -196,8 +224,6 @@ describe('EstadisticasPage', () => {
     ])
     expect(filas[0]).toHaveTextContent('Sin registro en el periodo')
     expect(filas[1]).toHaveTextContent('83,3 %')
-    const barras = within(screen.getByRole('region', { name: 'Asistencia por estudiante' }))
-    expect(barras.getAllByText('Sin registro')).toHaveLength(2)
     expect(buscar).toHaveBeenCalledWith(
       expect.objectContaining({ aula_id: AULA_1A.id, limite: 100, desplazamiento: 0 }),
       expect.anything(),

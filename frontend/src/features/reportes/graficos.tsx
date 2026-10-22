@@ -115,8 +115,6 @@ export type FilaBarra = {
   clave: string
   nombre: string
   porcentaje: number | null
-  /** Aún sin registros en el periodo (distinto de «sin días evaluables»). */
-  sinRegistro?: boolean
   ruta?: string
 }
 
@@ -127,7 +125,7 @@ export function BarrasPorcentaje({ filas }: { filas: FilaBarra[] }) {
       {filas.map((f) => (
         <li
           key={f.clave}
-          className="grid grid-cols-[minmax(0,11rem)_minmax(3rem,1fr)_5.5rem] items-center gap-3 text-sm"
+          className="grid grid-cols-[minmax(0,9rem)_minmax(3rem,1fr)_4.5rem] items-center gap-3 text-sm"
         >
           {f.ruta ? (
             <Link
@@ -149,11 +147,7 @@ export function BarrasPorcentaje({ filas }: { filas: FilaBarra[] }) {
             <rect width={f.porcentaje ?? 0} height="10" fill="var(--color-primario)" />
           </svg>
           <span className="text-right font-semibold text-texto tabular-nums">
-            {f.sinRegistro
-              ? 'Sin registro'
-              : f.porcentaje === null
-                ? '—'
-                : porcentajeLegible(f.porcentaje)}
+            {f.porcentaje === null ? '—' : porcentajeLegible(f.porcentaje)}
           </span>
         </li>
       ))}

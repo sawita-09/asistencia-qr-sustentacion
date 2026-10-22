@@ -1,4 +1,13 @@
-import { ChartColumn, ChevronRight, CircleCheck, CircleX, Clock } from 'lucide-react'
+import {
+  ChartColumn,
+  ChevronRight,
+  CircleCheck,
+  CircleX,
+  Clock,
+  type LucideIcon,
+  TriangleAlert,
+  Trophy,
+} from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 
 import { tieneAlgunRol, useCuenta } from '../../auth/contexto'
@@ -169,6 +178,89 @@ function relacionDelAula(
     .map(({ orden: _orden, ...fila }) => fila)
 }
 
+type ConRegistro = { id: string; nombre: string; conteo: Conteo }
+
+/**
+ * Sin faltas: quien tiene días evaluables y ninguna F (primero más puntuales,
+ * luego menos tardanzas). Con más faltas: de mayor a menor. Empates: alfabético
+ * (la relación ya viene en ese orden y el ordenamiento es estable).
+ */
+function destacadosDelAula(relacion: FilaRelacion[]) {
+  const con = relacion.filter((r): r is ConRegistro => r.conteo !== null)
+  const tardanzas = (c: Conteo) => c.tardanzas + c.tardanzas_justificadas
+  return {
+    sinFaltas: con
+      .filter((r) => r.conteo.faltas === 0 && r.conteo.porcentaje !== null)
+      .sort(
+        (a, b) =>
+          b.conteo.puntuales - a.conteo.puntuales || tardanzas(a.conteo) - tardanzas(b.conteo),
+      ),
+    masFaltas: con
+      .filter((r) => r.conteo.faltas > 0)
+      .sort((a, b) => b.conteo.faltas - a.conteo.faltas),
+  }
+}
+
+function CuadroEstudiantes({
+  titulo,
+  subtitulo,
+  Icono,
+  tono,
+  filas,
+  resto,
+  vacio,
+}: {
+  titulo: string
+  subtitulo: string
+  Icono: LucideIcon
+  tono: 'exito' | 'peligro'
+  filas: { id: string; nombre: string; dato: string }[]
+  resto: number
+  vacio: string
+}) {
+  const color = tono === 'exito' ? 'bg-exito-suave text-exito' : 'bg-peligro-suave text-peligro'
+  return (
+    <section
+      aria-label={titulo}
+      className="flex flex-col gap-3 rounded-xl border border-borde bg-superficie p-4"
+    >
+      <div className="flex items-center gap-3">
+        <span
+          aria-hidden="true"
+          className={`inline-flex size-9 shrink-0 items-center justify-center rounded-lg ${color}`}
+        >
+          <Icono className="size-5" />
+        </span>
+        <div>
+          <h2 className="text-base font-semibold text-texto">{titulo}</h2>
+          <p className="text-xs text-texto-suave">{subtitulo}</p>
+        </div>
+      </div>
+      {filas.length === 0 ? (
+        <p className="text-sm text-texto-suave">{vacio}</p>
+      ) : (
+        <ol className="flex flex-col divide-y divide-borde">
+          {filas.map((f, i) => (
+            <li key={f.id} className="flex items-center gap-3 py-2 text-sm">
+              <span className="w-4 text-center font-semibold text-texto-suave">{i + 1}</span>
+              <Link
+                to={`/estudiantes/${f.id}`}
+                className="min-w-0 flex-1 truncate font-medium text-texto hover:text-primario hover:underline"
+              >
+                {f.nombre}
+              </Link>
+              <span className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold ${color}`}>
+                {f.dato}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+      {resto > 0 ? <p className="text-xs text-texto-suave">y {resto} más sin faltas.</p> : null}
+    </section>
+  )
+}
+
 /**
  * Estadísticas de asistencia (RF-REP-05/06): conteos y porcentaje por
  * secundaria, grado, aula y estudiante. ADMIN y AUXILIAR; el docente, sus
@@ -264,16 +356,8 @@ export function EstadisticasPage() {
               ruta: enlace({ alcance: 'AULA', aula: a.aula_id }),
             })),
           }
-        : {
-            titulo: 'Asistencia por estudiante',
-            filas: (relacion ?? []).map((r) => ({
-              clave: r.id,
-              nombre: r.nombre,
-              porcentaje: r.conteo?.porcentaje ?? null,
-              sinRegistro: r.conteo === null,
-              ruta: `/estudiantes/${r.id}`,
-            })),
-          }
+        : null // En un aula, la relación completa va en «Detalle por estudiante».
+  const destacados = relacion ? destacadosDelAula(relacion) : null
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6">
@@ -437,6 +521,34 @@ export function EstadisticasPage() {
           ) : null}
 
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
+            {destacados ? (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <CuadroEstudiantes
+                  titulo="Sin faltas"
+                  subtitulo="Ninguna falta en el periodo"
+                  Icono={Trophy}
+                  tono="exito"
+                  filas={destacados.sinFaltas.slice(0, 3).map((r) => ({
+                    ...r,
+                    dato: `${r.conteo.puntuales} puntual(es)`,
+                  }))}
+                  resto={destacados.sinFaltas.length - 3}
+                  vacio="Aún nadie completa el periodo sin faltas."
+                />
+                <CuadroEstudiantes
+                  titulo="Con más faltas"
+                  subtitulo="Faltas (F) en el periodo"
+                  Icono={TriangleAlert}
+                  tono="peligro"
+                  filas={destacados.masFaltas.slice(0, 3).map((r) => ({
+                    ...r,
+                    dato: `${r.conteo.faltas} falta(s)`,
+                  }))}
+                  resto={0}
+                  vacio="Nadie tiene faltas en el periodo."
+                />
+              </div>
+            ) : null}
             {barras ? (
               <Panel
                 titulo={barras.titulo}
