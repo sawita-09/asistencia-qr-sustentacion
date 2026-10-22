@@ -9,6 +9,7 @@ export type EstadoAulaMensual =
   | 'ANIO_CERRADO'
   | 'DIAS_SIN_CERRAR'
   | 'PENDIENTES'
+  | 'SIN_CLASIFICAR'
 
 export const ETIQUETA_ESTADO_MENSUAL: Record<EstadoAulaMensual, string> = {
   LISTO: 'Lista para cerrar',
@@ -18,6 +19,16 @@ export const ETIQUETA_ESTADO_MENSUAL: Record<EstadoAulaMensual, string> = {
   ANIO_CERRADO: 'Año cerrado',
   DIAS_SIN_CERRAR: 'Faltan días por cerrar',
   PENDIENTES: 'Hay puntualidades pendientes',
+  SIN_CLASIFICAR: 'Hay estudiantes sin clasificar',
+}
+
+/** Estudiante asignado sin clasificación en un día cerrado (N-61): su casilla saldría en blanco. */
+export type SinClasificar = {
+  estudiante_id: string
+  codigo: string
+  apellidos: string
+  nombres: string
+  fecha: string
 }
 
 export type AulaMensual = {
@@ -28,6 +39,8 @@ export type AulaMensual = {
   dias_sin_cerrar: string[]
   pendientes: number
   salidas_sin_registrar: number
+  /** Ausente con una API anterior a F10b2. */
+  sin_clasificar?: SinClasificar[]
   estudiantes: number
   cierre: { id: string; version: number; cerrado_en: string; cerrado_por: string | null } | null
   version_anterior: number | null

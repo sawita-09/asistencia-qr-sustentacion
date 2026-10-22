@@ -18,6 +18,8 @@ EstadoAulaMensual = Literal[
     "ANIO_CERRADO",
     "DIAS_SIN_CERRAR",
     "PENDIENTES",
+    # N-61: un estudiante asignado sin clasificación en un día cerrado (casilla en blanco).
+    "SIN_CLASIFICAR",
 ]
 
 
@@ -42,6 +44,14 @@ class ReaperturaEntrada(_Entrada):
     motivo: Motivo
 
 
+class SinClasificar(BaseModel):
+    estudiante_id: UUID
+    codigo: str
+    apellidos: str
+    nombres: str
+    fecha: date
+
+
 class AulaMensual(BaseModel):
     aula_id: UUID
     aula: str
@@ -50,6 +60,8 @@ class AulaMensual(BaseModel):
     dias_sin_cerrar: list[date]
     pendientes: int
     salidas_sin_registrar: int
+    # Vacía con una base anterior a la migración 20261103100000.
+    sin_clasificar: list[SinClasificar] = []
     estudiantes: int
     cierre: dict[str, Any] | None
     version_anterior: int | None
