@@ -1,56 +1,258 @@
-import { useCuenta } from '../../auth/contexto'
-import { ETIQUETA_ROL } from '../../types/acceso'
+import { Bell, CalendarDays, ChartColumn, GraduationCap, UserCheck, Users } from 'lucide-react'
+import { useState } from 'react'
+import { Link } from 'react-router'
 
-/** Inicio: solo información real que el sistema conoce hoy (la cuenta y su sesión). */
+import { tieneAlgunRol, useCuenta } from '../../auth/contexto'
+import { TarjetaDato } from '../../components/TarjetaDato'
+import { useConsulta } from '../../hooks/useConsulta'
+import { servicioEstudiantes } from '../../services/estudiantes'
+import { servicioMensual } from '../../services/mensual'
+import { servicioOrganizacion } from '../../services/organizacion'
+import { servicioPersonal } from '../../services/personal'
+import { servicioReportes } from '../../services/reportes'
+import type { Personal } from '../../types/acceso'
+import { hoyIso, instanteLegible } from '../organizacion/formato'
+import { anioPorDefecto } from '../organizacion/useAnioElegido'
+import { CalendarioResumen } from './CalendarioResumen'
+
+const GRADOS = [1, 2, 3, 4, 5]
+const ZONA = 'America/Lima'
+
+function saludo(ahora: Date): string {
+  const hora = Number(
+    new Intl.DateTimeFormat('es-PE', { hour: 'numeric', hourCycle: 'h23', timeZone: ZONA }).format(
+      ahora,
+    ),
+  )
+  if (hora < 12) return 'Buenos días'
+  if (hora < 19) return 'Buenas tardes'
+  return 'Buenas noches'
+}
+
+function fechaDeHoy(ahora: Date): string {
+  const texto = new Intl.DateTimeFormat('es-PE', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: ZONA,
+  }).format(ahora)
+  return texto.charAt(0).toUpperCase() + texto.slice(1)
+}
+
+/** Todo el personal activo (la API entrega de a 100). */
+async function personalActivo(senal: AbortSignal): Promise<Personal[]> {
+  const filas: Personal[] = []
+  for (;;) {
+    const pagina = await servicioPersonal.listar(
+      { estado: 'ACTIVA', limite: 100, desplazamiento: filas.length },
+      senal,
+    )
+    filas.push(...pagina.filas)
+    if (pagina.filas.length === 0 || filas.length >= pagina.total) return filas
+  }
+}
+
+const cifra = (n: number) => n.toLocaleString('es-PE')
+
+/**
+ * Inicio: un resumen con cifras reales del sistema; cada tarjeta lleva a su
+ * sección. Cada rol ve solo lo que el servidor le deja consultar (Base §5).
+ */
 export function InicioPage() {
   const cuenta = useCuenta()
+  const [ahora] = useState(() => new Date())
+  const hoy = hoyIso(ahora)
+  const esAdmin = tieneAlgunRol(cuenta.roles, ['ADMIN'])
+  const operaAsistencia = tieneAlgunRol(cuenta.roles, ['ADMIN', 'AUXILIAR'])
+
+  const anios = useConsulta('inicio:anios', (senal) => servicioOrganizacion.listarAnios(senal))
+  const anio = anioPorDefecto(anios.datos ?? [])
+
+  // Matriculados: aula vigente o por empezar en el año (misma regla del filtro por grado).
+  const matriculados = useConsulta(`inicio:matriculados:${anio?.id ?? ''}`, async (senal) => {
+    if (!anio) return null
+    const conteos = await Promise.all(
+      GRADOS.map((grado) =>
+        servicioEstudiantes.buscar({ anio_id: anio.id, grado, limite: 1 }, senal),
+      ),
+    )
+    return conteos.map((c) => c.total)
+  })
+  const totalMatriculados = matriculados.datos?.reduce((a, b) => a + b, 0)
+
+  const personal = useConsulta(`inicio:personal:${esAdmin}`, (senal) =>
+    esAdmin ? personalActivo(senal) : Promise.resolve(null),
+  )
+  const contar = (rol: 'DOCENTE' | 'AUXILIAR') =>
+    personal.datos ? cifra(personal.datos.filter((p) => p.roles.includes(rol)).length) : null
+
+  const asistencia = useConsulta(`inicio:asistencia:${operaAsistencia}:${hoy}`, (senal) =>
+    operaAsistencia
+      ? servicioReportes.estadisticas({ desde: hoy, hasta: hoy, alcance: 'SECUNDARIA' }, senal)
+      : Promise.resolve(null),
+  )
+
+  const calendario = useConsulta(`inicio:calendario:${anio?.id ?? ''}`, (senal) =>
+    anio ? servicioOrganizacion.listarCalendario(anio.id, senal) : Promise.resolve([]),
+  )
+  const avisos = useConsulta('inicio:avisos', (senal) => servicioMensual.avisos(false, senal))
+
+  const sinDato = (error: string | null) => (error ? '—' : null)
+  const porcentaje = asistencia.datos?.total.porcentaje
+  const conteoHoy = asistencia.datos?.total
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-texto">Hola, {cuenta.nombres}</h1>
-        <p className="mt-1 text-sm text-texto-suave">
-          Sistema de asistencia de la I. E. N.º 88021 «Alfonso Ugarte».
+    <div className="mx-auto flex max-w-6xl flex-col gap-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold text-texto">
+            {saludo(ahora)}, {cuenta.nombres}
+          </h1>
+          <p className="mt-1 text-sm text-texto-suave">
+            Esto es lo que registra hoy el sistema de asistencia de la I. E. «Alfonso Ugarte».
+          </p>
+        </div>
+        <p className="inline-flex items-center gap-2 self-start rounded-lg border border-borde bg-superficie px-3 py-2 text-sm font-medium text-texto">
+          <CalendarDays className="size-4 text-primario" aria-hidden="true" />
+          {fechaDeHoy(ahora)}
         </p>
       </div>
 
-      <section
-        className="rounded-lg border border-borde bg-superficie p-5"
-        aria-labelledby="titulo-cuenta"
-      >
-        <h2 id="titulo-cuenta" className="text-base font-semibold text-texto">
-          Tu cuenta
-        </h2>
-        <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
-          <div>
-            <dt className="text-texto-suave">Nombre</dt>
-            <dd className="text-texto">
-              {cuenta.nombres} {cuenta.apellidos}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-texto-suave">Correo</dt>
-            <dd className="text-texto break-all">{cuenta.correo ?? '—'}</dd>
-          </div>
-          <div>
-            <dt className="text-texto-suave">Roles</dt>
-            <dd className="flex flex-wrap gap-1">
-              {cuenta.roles.map((rol) => (
-                <span
-                  key={rol}
-                  className="rounded bg-primario-suave px-2 py-0.5 text-xs font-medium text-primario"
-                >
-                  {ETIQUETA_ROL[rol]}
-                </span>
-              ))}
-            </dd>
-          </div>
-        </dl>
-        <p className="mt-4 text-xs text-texto-suave">
-          Por seguridad, la sesión se cierra tras una hora sin actividad. En equipos compartidos,
-          usa «Cerrar sesión / cambiar operador» al terminar.
-        </p>
+      <section aria-label="Resumen" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <TarjetaDato
+          titulo={operaAsistencia ? 'Estudiantes matriculados' : 'Estudiantes de tus aulas'}
+          Icono={Users}
+          ruta="/estudiantes"
+          destacada
+          valor={
+            totalMatriculados !== undefined
+              ? cifra(totalMatriculados)
+              : sinDato(matriculados.error ?? anios.error)
+          }
+          detalle={
+            anio
+              ? `Año escolar ${anio.anio}${
+                  matriculados.datos
+                    ? ` · ${matriculados.datos.map((n, i) => `${i + 1}.º ${n}`).join(' · ')}`
+                    : ''
+                }`
+              : anios.datos
+                ? 'Aún no hay un año escolar registrado.'
+                : undefined
+          }
+        />
+        {esAdmin ? (
+          <>
+            <TarjetaDato
+              titulo="Docentes registrados"
+              Icono={GraduationCap}
+              ruta="/personal"
+              valor={contar('DOCENTE') ?? sinDato(personal.error)}
+              detalle="Cuentas activas con rol docente"
+            />
+            <TarjetaDato
+              titulo="Auxiliares registrados"
+              Icono={UserCheck}
+              ruta="/personal"
+              valor={contar('AUXILIAR') ?? sinDato(personal.error)}
+              detalle="Cuentas activas con rol auxiliar"
+            />
+          </>
+        ) : null}
+        {operaAsistencia ? (
+          <TarjetaDato
+            titulo="Asistencia de hoy"
+            Icono={ChartColumn}
+            ruta="/reportes/estadisticas"
+            valor={
+              asistencia.datos
+                ? porcentaje === null || porcentaje === undefined
+                  ? '—'
+                  : `${porcentaje.toLocaleString('es-PE', { maximumFractionDigits: 1 })} %`
+                : sinDato(asistencia.error)
+            }
+            detalle={
+              conteoHoy
+                ? porcentaje === null
+                  ? 'Hoy no hay clases que evaluar.'
+                  : `${cifra(conteoHoy.puntuales)} puntuales · ${cifra(
+                      conteoHoy.tardanzas,
+                    )} tardanzas · ${cifra(conteoHoy.pendientes)} sin registrar`
+                : undefined
+            }
+          />
+        ) : null}
       </section>
+
+      <div className="grid gap-4 lg:grid-cols-[1fr_minmax(0,22rem)]">
+        <section
+          aria-labelledby="titulo-avisos-inicio"
+          className="flex flex-col gap-3 rounded-xl border border-borde bg-superficie p-4"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2
+              id="titulo-avisos-inicio"
+              className="flex items-center gap-2 text-base font-semibold text-texto"
+            >
+              <Bell className="size-4 text-primario" aria-hidden="true" />
+              Últimos avisos
+            </h2>
+            <Link
+              to="/avisos"
+              className="rounded text-sm font-semibold text-primario hover:underline"
+            >
+              Ver todos
+            </Link>
+          </div>
+          {avisos.error ? <p className="text-sm text-peligro">{avisos.error}</p> : null}
+          {!avisos.datos && !avisos.error ? (
+            <p className="text-sm text-texto-suave">Cargando avisos…</p>
+          ) : null}
+          {avisos.datos && avisos.datos.avisos.length === 0 ? (
+            <p className="rounded-lg bg-fondo p-4 text-sm text-texto-suave">
+              No tienes avisos. Aquí aparecerán, por ejemplo, los cierres de mes.
+            </p>
+          ) : null}
+          {avisos.datos && avisos.datos.avisos.length > 0 ? (
+            <ul className="flex flex-col gap-2">
+              {avisos.datos.avisos.slice(0, 4).map((a) => (
+                <li
+                  key={a.id}
+                  className={`rounded-lg border p-3 text-sm ${
+                    a.leido_en ? 'border-borde' : 'border-primario/40 bg-primario-suave'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <p className={a.leido_en ? 'text-texto' : 'font-semibold text-texto'}>
+                      {a.titulo}
+                    </p>
+                    {a.leido_en ? null : (
+                      <span className="shrink-0 rounded bg-primario px-1.5 py-0.5 text-[11px] font-semibold text-sobre-primario">
+                        Nuevo
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-xs text-texto-suave">{instanteLegible(a.creado_en)}</p>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </section>
+
+        {anio && calendario.datos ? (
+          <CalendarioResumen
+            anio={anio}
+            excepciones={calendario.datos.filter((e) => e.anio_id === anio.id)}
+            ruta={operaAsistencia ? '/organizacion/calendario' : undefined}
+          />
+        ) : null}
+      </div>
+
+      <p className="text-xs text-texto-suave">
+        Por seguridad, la sesión se cierra tras una hora sin actividad. En equipos compartidos, usa
+        «Cerrar sesión / cambiar operador» al terminar.
+      </p>
     </div>
   )
 }
