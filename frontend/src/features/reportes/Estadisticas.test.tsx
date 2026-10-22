@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
@@ -52,6 +52,36 @@ describe('EstadisticasPage', () => {
     expect(screen.getByText(/1 día\(s\) con puntualidad pendiente/)).toBeInTheDocument()
   })
 
+  test('al cambiar el periodo no muestra los datos anteriores mientras carga', async () => {
+    const est = vi
+      .spyOn(servicioReportes, 'estadisticas')
+      .mockResolvedValueOnce({
+        desde: '2026-10-01',
+        hasta: '2026-10-31',
+        alcance: 'SECUNDARIA',
+        total: C,
+        grados: [],
+        aulas: [],
+        estudiantes: null,
+      })
+      .mockImplementation(() => new Promise(() => {}))
+    renderizarAutenticado(
+      <EstadisticasPage />,
+      ADMIN,
+      '/?desde=2026-10-01&hasta=2026-10-31&alcance=SECUNDARIA',
+    )
+    expect(await screen.findAllByText('83,3 %')).not.toHaveLength(0)
+
+    // Como el selector de fecha del navegador: un solo cambio.
+    fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '2026-10-20' } })
+    expect(est).toHaveBeenLastCalledWith(
+      expect.objectContaining({ desde: '2026-10-01', hasta: '2026-10-20' }),
+      expect.anything(),
+    )
+    expect(screen.queryByText('83,3 %')).toBeNull()
+    expect(screen.getByText('Calculando…')).toBeInTheDocument()
+  })
+
   test('tarjetas, barras por grado y anillo con cifras', async () => {
     vi.spyOn(servicioReportes, 'estadisticas').mockResolvedValue({
       desde: '2026-09-01',
@@ -80,7 +110,6 @@ describe('EstadisticasPage', () => {
   })
 
   test('en un aula: los 3 sin faltas y los 3 con más faltas, con enlace a la ficha', async () => {
-    const usuario = userEvent.setup()
     const est = (id: string, apellidos: string, cambios: Partial<Conteo>) => ({
       ...C,
       faltas: 0,
@@ -109,9 +138,7 @@ describe('EstadisticasPage', () => {
         est('f', 'Flores', { puntuales: 5 }),
       ],
     })
-    renderizarAutenticado(<EstadisticasPage />)
-    await usuario.selectOptions(await screen.findByLabelText('Alcance'), 'AULA')
-    await usuario.selectOptions(await screen.findByLabelText('Aula'), AULA_1A.id)
+    renderizarAutenticado(<EstadisticasPage />, ADMIN, `/?alcance=AULA&aula=${AULA_1A.id}`)
 
     const nombres = (region: string) =>
       within(screen.getByRole('region', { name: region }))
@@ -126,7 +153,10 @@ describe('EstadisticasPage', () => {
       within(screen.getByRole('region', { name: 'Con más faltas' })).getByRole('link', {
         name: 'Díaz, Ana',
       }),
-    ).toHaveAttribute('href', '/estudiantes/d')
+    ).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^\/estudiantes\/d\?desde=\d{4}-\d{2}-01&hasta=/),
+    )
     // La relación completa ya no se repite en barras.
     expect(screen.queryByRole('region', { name: 'Asistencia por estudiante' })).toBeNull()
   })
@@ -159,7 +189,8 @@ describe('EstadisticasPage', () => {
       await screen.findByRole('region', { name: 'Resumen comparativo por grado' }),
     )
     await usuario.click(porGrado.getByRole('link', { name: '1.º grado' }))
-    expect(est).toHaveBeenLastCalledWith(
+    // (Luego consulta cada aula del grado para los destacados.)
+    expect(est).toHaveBeenCalledWith(
       expect.objectContaining({ alcance: 'GRADO', grado: 1 }),
       expect.anything(),
     )
@@ -178,14 +209,16 @@ describe('EstadisticasPage', () => {
     expect(ruta.getByText('1.º B')).toHaveAttribute('aria-current', 'page')
 
     const detalle = within(await screen.findByRole('region', { name: 'Detalle por estudiante' }))
+    // La ficha abre con el mismo periodo.
     expect(detalle.getByRole('link', { name: 'Rojas, Luz' })).toHaveAttribute(
       'href',
-      '/estudiantes/est-9',
+      expect.stringMatching(
+        /^\/estudiantes\/est-9\?desde=\d{4}-\d{2}-\d{2}&hasta=\d{4}-\d{2}-\d{2}$/,
+      ),
     )
   })
 
   test('en un aula salen todos sus estudiantes en orden alfabético, con o sin registros', async () => {
-    const usuario = userEvent.setup()
     const persona = (id: string, apellidos: string) => ({
       id,
       codigo: id,
@@ -212,9 +245,7 @@ describe('EstadisticasPage', () => {
       aulas: [],
       estudiantes: [{ ...C, estudiante_id: 'r', codigo: 'r', apellidos: 'Rojas', nombres: 'Ana' }],
     })
-    renderizarAutenticado(<EstadisticasPage />)
-    await usuario.selectOptions(await screen.findByLabelText('Alcance'), 'AULA')
-    await usuario.selectOptions(await screen.findByLabelText('Aula'), AULA_1A.id)
+    renderizarAutenticado(<EstadisticasPage />, ADMIN, `/?alcance=AULA&aula=${AULA_1A.id}`)
 
     const detalle = within(await screen.findByRole('region', { name: 'Detalle por estudiante' }))
     await detalle.findByText('Zapata, Ana')
@@ -304,9 +335,7 @@ describe('EstadisticasPage', () => {
         .map((l) => l.textContent)
 
     test('en un grado: 2 por sección en cada cuadro', async () => {
-      const usuario = userEvent.setup()
-      renderizarAutenticado(<EstadisticasPage />)
-      await usuario.selectOptions(await screen.findByLabelText('Alcance'), 'GRADO')
+      renderizarAutenticado(<EstadisticasPage />, ADMIN, '/?alcance=GRADO&grado=1')
 
       await screen.findByRole('region', { name: 'Mejor asistencia' })
       // Empate al 100 %: primero el de más puntuales, aunque tenga una tardanza.
@@ -338,19 +367,16 @@ describe('EstadisticasPage', () => {
         within(screen.getByRole('region', { name: 'Más faltas' })).getByRole('link', {
           name: 'Flores, Ana',
         }),
-      ).toHaveAttribute('href', '/estudiantes/f')
+      ).toHaveAttribute('href', expect.stringMatching(/^\/estudiantes\/f\?desde=/))
     })
   })
 
-  test('el docente solo elige un aula', async () => {
+  test('el docente solo elige un aula; el resto navega sin selector de alcance', async () => {
     const est = vi.spyOn(servicioReportes, 'estadisticas')
     renderizarAutenticado(<EstadisticasPage />, { ...ADMIN, roles: ['DOCENTE'] })
-    const alcance = await screen.findByLabelText('Alcance')
-    expect(
-      within(alcance)
-        .getAllByRole('option')
-        .map((o) => o.textContent),
-    ).toEqual(['Un aula (por estudiante)'])
+    expect(await screen.findByLabelText('Aula')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Alcance')).toBeNull()
+    expect(screen.queryByRole('navigation', { name: 'Ruta' })).toBeNull()
     expect(est).not.toHaveBeenCalled()
   })
 })

@@ -232,7 +232,11 @@ export function EstadisticasPage() {
   const datos = useConsulta(`estadisticas:${JSON.stringify(filtros)}`, (senal) =>
     listo ? servicioReportes.estadisticas(filtros, senal) : Promise.resolve(null),
   )
-  const e = datos.datos
+  // Solo datos del periodo y alcance pedidos: mientras carga (Render puede tardar en
+  // despertar) o si falla, no se muestran los anteriores con las fechas nuevas.
+  const e = datos.cargando || datos.error ? null : datos.datos
+  // La ficha abre con el mismo periodo.
+  const conPeriodo = (id: string) => `/estudiantes/${id}?desde=${desde}&hasta=${hasta}`
 
   // Relación completa del aula: también quien aún no tiene registros («Sin registro»).
   const hoy = hoyIso()
@@ -254,7 +258,10 @@ export function EstadisticasPage() {
       if (pagina.filas.length === 0 || filas.length >= pagina.total) return filas
     }
   })
-  const relacion = e?.estudiantes ? relacionDelAula(e.estudiantes, padron.datos ?? []) : null
+  const relacion =
+    e?.estudiantes && !padron.cargando
+      ? relacionDelAula(e.estudiantes, padron.error ? [] : (padron.datos ?? []))
+      : null
 
   const periodo = `Del ${fechaLegible(desde)} al ${fechaLegible(hasta)}`
   // Barras: los grados en toda la secundaria; las aulas en un grado; los estudiantes en un aula.
@@ -291,17 +298,24 @@ export function EstadisticasPage() {
     e?.desde ?? desde,
     e?.hasta ?? hasta,
   )
-  const grupos: Grupo[] | null = !porAula.datos
-    ? null
-    : alcance === 'GRADO'
-      ? porAula.datos.map((d) => ({ clave: d.aula_id, titulo: d.aula, estudiantes: d.estudiantes }))
-      : [1, 2, 3, 4, 5]
-          .map((g) => ({
-            clave: String(g),
-            titulo: `${g}.º grado`,
-            estudiantes: porAula.datos!.filter((d) => d.grado === g).flatMap((d) => d.estudiantes),
+  const grupos: Grupo[] | null =
+    !porAula.datos || porAula.cargando || porAula.error
+      ? null
+      : alcance === 'GRADO'
+        ? porAula.datos.map((d) => ({
+            clave: d.aula_id,
+            titulo: d.aula,
+            estudiantes: d.estudiantes,
           }))
-          .filter((g) => porAula.datos!.some((d) => d.grado === Number(g.clave)))
+        : [1, 2, 3, 4, 5]
+            .map((g) => ({
+              clave: String(g),
+              titulo: `${g}.º grado`,
+              estudiantes: porAula
+                .datos!.filter((d) => d.grado === g)
+                .flatMap((d) => d.estudiantes),
+            }))
+            .filter((g) => porAula.datos!.some((d) => d.grado === Number(g.clave)))
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6">
@@ -365,7 +379,7 @@ export function EstadisticasPage() {
 
       <section
         aria-label="Filtros"
-        className="grid gap-3 rounded-xl border border-borde bg-superficie p-4 sm:grid-cols-2 lg:grid-cols-5"
+        className={`grid gap-3 rounded-xl border border-borde bg-superficie p-4 sm:grid-cols-2 ${gestiona ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}
       >
         <SelectorAnio anios={anios.anios} elegido={anios.elegido} alElegir={anios.elegir} />
         <Campo
@@ -381,16 +395,8 @@ export function EstadisticasPage() {
           value={hasta}
           onChange={(ev) => cambiar({ hasta: ev.target.value })}
         />
-        <Selector
-          etiqueta="Alcance"
-          value={alcance}
-          onChange={(ev) => cambiar({ alcance: ev.target.value })}
-        >
-          {gestiona ? <option value="SECUNDARIA">Toda la secundaria</option> : null}
-          {gestiona ? <option value="GRADO">Un grado</option> : null}
-          <option value="AULA">Un aula (por estudiante)</option>
-        </Selector>
-        {alcance === 'AULA' ? (
+        {/* El grado y el aula se eligen navegando (ruta y tarjetas); el docente elige su aula. */}
+        {!gestiona ? (
           <Selector
             etiqueta="Aula"
             value={aulaId}
@@ -400,18 +406,6 @@ export function EstadisticasPage() {
             {aulas.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.nombre}
-              </option>
-            ))}
-          </Selector>
-        ) : alcance === 'GRADO' ? (
-          <Selector
-            etiqueta="Grado"
-            value={grado}
-            onChange={(ev) => cambiar({ grado: ev.target.value })}
-          >
-            {[1, 2, 3, 4, 5].map((g) => (
-              <option key={g} value={g}>
-                {g}.º grado
               </option>
             ))}
           </Selector>
@@ -468,6 +462,7 @@ export function EstadisticasPage() {
             {destacados ? (
               <div className="grid gap-4 sm:grid-cols-2">
                 <CuadroEstudiantes
+                  consulta={`?desde=${desde}&hasta=${hasta}`}
                   titulo="Sin faltas"
                   subtitulo="Ninguna falta en el periodo"
                   Icono={Trophy}
@@ -480,6 +475,7 @@ export function EstadisticasPage() {
                   vacio="Aún nadie completa el periodo sin faltas."
                 />
                 <CuadroEstudiantes
+                  consulta={`?desde=${desde}&hasta=${hasta}`}
                   titulo="Con más faltas"
                   subtitulo="Faltas (F) en el periodo"
                   Icono={TriangleAlert}
@@ -520,6 +516,7 @@ export function EstadisticasPage() {
                 <Aviso tipo="error">{porAula.error}</Aviso>
               ) : grupos ? (
                 <DestacadosPorGrupo
+                  consulta={`?desde=${desde}&hasta=${hasta}`}
                   grupos={grupos}
                   porGrupo={e.alcance === 'GRADO' ? 2 : 3}
                   de={e.alcance === 'GRADO' ? 'sección' : 'grado'}
@@ -586,7 +583,7 @@ export function EstadisticasPage() {
               filas={relacion.map((r) => ({
                 clave: r.id,
                 nombre: r.nombre,
-                ruta: `/estudiantes/${r.id}`,
+                ruta: conPeriodo(r.id),
                 c: r.conteo,
               }))}
             />

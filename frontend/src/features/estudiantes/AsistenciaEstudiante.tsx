@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 
 import { useConsulta } from '../../hooks/useConsulta'
 import { servicioReportes } from '../../services/reportes'
@@ -6,7 +7,9 @@ import type { AsignacionEstudiante } from '../../types/estudiantes'
 import { fechaLegible, hoyIso } from '../organizacion/formato'
 import { DonaAsistencia } from '../reportes/graficos'
 
-type Periodo = 'MES' | 'ANIO'
+type Periodo = 'ELEGIDO' | 'MES' | 'ANIO'
+
+const FECHA = /^\d{4}-\d{2}-\d{2}$/
 
 /**
  * Asistencia del estudiante en su aula vigente (RF-REP-05): sale de las mismas
@@ -20,11 +23,25 @@ export function AsistenciaEstudiante({
   estudianteId: string
   asignacion: AsignacionEstudiante
 }) {
-  const [periodo, setPeriodo] = useState<Periodo>('MES')
+  // Si se llega desde Estadísticas, se abre con el mismo periodo (?desde=…&hasta=…).
+  const [parametros] = useSearchParams()
+  const pedidoDesde = parametros.get('desde') ?? ''
+  const pedidoHasta = parametros.get('hasta') ?? ''
+  const hayPedido = FECHA.test(pedidoDesde) && FECHA.test(pedidoHasta) && pedidoDesde <= pedidoHasta
+  const [periodo, setPeriodo] = useState<Periodo>(hayPedido ? 'ELEGIDO' : 'MES')
   const hoy = hoyIso()
   const inicioMes = `${hoy.slice(0, 7)}-01`
-  const desde = periodo === 'MES' && inicioMes > asignacion.inicio ? inicioMes : asignacion.inicio
-  const hasta = hoy < asignacion.fin ? hoy : asignacion.fin
+  const mayor = (a: string, b: string) => (a > b ? a : b)
+  const menor = (a: string, b: string) => (a < b ? a : b)
+  // Siempre dentro de su asignación en esta aula.
+  const desde =
+    periodo === 'ELEGIDO'
+      ? mayor(pedidoDesde, asignacion.inicio)
+      : periodo === 'MES'
+        ? mayor(inicioMes, asignacion.inicio)
+        : asignacion.inicio
+  const hasta =
+    periodo === 'ELEGIDO' ? menor(pedidoHasta, asignacion.fin) : menor(hoy, asignacion.fin)
   const hayDias = desde <= hasta
 
   const consulta = useConsulta(`asistencia:${asignacion.aula.id}:${desde}:${hasta}`, (senal) =>
@@ -35,7 +52,10 @@ export function AsistenciaEstudiante({
         )
       : Promise.resolve(null),
   )
-  const fila = consulta.datos?.estudiantes?.find((s) => s.estudiante_id === estudianteId)
+  // Mientras recalcula, nada del periodo anterior.
+  const fila = consulta.cargando
+    ? undefined
+    : consulta.datos?.estudiantes?.find((s) => s.estudiante_id === estudianteId)
 
   return (
     <section
@@ -55,12 +75,11 @@ export function AsistenciaEstudiante({
           aria-label="Periodo"
           className="flex rounded-lg border border-borde p-0.5"
         >
-          {(
-            [
-              ['MES', 'Este mes'],
-              ['ANIO', 'Año escolar'],
-            ] as const
-          ).map(([valor, texto]) => (
+          {[
+            ...(hayPedido ? [['ELEGIDO', 'Periodo elegido'] as const] : []),
+            ['MES', 'Este mes'] as const,
+            ['ANIO', 'Año escolar'] as const,
+          ].map(([valor, texto]) => (
             <button
               key={valor}
               type="button"
@@ -82,7 +101,7 @@ export function AsistenciaEstudiante({
         </p>
       ) : consulta.error ? (
         <p className="text-sm text-texto-suave">{consulta.error}</p>
-      ) : !consulta.datos ? (
+      ) : !consulta.datos || consulta.cargando ? (
         <p className="text-sm text-texto-suave">Calculando…</p>
       ) : !fila ? (
         <p className="text-sm text-texto-suave">Aún no tiene registros en este periodo.</p>

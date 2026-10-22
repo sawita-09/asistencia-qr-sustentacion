@@ -454,4 +454,47 @@ describe('Asistencia en la ficha', () => {
       expect.anything(),
     )
   })
+
+  test('desde Estadísticas abre con el mismo periodo', async () => {
+    vi.useFakeTimers({ now: new Date('2026-10-21T15:00:00Z'), toFake: ['Date'] })
+    organizacion()
+    vi.spyOn(servicioEstudiantes, 'obtener').mockResolvedValue(FICHA)
+    const estadisticas = vi.spyOn(servicioReportes, 'estadisticas').mockResolvedValue({
+      desde: '2026-10-01',
+      hasta: '2026-10-20',
+      alcance: 'AULA',
+      total: { ...ESTADISTICA_VACIA },
+      grados: [],
+      aulas: [],
+      estudiantes: [],
+    })
+
+    como(
+      ['AUXILIAR'],
+      <FichaEstudiantePage />,
+      `/estudiantes/${FICHA.id}?desde=2026-10-01&hasta=2026-10-20`,
+    )
+
+    const seccion = within(await screen.findByRole('region', { name: 'Asistencia' }))
+    expect(seccion.getByRole('button', { name: 'Periodo elegido' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    // Hasta ayer: lo registrado hoy no entra.
+    expect(estadisticas).toHaveBeenLastCalledWith(
+      { desde: '2026-10-01', hasta: '2026-10-20', alcance: 'AULA', aula_id: AULA_1A.id },
+      expect.anything(),
+    )
+    expect(await seccion.findByText('Aún no tiene registros en este periodo.')).toBeInTheDocument()
+  })
 })
+
+const ESTADISTICA_VACIA = {
+  puntuales: 0,
+  tardanzas: 0,
+  tardanzas_justificadas: 0,
+  faltas: 0,
+  justificadas: 0,
+  pendientes: 0,
+  porcentaje: null,
+}

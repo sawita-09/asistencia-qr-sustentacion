@@ -28,9 +28,12 @@ export function DestacadosPorGrupo({
   grupos,
   porGrupo,
   de,
+  consulta,
 }: {
   grupos: Grupo[]
   porGrupo: number
+  /** «?desde=…&hasta=…»: la ficha abre con el mismo periodo. */
+  consulta: string
   /** «sección» o «grado», para los subtítulos. */
   de: string
 }) {
@@ -99,7 +102,7 @@ export function DestacadosPorGrupo({
                 {filas.length === 0 ? (
                   <p className="py-1.5 text-sm text-texto-suave">{c.vacio}</p>
                 ) : (
-                  <ListaPuestos filas={filas} color={COLOR[c.tono]} />
+                  <ListaPuestos filas={filas} color={COLOR[c.tono]} consulta={consulta} />
                 )}
               </div>
             )
@@ -137,14 +140,22 @@ function Encabezado({
   )
 }
 
-function ListaPuestos({ filas, color }: { filas: Fila[]; color: string }) {
+function ListaPuestos({
+  filas,
+  color,
+  consulta,
+}: {
+  filas: Fila[]
+  color: string
+  consulta: string
+}) {
   return (
     <ol className="flex flex-col divide-y divide-borde">
       {filas.map((f, i) => (
         <li key={f.id} className="flex items-center gap-3 py-2 text-sm">
           <span className="w-4 text-center font-semibold text-texto-suave">{i + 1}</span>
           <Link
-            to={`/estudiantes/${f.id}`}
+            to={`/estudiantes/${f.id}${consulta}`}
             className="min-w-0 flex-1 truncate font-medium text-texto hover:text-primario hover:underline"
           >
             {f.nombre}
@@ -166,6 +177,7 @@ export function CuadroEstudiantes({
   filas,
   resto,
   vacio,
+  consulta,
 }: {
   titulo: string
   subtitulo: string
@@ -174,6 +186,7 @@ export function CuadroEstudiantes({
   filas: { id: string; nombre: string; dato: string }[]
   resto: number
   vacio: string
+  consulta: string
 }) {
   const color = COLOR[tono]
   return (
@@ -185,7 +198,7 @@ export function CuadroEstudiantes({
       {filas.length === 0 ? (
         <p className="text-sm text-texto-suave">{vacio}</p>
       ) : (
-        <ListaPuestos filas={filas} color={color} />
+        <ListaPuestos filas={filas} color={color} consulta={consulta} />
       )}
       {resto > 0 ? <p className="text-xs text-texto-suave">y {resto} más sin faltas.</p> : null}
     </section>
