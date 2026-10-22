@@ -30,8 +30,8 @@ migraciones aplicadas en la nube (confirmado por la usuaria). `fase-09/cierre-me
 | F9b | Completar el **Corte 2**: estudiantes sin asignación y preparación del año nuevo (RF-EST-09/10) y **compensar un lote (RF-IMP-09, N-33)** como bloque separado, con sus flujos Playwright | `fase-09b/corte-2` (desde `main`) | ✅ (PR pendiente; para declarar el Corte 2 falta validar el Excel impreso) | [F9b](F9b-corte-2.md) |
 | F10a | Despliegue seguro: sin tokens en la URL, CSP y mismo origen (D03), logs JSON (D04), Render, Cloudflare Pages y ping | `fase-10a/despliegue-seguro` (desde `main`) | ✅ Fusionada (PR #5–#7) y **publicada** el 21-10 | [F10a](F10a-despliegue-seguro.md) |
 | F10i | Interfaz con las referencias de Figma (N-42 a N-46): barra superior, menú contraíble, Configuración, Inicio, Estudiantes, Estadísticas | `fase-10/interfaz` (desde `main`) | 🔀 Fusionada (PR #9) | [F10i](F10i-interfaz.md) |
-| F10b | E2: salidas y retornos (RF-SAL-01 a 05, §7.10, N-47 a N-60) | `fase-10b/salidas-y-retornos` (desde `main`) | ✅ Cerrada; falta el PR y `db push` de 3 migraciones | [F10b](F10b-salidas-y-retornos.md) |
-| F10b2 | Incorporación en un día ya cerrado (N-61) | — | ⬜ Siguiente (pequeña) | — |
+| F10b | E2: salidas y retornos (RF-SAL-01 a 05, §7.10, N-47 a N-60) | `fase-10b/salidas-y-retornos` (desde `main`) | 🔀 Fusionada (PR #10), migraciones en la nube | [F10b](F10b-salidas-y-retornos.md) |
+| F10b2 | Cierre mensual sin casillas en blanco (N-61) | `fase-10b2/incorporacion-dia-cerrado` (desde `main`) | ✅ Cerrada; falta el PR y luego `db push` de 1 migración | [F10b2](F10b2-cierre-mensual-sin-clasificar.md) |
 | F10c | E2: permanencias y pendientes de salida (RF-SAL-06, 08) | — | ⬜ | — |
 | F10d | E2: cierre diario y salida automáticos con `pg_cron` (RF-ASI-14, RF-SAL-07, RF-ORG-09) | — | ⬜ | — |
 | F10e | E2: incidencias docentes (§6.12) | — | ⬜ | — |
@@ -57,7 +57,7 @@ nuevas parten de ella o de `main` una vez fusionada.
 - F9b terminada (`F9b-corte-2.md`): RF-EST-10, RF-EST-09 y RF-IMP-09 con sus flujos Playwright.
 - Para **declarar el Corte 2**: validar el **Excel impreso** con el monitor y el auxiliar
   (punto 3) y ver la CI de `fase-09b/corte-2` en verde. Luego, en la Base §15, marcar el Corte 2.
-- Fase siguiente de software: **F10b2 — incorporación en un día ya cerrado (N-61)** y luego **F10c** (punto 7).
+- Fase siguiente de software: **F10c — permanencias y pendientes de salida** (punto 7).
 
 ### 2. Para declarar el Corte 1 (lo hace la usuaria con el colegio)
 
