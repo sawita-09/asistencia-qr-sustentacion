@@ -63,13 +63,10 @@ describe('LayoutAutenticado', () => {
       'Carnets QR',
       'Personal',
       'Asignación docente',
-      'Años y aulas',
-      'Calendario escolar',
-      'Horarios',
-      'Bloqueos y habilitaciones',
-      'Institución',
+      'Configuración',
     ])
-    expect(screen.getByText('Organización escolar')).toBeInTheDocument()
+    // Organización escolar e institución van dentro de Configuración (submenú propio).
+    expect(screen.queryByText('Organización escolar')).toBeNull()
   })
 
   test('el docente solo ve lo suyo y no aparecen grupos vacíos', () => {

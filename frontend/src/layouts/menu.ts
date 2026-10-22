@@ -4,7 +4,6 @@ import {
   ChartColumn,
   ScrollText,
   Ban,
-  Building2,
   ClipboardPen,
   FileSpreadsheet,
   FileCheck,
@@ -13,24 +12,24 @@ import {
   Lock,
   ScanLine,
   CalendarCheck2,
-  CalendarDays,
-  Clock,
   GraduationCap,
   House,
   Inbox,
   IdCard,
-  School,
-  ShieldBan,
+  Settings,
   Users,
 } from 'lucide-react'
 
 import type { RolPersonal } from '../types/acceso'
+import { RUTAS_CONFIGURACION } from './configuracion'
 
 export type ElementoMenu = {
   ruta: string
   texto: string
   Icono: typeof House
   roles: readonly RolPersonal[] | null
+  /** Otras direcciones en las que esta entrada se marca como actual. */
+  activoEn?: readonly string[]
 }
 
 export type GrupoMenu = { titulo: string | null; elementos: ElementoMenu[] }
@@ -154,37 +153,15 @@ export const GRUPOS_MENU: GrupoMenu[] = [
     ],
   },
   {
-    titulo: 'Organización escolar',
-    elementos: [
-      { ruta: '/organizacion/anios', texto: 'Años y aulas', Icono: School, roles: ['ADMIN'] },
-      {
-        ruta: '/organizacion/calendario',
-        texto: 'Calendario escolar',
-        Icono: CalendarDays,
-        roles: ['ADMIN', 'AUXILIAR'],
-      },
-      {
-        ruta: '/organizacion/horarios',
-        texto: 'Horarios',
-        Icono: Clock,
-        roles: ['ADMIN', 'AUXILIAR'],
-      },
-      {
-        ruta: '/organizacion/bloqueos',
-        texto: 'Bloqueos y habilitaciones',
-        Icono: ShieldBan,
-        roles: ['ADMIN', 'AUXILIAR'],
-      },
-    ],
-  },
-  {
-    titulo: 'Configuración',
+    // Organización escolar e institución, juntas con su propio submenú (LayoutConfiguracion).
+    titulo: null,
     elementos: [
       {
-        ruta: '/organizacion/institucion',
-        texto: 'Institución',
-        Icono: Building2,
-        roles: ['ADMIN'],
+        ruta: '/configuracion',
+        texto: 'Configuración',
+        Icono: Settings,
+        roles: ['ADMIN', 'AUXILIAR'],
+        activoEn: RUTAS_CONFIGURACION,
       },
     ],
   },

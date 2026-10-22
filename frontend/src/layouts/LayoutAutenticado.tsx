@@ -111,7 +111,7 @@ export function LayoutAutenticado() {
         <nav aria-label="Principal" className="flex flex-1 flex-col gap-3">
           {grupos.map((grupo) => (
             <div
-              key={grupo.titulo ?? 'inicio'}
+              key={grupo.titulo ?? grupo.elementos[0]?.ruta}
               className={grupo.titulo ? `rounded-xl bg-fondo p-2 ${contraido ? 'md:p-1' : ''}` : ''}
             >
               {grupo.titulo ? (
@@ -122,7 +122,7 @@ export function LayoutAutenticado() {
                 </p>
               ) : null}
               <ul className="flex flex-col gap-0.5">
-                {grupo.elementos.map(({ ruta, texto, Icono }) => (
+                {grupo.elementos.map(({ ruta, texto, Icono, activoEn }) => (
                   <li key={ruta}>
                     <NavLink
                       to={ruta}
@@ -132,24 +132,27 @@ export function LayoutAutenticado() {
                         `flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-sm ${
                           contraido ? 'md:justify-center md:px-0' : ''
                         } ${
-                          isActive
+                          isActive || activoEn?.includes(ubicacion.pathname)
                             ? 'bg-primario font-semibold text-sobre-primario'
                             : 'text-texto hover:bg-primario-suave'
                         }`
                       }
                     >
-                      {({ isActive }) => (
-                        <>
-                          <Icono className="size-4 shrink-0" aria-hidden="true" />
-                          <span className={`flex-1 ${textoOculto}`}>{texto}</span>
-                          {isActive ? (
-                            <span
-                              aria-hidden="true"
-                              className={`size-2 rounded-full bg-acento-amarillo ${soloAbierto}`}
-                            />
-                          ) : null}
-                        </>
-                      )}
+                      {({ isActive: actual }) => {
+                        const isActive = actual || Boolean(activoEn?.includes(ubicacion.pathname))
+                        return (
+                          <>
+                            <Icono className="size-4 shrink-0" aria-hidden="true" />
+                            <span className={`flex-1 ${textoOculto}`}>{texto}</span>
+                            {isActive ? (
+                              <span
+                                aria-hidden="true"
+                                className={`size-2 rounded-full bg-acento-amarillo ${soloAbierto}`}
+                              />
+                            ) : null}
+                          </>
+                        )
+                      }}
                     </NavLink>
                   </li>
                 ))}
