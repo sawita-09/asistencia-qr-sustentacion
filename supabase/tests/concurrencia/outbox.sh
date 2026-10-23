@@ -65,7 +65,7 @@ with u as (
   returning apoderado_id
 ), sus as (
   insert into app.suscripcion (apoderado_id, destino)
-  select apoderado_id, jsonb_build_object('endpoint', 'https://push.prueba/' || apoderado_id) from vin returning id
+  select apoderado_id, jsonb_build_object('endpoint', 'https://fcm.googleapis.com/fcm/send/' || apoderado_id) from vin returning id
 )
 select (select id from c where tipo = 'PERSONAL') || ' '
     || (select string_agg(cuenta_id::text, ' ' order by n) from apn) || ' '

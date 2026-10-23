@@ -48,7 +48,7 @@ begin
     values (v, p_estudiante, 'MADRE', 'DNI', 1, 'A', (select id from app.aula limit 1));
   end if;
   if p_suscripcion then
-    insert into app.suscripcion (apoderado_id, destino) values (v, jsonb_build_object('endpoint', 'https://push.prueba/' || v));
+    insert into app.suscripcion (apoderado_id, destino) values (v, jsonb_build_object('endpoint', 'https://fcm.googleapis.com/fcm/send/' || v));
   end if;
   return v;
 end; $$;

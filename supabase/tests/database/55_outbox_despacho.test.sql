@@ -21,7 +21,7 @@ begin
                                      estado, aprobado_por, aprobado_en, verificacion, resuelto_por, resuelto_en)
   values (v, p_estudiante, 'MADRE', 'DNI', 1, 'A', (select id from app.aula limit 1), 'APROBADO',
           v_personal, now(), 'PRESENCIAL', v_personal, now());
-  insert into app.suscripcion (apoderado_id, destino) values (v, jsonb_build_object('endpoint', 'https://push.prueba/' || v));
+  insert into app.suscripcion (apoderado_id, destino) values (v, jsonb_build_object('endpoint', 'https://fcm.googleapis.com/fcm/send/' || v));
   return v;
 end; $$;
 -- Un aviso de clasificación del estudiante (la generación se prueba en 54).
@@ -88,7 +88,8 @@ select is((select count(*)::int from app.entrega where outbox_id = :'ob1' and es
 select is((:'r1'::jsonb) -> 'entregas' -> 0 -> 'aviso' -> 'datos', '{"clasificacion": "FALTA"}'::jsonb, 'el despachador recibe los códigos del aviso');
 select ok((:'r1'::jsonb) -> 'entregas' -> 0 -> 'destino' ? 'endpoint' and (:'r1'::jsonb) -> 'entregas' -> 0 ->> 'canal' = 'WEB_PUSH'
           and ((:'r1'::jsonb) -> 'entregas' -> 0 ->> 'intento')::int = 1, 'y el canal, el destino y el número de intento');
-select is(substring((:'r1'::jsonb)::text from '\m(Quispe|Ana|Rosa)\M|41234567|987654321'), null, 'sin nombres, documentos ni celulares (N-153)');
+select is(substring((:'r1'::jsonb)::text from '\m(Quispe|Rosa)\M|41234567|987654321'), null,
+  'sin apellidos, nombres del apoderado, documentos ni celulares (N-153; el nombre de pila va desde F11e, N-156)');
 select is(jsonb_array_length(pg_temp.reclamar() -> 'entregas'), 0, 'una entrega reclamada no se vuelve a reclamar dentro del plazo');
 
 -- Un aviso que ya se intentó enviar no se reemplaza (N-147).
