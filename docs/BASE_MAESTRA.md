@@ -795,7 +795,7 @@ No se afirma el cumplimiento automático de la Ley N.º 29733. La institución v
 | Frontend | **Cloudflare Pages** (o Netlify o Vercel) | Sitio estático. *Rewrite* `/api/*` hacia el backend para tener un mismo origen y evitar CORS. |
 | Backend FastAPI | **Render Free** (o un equivalente con contenedor gratuito) | **Se duerme tras unos 15 minutos sin tráfico** y tarda en despertar (medio minuto o más). Mitigación: ping cada 10 minutos de 06:30 a 15:30 los días lectivos (cron-job.org o GitHub Actions). Las tareas programadas no dependen de este servicio (las ejecuta `pg_cron`). |
 | Correo | **Brevo Free** (unos 300 correos al día) como SMTP de Supabase Auth | Ya se usó antes. Configurar SPF y DKIM si hay dominio. |
-| Web Push (E3) | VAPID propio (sin costo) | Sin proveedor de pago. |
+| Web Push (E3) | VAPID propio (sin costo) y la Edge Function `despacho-avisos` de Supabase | Sin proveedor de pago. La función solo se invoca si hay avisos pendientes, de 06:00 a 20:00 (N-160). Configuración: `docs/operacion/web-push.md` |
 | Monitoreo | UptimeRobot o cron-job.org | Alerta por correo al responsable. |
 | Repositorio y CI | GitHub (gratuito) | Ningún dato real en el repositorio ni en los artefactos de CI. |
 
@@ -1172,6 +1172,7 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-167…).
 ### v2.36 — 23 de octubre de 2026
 
 - Reglas de **F11e — Web Push** que no estaban en la Base: texto en la pantalla bloqueada, protección del destino, celulares por apoderado, cerrar sesión, horario del despacho, al tocar el aviso, iPhone, quién activa, auditoría y contacto VAPID. Decisiones **N-156** a **N-165**. Nuevo pendiente abierto **N-166** (ideas de IA, no aprobadas). Siguiente pendiente: **N-167**.
+- §12.1: la fila de Web Push nombra la Edge Function `despacho-avisos` y su guía `docs/operacion/web-push.md`.
 
 ### v2.35 — 23 de octubre de 2026
 

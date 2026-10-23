@@ -39,7 +39,7 @@ migraciones aplicadas en la nube (confirmado por la usuaria). `fase-09/cierre-me
 | F11b | E3: bandeja de vínculos (RF-APO-03, 04, N-120 a N-132) | `fase-11b/vinculos` (desde `main`) | 🔀 Fusionada (PR #16), migración en la nube, registro de familias abierto | [F11b](F11b-vinculos.md) |
 | F11c | E3: consulta de la familia (RF-APO-05, N-133 a N-144) | `fase-11c/consulta-apoderado` (desde `main`) | 🔀 Fusionada (PR #17), migración en la nube | [F11c](F11c-consulta-apoderado.md) |
 | F11d | E3: outbox de avisos a la familia (RF-NOT-02, N-145 a N-155), sin envío todavía | `fase-11d/outbox` (desde `main`) | 🔀 Fusionada (PR #18), migraciones en la nube | [F11d](F11d-outbox.md) |
-| F11e | E3: Web Push (RF-NOT-01, N-08) | — | ⬜ | — |
+| F11e | E3: avisos al celular con Web Push (RF-NOT-01, N-08, N-156 a N-165) | `fase-11e/web-push` (desde `main`) | ✅ Cerrada en código; falta `db push` de 2 migraciones, el PR, la configuración de `web-push.md` y la prueba con celulares | [F11e](F11e-web-push.md) |
 | F12 | E4: sin conexión y limpieza | — | ⬜ | — |
 
 ## Cómo se actualiza
@@ -53,7 +53,7 @@ migraciones aplicadas en la nube (confirmado por la usuaria). `fase-09/cierre-me
 
 Orden sugerido. Antes de empezar, leer `AGENTS.md` y `ESTADO_ACTUAL.md` (carpeta de trabajo,
 fuera del repositorio) y la [Base Maestra](../BASE_MAESTRA.md). Las decisiones vigentes llegan
-hasta **N-155** (Base §18). La rama más reciente es `fase-09b/corte-2` (sobre `main`): las fases
+hasta **N-166** (Base §18; N-166 es un pendiente abierto). La rama más reciente es `fase-09b/corte-2` (sobre `main`): las fases
 nuevas parten de ella o de `main` una vez fusionada.
 
 ### 1. Corte 2: software completo (F9b), falta validarlo
@@ -61,7 +61,7 @@ nuevas parten de ella o de `main` una vez fusionada.
 - F9b terminada (`F9b-corte-2.md`): RF-EST-10, RF-EST-09 y RF-IMP-09 con sus flujos Playwright.
 - Para **declarar el Corte 2**: validar el **Excel impreso** con el monitor y el auxiliar
   (punto 3) y ver la CI de `fase-09b/corte-2` en verde. Luego, en la Base §15, marcar el Corte 2.
-- E2 completa (F10b a F10e). E3 en curso: F11a a F11d cerradas; siguiente **F11e — Web Push**.
+- E2 completa (F10b a F10e). E3 en curso: F11a a F11e cerradas en código; falta configurar y probar con celulares los avisos de F11e.
 
 ### 2. Para declarar el Corte 1 (lo hace la usuaria con el colegio)
 
@@ -109,6 +109,6 @@ nuevas parten de ella o de `main` una vez fusionada.
   §7.10), salida y cierre diario automáticos con `pg_cron` (RF-ASI-14, RF-ORG-09) e incidencias
   docentes (§6.12). Los bloqueos de RETORNO y los casos `SALIDA_AUTOMATICA_INCIERTA` y
   `CONFLICTO_CIERRE` ya existen en el modelo y se activan aquí.
-- **F11 — E3:** apoderados, vínculos y Web Push (§6.13), en cinco subfases (N-97): F11a ✅, F11b ✅, F11c ✅, F11d ✅ (outbox), F11e Web Push.
+- **F11 — E3:** apoderados, vínculos y Web Push (§6.13), en cinco subfases (N-97): F11a ✅, F11b ✅, F11c ✅, F11d ✅ (outbox), F11e ✅ (Web Push, pendiente la prueba con celulares).
 - **F12 — E4:** modo sin conexión y limpieza de años cerrados (§6.14, §11.4).
 
