@@ -33,7 +33,8 @@ export function AvisosDispositivo() {
   const consulta = useConsulta('avisos-dispositivo', cargarEstado)
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [bloqueado, setBloqueado] = useState(() => permisoAvisos() === 'denied')
+  // Se sabe al intentar activar: si el permiso ya estaba bloqueado, el navegador lo dice enseguida.
+  const [bloqueado, setBloqueado] = useState(false)
   const datos = consulta.datos
 
   async function ejecutar(accion: () => Promise<void>) {
