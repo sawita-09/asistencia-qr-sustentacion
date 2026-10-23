@@ -7,12 +7,16 @@
  * autorizarlo aquí; todo lo propio del sitio funciona sin tocar nada.
  */
 
-/** CSP: solo el propio sitio, más Supabase Auth para iniciar sesión. */
+/**
+ * CSP: solo el propio sitio, más Supabase Auth para iniciar sesión y Cloudflare
+ * Turnstile (script y su marco) para el CAPTCHA del registro de familias (N-101).
+ */
 export function politicaDeContenido(supabaseUrl: string): string {
   const supabase = new URL(supabaseUrl).origin
   return [
     "default-src 'self'",
-    "script-src 'self'",
+    "script-src 'self' https://challenges.cloudflare.com",
+    'frame-src https://challenges.cloudflare.com',
     "style-src 'self'",
     "img-src 'self' data: blob:",
     "font-src 'self'",

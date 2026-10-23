@@ -28,6 +28,9 @@ test.describe('Invitación durable y activación (RF-ACC-04)', () => {
     await page.getByRole('button', { name: 'Cerrar sesión / cambiar operador' }).click()
 
     const mensaje = await ultimoCorreoPara(correo)
+    // Asunto común y cuerpo del personal (N-106).
+    expect(mensaje.asunto).toBe('Activa tu cuenta — Sistema de asistencia Alfonso Ugarte')
+    expect(mensaje.texto).toContain('Se creó una cuenta para ti')
     const enlace = mensaje.enlaces.find((e) => e.includes('type=invite'))
     expect(enlace, 'el correo trae el enlace de invitación').toBeTruthy()
     await page.goto(enlace!)

@@ -87,6 +87,12 @@ export function IngresarPage() {
           Ingresar
         </Boton>
       </form>
+      <p className="mt-6 border-t border-borde pt-4 text-center text-sm text-texto-suave">
+        ¿Eres madre, padre o apoderado?{' '}
+        <Link to="/registro" className="font-medium text-primario hover:underline">
+          Crear cuenta nueva
+        </Link>
+      </p>
     </PantallaAcceso>
   )
 }

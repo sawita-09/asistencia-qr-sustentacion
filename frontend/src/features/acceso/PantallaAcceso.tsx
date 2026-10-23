@@ -11,7 +11,16 @@ import { Escudo } from '../../components/Escudo'
 export const FONDO_ACCESO = '/images/fondo-acceso.jpg'
 
 /** Marco común de las pantallas públicas (ingresar, recuperar, activar, restablecer). */
-export function PantallaAcceso({ titulo, children }: { titulo: string; children: ReactNode }) {
+export function PantallaAcceso({
+  titulo,
+  amplia = false,
+  children,
+}: {
+  titulo: string
+  /** Formularios largos (registro de familias): más ancho en pantallas grandes. */
+  amplia?: boolean
+  children: ReactNode
+}) {
   return (
     <div
       className="relative flex min-h-screen flex-col bg-primario bg-cover bg-center"
@@ -21,7 +30,9 @@ export function PantallaAcceso({ titulo, children }: { titulo: string; children:
       <div className="absolute inset-0 bg-primario/70" aria-hidden="true" />
 
       <main className="relative flex flex-1 items-center justify-center p-4 sm:p-6">
-        <section className="w-full max-w-sm overflow-hidden rounded-xl bg-superficie shadow-2xl">
+        <section
+          className={`w-full ${amplia ? 'max-w-2xl' : 'max-w-sm'} overflow-hidden rounded-xl bg-superficie shadow-2xl`}
+        >
           <div className="h-1.5 bg-acento-rojo" aria-hidden="true" />
           <div className="px-6 pt-7 pb-8 sm:px-9">
             <header className="flex flex-col items-center text-center">

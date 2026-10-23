@@ -14,6 +14,7 @@ export const ADMIN: CuentaActual = {
   apellidos: 'Gómez',
   correo: 'directora@prueba.pe',
   roles: ['ADMIN'],
+  apoderado: false,
   sesion_vence_en: '2026-10-19T21:00:00Z',
 }
 

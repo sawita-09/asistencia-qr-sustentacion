@@ -34,8 +34,9 @@ migraciones aplicadas en la nube (confirmado por la usuaria). `fase-09/cierre-me
 | F10b2 | Cierre mensual sin casillas en blanco (N-61) | `fase-10b2/incorporacion-dia-cerrado` (desde `main`) | 🔀 Fusionada (PR #11), migración en la nube | [F10b2](F10b2-cierre-mensual-sin-clasificar.md) |
 | F10c | E2: permanencias y pendientes de salida (RF-SAL-06, 08, N-62 a N-71) | `fase-10c/permanencias-y-pendientes` (desde `main`) | 🔀 Fusionada (PR #12), migraciones en la nube | [F10c](F10c-permanencias-y-pendientes.md) |
 | F10d | E2: cierre diario y salida automáticos con `pg_cron` (RF-ASI-14, RF-SAL-07, RF-ORG-09, N-72 a N-83) | `fase-10d/automatizaciones` (desde `main`) | 🔀 Fusionada (PR #13), migraciones en la nube y `pg_cron` activo | [F10d](F10d-tareas-automaticas.md) |
-| F10e | E2: incidencias docentes (§6.12, RF-INC-01 a 05, N-84 a N-96) | `fase-10e/incidencias` (desde `main`) | ✅ Cerrada; migraciones ya en la nube, falta el PR | [F10e](F10e-incidencias-docentes.md) |
-| F11 | E3: apoderados y Web Push | — | ⬜ | — |
+| F10e | E2: incidencias docentes (§6.12, RF-INC-01 a 05, N-84 a N-96) | `fase-10e/incidencias` (desde `main`) | 🔀 Fusionada (PR #14), migraciones en la nube | [F10e](F10e-incidencias-docentes.md) |
+| F11a | E3: cuentas de familia con el primer hijo (RF-APO-01, 02, 04, N-97 a N-119, ADR-14) | `fase-11a/cuentas-familia` (desde `main`) | ✅ Cerrada; falta `db push` de 3 migraciones y el PR | [F11a](F11a-cuentas-familia.md) |
+| F11b–F11e | E3: vínculos, consulta, outbox y Web Push (N-97) | — | ⬜ | — |
 | F12 | E4: sin conexión y limpieza | — | ⬜ | — |
 
 ## Cómo se actualiza
@@ -49,7 +50,7 @@ migraciones aplicadas en la nube (confirmado por la usuaria). `fase-09/cierre-me
 
 Orden sugerido. Antes de empezar, leer `AGENTS.md` y `ESTADO_ACTUAL.md` (carpeta de trabajo,
 fuera del repositorio) y la [Base Maestra](../BASE_MAESTRA.md). Las decisiones vigentes llegan
-hasta **N-96** (Base §18). La rama más reciente es `fase-09b/corte-2` (sobre `main`): las fases
+hasta **N-119** (Base §18). La rama más reciente es `fase-09b/corte-2` (sobre `main`): las fases
 nuevas parten de ella o de `main` una vez fusionada.
 
 ### 1. Corte 2: software completo (F9b), falta validarlo
@@ -57,7 +58,7 @@ nuevas parten de ella o de `main` una vez fusionada.
 - F9b terminada (`F9b-corte-2.md`): RF-EST-10, RF-EST-09 y RF-IMP-09 con sus flujos Playwright.
 - Para **declarar el Corte 2**: validar el **Excel impreso** con el monitor y el auxiliar
   (punto 3) y ver la CI de `fase-09b/corte-2` en verde. Luego, en la Base §15, marcar el Corte 2.
-- E2 completa (F10b a F10e). Fase siguiente de software: **F11 — E3**, apoderados (punto 7).
+- E2 completa (F10b a F10e). E3 en curso: F11a cerrada; siguiente **F11b — vínculos** (bandeja de aprobación).
 
 ### 2. Para declarar el Corte 1 (lo hace la usuaria con el colegio)
 
@@ -105,6 +106,6 @@ nuevas parten de ella o de `main` una vez fusionada.
   §7.10), salida y cierre diario automáticos con `pg_cron` (RF-ASI-14, RF-ORG-09) e incidencias
   docentes (§6.12). Los bloqueos de RETORNO y los casos `SALIDA_AUTOMATICA_INCIERTA` y
   `CONFLICTO_CIERRE` ya existen en el modelo y se activan aquí.
-- **F11 — E3:** apoderados, vínculos y Web Push (§6.13).
+- **F11 — E3:** apoderados, vínculos y Web Push (§6.13), en cinco subfases (N-97): F11a ✅, F11b vínculos, F11c consulta, F11d outbox, F11e Web Push.
 - **F12 — E4:** modo sin conexión y limpieza de años cerrados (§6.14, §11.4).
 

@@ -5,9 +5,12 @@ import { archivoDeCabeceras, cabecerasDeSeguridad, politicaDeContenido } from '.
 import { reenviarAlBackend } from './proxy.ts'
 
 describe('cabeceras de seguridad (Base §11.2, D03)', () => {
-  test('la CSP solo permite el propio sitio y el origen de Supabase', () => {
+  test('la CSP solo permite el propio sitio, Supabase y el CAPTCHA de Cloudflare', () => {
     const csp = politicaDeContenido('https://abc.supabase.co/')
-    expect(csp).toContain("script-src 'self'")
+    const directiva = (nombre: string) => csp.split('; ').find((d) => d.startsWith(`${nombre} `))
+    // Turnstile (N-101): su script y su marco, nada más.
+    expect(directiva('script-src')).toBe("script-src 'self' https://challenges.cloudflare.com")
+    expect(directiva('frame-src')).toBe('frame-src https://challenges.cloudflare.com')
     expect(csp).toContain("connect-src 'self' https://abc.supabase.co")
     expect(csp).toContain("frame-ancestors 'none'")
     expect(csp).not.toContain('unsafe-inline')
@@ -47,6 +50,22 @@ describe('reenvío de /api al backend (Base §12.1)', () => {
     expect(cabeceras.get('x-request-id')).toBe('abcdefgh-1234')
     expect(cabeceras.get('cookie')).toBeNull()
     expect(new TextDecoder().decode(opciones.body as ArrayBuffer)).toBe('{"operation_id":"1"}')
+  })
+
+  test('envía la IP que pone Cloudflare y descarta la que mande el navegador (N-112)', async () => {
+    const enviar = vi.fn().mockResolvedValue(new Response('{}'))
+    const conIp = new Request('https://sitio.pages.dev/api/v1/familia/registro', {
+      headers: { 'CF-Connecting-IP': '190.12.34.56', 'X-Cliente-IP': '1.1.1.1' },
+    })
+    const sinIp = new Request('https://sitio.pages.dev/api/v1/familia/registro', {
+      headers: { 'X-Cliente-IP': '1.1.1.1' },
+    })
+
+    await reenviarAlBackend(conIp, 'https://api.onrender.com', enviar)
+    await reenviarAlBackend(sinIp, 'https://api.onrender.com', enviar)
+
+    expect((enviar.mock.calls[0]![1].headers as Headers).get('x-cliente-ip')).toBe('190.12.34.56')
+    expect((enviar.mock.calls[1]![1].headers as Headers).get('x-cliente-ip')).toBeNull()
   })
 
   test('sin backend configurado o si no responde, contesta con el formato de error de la API', async () => {

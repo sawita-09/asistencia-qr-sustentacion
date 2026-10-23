@@ -149,7 +149,7 @@ type Correo = { ID: string; To: { Address: string }[]; Subject: string }
 /** Último correo capturado por Mailpit para un destinatario (nunca sale un correo real). */
 export async function ultimoCorreoPara(
   destinatario: string,
-): Promise<{ asunto: string; enlaces: string[] }> {
+): Promise<{ asunto: string; texto: string; enlaces: string[] }> {
   const contexto = await request.newContext({ baseURL: ENTORNO.correo })
   let elegido: Correo | undefined
   await expect
@@ -169,5 +169,14 @@ export async function ultimoCorreoPara(
     (m) => m[0].replace(/&amp;/g, '&'),
   )
   await contexto.dispose()
-  return { asunto: elegido!.Subject, enlaces }
+  return { asunto: elegido!.Subject, texto: cuerpo.Text, enlaces }
+}
+
+/** Cuántos correos capturó Mailpit para un destinatario (para comprobar que no se envió nada). */
+export async function correosPara(destinatario: string): Promise<number> {
+  const contexto = await request.newContext({ baseURL: ENTORNO.correo })
+  const lista = await contexto.get('/api/v1/messages?limit=200')
+  const cuerpo = (await lista.json()) as { messages: Correo[] }
+  await contexto.dispose()
+  return cuerpo.messages.filter((m) => m.To.some((t) => t.Address === destinatario)).length
 }

@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 
 from app.core.supabase import get_supabase
 from app.main import create_app
+from app.modules.family.captcha import get_captcha
 
 Respuesta = Any | Exception | Callable[[dict[str, Any]], Any]
 
@@ -42,8 +43,20 @@ class SupabaseFalso:
             return respuesta(parametros)
         return respuesta
 
-    async def invitar(self, correo: str, redirigir_a: str, request_id: str) -> UUID:
-        self.llamadas.append(("auth.invitar", {"correo": correo, "redirigir_a": redirigir_a}, ""))
+    async def rpc_servicio(self, nombre: str, parametros: dict[str, Any], request_id: str) -> Any:
+        return await self.rpc(nombre, parametros, "service_role", request_id)
+
+    async def invitar(
+        self,
+        correo: str,
+        redirigir_a: str,
+        request_id: str,
+        datos: dict[str, str] | None = None,
+    ) -> UUID:
+        llamada: dict[str, Any] = {"correo": correo, "redirigir_a": redirigir_a}
+        if datos:
+            llamada["datos"] = datos
+        self.llamadas.append(("auth.invitar", llamada, ""))
         if self.error_invitar:
             raise self.error_invitar
         return self.usuario_invitado
@@ -67,9 +80,28 @@ def supabase() -> SupabaseFalso:
     return SupabaseFalso()
 
 
+class CaptchaFalso:
+    """Turnstile de prueba: aprueba salvo que se programe un error."""
+
+    def __init__(self) -> None:
+        self.error: Exception | None = None
+        self.verificados: list[tuple[str, str | None]] = []
+
+    async def verificar(self, token: str, ip: str | None, request_id: str) -> None:
+        self.verificados.append((token, ip))
+        if self.error:
+            raise self.error
+
+
 @pytest.fixture
-def cliente(supabase: SupabaseFalso) -> Iterator[TestClient]:
+def captcha() -> CaptchaFalso:
+    return CaptchaFalso()
+
+
+@pytest.fixture
+def cliente(supabase: SupabaseFalso, captcha: CaptchaFalso) -> Iterator[TestClient]:
     app = create_app()
     app.dependency_overrides[get_supabase] = lambda: supabase
+    app.dependency_overrides[get_captcha] = lambda: captcha
     with TestClient(app) as test_client:
         yield test_client

@@ -2,7 +2,9 @@
 
 - Las RPC se invocan SIEMPRE con el token del usuario (ADR-04): la base de datos
   verifica el JWT, la sesión, la cuenta y los permisos.
-- La clave secreta se usa solo para invitar o eliminar usuarios en Auth.
+- La clave secreta se usa para invitar o eliminar usuarios en Auth y, como
+  service_role, solo para las RPC del registro público de familias (F11a), que no
+  tienen un usuario detrás (la base le niega todas las demás).
 - Los errores se traducen al formato único de la API (`ApiError`).
 """
 
@@ -119,6 +121,31 @@ class SupabaseClient:
             return respuesta.json() if respuesta.content else None
         raise error_desde_postgrest(respuesta, request_id)
 
+    async def rpc_servicio(self, nombre: str, parametros: dict[str, Any], request_id: str) -> Any:
+        """Invoca `api.<nombre>` como service_role (registro público de familias)."""
+        clave = self._cabeceras_admin()["apikey"]
+        cabeceras = {
+            "apikey": clave,
+            "Content-Profile": "api",
+            "Accept-Profile": "api",
+            REQUEST_ID_HEADER: request_id,
+        }
+        # Las claves antiguas (JWT de service_role) también van como portador.
+        if not clave.startswith("sb_"):
+            cabeceras["Authorization"] = f"Bearer {clave}"
+        try:
+            respuesta = await self._http.post(
+                f"{self._base}/rest/v1/rpc/{nombre}", json=parametros, headers=cabeceras
+            )
+        except httpx.HTTPError as exc:
+            logger.warning(
+                "Supabase no respondió (request_id=%s): %s", request_id, type(exc).__name__
+            )
+            raise _servicio_no_disponible() from exc
+        if respuesta.is_success:
+            return respuesta.json() if respuesta.content else None
+        raise error_desde_postgrest(respuesta, request_id)
+
     def exigir_administracion_auth(self) -> None:
         """Rechaza antes de cualquier efecto si la clave secreta no sirve para Auth."""
         problema = self._settings.problema_clave_secreta()
@@ -130,13 +157,23 @@ class SupabaseClient:
         self.exigir_administracion_auth()
         return {"apikey": self._settings.supabase_secret_key.get_secret_value().strip()}
 
-    async def invitar(self, correo: str, redirigir_a: str, request_id: str) -> UUID:
-        """Crea el usuario en Auth y envía el correo de invitación. Devuelve su id."""
+    async def invitar(
+        self,
+        correo: str,
+        redirigir_a: str,
+        request_id: str,
+        datos: dict[str, str] | None = None,
+    ) -> UUID:
+        """Crea el usuario en Auth y envía el correo de invitación. Devuelve su id.
+
+        `datos` va a los metadatos del usuario: la plantilla del correo distingue
+        con `.Data.tipo` a una familia del personal (N-106).
+        """
         try:
             respuesta = await self._http.post(
                 f"{self._base}/auth/v1/invite",
                 params={"redirect_to": redirigir_a},
-                json={"email": correo},
+                json={"email": correo, **({"data": datos} if datos else {})},
                 headers=self._cabeceras_admin(),
             )
         except httpx.HTTPError as exc:

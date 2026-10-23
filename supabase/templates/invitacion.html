@@ -1,3 +1,21 @@
+{{ if and .Data .Data.tipo (eq .Data.tipo "FAMILIA") }}
+<h2>Activa tu cuenta de apoderado</h2>
+<p>Hola:</p>
+<p>
+  Recibimos tu registro en el sistema de asistencia de la
+  <strong>I. E. N.º 88021 «Alfonso Ugarte»</strong>.
+</p>
+<p>Para confirmar tu correo y crear tu contraseña, abre este enlace:</p>
+<p><a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=invite">Activar mi cuenta</a></p>
+<p>
+  Después, la institución revisará tu solicitud. Puede tardar hasta cinco días hábiles; mientras
+  tanto no verás los datos del estudiante.
+</p>
+<p>
+  El enlace es personal, de un solo uso y vence en un día. Si no te registraste, ignora este
+  correo: la cuenta se borra sola en 48 horas.
+</p>
+{{ else }}
 <h2>Invitación al sistema de asistencia</h2>
 <p>Hola:</p>
 <p>
@@ -7,3 +25,4 @@
 <p>Para activarla y crear tu contraseña, abre este enlace:</p>
 <p><a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=invite">Activar mi cuenta</a></p>
 <p>El enlace es personal, de un solo uso y vence en poco tiempo. Si no esperabas este correo, ignóralo.</p>
+{{ end }}

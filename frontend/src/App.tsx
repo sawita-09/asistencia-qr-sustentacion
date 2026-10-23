@@ -6,6 +6,9 @@ import { RutaProtegida, RutaSoloPublica } from './auth/Rutas'
 import { IngresarPage } from './features/acceso/IngresarPage'
 import { NuevaContrasenaPage } from './features/acceso/NuevaContrasenaPage'
 import { RecuperarPage } from './features/acceso/RecuperarPage'
+import { LayoutFamilia } from './features/familia/LayoutFamilia'
+import { MiFamiliaPage } from './features/familia/MiFamiliaPage'
+import { RegistroPage } from './features/familia/RegistroPage'
 import { CierrePage } from './features/asistencia/CierrePage'
 import { RegistroManualPage } from './features/asistencia/RegistroManualPage'
 import { RelacionDiariaPage } from './features/asistencia/RelacionDiariaPage'
@@ -55,15 +58,25 @@ export default function App() {
           <Route element={<RutaSoloPublica />}>
             <Route path="/ingresar" element={<IngresarPage />} />
             <Route path="/recuperar" element={<RecuperarPage />} />
+            <Route path="/registro" element={<RegistroPage />} />
           </Route>
           {/* Los enlaces de correo crean una sesión: estas rutas no redirigen. */}
           <Route path="/activar" element={<NuevaContrasenaPage variante="activar" />} />
           <Route path="/restablecer" element={<NuevaContrasenaPage variante="restablecer" />} />
 
-          <Route element={<RutaProtegida />}>
+          {/* Cuenta de familia: solo su pantalla (ADR-14). */}
+          <Route element={<RutaProtegida tipo="FAMILIA" />}>
+            <Route element={<LayoutFamilia />}>
+              <Route path="/familia" element={<MiFamiliaPage />} />
+            </Route>
+          </Route>
+
+          <Route element={<RutaProtegida tipo="PERSONAL" />}>
             <Route element={<LayoutAutenticado />}>
               <Route index element={<InicioPage />} />
               <Route path="/avisos" element={<AvisosPage />} />
+              {/* El personal que también es apoderado (N-117). */}
+              <Route path="/mi-familia" element={<MiFamiliaPage />} />
               <Route element={<RutaProtegida roles={['ADMIN']} />}>
                 <Route path="/personal" element={<PersonalPage />} />
                 <Route path="/organizacion/docentes" element={<DocentesPage />} />

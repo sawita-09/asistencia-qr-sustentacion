@@ -251,9 +251,10 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
-# Plantillas en español (invitación del personal y recuperación de contraseña).
+# Plantillas en español. La invitación sirve al personal y a las familias: el cuerpo
+# cambia con .Data.tipo (N-106). En la nube se copian en el panel (§12.1).
 [auth.email.template.invite]
-subject = "Invitación al sistema de asistencia — I. E. Alfonso Ugarte"
+subject = "Activa tu cuenta — Sistema de asistencia Alfonso Ugarte"
 content_path = "./supabase/templates/invitacion.html"
 
 [auth.email.template.recovery]

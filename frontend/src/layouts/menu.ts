@@ -21,6 +21,7 @@ import {
   IdCard,
   Settings,
   Users,
+  UsersRound,
 } from 'lucide-react'
 
 import type { RolPersonal } from '../types/acceso'
@@ -192,6 +193,8 @@ export const GRUPOS_MENU: GrupoMenu[] = [
         roles: ['ADMIN', 'AUXILIAR'],
         activoEn: RUTAS_CONFIGURACION,
       },
+      // Para el personal que también es madre, padre o apoderado (ADR-14, N-117).
+      { ruta: '/mi-familia', texto: 'Mi familia', Icono: UsersRound, roles: null },
     ],
   },
 ]

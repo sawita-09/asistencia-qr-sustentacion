@@ -37,3 +37,7 @@ services:
       # URL pública del sitio (Cloudflare Pages), para los enlaces de invitación.
       - key: FRONTEND_URL
         sync: false
+      # CAPTCHA del registro de familias (docs/operacion/registro-familias.md). Vacía:
+      # la API funciona y solo ese registro responde «no disponible» (N-119).
+      - key: TURNSTILE_SECRET_KEY
+        sync: false

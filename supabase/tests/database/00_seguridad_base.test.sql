@@ -2,7 +2,7 @@
 -- TODOS los objetos de `app` y `api`: protegen también las migraciones futuras.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(17);
+select plan(18);
 
 -- Esquemas -------------------------------------------------------------------
 select has_schema('app');
@@ -58,6 +58,12 @@ select is(
     where n.nspname = 'api' and has_function_privilege('anon', p.oid, 'EXECUTE')),
   0,
   'ninguna función de api es ejecutable por anon'
+);
+select is(
+  (select coalesce(array_agg(p.proname::text order by p.proname), '{}') from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'api' and has_function_privilege('service_role', p.oid, 'EXECUTE')),
+  array['familia_aviso_privacidad', 'familia_registro_confirmar', 'familia_registro_reservar'],
+  'service_role (la clave secreta de la API) solo ejecuta el registro público de familias y su aviso'
 );
 select is(
   (select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace

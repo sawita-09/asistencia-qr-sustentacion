@@ -28,6 +28,14 @@ class Settings(BaseSettings):
     # URL pública del frontend (enlaces de invitación y recuperación).
     frontend_url: str = "http://127.0.0.1:5173"
 
+    # Cloudflare Turnstile (CAPTCHA del registro de familias, N-101). En pruebas
+    # (APP_ENV=test) no se verifica; sin ella, solo el registro responde 503 (N-119).
+    # Para desarrollo local sirve la clave de prueba de Cloudflare que siempre aprueba.
+    turnstile_secret_key: SecretStr = SecretStr("")
+
+    def captcha_obligatorio(self) -> bool:
+        return self.app_env != "test"
+
     def problema_clave_secreta(self) -> str | None:
         """Explica por qué la clave secreta no sirve para administrar Auth (sin revelarla).
 

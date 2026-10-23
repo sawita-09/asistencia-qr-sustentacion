@@ -16,6 +16,7 @@ from app.modules.access.router import router as access_router
 from app.modules.attendance.router import router as attendance_router
 from app.modules.corrections.router import router as corrections_router
 from app.modules.credentials.router import router as credentials_router
+from app.modules.family.router import router as family_router
 from app.modules.imports.router import router as imports_router
 from app.modules.incidents.router import router as incidents_router
 from app.modules.monthly.router import router as monthly_router
@@ -36,6 +37,12 @@ async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
     if problema:
         logging.getLogger(__name__).error(
             "Configuración: %s. No se podrá invitar personal.", problema
+        )
+    # N-119: sin la clave de Turnstile la API arranca igual; solo el registro de
+    # familias responde 503 hasta configurarla.
+    if settings.captcha_obligatorio() and not settings.turnstile_secret_key.get_secret_value():
+        logging.getLogger(__name__).error(
+            "Configuración: falta TURNSTILE_SECRET_KEY. El registro de familias no está disponible."
         )
     # Un solo cliente HTTP compartido; la identidad va en cada petición, nunca en el cliente.
     async with httpx.AsyncClient(timeout=settings.supabase_timeout_segundos) as http:
@@ -69,6 +76,7 @@ def create_app() -> FastAPI:
     app.include_router(operational_rules_router, prefix=API_PREFIX)
     app.include_router(tasks_router, prefix=API_PREFIX)
     app.include_router(incidents_router, prefix=API_PREFIX)
+    app.include_router(family_router, prefix=API_PREFIX)
     app.include_router(monthly_router, prefix=API_PREFIX)
     app.include_router(reports_router, prefix=API_PREFIX)
     return app

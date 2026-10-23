@@ -35,6 +35,11 @@ export async function reenviarAlBackend(
   // La API no usa cookies: no se reenvían.
   cabeceras.delete('cookie')
   cabeceras.set('X-Forwarded-Host', origen.host)
+  // IP del visitante para los límites del registro de familias (N-112). La pone
+  // Cloudflare (CF-Connecting-IP); la que mande el navegador se descarta.
+  cabeceras.delete('X-Cliente-IP')
+  const ip = solicitud.headers.get('CF-Connecting-IP')
+  if (ip) cabeceras.set('X-Cliente-IP', ip)
   const conCuerpo = solicitud.method !== 'GET' && solicitud.method !== 'HEAD'
   try {
     return await enviar(destino.toString(), {
