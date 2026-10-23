@@ -106,6 +106,9 @@ jobs:
         working-directory: backend
       - run: npx playwright install --with-deps chromium
         working-directory: frontend
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
       - name: Pila efímera con datos ficticios y pruebas Playwright
         run: DETENER=1 bash supabase/e2e/entorno_e2e.sh
       - uses: actions/upload-artifact@v4
