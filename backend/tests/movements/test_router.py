@@ -294,3 +294,183 @@ def test_fuera_ahora_filtra_por_fecha_y_aula(cliente: TestClient, supabase: Supa
     assert respuesta.status_code == 200
     assert respuesta.json()["filas"][0]["minutos_retraso"] == 30
     assert supabase.llamadas[0][1] == {"p_fecha": "2026-10-20", "p_aula_id": AULA}
+
+
+# --- Permanencias y pendientes (F10c) ---------------------------------------------------------
+
+PERMANENCIA = {
+    "id": "77777777-0000-0000-0000-000000000001",
+    "tipo": "PERMANENCIA",
+    "desde": "2026-10-20",
+    "hasta": "2026-10-24",
+    "hora_limite": "17:30:00",
+    "motivo": "Ensayo del desfile",
+    "autoriza": "Director",
+    "responsable": "Prof. Rivas",
+    "responsable_cuenta": {"id": "88888888-0000-0000-0000-000000000001", "nombre": "Ana Rivas"},
+    "registrada_en": "2026-10-20T14:00:00+00:00",
+    "registrada_por": "Auxiliar Uno",
+    "anulada_en": None,
+    "motivo_anulacion": None,
+    "estudiantes": [
+        {
+            "estudiante_id": E1,
+            "codigo": "EST-000001",
+            "apellidos": "Quispe",
+            "nombres": "Ana",
+            "quitado_en": None,
+            "motivo_quitado": None,
+        }
+    ],
+}
+
+
+def test_crear_permanencia_envia_la_lista_de_estudiantes(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    supabase.respuestas["permanencia_crear"] = PERMANENCIA
+    respuesta = cliente.post(
+        "/api/v1/movimientos/permanencias",
+        headers=CABECERAS,
+        json={
+            "operation_id": OP,
+            "estudiantes": [E1],
+            "desde": "2026-10-20",
+            "hasta": "2026-10-24",
+            "hora_limite": "17:30",
+            "motivo": "Ensayo del desfile",
+            "autoriza": "Director",
+            "responsable": " Prof. Rivas ",
+        },
+    )
+    assert respuesta.status_code == 201
+    assert respuesta.json()["responsable_cuenta"]["nombre"] == "Ana Rivas"
+    assert supabase.llamadas[0][1] == {
+        "p_operation_id": OP,
+        "p_desde": "2026-10-20",
+        "p_hasta": "2026-10-24",
+        "p_hora_limite": "17:30:00",
+        "p_motivo": "Ensayo del desfile",
+        "p_autoriza": "Director",
+        "p_responsable": "Prof. Rivas",
+        "p_responsable_cuenta_id": None,
+        "p_estudiantes": [E1],
+    }
+
+
+def test_crear_permanencia_exige_estudiantes_y_responsable(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    base = {
+        "operation_id": OP,
+        "desde": "2026-10-20",
+        "hora_limite": "17:30",
+        "motivo": "Taller",
+        "autoriza": "Director",
+    }
+    sin_estudiantes = cliente.post(
+        "/api/v1/movimientos/permanencias",
+        headers=CABECERAS,
+        json={**base, "estudiantes": [], "responsable": "Prof. Rivas"},
+    )
+    sin_responsable = cliente.post(
+        "/api/v1/movimientos/permanencias",
+        headers=CABECERAS,
+        json={**base, "estudiantes": [E1]},
+    )
+    assert sin_estudiantes.status_code == 422
+    assert sin_responsable.status_code == 422
+    assert supabase.llamadas == []
+
+
+def test_anular_y_quitar_permanencia(cliente: TestClient, supabase: SupabaseFalso) -> None:
+    anulada = {
+        **PERMANENCIA,
+        "anulada_en": "2026-10-20T15:00:00+00:00",
+        "motivo_anulacion": "Se suspendió",
+    }
+    supabase.respuestas["permanencia_anular"] = anulada
+    supabase.respuestas["permanencia_quitar_estudiante"] = PERMANENCIA
+    id_ = PERMANENCIA["id"]
+
+    anular = cliente.post(
+        f"/api/v1/movimientos/permanencias/{id_}/anular",
+        headers=CABECERAS,
+        json={"operation_id": OP, "motivo": "Se suspendió"},
+    )
+    quitar = cliente.post(
+        f"/api/v1/movimientos/permanencias/{id_}/quitar",
+        headers=CABECERAS,
+        json={"operation_id": OP, "estudiante_id": E1, "motivo": "No participa"},
+    )
+    assert anular.json()["motivo_anulacion"] == "Se suspendió"
+    assert quitar.status_code == 200
+    assert supabase.llamadas[0][1] == {
+        "p_operation_id": OP,
+        "p_permanencia_id": id_,
+        "p_motivo": "Se suspendió",
+    }
+    assert supabase.llamadas[1][1]["p_estudiante_id"] == E1
+
+
+def test_permanencias_del_dia_y_responsables(cliente: TestClient, supabase: SupabaseFalso) -> None:
+    supabase.respuestas["permanencias_listar"] = {
+        "fecha": "2026-10-20",
+        "generado_en": "2026-10-20T22:00:00+00:00",
+        "permanencias": [
+            {
+                **PERMANENCIA,
+                "situacion": [{"estudiante_id": E1, "estado": "VENCIDA", "aula": "1.º A"}],
+            }
+        ],
+    }
+    supabase.respuestas["personal_referencia_listar"] = [
+        {"id": "88888888-0000-0000-0000-000000000001", "nombre": "Ana Rivas", "roles": ["DOCENTE"]}
+    ]
+    lista = cliente.get("/api/v1/movimientos/permanencias?fecha=2026-10-20", headers=CABECERAS)
+    personas = cliente.get("/api/v1/movimientos/responsables", headers=CABECERAS)
+    assert lista.json()["permanencias"][0]["situacion"][0]["estado"] == "VENCIDA"
+    assert personas.json() == [
+        {"id": "88888888-0000-0000-0000-000000000001", "nombre": "Ana Rivas", "roles": ["DOCENTE"]}
+    ]
+    assert supabase.llamadas[0][1] == {"p_fecha": "2026-10-20"}
+
+
+def test_pendientes_de_salida_por_grado(cliente: TestClient, supabase: SupabaseFalso) -> None:
+    supabase.respuestas["pendientes_salida"] = {
+        "fecha": "2026-10-20",
+        "generado_en": "2026-10-20T22:00:00+00:00",
+        "alcance": "GRADO",
+        "conteos": {
+            "SIN_SALIDA": 1,
+            "TEMPORAL_SIN_RETORNO": 0,
+            "PERMANENCIA_VENCIDA": 0,
+            "AUTOMATICA_SIN_CONFIRMAR": 0,
+        },
+        "filas": [
+            {
+                "estudiante_id": E1,
+                "codigo": "EST-000001",
+                "apellidos": "Quispe",
+                "nombres": "Ana",
+                "aula_id": AULA,
+                "aula": "1.º A",
+                "categoria": "SIN_SALIDA",
+                "ingreso": {"hora": "07:20:00", "origen": "QR"},
+                "ultimo": {**HECHO, "tipo": "INGRESO", "autorizacion": None},
+                "minutos_retraso": None,
+                "permanencia": None,
+            }
+        ],
+    }
+    respuesta = cliente.get(
+        "/api/v1/movimientos/pendientes?fecha=2026-10-20&grado=1", headers=CABECERAS
+    )
+    fuera_de_rango = cliente.get(
+        "/api/v1/movimientos/pendientes?fecha=2026-10-20&grado=9", headers=CABECERAS
+    )
+    assert respuesta.status_code == 200
+    assert respuesta.json()["conteos"]["SIN_SALIDA"] == 1
+    assert respuesta.json()["filas"][0]["categoria"] == "SIN_SALIDA"
+    assert fuera_de_rango.status_code == 422
+    assert supabase.llamadas[0][1] == {"p_fecha": "2026-10-20", "p_aula_id": None, "p_grado": 1}

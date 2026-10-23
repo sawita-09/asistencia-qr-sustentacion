@@ -5,7 +5,8 @@ from datetime import date
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
+from pydantic import TypeAdapter
 
 from app.core.security import RequestId, Token
 from app.core.supabase import SupabaseClient, get_supabase
@@ -13,9 +14,16 @@ from app.modules.attendance.schemas import ResultadoAsistencia
 from app.modules.corrections.schemas import DiaEstudiante
 from app.modules.movements.schemas import (
     AnulacionEntrada,
+    AnulacionPermanenciaEntrada,
     ConversionEntrada,
     FueraAhora,
+    PendientesSalida,
+    Permanencia,
+    PermanenciaEntrada,
+    PermanenciasDelDia,
+    QuitarEstudianteEntrada,
     ReingresoEntrada,
+    Responsable,
     RetornoEntrada,
     SalidaAnticipadaEntrada,
     SalidaTemporalEntrada,
@@ -23,6 +31,7 @@ from app.modules.movements.schemas import (
 
 router = APIRouter(prefix="/movimientos", tags=["movimientos"])
 Cliente = Annotated[SupabaseClient, Depends(get_supabase)]
+_responsables = TypeAdapter(list[Responsable])
 
 
 def _texto(valor: Any) -> Any:
@@ -167,3 +176,114 @@ async def fuera_ahora(
         "movimientos_fuera", _parametros(p_fecha=fecha, p_aula_id=aula_id), token, request_id
     )
     return FueraAhora.model_validate(resultado)
+
+
+# --- Permanencias autorizadas (F10c, RF-SAL-06) -----------------------------------------------
+
+
+@router.post("/permanencias", status_code=status.HTTP_201_CREATED)
+async def crear_permanencia(
+    datos: PermanenciaEntrada, cliente: Cliente, token: Token, request_id: RequestId
+) -> Permanencia:
+    """Permanencia individual o grupal después de la salida (N-62 a N-64, N-68)."""
+    resultado = await cliente.rpc(
+        "permanencia_crear",
+        _parametros(
+            p_operation_id=datos.operation_id,
+            p_desde=datos.desde,
+            p_hasta=datos.hasta,
+            p_hora_limite=datos.hora_limite,
+            p_motivo=datos.motivo,
+            p_autoriza=datos.autoriza,
+            p_responsable=datos.responsable,
+            p_responsable_cuenta_id=datos.responsable_cuenta_id,
+        )
+        | {"p_estudiantes": [str(e) for e in datos.estudiantes]},
+        token,
+        request_id,
+    )
+    return Permanencia.model_validate(resultado)
+
+
+@router.post("/permanencias/{permanencia_id}/anular")
+async def anular_permanencia(
+    permanencia_id: UUID,
+    datos: AnulacionPermanenciaEntrada,
+    cliente: Cliente,
+    token: Token,
+    request_id: RequestId,
+) -> Permanencia:
+    """Anula toda la permanencia, con motivo; las salidas registradas no cambian (N-67)."""
+    resultado = await cliente.rpc(
+        "permanencia_anular",
+        _parametros(
+            p_operation_id=datos.operation_id,
+            p_permanencia_id=permanencia_id,
+            p_motivo=datos.motivo,
+        ),
+        token,
+        request_id,
+    )
+    return Permanencia.model_validate(resultado)
+
+
+@router.post("/permanencias/{permanencia_id}/quitar")
+async def quitar_estudiante(
+    permanencia_id: UUID,
+    datos: QuitarEstudianteEntrada,
+    cliente: Cliente,
+    token: Token,
+    request_id: RequestId,
+) -> Permanencia:
+    """Quita a un estudiante de la permanencia, con motivo (N-67)."""
+    resultado = await cliente.rpc(
+        "permanencia_quitar_estudiante",
+        _parametros(
+            p_operation_id=datos.operation_id,
+            p_permanencia_id=permanencia_id,
+            p_estudiante_id=datos.estudiante_id,
+            p_motivo=datos.motivo,
+        ),
+        token,
+        request_id,
+    )
+    return Permanencia.model_validate(resultado)
+
+
+@router.get("/permanencias")
+async def permanencias_del_dia(
+    cliente: Cliente, token: Token, request_id: RequestId, fecha: date | None = None
+) -> PermanenciasDelDia:
+    resultado = await cliente.rpc(
+        "permanencias_listar", _parametros(p_fecha=fecha), token, request_id
+    )
+    return PermanenciasDelDia.model_validate(resultado)
+
+
+@router.get("/responsables")
+async def responsables(cliente: Cliente, token: Token, request_id: RequestId) -> list[Responsable]:
+    """Personal activo (solo nombres y roles) para la cuenta opcional del responsable (N-68)."""
+    return _responsables.validate_python(
+        await cliente.rpc("personal_referencia_listar", {}, token, request_id)
+    )
+
+
+# --- Pendientes de salida (RF-SAL-08) ---------------------------------------------------------
+
+
+@router.get("/pendientes")
+async def pendientes_de_salida(
+    cliente: Cliente,
+    token: Token,
+    request_id: RequestId,
+    fecha: date,
+    aula_id: UUID | None = None,
+    grado: Annotated[int | None, Query(ge=1, le=5)] = None,
+) -> PendientesSalida:
+    resultado = await cliente.rpc(
+        "pendientes_salida",
+        _parametros(p_fecha=fecha, p_aula_id=aula_id, p_grado=grado),
+        token,
+        request_id,
+    )
+    return PendientesSalida.model_validate(resultado)

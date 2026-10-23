@@ -1,6 +1,12 @@
 import type { ResultadoAsistencia } from '../types/asistencia'
 import type { DiaEstudiante } from '../types/correcciones'
-import type { FueraAhora } from '../types/movimientos'
+import type {
+  FueraAhora,
+  PendientesSalida,
+  Permanencia,
+  PermanenciasDelDia,
+  Responsable,
+} from '../types/movimientos'
 import { solicitar } from './api'
 
 export type DatosSalidaAutorizada = {
@@ -17,6 +23,18 @@ export type DatosRetorno = {
   fecha: string
   hora_observada?: string | null
   nota?: string | null
+}
+
+export type DatosPermanencia = {
+  estudiantes: string[]
+  desde: string
+  hasta?: string | null
+  hora_limite: string
+  /** La actividad. */
+  motivo: string
+  autoriza: string
+  responsable: string
+  responsable_cuenta_id?: string | null
 }
 
 const conOperacion = (operationId: string, datos: object) => ({
@@ -59,4 +77,33 @@ export const servicioMovimientos = {
     solicitar<DiaEstudiante>('POST', '/movimientos/anulaciones', conOperacion(operationId, datos)),
   fuera: (filtros: { fecha?: string; aula_id?: string } = {}, senal?: AbortSignal) =>
     solicitar<FueraAhora>('GET', '/movimientos/fuera', { consulta: filtros, senal }),
+  // Permanencias autorizadas (F10c, RF-SAL-06).
+  crearPermanencia: (operationId: string, datos: DatosPermanencia) =>
+    solicitar<Permanencia>('POST', '/movimientos/permanencias', conOperacion(operationId, datos)),
+  anularPermanencia: (operationId: string, permanenciaId: string, motivo: string) =>
+    solicitar<Permanencia>(
+      'POST',
+      `/movimientos/permanencias/${permanenciaId}/anular`,
+      conOperacion(operationId, { motivo }),
+    ),
+  quitarDePermanencia: (
+    operationId: string,
+    permanenciaId: string,
+    datos: { estudiante_id: string; motivo: string },
+  ) =>
+    solicitar<Permanencia>(
+      'POST',
+      `/movimientos/permanencias/${permanenciaId}/quitar`,
+      conOperacion(operationId, datos),
+    ),
+  permanencias: (fecha?: string, senal?: AbortSignal) =>
+    solicitar<PermanenciasDelDia>('GET', '/movimientos/permanencias', {
+      consulta: { fecha },
+      senal,
+    }),
+  responsables: (senal?: AbortSignal) =>
+    solicitar<Responsable[]>('GET', '/movimientos/responsables', { senal }),
+  // Pendientes de salida (RF-SAL-08).
+  pendientes: (filtros: { fecha: string; aula_id?: string; grado?: number }, senal?: AbortSignal) =>
+    solicitar<PendientesSalida>('GET', '/movimientos/pendientes', { consulta: filtros, senal }),
 }
