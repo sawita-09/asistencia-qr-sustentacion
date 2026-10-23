@@ -16,6 +16,8 @@ type Props<TResultado> = {
   requiereMotivo?: boolean
   /** Etiqueta del texto obligatorio (por defecto «Motivo»; p. ej. «Resolución»). */
   etiquetaMotivo?: string
+  /** Largo máximo del texto (por defecto 500, el del motivo). */
+  largoMaximo?: number
   /** Campos adicionales (controlados por el contenedor). */
   children?: ReactNode
   /** Validación de los campos adicionales; devuelve el mensaje de error o null. */
@@ -37,6 +39,7 @@ export function DialogoMotivo<TResultado>({
   peligro = false,
   requiereMotivo = true,
   etiquetaMotivo = 'Motivo',
+  largoMaximo = 500,
   children,
   validar,
   ejecutar,
@@ -96,7 +99,7 @@ export function DialogoMotivo<TResultado>({
             value={motivo}
             onChange={(e) => setMotivo(e.target.value)}
             error={error}
-            maxLength={500}
+            maxLength={largoMaximo}
           />
         ) : error ? (
           <p className="text-xs text-peligro" role="alert">

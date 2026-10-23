@@ -4,6 +4,8 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 
 import { tieneAlgunRol, useCuenta, useSesion } from '../auth/contexto'
 import { Escudo } from '../components/Escudo'
+import { useConsulta } from '../hooks/useConsulta'
+import { servicioIncidencias } from '../services/incidencias'
 import { ETIQUETA_ROL } from '../types/acceso'
 import { GRUPOS_MENU } from './menu'
 import { PanelAvisos } from './PanelAvisos'
@@ -35,6 +37,13 @@ export function LayoutAutenticado() {
     ...g,
     elementos: g.elementos.filter((e) => tieneAlgunRol(cuenta.roles, e.roles)),
   })).filter((g) => g.elementos.length > 0)
+  // N-93: incidencias que el auxiliar puede asumir; se revisa al cambiar de pantalla.
+  const esAuxiliar = tieneAlgunRol(cuenta.roles, ['AUXILIAR'])
+  const porAsumir = useConsulta(
+    `incidencias-contador:${ubicacion.pathname}:${esAuxiliar}`,
+    (senal) => (esAuxiliar ? servicioIncidencias.contador(senal) : Promise.resolve(null)),
+  )
+  const contadores = { incidencias: porAsumir.datos?.por_asumir ?? 0 }
 
   // En el celular, el menú se cierra al navegar y con la tecla Esc.
   const [rutaAnterior, setRutaAnterior] = useState(ubicacion.pathname)
@@ -126,40 +135,53 @@ export function LayoutAutenticado() {
                 </p>
               ) : null}
               <ul className="flex flex-col gap-0.5">
-                {grupo.elementos.map(({ ruta, texto, Icono, activoEn }) => (
-                  <li key={ruta}>
-                    <NavLink
-                      to={ruta}
-                      end={ruta === '/'}
-                      title={contraido ? texto : undefined}
-                      className={({ isActive }) =>
-                        `flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-sm ${
-                          contraido ? 'md:justify-center md:px-0' : ''
-                        } ${
-                          isActive || activoEn?.includes(ubicacion.pathname)
-                            ? 'bg-primario font-semibold text-sobre-primario'
-                            : 'text-texto hover:bg-primario-suave'
-                        }`
-                      }
-                    >
-                      {({ isActive: actual }) => {
-                        const isActive = actual || Boolean(activoEn?.includes(ubicacion.pathname))
-                        return (
-                          <>
-                            <Icono className="size-4 shrink-0" aria-hidden="true" />
-                            <span className={`flex-1 ${textoOculto}`}>{texto}</span>
-                            {isActive ? (
-                              <span
-                                aria-hidden="true"
-                                className={`size-2 rounded-full bg-acento-amarillo ${soloAbierto}`}
-                              />
-                            ) : null}
-                          </>
-                        )
-                      }}
-                    </NavLink>
-                  </li>
-                ))}
+                {grupo.elementos.map(({ ruta, texto, Icono, activoEn, contador }) => {
+                  const numero = contador ? contadores[contador] : 0
+                  return (
+                    <li key={ruta}>
+                      <NavLink
+                        to={ruta}
+                        end={ruta === '/'}
+                        title={
+                          contraido ? (numero > 0 ? `${texto} (${numero})` : texto) : undefined
+                        }
+                        className={({ isActive }) =>
+                          `flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-sm ${
+                            contraido ? 'md:justify-center md:px-0' : ''
+                          } ${
+                            isActive || activoEn?.includes(ubicacion.pathname)
+                              ? 'bg-primario font-semibold text-sobre-primario'
+                              : 'text-texto hover:bg-primario-suave'
+                          }`
+                        }
+                      >
+                        {({ isActive: actual }) => {
+                          const isActive = actual || Boolean(activoEn?.includes(ubicacion.pathname))
+                          return (
+                            <>
+                              <Icono className="size-4 shrink-0" aria-hidden="true" />
+                              <span className={`flex-1 ${textoOculto}`}>{texto}</span>
+                              {numero > 0 ? (
+                                <span
+                                  className={`rounded-full bg-acento-amarillo px-2 text-xs font-semibold text-texto ${soloAbierto}`}
+                                >
+                                  {numero}
+                                  <span className="sr-only"> por asumir</span>
+                                </span>
+                              ) : null}
+                              {isActive ? (
+                                <span
+                                  aria-hidden="true"
+                                  className={`size-2 rounded-full bg-acento-amarillo ${soloAbierto}`}
+                                />
+                              ) : null}
+                            </>
+                          )
+                        }}
+                      </NavLink>
+                    </li>
+                  )
+                })}
               </ul>
             </div>
           ))}
