@@ -8,12 +8,16 @@ import { useConsulta } from '../../hooks/useConsulta'
 import {
   desuscribir,
   endpointActual,
+  esBrave,
   permisoAvisos,
   soporteAvisos,
   suscribir,
 } from '../../lib/avisosNavegador'
 import { ErrorApi, nuevoOperationId } from '../../services/api'
 import { servicioAvisos } from '../../services/avisos'
+
+export const MENSAJE_BRAVE =
+  'Brave tiene apagados los avisos de los sitios web. En Brave para computadora, actívalos en Configuración → Privacidad y seguridad → «Usar los servicios de Google para la mensajería push» y vuelve a intentar. Si tu Brave no tiene esa opción (por ejemplo, en el celular), usa Chrome para recibir los avisos.'
 
 async function cargarEstado(senal: AbortSignal) {
   const soporte = soporteAvisos()
@@ -44,10 +48,14 @@ export function AvisosDispositivo() {
       await accion()
       consulta.recargar()
     } catch (e) {
+      // Un fallo del navegador (no de la API) en Brave casi siempre es su servicio de avisos apagado.
+      const brave = !(e instanceof ErrorApi) && (await esBrave())
       setError(
         e instanceof ErrorApi
           ? e.message
-          : 'No se pudo cambiar los avisos de este celular. Intenta de nuevo.',
+          : brave
+            ? MENSAJE_BRAVE
+            : 'No se pudo cambiar los avisos de este celular. Intenta de nuevo.',
       )
     } finally {
       setOcupado(false)

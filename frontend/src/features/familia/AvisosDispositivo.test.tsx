@@ -8,6 +8,7 @@ const navegador = vi.hoisted(() => ({
   endpointActual: vi.fn<() => Promise<string | null>>(),
   suscribir: vi.fn(),
   desuscribir: vi.fn<() => Promise<void>>(),
+  esBrave: vi.fn<() => Promise<boolean>>(),
 }))
 vi.mock('../../lib/avisosNavegador', () => navegador)
 
@@ -26,6 +27,7 @@ beforeEach(() => {
   navegador.permisoAvisos.mockReturnValue('default')
   navegador.endpointActual.mockResolvedValue(null)
   navegador.desuscribir.mockResolvedValue()
+  navegador.esBrave.mockResolvedValue(false)
   vi.spyOn(servicioAvisos, 'configuracion').mockResolvedValue({
     disponible: true,
     clave_publica: 'BClave',
@@ -135,5 +137,30 @@ describe('Avisos en este celular (F11e)', () => {
       'no entregó una suscripción de avisos válida',
     )
     expect(screen.getByRole('button', { name: 'Activar avisos' })).toBeInTheDocument()
+  })
+
+  test('en Brave, si el navegador no logra suscribirse, explica cómo activarlo o usar Chrome', async () => {
+    vi.spyOn(servicioAvisos, 'estado').mockResolvedValue({ activa: false, dispositivos: 0 })
+    navegador.suscribir.mockRejectedValue(
+      new DOMException('Registration failed - push service error', 'AbortError'),
+    )
+    navegador.esBrave.mockResolvedValue(true)
+    const activar = vi.spyOn(servicioAvisos, 'activar')
+    renderizarAutenticado(<AvisosDispositivo />, FAMILIA)
+    await userEvent.click(await screen.findByRole('button', { name: 'Activar avisos' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Usar los servicios de Google para la mensajería push',
+    )
+    expect(activar).not.toHaveBeenCalled()
+  })
+
+  test('en otro navegador, el mismo fallo da el mensaje general', async () => {
+    vi.spyOn(servicioAvisos, 'estado').mockResolvedValue({ activa: false, dispositivos: 0 })
+    navegador.suscribir.mockRejectedValue(new DOMException('fallo', 'AbortError'))
+    renderizarAutenticado(<AvisosDispositivo />, FAMILIA)
+    await userEvent.click(await screen.findByRole('button', { name: 'Activar avisos' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'No se pudo cambiar los avisos de este celular',
+    )
   })
 })
