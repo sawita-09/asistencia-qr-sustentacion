@@ -535,6 +535,25 @@ begin
 end;
 $$;
 
+-- Resumen del hecho: la hora programada de la salida automática.
+create or replace function app.resumen_hecho(p_id uuid)
+returns jsonb
+language sql
+stable
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'id', h.id, 'tipo', h.tipo, 'origen', h.origen, 'fecha', h.fecha,
+    'hora_observada', h.hora_observada, 'registrada_en', h.registrada_en,
+    'clasificacion', h.clasificacion, 'motivo_codigo', h.motivo_codigo, 'nota', h.nota, 'motivo', h.motivo,
+    'aula_id', h.aula_id, 'aula', app.nombre_aula(x.grado, x.seccion),
+    'relacionado_id', h.relacionado_id, 'minutos_retraso', h.minutos_retraso, 'hora_programada', h.hora_programada,
+    'autorizacion', (select jsonb_build_object('id', m.id, 'tipo', m.tipo, 'motivo', m.motivo, 'autoriza', m.autoriza,
+                                               'hora_prevista_retorno', m.hora_prevista_retorno)
+                       from app.autorizacion_movimiento m where m.id = h.autorizacion_id))
+  from app.hecho_asistencia h join app.aula x on x.id = h.aula_id where h.id = p_id;
+$$;
+
 -- -----------------------------------------------------------------------------
 -- Programación (N-74): cada 5 minutos
 -- -----------------------------------------------------------------------------
