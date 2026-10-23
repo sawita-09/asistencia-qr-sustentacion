@@ -118,10 +118,12 @@ for intento in $(seq 1 30); do
 done
 
 echo "== API (puerto $PUERTO_BACKEND)"
+# Clave pública VAPID ficticia: en Playwright la suscripción del navegador se simula (F11e).
 (
   cd "$RAIZ/backend"
   APP_ENV=test SUPABASE_URL="http://127.0.0.1:$PUERTO_API" SUPABASE_PUBLISHABLE_KEY="$PUBLICABLE" \
   SUPABASE_SECRET_KEY="$SECRETA" FRONTEND_URL="http://127.0.0.1:$PUERTO_FRONTEND" LOG_LEVEL=WARNING \
+  VAPID_PUBLIC_KEY="BE2E$(printf 'A%.0s' $(seq 1 83))" \
   nohup uv run uvicorn app.main:app --host 127.0.0.1 --port "$PUERTO_BACKEND" > "$TRABAJO/backend.log" 2>&1 &
   echo $! > "$TRABAJO/backend.pid"
 )
@@ -149,6 +151,8 @@ E2E_BASE_URL=http://127.0.0.1:$PUERTO_FRONTEND
 E2E_API_URL=http://127.0.0.1:$PUERTO_BACKEND/api/v1
 E2E_SUPABASE_URL=http://127.0.0.1:$PUERTO_API
 E2E_SUPABASE_PUBLISHABLE_KEY=$PUBLICABLE
+# Clave secreta de demostración de la pila local (pública, sin valor real): despacho de avisos.
+E2E_SUPABASE_SECRET_KEY=$SECRETA
 E2E_CORREO_URL=http://127.0.0.1:$PUERTO_CORREO
 E2E_DB_URL=$DB_URL
 E2E_TOKEN_QR=$E2E_TOKEN_QR
@@ -160,4 +164,6 @@ echo "== Listo: variables en $TRABAJO/entorno.env"
 if [[ "${DETENER:-0}" == "1" ]]; then
   trap apagar EXIT
   (cd "$RAIZ/frontend" && npm run test:e2e)
+  # Despacho de avisos (F11e) con el manejador real de la Edge Function.
+  deno run -A --config "$RAIZ/supabase/functions/despacho-avisos/deno.json" "$RAIZ/supabase/e2e/despacho_avisos.ts"
 fi

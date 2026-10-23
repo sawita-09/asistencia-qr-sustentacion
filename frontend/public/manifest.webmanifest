@@ -1,0 +1,15 @@
+{
+  "name": "Asistencia — I. E. Alfonso Ugarte",
+  "short_name": "Asistencia AU",
+  "description": "Asistencia escolar de la I. E. N.º 88021 «Alfonso Ugarte».",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f4f5f9",
+  "theme_color": "#232a7d",
+  "icons": [
+    { "src": "/iconos/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/iconos/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

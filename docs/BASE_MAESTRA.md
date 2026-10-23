@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.34 — 23 de octubre de 2026**.
+Versión documental: **2.36 — 23 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -453,7 +453,7 @@ Precisiones de F10e (incidencias docentes): **N-84** a **N-96** (sección 18).
 | RF-NOT-03 | Las incidencias nunca se notifican. Los recordatorios de corte de justificación quedan desactivados hasta definirlos. |
 | RF-NOT-04 | Diseño de canales extensible (adaptador por canal) para incorporar a futuro Telegram, WhatsApp o SMS desde la sesión del apoderado. |
 
-Precisiones de E3: **N-97** a **N-155** (sección 18).
+Precisiones de E3: **N-97** a **N-165** (sección 18).
 
 ### 6.14 Continuidad (E4)
 
@@ -689,7 +689,7 @@ flowchart TB
   - las reglas de elegibilidad (vínculo vigente, suscripción válida) se comprueban en SQL al reclamar;
   - no depende del backend de Render, que puede estar dormido, y su volumen (unas 25 mil invocaciones al mes) está dentro del plan gratuito;
   - entrega al menos una vez, con deduplicación.
-- Reglas del outbox (F11d): **N-145** a **N-155**.
+- Reglas del outbox (F11d): **N-145** a **N-155**. Web Push (F11e): **N-156** a **N-165**.
 
 ### 9.7 Contratos HTTP
 
@@ -795,7 +795,7 @@ No se afirma el cumplimiento automático de la Ley N.º 29733. La institución v
 | Frontend | **Cloudflare Pages** (o Netlify o Vercel) | Sitio estático. *Rewrite* `/api/*` hacia el backend para tener un mismo origen y evitar CORS. |
 | Backend FastAPI | **Render Free** (o un equivalente con contenedor gratuito) | **Se duerme tras unos 15 minutos sin tráfico** y tarda en despertar (medio minuto o más). Mitigación: ping cada 10 minutos de 06:30 a 15:30 los días lectivos (cron-job.org o GitHub Actions). Las tareas programadas no dependen de este servicio (las ejecuta `pg_cron`). |
 | Correo | **Brevo Free** (unos 300 correos al día) como SMTP de Supabase Auth | Ya se usó antes. Configurar SPF y DKIM si hay dominio. |
-| Web Push (E3) | VAPID propio (sin costo) | Sin proveedor de pago. |
+| Web Push (E3) | VAPID propio (sin costo) y la Edge Function `despacho-avisos` de Supabase | Sin proveedor de pago. La función solo se invoca si hay avisos pendientes, de 06:00 a 20:00 (N-160). Configuración: `docs/operacion/web-push.md` |
 | Monitoreo | UptimeRobot o cron-job.org | Alerta por correo al responsable. |
 | Repositorio y CI | GitHub (gratuito) | Ningún dato real en el repositorio ni en los artefactos de CI. |
 
@@ -1123,11 +1123,21 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-148 | **Correcciones (decidido el 23-10-2026):** se avisa todo cambio de la clasificación de un día que ya tenía clasificación, venga de donde venga (justificación, regularización, anulación, cierre deshecho, cambio de asignación), y la anulación de un movimiento ya avisado («Se anuló la salida de las 10:15»). Si al deshacer un cierre el día queda sin registro y la F ya había salido, la corrección dice «Aún sin registro». Solo del año escolar actual (N-138) |
 | N-149 | **Cuándo se genera (decidido el 23-10-2026):** solo si el estudiante tiene en ese momento un vínculo **aprobado** cuyo apoderado tiene al menos una suscripción **activa**; se vuelve a comprobar al reclamar. Un vínculo aprobado después no recibe avisos anteriores. Hasta F11e no hay suscripciones, así que no se genera nada |
 | N-150 | **Suscripción (decidido el 23-10-2026):** F11d crea solo la estructura de `suscripcion` (por apoderado y canal). El alta, la baja y la protección de los datos de destino (Vault u otra) se deciden en F11e |
-| N-151 | **Plazos del despacho (decidido el 23-10-2026):** un aviso vence **12 horas** después de crearse; cada entrega admite **5 intentos** con esperas de 1, 2, 4, 8 y 16 minutos; el reclamo dura **2 minutos** |
+| N-151 | **Plazos del despacho (decidido el 23-10-2026):** un aviso vence **12 horas** después de crearse; cada entrega admite **5 intentos** con esperas de 1, 2, 4 y 8 minutos entre ellos (**precisado el 23-10-2026**: entre 5 intentos caben 4 esperas; el texto original decía «1, 2, 4, 8 y 16»); el reclamo dura **2 minutos** |
 | N-152 | **Conservación de los avisos (decidido el 23-10-2026, §10):** los avisos cerrados se borran a los **30 días** con una tarea diaria. No se audita cada aviso: la entrega es su registro. «Enviado» no significa «leído» |
 | N-153 | **Contenido del outbox (decidido el 23-10-2026, §11.5):** solo códigos (tipo, fecha, hora, clasificación, movimiento), **sin nombres**. El texto de la pantalla bloqueada se decide en F11e |
 | N-154 | **Hechos de otro día (decidido el 23-10-2026):** un hecho registrado con una fecha distinta de la fecha escolar del momento (por ejemplo, un ingreso manual de ayer) se avisa como **corrección**, no como «ingresó» |
 | N-155 | **Quién despacha (decidido el 23-10-2026, ADR-04):** `service_role` (la Edge Function de F11e) ejecuta solo las dos RPC de despacho (reclamar y registrar el resultado), además del registro público de familias |
+| N-156 | **Texto en la pantalla bloqueada (decidido el 23-10-2026, F11e, §11.5, completa N-153):** solo el **nombre de pila** del estudiante y el hecho, sin apellidos, ID, motivos ni quién registró. Ejemplos: «Ana ingresó a las 07:42 · Tardanza», «Ana: falta del 23/10», «Corrección: Ana, falta justificada el 20/10», «Ana salió a las 13:05 (salida automática)». El contenido viaja cifrado de extremo a extremo (Web Push) |
+| N-157 | **Protección del destino (decidido el 23-10-2026, completa N-150):** por control de acceso: esquema privado, solo lo recibe el despachador, nunca va a registros ni a la auditoría. Sin cifrado adicional. Solo se aceptan destinos de servicios de avisos conocidos (Google, Mozilla, Apple, Microsoft), para que el despachador no envíe a cualquier dirección |
+| N-158 | **Celulares por apoderado (decidido el 23-10-2026):** hasta **5** suscripciones activas; activar una sexta da de baja la más antigua |
+| N-159 | **Cerrar sesión (decidido el 23-10-2026):** desactiva los avisos de ese celular (equipos compartidos). La expiración por inactividad (N-143) no los desactiva |
+| N-160 | **Horario del despacho (decidido el 23-10-2026, precisa N-08):** de **06:00 a 20:00** (hora de Lima), **todos los días**; `pg_cron` revisa cada minuto y solo llama a la Edge Function si hay entregas pendientes. Lo generado de noche sale a las 06:00 si no venció (N-151). El motivo es no despertar a las familias de noche |
+| N-161 | **Al tocar el aviso (decidido el 23-10-2026):** abre la asistencia de ese hijo en el día del aviso |
+| N-162 | **iPhone (decidido el 23-10-2026):** el sitio tiene manifiesto para instalarse en la pantalla de inicio; la pantalla de avisos explica ese paso, que Apple exige para recibir avisos |
+| N-163 | **Quién activa los avisos (decidido el 23-10-2026, ADR-14):** cualquier apoderado (también el personal que es apoderado), aunque sus vínculos sigan pendientes; los avisos llegan cuando se aprueben (N-149) |
+| N-164 | **Auditoría de los avisos (decidido el 23-10-2026):** se auditan la activación y la desactivación, sin los datos de destino |
+| N-165 | **Contacto VAPID (decidido el 23-10-2026):** el correo de la desarrolladora mientras la institución no tenga uno propio. Se configura como secreto de la Edge Function; nunca va al repositorio |
 
 **Abiertos**
 
@@ -1137,8 +1147,9 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-19 | **Filas repetidas en la nómina** (**ratificado el 20-10-2026**): una fila **idéntica** a otra se cuenta una vez y se informa en la vista previa; el mismo documento con datos distintos **rechaza** la nómina | Decidido: así funciona el lector |
 | N-20 | **Documento ya registrado con otro nombre o fecha de nacimiento** (**ratificado el 20-10-2026**): la fila queda **en conflicto** y no se importa; se revisa en la ficha (corrección con motivo) y se vuelve a importar. Nunca se une ni se corrige solo | Decidido: así funciona la importación |
 | N-21 | **Silueta por sexo en el carnet:** la Base no guarda el sexo del estudiante (N-02). Para imprimir una silueta de hombre y otra de mujer habría que guardarlo (la nómina lo trae; el registro manual tendría que pedirlo) | El carnet lleva una **silueta neutra** |
+| N-166 | **IA en el proyecto (idea del 23-10-2026, no aprobada):** el proyecto académico pide incorporar IA. Ideas que se mantienen como posibles: (1) asistente de consultas del personal en lenguaje natural, donde el modelo solo traduce la pregunta a una consulta de lectura ya existente y nunca ve los datos; (2) ayuda para familias que responde solo con el manual y el aviso de privacidad; (3) alertas tempranas de patrones de asistencia, comparando a cada estudiante con su propia línea base y la de su aula, para que una persona revise. Ninguna envía datos de menores a servicios externos (§3.1 de AGENTS.md, Ley 29733) | No se implementa. Si se aprueba, se registra con un ADR y se planifica como fase propia después de E3 |
 
-Los pendientes nuevos se registran aquí con el siguiente número (N-156…).
+Los pendientes nuevos se registran aquí con el siguiente número (N-167…).
 
 ## 19. Riesgos vigentes
 
@@ -1157,6 +1168,15 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-156…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.36 — 23 de octubre de 2026
+
+- Reglas de **F11e — Web Push** que no estaban en la Base: texto en la pantalla bloqueada, protección del destino, celulares por apoderado, cerrar sesión, horario del despacho, al tocar el aviso, iPhone, quién activa, auditoría y contacto VAPID. Decisiones **N-156** a **N-165**. Nuevo pendiente abierto **N-166** (ideas de IA, no aprobadas). Siguiente pendiente: **N-167**.
+- §12.1: la fila de Web Push nombra la Edge Function `despacho-avisos` y su guía `docs/operacion/web-push.md`.
+
+### v2.35 — 23 de octubre de 2026
+
+- **N-151** precisado: entre 5 intentos hay 4 esperas (1, 2, 4 y 8 minutos), como quedó implementado en F11d. Siguiente pendiente: **N-156**.
 
 ### v2.34 — 23 de octubre de 2026
 

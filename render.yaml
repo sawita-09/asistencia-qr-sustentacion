@@ -41,3 +41,7 @@ services:
       # la API funciona y solo ese registro responde «no disponible» (N-119).
       - key: TURNSTILE_SECRET_KEY
         sync: false
+      # Clave pública VAPID de los avisos al celular (docs/operacion/web-push.md). Vacía:
+      # los avisos figuran como no disponibles y el resto funciona.
+      - key: VAPID_PUBLIC_KEY
+        sync: false

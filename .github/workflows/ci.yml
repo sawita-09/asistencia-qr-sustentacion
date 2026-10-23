@@ -50,6 +50,22 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  edge-functions:
+    name: Edge Function (Deno)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: supabase/functions/despacho-avisos
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno fmt --check
+      - run: deno lint
+      - run: deno check *.ts
+      - run: deno test --allow-net=127.0.0.1 --allow-read --allow-env
+
   base-de-datos:
     name: Base de datos (migraciones y pgTAP)
     runs-on: ubuntu-latest
@@ -90,6 +106,9 @@ jobs:
         working-directory: backend
       - run: npx playwright install --with-deps chromium
         working-directory: frontend
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
       - name: Pila efímera con datos ficticios y pruebas Playwright
         run: DETENER=1 bash supabase/e2e/entorno_e2e.sh
       - uses: actions/upload-artifact@v4

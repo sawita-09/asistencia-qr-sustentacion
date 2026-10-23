@@ -46,6 +46,7 @@ Navegador ──► Supabase Auth (solo para iniciar sesión)
    | `SUPABASE_SECRET_KEY` | la clave **secreta** (solo aquí; nunca en Cloudflare) |
    | `FRONTEND_URL` | por ahora `https://example.invalid`; se corrige en el paso 3 |
    | `TURNSTILE_SECRET_KEY` | CAPTCHA del registro de familias: ver `registro-familias.md` (puede quedar vacía; solo ese registro responde «no disponible») |
+   | `VAPID_PUBLIC_KEY` | clave **pública** de los avisos al celular: ver `web-push.md` (puede quedar vacía; los avisos figuran como no disponibles) |
 
 3. *Apply*. Cuando termine, abre `https://<servicio>.onrender.com/api/v1/health`: debe
    responder `{"status":"ok", …}`. La primera vez de cada mañana puede tardar un minuto

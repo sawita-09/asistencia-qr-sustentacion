@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 
 import { supabase } from '../lib/supabase'
 import { configurarApi, ErrorApi } from '../services/api'
+import { desactivarEsteDispositivo } from '../services/avisos'
 import { servicioSesion } from '../services/sesion'
 import { limpiarActividadCompartida, useActividadHumana } from './actividad'
 import {
@@ -154,6 +155,8 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
 
   const cerrarSesion = useCallback(async () => {
     cerrandoRef.current = true
+    // Este celular deja de recibir avisos (N-159), mientras la sesión sigue vigente.
+    await desactivarEsteDispositivo()
     // Primero el servidor (marca la sesión como cerrada); luego Auth en este navegador.
     await servicioSesion.cerrar().catch(() => {})
     setSesion({

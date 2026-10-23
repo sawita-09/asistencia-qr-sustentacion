@@ -10,6 +10,7 @@ import type { Conteo, DiaFamilia, MesFamilia } from '../../types/familia'
 import { hoyIso } from '../organizacion/formato'
 import { ADMIN, renderizarAutenticado } from '../organizacion/pruebas'
 import { AsistenciaHijoPage } from './AsistenciaHijoPage'
+import { moverMes } from './presentacion'
 import { MiFamiliaPage } from './MiFamiliaPage'
 
 const FAMILIA: CuentaActual = { ...ADMIN, tipo: 'FAMILIA', roles: [], apoderado: true }
@@ -88,6 +89,33 @@ describe('AsistenciaHijoPage', () => {
     expect(screen.getByText(/El registro oficial es el reporte mensual/)).toBeInTheDocument()
     // El año empieza este mes: no se puede retroceder.
     expect(screen.getByRole('button', { name: 'Mes anterior' })).toBeDisabled()
+  })
+
+  test('un aviso al celular abre el mes y el día del aviso (N-161)', async () => {
+    const pasado = `${moverMes(MES, -1).slice(0, 7)}-15`
+    const mes = vi.spyOn(servicioFamilia, 'mes').mockResolvedValue(MES_DATOS)
+    renderizarAutenticado(
+      <Routes>
+        <Route path="/familia/estudiantes/:id" element={<AsistenciaHijoPage />} />
+      </Routes>,
+      FAMILIA,
+      `/familia/estudiantes/e-1?fecha=${pasado}`,
+    )
+    await screen.findByRole('heading', { name: 'Quispe, Ana' })
+    expect(mes).toHaveBeenCalledWith('e-1', `${pasado.slice(0, 7)}-01`, expect.anything())
+  })
+
+  test('una fecha inválida o futura en la dirección se ignora', async () => {
+    const mes = vi.spyOn(servicioFamilia, 'mes').mockResolvedValue(MES_DATOS)
+    renderizarAutenticado(
+      <Routes>
+        <Route path="/familia/estudiantes/:id" element={<AsistenciaHijoPage />} />
+      </Routes>,
+      FAMILIA,
+      `/familia/estudiantes/e-1?fecha=${Number(HOY.slice(0, 4)) + 1}-01-01`,
+    )
+    await screen.findByRole('heading', { name: 'Quispe, Ana' })
+    expect(mes).toHaveBeenCalledWith('e-1', MES, expect.anything())
   })
 
   test('al tocar otro día se ve su detalle', async () => {
