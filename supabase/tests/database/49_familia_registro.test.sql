@@ -148,7 +148,8 @@ select throws_ok($$ select api.incidencias_listar() $$, 'PT403', null, 'una cuen
 select is((select s -> 'estudiante' from jsonb_array_elements(api.familia_resumen() -> 'solicitudes') s), 'null'::jsonb,
   'mientras está pendiente no ve el nombre del estudiante (N-114)');
 select pg_temp.actuar_como_postgres();
-update app.vinculo_apoderado set estado = 'APROBADO', resuelto_por = :'admin', resuelto_en = now() where apoderado_id = :'carla';
+update app.vinculo_apoderado set estado = 'APROBADO', resuelto_por = :'admin', resuelto_en = now(),
+       aprobado_por = :'admin', aprobado_en = now(), verificacion = 'PRESENCIAL' where apoderado_id = :'carla';
 select pg_temp.actuar_como(:'carla', :'s_carla');
 select is((select s -> 'estudiante' ->> 'apellidos' from jsonb_array_elements(api.familia_resumen() -> 'solicitudes') s), 'Quispe',
   'con el vínculo aprobado ve a su hijo');

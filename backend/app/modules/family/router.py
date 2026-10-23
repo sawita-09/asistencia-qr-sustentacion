@@ -6,6 +6,7 @@
 """
 
 from typing import Annotated, Any
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request, status
 
@@ -16,9 +17,11 @@ from app.modules.family import service
 from app.modules.family.captcha import Captcha, huella_conexion, ip_cliente
 from app.modules.family.schemas import (
     AvisoPrivacidad,
+    OperacionEntrada,
     RegistroEntrada,
     RegistroResultado,
     ResumenFamilia,
+    Retiro,
     SolicitudEntrada,
     SolicitudResultado,
 )
@@ -87,3 +90,21 @@ async def solicitar_vinculo(
     resultado = await cliente.rpc("familia_solicitar_vinculo", parametros, token, request_id)
     service.traducir_estado(resultado)
     return SolicitudResultado.model_validate(resultado)
+
+
+@router.post("/vinculos/{vinculo_id}/retirar")
+async def retirar_vinculo(
+    vinculo_id: UUID,
+    datos: OperacionEntrada,
+    cliente: Cliente,
+    token: Token,
+    request_id: RequestId,
+) -> Retiro:
+    """El apoderado retira su solicitud o su vínculo, sin motivo (N-122)."""
+    resultado = await cliente.rpc(
+        "familia_retirar_vinculo",
+        {"p_operation_id": str(datos.operation_id), "p_vinculo_id": str(vinculo_id)},
+        token,
+        request_id,
+    )
+    return Retiro.model_validate(resultado)

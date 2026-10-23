@@ -8,10 +8,13 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from app.modules.access.schemas import Motivo
+
 Nombre = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 Texto = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
 Parentesco = Literal["MADRE", "PADRE", "TUTOR_LEGAL", "ABUELO", "TIO", "HERMANO_MAYOR", "OTRO"]
-EstadoVinculo = Literal["PENDIENTE", "APROBADO", "RECHAZADO", "REVOCADO"]
+EstadoVinculo = Literal["PENDIENTE", "APROBADO", "RECHAZADO", "REVOCADO", "RETIRADO"]
+Verificacion = Literal["PRESENCIAL", "LLAMADA", "FICHA_MATRICULA", "OTRO"]
 
 
 class _Entrada(BaseModel):
@@ -89,11 +92,162 @@ class Solicitud(BaseModel):
     estado: EstadoVinculo
     solicitado_en: datetime
     resuelto_en: datetime | None
-    motivo: str | None
-    # N-114: solo con el vínculo aprobado.
+    # N-114: solo con el vínculo aprobado. El motivo de un rechazo no se muestra (N-121).
     estudiante: EstudianteVinculado | None
 
 
 class ResumenFamilia(BaseModel):
     apoderado: PerfilApoderado | None
     solicitudes: list[Solicitud]
+
+
+# --- Bandeja de vínculos (F11b, N-120 a N-131) -------------------------------------------------
+
+
+class OperacionEntrada(_Entrada):
+    operation_id: UUID
+
+
+class AprobacionEntrada(_Entrada):
+    operation_id: UUID
+    verificacion: Verificacion
+    verificacion_otro: (
+        Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] | None
+    ) = None
+
+
+class CierreEntrada(_Entrada):
+    operation_id: UUID
+    motivo: Motivo
+
+
+class EstudianteResumen(BaseModel):
+    codigo: str
+    apellidos: str
+    nombres: str
+
+
+class FilaVinculo(BaseModel):
+    id: UUID
+    estado: EstadoVinculo
+    parentesco: Parentesco
+    parentesco_otro: str | None
+    grado: int
+    seccion: str
+    solicitado_en: datetime
+    resuelto_en: datetime | None
+    dias_habiles_espera: int | None
+    solicitante: str
+    estudiante: EstudianteResumen
+    propia: bool
+
+
+class BandejaVinculos(BaseModel):
+    total: int
+    pendientes: int
+    filas: list[FilaVinculo]
+
+
+class Referencia(BaseModel):
+    id: UUID
+    nombre: str
+
+
+class EstudianteVinculo(EstudianteResumen):
+    id: UUID
+
+
+class Vinculo(BaseModel):
+    id: UUID
+    estado: EstadoVinculo
+    parentesco: Parentesco
+    parentesco_otro: str | None
+    grado: int
+    seccion: str
+    identificado_con: str
+    solicitado_en: datetime
+    resuelto_en: datetime | None
+    resuelto_por: str | None
+    motivo: str | None
+    aprobado_en: datetime | None
+    aprobado_por: str | None
+    verificacion: Verificacion | None
+    verificacion_otro: str | None
+    apoderado: Referencia
+    estudiante: EstudianteVinculo
+
+
+class AccionesVinculo(BaseModel):
+    aprobar: bool
+    rechazar: bool
+    revocar: bool
+
+
+class Solicitante(BaseModel):
+    nombres: str
+    apellidos: str
+    correo: str | None
+    correo_confirmado: bool
+    tipo_documento: str
+    numero_documento: str
+    telefono: str
+    es_personal: bool
+
+
+class DocumentoEstudiante(BaseModel):
+    tipo: str
+    numero: str
+
+
+class EstudianteDetalle(BaseModel):
+    fecha_nacimiento: date
+    documento: DocumentoEstudiante | None
+    aula_actual: str | None
+    cambio_de_aula: bool
+
+
+class OtroApoderado(BaseModel):
+    nombre: str
+    parentesco: Parentesco
+    parentesco_otro: str | None
+    estado: EstadoVinculo
+
+
+class OtraSolicitud(BaseModel):
+    estudiante: str
+    codigo: str
+    estado: EstadoVinculo
+    solicitado_en: datetime
+
+
+class Antecedente(BaseModel):
+    estado: EstadoVinculo
+    resuelto_en: datetime | None
+    motivo: str | None
+
+
+class DetalleVinculo(Vinculo):
+    propia: bool
+    acciones: AccionesVinculo
+    solicitante: Solicitante
+    estudiante_detalle: EstudianteDetalle
+    otros_apoderados: list[OtroApoderado]
+    otras_solicitudes: list[OtraSolicitud]
+    antecedentes: list[Antecedente]
+
+
+class ApoderadoDeEstudiante(BaseModel):
+    id: UUID
+    estado: EstadoVinculo
+    parentesco: Parentesco
+    parentesco_otro: str | None
+    nombre: str
+    telefono: str
+    solicitado_en: datetime
+    aprobado_en: datetime | None
+    puede_revocar: bool
+
+
+class Retiro(BaseModel):
+    id: UUID
+    estado: Literal["RETIRADO"]

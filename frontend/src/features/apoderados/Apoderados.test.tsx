@@ -1,0 +1,191 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { Route, Routes } from 'react-router'
+import { afterEach, describe, expect, test, vi } from 'vitest'
+
+import { servicioVinculos } from '../../services/vinculos'
+import type { DetalleVinculo, FilaVinculo, Vinculo } from '../../types/vinculos'
+import { ADMIN, renderizarAutenticado } from '../organizacion/pruebas'
+import { DetalleSolicitudPage } from './DetalleSolicitudPage'
+import { SeccionApoderados } from './SeccionApoderados'
+import { SolicitudesApoderadosPage } from './SolicitudesApoderadosPage'
+
+const AUXILIAR = { ...ADMIN, roles: ['AUXILIAR' as const] }
+
+const FILA: FilaVinculo = {
+  id: 'v-1',
+  estado: 'PENDIENTE',
+  parentesco: 'MADRE',
+  parentesco_otro: null,
+  grado: 1,
+  seccion: 'A',
+  solicitado_en: '2026-10-13T15:00:00Z',
+  resuelto_en: null,
+  dias_habiles_espera: 8,
+  solicitante: 'Rosa Prueba',
+  estudiante: { codigo: 'EST-000001', apellidos: 'Quispe', nombres: 'Ana' },
+  propia: false,
+}
+
+const VINCULO: Vinculo = {
+  id: 'v-1',
+  estado: 'PENDIENTE',
+  parentesco: 'MADRE',
+  parentesco_otro: null,
+  grado: 1,
+  seccion: 'A',
+  identificado_con: 'DNI',
+  solicitado_en: '2026-10-13T15:00:00Z',
+  resuelto_en: null,
+  resuelto_por: null,
+  motivo: null,
+  aprobado_en: null,
+  aprobado_por: null,
+  verificacion: null,
+  verificacion_otro: null,
+  apoderado: { id: 'f-1', nombre: 'Rosa Prueba' },
+  estudiante: { id: 'e-1', codigo: 'EST-000001', apellidos: 'Quispe', nombres: 'Ana' },
+}
+
+const DETALLE: DetalleVinculo = {
+  ...VINCULO,
+  propia: false,
+  acciones: { aprobar: true, rechazar: true, revocar: false },
+  solicitante: {
+    nombres: 'Rosa',
+    apellidos: 'Prueba',
+    correo: 'rosa@familia.pe',
+    correo_confirmado: true,
+    tipo_documento: 'DNI',
+    numero_documento: '41234567',
+    telefono: '987654321',
+    es_personal: false,
+  },
+  estudiante_detalle: {
+    fecha_nacimiento: '2012-05-01',
+    documento: { tipo: 'DNI', numero: '70000001' },
+    aula_actual: '1.º B',
+    cambio_de_aula: true,
+  },
+  otros_apoderados: [],
+  otras_solicitudes: [],
+  antecedentes: [
+    { estado: 'RECHAZADO', resuelto_en: '2026-10-01T15:00:00Z', motivo: 'No coincide' },
+  ],
+}
+
+function renderizarDetalle(cuenta = AUXILIAR) {
+  renderizarAutenticado(
+    <Routes>
+      <Route path="/apoderados/solicitudes/:id" element={<DetalleSolicitudPage />} />
+    </Routes>,
+    cuenta,
+    '/apoderados/solicitudes/v-1',
+  )
+}
+
+afterEach(() => vi.restoreAllMocks())
+
+describe('SolicitudesApoderadosPage', () => {
+  test('lista las pendientes con los días de espera y marca las que pasan de 5 (N-124)', async () => {
+    const listar = vi.spyOn(servicioVinculos, 'listar').mockResolvedValue({
+      total: 2,
+      pendientes: 2,
+      filas: [FILA, { ...FILA, id: 'v-2', dias_habiles_espera: 1, propia: true }],
+    })
+    renderizarAutenticado(<SolicitudesApoderadosPage />, AUXILIAR)
+
+    expect(await screen.findByText('2 pendiente(s)')).toBeInTheDocument()
+    const filas = screen.getAllByRole('listitem')
+    expect(within(filas[0]!).getByText('Más de 5 días hábiles')).toBeInTheDocument()
+    expect(within(filas[0]!).getByRole('link', { name: 'Revisar' })).toBeInTheDocument()
+    expect(within(filas[1]!).getByText(/Tu solicitud: la aprueba otra persona/)).toBeInTheDocument()
+    expect(within(filas[1]!).queryByText('Más de 5 días hábiles')).toBeNull()
+
+    await userEvent.selectOptions(screen.getByLabelText('Estado'), 'APROBADO')
+    expect(listar).toHaveBeenLastCalledWith(
+      { estado: 'APROBADO', buscar: undefined, limite: 30, desplazamiento: 0 },
+      expect.anything(),
+    )
+  })
+})
+
+describe('DetalleSolicitudPage', () => {
+  test('aprobar exige decir cómo se verificó y avisa del cambio de aula (N-120, N-127)', async () => {
+    vi.spyOn(servicioVinculos, 'detalle').mockResolvedValue(DETALLE)
+    const aprobar = vi
+      .spyOn(servicioVinculos, 'aprobar')
+      .mockResolvedValue({ ...VINCULO, estado: 'APROBADO' })
+    renderizarDetalle()
+
+    expect(await screen.findByText(/ahora está en/)).toHaveTextContent('1.º B')
+    expect(screen.getByText('987654321')).toBeInTheDocument()
+    expect(screen.getByText(/Con este estudiante: rechazado/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Aprobar' }))
+    const dialogo = screen.getByRole('dialog', { name: 'Aprobar solicitud' })
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Aprobar' }))
+    expect(within(dialogo).getByRole('alert')).toHaveTextContent('cómo confirmaste')
+    expect(aprobar).not.toHaveBeenCalled()
+
+    await userEvent.selectOptions(within(dialogo).getByLabelText(/Cómo confirmaste/i), 'LLAMADA')
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Aprobar' }))
+    expect(aprobar).toHaveBeenCalledWith(expect.any(String), 'v-1', 'LLAMADA', null)
+    expect(await screen.findByText('Solicitud aprobada.')).toBeInTheDocument()
+  })
+
+  test('rechazar pide un motivo interno (N-121)', async () => {
+    vi.spyOn(servicioVinculos, 'detalle').mockResolvedValue(DETALLE)
+    const rechazar = vi
+      .spyOn(servicioVinculos, 'rechazar')
+      .mockResolvedValue({ ...VINCULO, estado: 'RECHAZADO' })
+    renderizarDetalle()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Rechazar' }))
+    const dialogo = screen.getByRole('dialog', { name: 'Rechazar solicitud' })
+    expect(dialogo).toHaveTextContent('El motivo es interno')
+    await userEvent.type(within(dialogo).getByLabelText('Motivo'), 'No coincide con la ficha')
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Rechazar' }))
+    expect(rechazar).toHaveBeenCalledWith(expect.any(String), 'v-1', 'No coincide con la ficha')
+  })
+
+  test('en su propia solicitud no aparece «Aprobar» (N-131)', async () => {
+    vi.spyOn(servicioVinculos, 'detalle').mockResolvedValue({
+      ...DETALLE,
+      propia: true,
+      acciones: { aprobar: false, rechazar: false, revocar: false },
+    })
+    renderizarDetalle()
+
+    expect(await screen.findByText(/debe aprobarla otra persona/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Aprobar' })).toBeNull()
+  })
+})
+
+describe('SeccionApoderados', () => {
+  test('la ficha lista a los apoderados y revoca con motivo (N-129)', async () => {
+    vi.spyOn(servicioVinculos, 'delEstudiante').mockResolvedValue([
+      {
+        id: 'v-1',
+        estado: 'APROBADO',
+        parentesco: 'MADRE',
+        parentesco_otro: null,
+        nombre: 'Rosa Prueba',
+        telefono: '987654321',
+        solicitado_en: '2026-10-13T15:00:00Z',
+        aprobado_en: '2026-10-14T15:00:00Z',
+        puede_revocar: true,
+      },
+    ])
+    const revocar = vi
+      .spyOn(servicioVinculos, 'revocar')
+      .mockResolvedValue({ ...VINCULO, estado: 'REVOCADO' })
+    renderizarAutenticado(<SeccionApoderados estudianteId="e-1" />, AUXILIAR)
+
+    expect(await screen.findByText('Rosa Prueba')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Revocar' }))
+    const dialogo = screen.getByRole('dialog', { name: 'Revocar vínculo' })
+    await userEvent.type(within(dialogo).getByLabelText('Motivo'), 'Ya no es apoderada')
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Revocar' }))
+    expect(revocar).toHaveBeenCalledWith(expect.any(String), 'v-1', 'Ya no es apoderada')
+  })
+})

@@ -6,6 +6,7 @@ import { tieneAlgunRol, useCuenta, useSesion } from '../auth/contexto'
 import { Escudo } from '../components/Escudo'
 import { useConsulta } from '../hooks/useConsulta'
 import { servicioIncidencias } from '../services/incidencias'
+import { servicioVinculos } from '../services/vinculos'
 import { ETIQUETA_ROL } from '../types/acceso'
 import { GRUPOS_MENU } from './menu'
 import { PanelAvisos } from './PanelAvisos'
@@ -43,7 +44,16 @@ export function LayoutAutenticado() {
     `incidencias-contador:${ubicacion.pathname}:${esAuxiliar}`,
     (senal) => (esAuxiliar ? servicioIncidencias.contador(senal) : Promise.resolve(null)),
   )
-  const contadores = { incidencias: porAsumir.datos?.por_asumir ?? 0 }
+  // N-125: solicitudes de apoderados pendientes (administrador y auxiliar).
+  const gestiona = tieneAlgunRol(cuenta.roles, ['ADMIN', 'AUXILIAR'])
+  const solicitudes = useConsulta(`vinculos-contador:${ubicacion.pathname}:${gestiona}`, (senal) =>
+    gestiona ? servicioVinculos.contador(senal) : Promise.resolve(null),
+  )
+  const contadores = {
+    incidencias: porAsumir.datos?.por_asumir ?? 0,
+    vinculos: solicitudes.datos?.pendientes ?? 0,
+  }
+  const SENTIDO_CONTADOR = { incidencias: 'por asumir', vinculos: 'pendientes' } as const
 
   // En el celular, el menú se cierra al navegar y con la tecla Esc.
   const [rutaAnterior, setRutaAnterior] = useState(ubicacion.pathname)
@@ -166,7 +176,10 @@ export function LayoutAutenticado() {
                                   className={`rounded-full bg-acento-amarillo px-2 text-xs font-semibold text-texto ${soloAbierto}`}
                                 >
                                   {numero}
-                                  <span className="sr-only"> por asumir</span>
+                                  <span className="sr-only">
+                                    {' '}
+                                    {contador ? SENTIDO_CONTADOR[contador] : ''}
+                                  </span>
                                 </span>
                               ) : null}
                               {isActive ? (

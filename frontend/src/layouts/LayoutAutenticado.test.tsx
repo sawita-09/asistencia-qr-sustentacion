@@ -8,6 +8,7 @@ import type { RolPersonal } from '../types/acceso'
 import { ADMIN } from '../features/organizacion/pruebas'
 import { servicioIncidencias } from '../services/incidencias'
 import { servicioMensual } from '../services/mensual'
+import { servicioVinculos } from '../services/vinculos'
 import { LayoutAutenticado } from './LayoutAutenticado'
 
 function como(roles: RolPersonal[]) {
@@ -65,6 +66,7 @@ describe('LayoutAutenticado', () => {
       'Auditoría',
       'Estudiantes',
       'Carnets QR',
+      'Solicitudes de apoderados',
       'Personal',
       'Asignación docente',
       'Configuración',
@@ -98,6 +100,15 @@ describe('LayoutAutenticado', () => {
     const enlace = screen.getByRole('link', { name: /Incidencias/ })
     expect(await within(enlace).findByText('2')).toBeInTheDocument()
     expect(enlace).toHaveTextContent('Incidencias2 por asumir')
+  })
+
+  test('el administrador ve las solicitudes de apoderados pendientes (N-125)', async () => {
+    vi.spyOn(servicioVinculos, 'contador').mockResolvedValue({ pendientes: 3 })
+    como(['ADMIN'])
+
+    const enlace = screen.getByRole('link', { name: /Solicitudes de apoderados/ })
+    expect(await within(enlace).findByText('3')).toBeInTheDocument()
+    expect(enlace).toHaveTextContent('3 pendientes')
   })
 
   test('al docente no se le consulta el contador', () => {

@@ -69,9 +69,11 @@ select throws_ok(format($$ select pg_temp.vinculo(%L, 'MADRE') $$, :'fam'), '235
 select throws_ok(format($$ update app.vinculo_apoderado set estado = 'RECHAZADO', resuelto_en = now(), resuelto_por = %L where id = %L $$, :'aux', :'v1'),
   '23514', null, 'rechazar exige motivo');
 select pg_temp.vinculo(:'aux', 'PADRE') as v2 \gset
-select throws_ok(format($$ update app.vinculo_apoderado set estado = 'APROBADO', resuelto_en = now(), resuelto_por = %L where id = %L $$, :'aux', :'v2'),
+select throws_ok(format($$ update app.vinculo_apoderado set estado = 'APROBADO', resuelto_en = now(), resuelto_por = %L,
+                                      aprobado_por = %L, aprobado_en = now(), verificacion = 'PRESENCIAL' where id = %L $$, :'aux', :'aux', :'v2'),
   '23514', null, 'nadie aprueba su propia solicitud (N-118)');
-select lives_ok(format($$ update app.vinculo_apoderado set estado = 'APROBADO', resuelto_en = now(), resuelto_por = %L where id = %L $$, :'admin', :'v2'),
+select lives_ok(format($$ update app.vinculo_apoderado set estado = 'APROBADO', resuelto_en = now(), resuelto_por = %L,
+                                      aprobado_por = %L, aprobado_en = now(), verificacion = 'PRESENCIAL' where id = %L $$, :'admin', :'admin', :'v2'),
   'otra persona sí la aprueba');
 
 -- Intentos: solo huellas -----------------------------------------------------------------------------------
