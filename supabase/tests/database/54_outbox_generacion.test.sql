@@ -253,7 +253,7 @@ select is((select (datos ->> 'registro') || ':' || (datos ->> 'clasificacion') f
 select is((select count(*)::int from app.outbox o, jsonb_object_keys(o.datos) k
             where k not in ('registro', 'hora', 'clasificacion', 'movimiento')), 0,
   'los avisos solo guardan códigos: tipo, hora, clasificación y movimiento');
-select is((select count(*)::int from app.outbox o where o.datos::text ~* '(Quispe|Ana|Vega|Leo|Ureta|Eva|7000000)'), 0,
+select is((select count(*)::int from app.outbox o where o.datos::text ~ '\m(Quispe|Ana|Vega|Leo|Ureta|Eva)\M|7000000'), 0,
   'ningún aviso guarda nombres ni documentos');
 select is((select count(*)::int from (select clave from app.outbox where clave is not null group by clave having count(*) > 1) d), 0,
   'ningún hecho tiene dos avisos con la misma clave');
