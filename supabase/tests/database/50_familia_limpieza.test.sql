@@ -25,11 +25,14 @@ begin
   insert into app.apoderado values (v, 'DNI', '41234567', '987654321', (app.aviso_privacidad_vigente()).version, now());
   if p_vinculo is not null then
     insert into app.vinculo_apoderado (apoderado_id, estudiante_id, parentesco, identificado_con, grado, seccion, aula_id,
-                                       estado, resuelto_por, resuelto_en, motivo)
+                                       estado, resuelto_por, resuelto_en, motivo, aprobado_por, aprobado_en, verificacion)
     select v, e.id, 'MADRE', 'DNI', 1, 'A', x.id, p_vinculo,
            case when p_vinculo <> 'PENDIENTE' then (select id from app.cuenta where tipo = 'PERSONAL' limit 1) end,
            case when p_vinculo <> 'PENDIENTE' then now() - make_interval(days => p_dias) end,
-           case when p_vinculo in ('RECHAZADO', 'REVOCADO') then 'No corresponde' end
+           case when p_vinculo in ('RECHAZADO', 'REVOCADO') then 'No corresponde' end,
+           case when p_vinculo in ('APROBADO', 'REVOCADO') then (select id from app.cuenta where tipo = 'PERSONAL' limit 1) end,
+           case when p_vinculo in ('APROBADO', 'REVOCADO') then now() - make_interval(days => p_dias) end,
+           case when p_vinculo in ('APROBADO', 'REVOCADO') then 'PRESENCIAL' end
       from app.estudiante e, app.aula x limit 1;
   end if;
   return v;

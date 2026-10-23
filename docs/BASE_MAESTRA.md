@@ -453,7 +453,7 @@ Precisiones de F10e (incidencias docentes): **N-84** a **N-96** (sección 18).
 | RF-NOT-03 | Las incidencias nunca se notifican. Los recordatorios de corte de justificación quedan desactivados hasta definirlos. |
 | RF-NOT-04 | Diseño de canales extensible (adaptador por canal) para incorporar a futuro Telegram, WhatsApp o SMS desde la sesión del apoderado. |
 
-Precisiones de E3: **N-97** a **N-131** (sección 18).
+Precisiones de E3: **N-97** a **N-132** (sección 18).
 
 ### 6.14 Continuidad (E4)
 
@@ -1103,6 +1103,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-129 | **Apoderados en la ficha (decidido el 23-10-2026):** la ficha del estudiante muestra al administrador y al auxiliar sus apoderados aprobados y pendientes, con «Revocar»; el docente no la ve |
 | N-130 | **Sin correo al aprobar (decidido el 23-10-2026):** la familia ve el resultado en «Mi familia»; el aviso al celular llega con Web Push (F11e) |
 | N-131 | **Personal que es apoderado en la bandeja (decidido el 23-10-2026, N-118):** ve sus propias solicitudes sin el botón «Aprobar», con la nota «Debe aprobarla otra persona» |
+| N-132 | **Correo sin confirmar (propuesto el 23-10-2026, F11b; pendiente de confirmar por la usuaria):** no se aprueba la solicitud de quien todavía no confirmó su correo («Podrás aprobarla cuando lo haga»): si se aprobara, la limpieza de 48 horas (N-103) borraría la cuenta con su vínculo aprobado |
 
 **Abiertos**
 
@@ -1113,7 +1114,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-20 | **Documento ya registrado con otro nombre o fecha de nacimiento** (**ratificado el 20-10-2026**): la fila queda **en conflicto** y no se importa; se revisa en la ficha (corrección con motivo) y se vuelve a importar. Nunca se une ni se corrige solo | Decidido: así funciona la importación |
 | N-21 | **Silueta por sexo en el carnet:** la Base no guarda el sexo del estudiante (N-02). Para imprimir una silueta de hombre y otra de mujer habría que guardarlo (la nómina lo trae; el registro manual tendría que pedirlo) | El carnet lleva una **silueta neutra** |
 
-Los pendientes nuevos se registran aquí con el siguiente número (N-132…).
+Los pendientes nuevos se registran aquí con el siguiente número (N-133…).
 
 ## 19. Riesgos vigentes
 
@@ -1135,7 +1136,7 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-132…).
 
 ### v2.32 — 23 de octubre de 2026
 
-- Reglas de **F11b — vínculos** que no estaban en la Base: verificación al aprobar, motivo interno, retiro por el apoderado, volver a solicitar, solicitudes antiguas, contador, datos para decidir, cambios del estudiante, resolución simultánea, apoderados en la ficha, sin correo y personal apoderado en la bandeja. Decisiones **N-120** a **N-131**. Siguiente pendiente: **N-132**.
+- Reglas de **F11b — vínculos** que no estaban en la Base: verificación al aprobar, motivo interno, retiro por el apoderado, volver a solicitar, solicitudes antiguas, contador, datos para decidir, cambios del estudiante, resolución simultánea, apoderados en la ficha, sin correo y personal apoderado en la bandeja. Decisiones **N-120** a **N-131**; **N-132** propuesta durante la implementación. Siguiente pendiente: **N-133**.
 
 ### v2.31 — 23 de octubre de 2026
 
