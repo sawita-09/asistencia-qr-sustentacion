@@ -1,6 +1,6 @@
 import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router'
 
 import { Aviso } from '../../components/Aviso'
 import { Cargando } from '../../components/Cargando'
@@ -28,8 +28,12 @@ export function AsistenciaHijoPage() {
   const { id = '' } = useParams()
   const base = useLocation().pathname.startsWith('/mi-familia') ? '/mi-familia' : '/familia'
   const hoy = hoyIso()
-  const [mes, setMes] = useState(`${hoy.slice(0, 7)}-01`)
-  const [elegido, setElegido] = useState<string>(hoy)
+  // Al tocar un aviso se abre el día del aviso (N-161): ?fecha=AAAA-MM-DD.
+  const [parametros] = useSearchParams()
+  const fechaAviso = parametros.get('fecha') ?? ''
+  const inicial = /^\d{4}-\d{2}-\d{2}$/.test(fechaAviso) && fechaAviso <= hoy ? fechaAviso : hoy
+  const [mes, setMes] = useState(`${inicial.slice(0, 7)}-01`)
+  const [elegido, setElegido] = useState<string>(inicial)
   const consulta = useConsulta(`familia-mes:${id}:${mes}`, (senal) =>
     servicioFamilia.mes(id, mes, senal),
   )

@@ -47,8 +47,11 @@ export function cabecerasDeSeguridad(
   }
 }
 
-/** Contenido de `_headers` de Cloudflare Pages para todas las rutas. */
+/**
+ * Contenido de `_headers` de Cloudflare Pages para todas las rutas. El service worker
+ * de los avisos (F11e) no se guarda en caché: así cada versión nueva llega enseguida.
+ */
 export function archivoDeCabeceras(cabeceras: Record<string, string>): string {
   const lineas = Object.entries(cabeceras).map(([clave, valor]) => `  ${clave}: ${valor}`)
-  return ['/*', ...lineas, ''].join('\n')
+  return ['/*', ...lineas, '/sw.js', '  Cache-Control: no-cache', ''].join('\n')
 }

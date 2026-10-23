@@ -27,6 +27,7 @@ describe('cabeceras de seguridad (Base §11.2, D03)', () => {
     expect(archivo.startsWith('/*\n')).toBe(true)
     expect(archivo).toContain('  Strict-Transport-Security: max-age=31536000')
     expect(archivo).toContain('  Referrer-Policy: no-referrer')
+    expect(archivo).toContain('/sw.js\n  Cache-Control: no-cache')
   })
 })
 

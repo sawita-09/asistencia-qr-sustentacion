@@ -39,9 +39,19 @@ export function RutaProtegida({
     return <ErrorDeSesion mensaje={sesion.mensaje} reintentar={reintentar} />
   }
   if (sesion.estado === 'anonimo') {
-    return <Navigate to="/ingresar" replace state={{ desde: ubicacion.pathname }} />
+    return (
+      <Navigate to="/ingresar" replace state={{ desde: ubicacion.pathname + ubicacion.search }} />
+    )
   }
   if (tipo && sesion.cuenta.tipo !== tipo) {
+    // Un aviso al celular abre /familia/…; el personal que es apoderado lo ve en /mi-familia/….
+    if (
+      sesion.cuenta.tipo === 'PERSONAL' &&
+      ubicacion.pathname.startsWith('/familia/estudiantes/')
+    ) {
+      const destino = ubicacion.pathname.replace(/^\/familia/, '/mi-familia') + ubicacion.search
+      return <Navigate to={destino} replace />
+    }
     return <Navigate to={sesion.cuenta.tipo === 'FAMILIA' ? INICIO_FAMILIA : '/'} replace />
   }
   if (!tieneAlgunRol(sesion.cuenta.roles, roles)) {

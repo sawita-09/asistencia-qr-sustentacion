@@ -16,6 +16,7 @@ import {
   type Solicitud,
 } from '../../types/familia'
 import { instanteLegible } from '../organizacion/formato'
+import { AvisosDispositivo } from './AvisosDispositivo'
 import { DialogoAgregarEstudiante } from './DialogoAgregarEstudiante'
 import { CLASES_TONO, ESTADO_DIA, resumenDia } from './presentacion'
 
@@ -75,6 +76,9 @@ export function MiFamiliaPage() {
           Todavía no agregaste a ningún estudiante.
         </p>
       ) : null}
+
+      {/* Avisos al celular (F11e): solo para quien ya es apoderado (N-163). */}
+      {resumen.datos?.apoderado ? <AvisosDispositivo /> : null}
 
       {hijos.error ? <Aviso tipo="error">{hijos.error}</Aviso> : null}
       {hijos.datos && hijos.datos.length > 0 ? (

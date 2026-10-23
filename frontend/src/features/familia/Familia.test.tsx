@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { ContextoSesion, type ValorSesion } from '../../auth/contexto'
@@ -233,6 +233,11 @@ describe('MiFamiliaPage: cierres y retiro (N-121, N-122)', () => {
   })
 })
 
+function UbicacionActual() {
+  const ubicacion = useLocation()
+  return <p>{ubicacion.pathname + ubicacion.search}</p>
+}
+
 describe('rutas por tipo de cuenta (ADR-14)', () => {
   function como(cuenta: CuentaActual, ruta: string) {
     const valor: ValorSesion = {
@@ -248,10 +253,12 @@ describe('rutas por tipo de cuenta (ADR-14)', () => {
           <Routes>
             <Route element={<RutaProtegida tipo="FAMILIA" />}>
               <Route path="/familia" element={<p>Pantalla de familia</p>} />
+              <Route path="/familia/estudiantes/:id" element={<p>Hijo en familia</p>} />
             </Route>
             <Route element={<RutaProtegida tipo="PERSONAL" />}>
               <Route path="/" element={<p>Inicio del personal</p>} />
               <Route path="/asistencia/escaner" element={<p>Escáner</p>} />
+              <Route path="/mi-familia/estudiantes/:id" element={<UbicacionActual />} />
             </Route>
           </Routes>
         </MemoryRouter>
@@ -267,5 +274,10 @@ describe('rutas por tipo de cuenta (ADR-14)', () => {
   test('el personal no entra a la pantalla de la cuenta de familia', () => {
     como({ ...ADMIN, apoderado: true }, '/familia')
     expect(screen.getByText('Inicio del personal')).toBeInTheDocument()
+  })
+
+  test('el aviso al celular de un personal apoderado abre su «Mi familia» en el día (N-161)', () => {
+    como({ ...ADMIN, apoderado: true }, '/familia/estudiantes/e-1?fecha=2026-10-20')
+    expect(screen.getByText('/mi-familia/estudiantes/e-1?fecha=2026-10-20')).toBeInTheDocument()
   })
 })

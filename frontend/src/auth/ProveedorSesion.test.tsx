@@ -15,6 +15,10 @@ vi.mock('../services/api', async (original) => {
   }
 })
 
+// Al cerrar sesión, este celular deja de recibir avisos (N-159).
+const avisos = vi.hoisted(() => ({ desactivarEsteDispositivo: vi.fn(async () => {}) }))
+vi.mock('../services/avisos', () => avisos)
+
 import { supabase } from '../lib/supabase'
 import { ErrorApi } from '../services/api'
 import { servicioSesion } from '../services/sesion'
@@ -77,6 +81,11 @@ describe('ProveedorSesion: cerrar sesión', () => {
 
     expect(await screen.findByText('estado: anonimo')).toBeInTheDocument()
     expect(screen.getByText(MENSAJE_SESION_CERRADA)).toBeInTheDocument()
+    // Primero los avisos (con la sesión todavía vigente) y luego el cierre en el servidor.
+    expect(avisos.desactivarEsteDispositivo).toHaveBeenCalledOnce()
+    expect(avisos.desactivarEsteDispositivo.mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(servicioSesion.cerrar).mock.invocationCallOrder[0]!,
+    )
   })
 
   test('una petición en vuelo que vuelve con 401 durante el cierre no cambia el aviso', async () => {
