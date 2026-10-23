@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.27 — 22 de octubre de 2026**.
+Versión documental: **2.28 — 22 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -435,6 +435,8 @@ Precisiones de F10b (salidas y retornos): **N-47** a **N-60**; de F10c (permanen
 | RF-INC-03 | El docente edita o cancela (con motivo) mientras el caso está pendiente; en atención solo añade información. El administrador o el responsable reasignan con motivo. |
 | RF-INC-04 | Se advierte un posible duplicado (mismo estudiante, aula y fecha con un caso abierto), sin impedirlo ni fusionar. |
 | RF-INC-05 | Nunca cambia la asistencia, nunca infiere evasión y nunca se envía a los apoderados. El auxiliar no crea incidencias. |
+
+Precisiones de F10e (incidencias docentes): **N-84** a **N-96** (sección 18).
 
 ### 6.13 Familia y notificaciones (E3)
 
@@ -1050,6 +1052,19 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-81 | **Avisos de las tareas (decidido el 22-10-2026):** si una tarea **falla**, aviso interno al administrador; lo normal no avisa y se ve en la página de tareas |
 | N-82 | **Cierre deshecho a mano (decidido el 22-10-2026, RF-ASI-13):** el cierre automático no vuelve a cerrar ese día; queda anotado como omitido |
 | N-83 | **`pg_cron` en la nube (decidido el 22-10-2026):** lo crea la migración; tras el `db push` se comprueba que quedó programado (si Supabase lo exige, se activa en el panel) |
+| N-84 | **Aula de la incidencia (decidido el 22-10-2026, F10e, RF-INC-01):** un caso es de **una sola aula**; sus estudiantes deben estar asignados a ella en la fecha de la situación |
+| N-85 | **Fecha de la situación (decidido el 22-10-2026):** entre hoy y **7 días atrás**, nunca futura, dentro de un año no cerrado; el docente debe tener asignación vigente en esa aula en esa fecha. La hora es obligatoria |
+| N-86 | **Datos del caso (decidido el 22-10-2026):** curso en texto libre obligatorio (hasta 80 caracteres) y observación obligatoria (hasta 1000), con una nota en el formulario para no escribir datos sensibles innecesarios |
+| N-87 | **«Todos los auxiliares» (decidido el 22-10-2026):** se guarda la lista de auxiliares activos **al crear** el caso; un auxiliar dado de alta después no lo recibe |
+| N-88 | **Asumir (decidido el 22-10-2026, RF-INC-02):** solo un caso **pendiente**; si dos lo intentan a la vez gana el primero y el otro recibe «ya fue asumido». No hay «devolver a pendiente» (se reasigna). Los demás destinatarios siguen viéndolo, sin acciones |
+| N-89 | **Reasignar (decidido el 22-10-2026, RF-INC-03):** el destino es **cualquier auxiliar activo** (si no era destinatario, se añade). El responsable reasigna solo en atención; el administrador también puede reasignar un caso pendiente, que pasa a en atención con ese auxiliar |
+| N-90 | **Resolver y cancelar (decidido el 22-10-2026):** el resultado al resolver es obligatorio. Resuelto y cancelado son **finales**, sin reapertura (se crea otro caso). Solo cancela el docente autor, con motivo y estando pendiente |
+| N-91 | **Editar y añadir información (decidido el 22-10-2026, RF-INC-03):** en pendiente se cambian curso, fecha y hora, observación, estudiantes y destinatarios, pero **no el aula**; cada cambio queda en el historial. En atención solo se añaden notas. Resuelto o cancelado no admite cambios |
+| N-92 | **Posible duplicado (decidido el 22-10-2026, RF-INC-04):** cuenta los casos abiertos (pendientes o en atención) **de cualquier docente** con el mismo estudiante, aula y fecha, pero solo dice «ya hay un caso abierto de este estudiante en esta fecha», sin mostrar el caso ajeno. Se comprueba al llenar el formulario y se repite en la respuesta al crear |
+| N-93 | **Cómo se entera el auxiliar (decidido el 22-10-2026, RF-NOT-03):** un **contador en el menú** con los pendientes que puede asumir; no usa `aviso_interno` ni correo |
+| N-94 | **Año y mes cerrados (decidido el 22-10-2026):** en un año cerrado los casos solo se consultan. El mes cerrado **no bloquea** las incidencias (no tocan la asistencia) |
+| N-95 | **Docentes, movimientos y permanencias (decidido el 22-10-2026, revisa N-58 y N-71):** se mantiene: el docente **no ve** movimientos ni permanencias |
+| N-96 | **Administrador e incidencias (decidido el 22-10-2026, matriz §5):** no asume ni resuelve salvo que también sea auxiliar destinatario o responsable, y no cancela casos ajenos |
 
 **Abiertos**
 
@@ -1060,7 +1075,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-20 | **Documento ya registrado con otro nombre o fecha de nacimiento** (**ratificado el 20-10-2026**): la fila queda **en conflicto** y no se importa; se revisa en la ficha (corrección con motivo) y se vuelve a importar. Nunca se une ni se corrige solo | Decidido: así funciona la importación |
 | N-21 | **Silueta por sexo en el carnet:** la Base no guarda el sexo del estudiante (N-02). Para imprimir una silueta de hombre y otra de mujer habría que guardarlo (la nómina lo trae; el registro manual tendría que pedirlo) | El carnet lleva una **silueta neutra** |
 
-Los pendientes nuevos se registran aquí con el siguiente número (N-84…).
+Los pendientes nuevos se registran aquí con el siguiente número (N-97…).
 
 ## 19. Riesgos vigentes
 
@@ -1079,6 +1094,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-84…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.28 — 22 de octubre de 2026
+
+- Reglas de **F10e — incidencias docentes** que no estaban en la Base: aula, fecha de la situación, datos del caso, «todos los auxiliares», asumir, reasignar, resolver y cancelar, edición, posible duplicado, contador, años y meses cerrados, docentes con movimientos y permanencias, y administrador. Decisiones **N-84** a **N-96**. Siguiente pendiente: **N-97**.
 
 ### v2.27 — 22 de octubre de 2026
 
