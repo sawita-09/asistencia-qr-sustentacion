@@ -29,7 +29,6 @@ const PENDIENTE: Solicitud = {
   estado: 'PENDIENTE',
   solicitado_en: '2026-10-22T15:00:00Z',
   resuelto_en: null,
-  motivo: null,
   estudiante: null,
 }
 
@@ -205,6 +204,32 @@ describe('MiFamiliaPage', () => {
         privacidad_version: AVISO.version,
       }),
     )
+  })
+})
+
+describe('MiFamiliaPage: cierres y retiro (N-121, N-122)', () => {
+  test('un rechazo muestra el texto fijo, nunca el motivo, y el apoderado retira lo pendiente', async () => {
+    vi.spyOn(servicioFamilia, 'resumen').mockResolvedValue({
+      apoderado: {
+        tipo_documento: 'DNI',
+        numero_documento: '41234567',
+        telefono: '987654321',
+        privacidad_version: 'v',
+      },
+      solicitudes: [PENDIENTE, { ...PENDIENTE, id: 's-2', estado: 'RECHAZADO' }],
+    })
+    const retirar = vi
+      .spyOn(servicioFamilia, 'retirar')
+      .mockResolvedValue({ id: 's-1', estado: 'RETIRADO' })
+    renderizarAutenticado(<MiFamiliaPage />, FAMILIA)
+
+    expect(
+      await screen.findByText('No se pudo aprobar. Acércate a la institución.'),
+    ).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Retirar solicitud' }))
+    const dialogo = screen.getByRole('dialog', { name: 'Retirar solicitud' })
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Retirar' }))
+    expect(retirar).toHaveBeenCalledWith(expect.any(String), 's-1')
   })
 })
 

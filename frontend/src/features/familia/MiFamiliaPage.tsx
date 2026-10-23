@@ -6,11 +6,13 @@ import { Boton } from '../../components/Boton'
 import { Cargando } from '../../components/Cargando'
 import { Insignia } from '../../components/Insignia'
 import { useConsulta } from '../../hooks/useConsulta'
+import { DialogoMotivo } from '../organizacion/DialogoMotivo'
 import { servicioFamilia } from '../../services/familia'
 import {
   ETIQUETA_ESTADO_VINCULO,
   ETIQUETA_PARENTESCO,
   type EstadoVinculo,
+  type Solicitud,
 } from '../../types/familia'
 import { instanteLegible } from '../organizacion/formato'
 import { DialogoAgregarEstudiante } from './DialogoAgregarEstudiante'
@@ -20,6 +22,13 @@ const TONO: Record<EstadoVinculo, 'aviso' | 'exito' | 'peligro' | 'neutro'> = {
   APROBADO: 'exito',
   RECHAZADO: 'peligro',
   REVOCADO: 'neutro',
+  RETIRADO: 'neutro',
+}
+
+/** N-121: el motivo es interno; la familia ve siempre este texto. */
+const TEXTO_CERRADA: Partial<Record<EstadoVinculo, string>> = {
+  RECHAZADO: 'No se pudo aprobar. Acércate a la institución.',
+  REVOCADO: 'El vínculo ya no está vigente. Acércate a la institución.',
 }
 
 /**
@@ -30,6 +39,7 @@ const TONO: Record<EstadoVinculo, 'aviso' | 'exito' | 'peligro' | 'neutro'> = {
 export function MiFamiliaPage() {
   const resumen = useConsulta('familia-resumen', (senal) => servicioFamilia.resumen(senal))
   const [agregando, setAgregando] = useState(false)
+  const [retirando, setRetirando] = useState<Solicitud | null>(null)
   const [mensaje, setMensaje] = useState<string | null>(null)
   const solicitudes = resumen.datos?.solicitudes ?? []
 
@@ -81,10 +91,40 @@ export function MiFamiliaPage() {
                 {s.parentesco === 'OTRO' ? s.parentesco_otro : ETIQUETA_PARENTESCO[s.parentesco]} ·
                 enviada {instanteLegible(s.solicitado_en)}
               </p>
-              {s.motivo ? <p className="text-texto">Motivo: {s.motivo}</p> : null}
+              {TEXTO_CERRADA[s.estado] ? (
+                <p className="text-texto">{TEXTO_CERRADA[s.estado]}</p>
+              ) : null}
+              {s.estado === 'PENDIENTE' || s.estado === 'APROBADO' ? (
+                <div className="flex justify-end">
+                  <Boton variante="texto" onClick={() => setRetirando(s)}>
+                    {s.estado === 'PENDIENTE' ? 'Retirar solicitud' : 'Dejar de ser apoderado'}
+                  </Boton>
+                </div>
+              ) : null}
             </li>
           ))}
         </ul>
+      ) : null}
+
+      {retirando ? (
+        <DialogoMotivo
+          abierto
+          peligro
+          titulo={retirando.estado === 'PENDIENTE' ? 'Retirar solicitud' : 'Dejar de ser apoderado'}
+          descripcion={
+            retirando.estado === 'PENDIENTE'
+              ? 'La institución ya no la revisará. Podrás volver a solicitarlo más adelante.'
+              : 'Dejarás de ver la información de este estudiante. Podrás volver a solicitarlo más adelante.'
+          }
+          textoBoton={retirando.estado === 'PENDIENTE' ? 'Retirar' : 'Dejar de ser apoderado'}
+          requiereMotivo={false}
+          ejecutar={(operationId) => servicioFamilia.retirar(operationId, retirando.id)}
+          alCerrar={() => setRetirando(null)}
+          alCompletar={() => {
+            setMensaje('Listo.')
+            resumen.recargar()
+          }}
+        />
       ) : null}
 
       {agregando && resumen.datos ? (

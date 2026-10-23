@@ -6,6 +6,8 @@ import { RutaProtegida, RutaSoloPublica } from './auth/Rutas'
 import { IngresarPage } from './features/acceso/IngresarPage'
 import { NuevaContrasenaPage } from './features/acceso/NuevaContrasenaPage'
 import { RecuperarPage } from './features/acceso/RecuperarPage'
+import { DetalleSolicitudPage } from './features/apoderados/DetalleSolicitudPage'
+import { SolicitudesApoderadosPage } from './features/apoderados/SolicitudesApoderadosPage'
 import { LayoutFamilia } from './features/familia/LayoutFamilia'
 import { MiFamiliaPage } from './features/familia/MiFamiliaPage'
 import { RegistroPage } from './features/familia/RegistroPage'
@@ -114,6 +116,8 @@ export default function App() {
                 <Route path="/asistencia/justificaciones" element={<JustificacionesPage />} />
                 <Route path="/asistencia/suspensiones" element={<SuspensionesPage />} />
                 <Route path="/asistencia/casos" element={<CasosRevisionPage />} />
+                <Route path="/apoderados/solicitudes" element={<SolicitudesApoderadosPage />} />
+                <Route path="/apoderados/solicitudes/:id" element={<DetalleSolicitudPage />} />
               </Route>
               {/* Configuración: submenú propio; cada sección conserva sus permisos. */}
               <Route element={<LayoutConfiguracion />}>

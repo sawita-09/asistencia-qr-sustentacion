@@ -21,6 +21,7 @@ import {
   IdCard,
   Settings,
   Users,
+  UserCheck,
   UsersRound,
 } from 'lucide-react'
 
@@ -34,8 +35,8 @@ export type ElementoMenu = {
   roles: readonly RolPersonal[] | null
   /** Otras direcciones en las que esta entrada se marca como actual. */
   activoEn?: readonly string[]
-  /** Número que se muestra junto al texto (N-93: incidencias por asumir). */
-  contador?: 'incidencias'
+  /** Número que se muestra junto al texto (N-93 incidencias por asumir, N-125 solicitudes). */
+  contador?: 'incidencias' | 'vinculos'
 }
 
 export type GrupoMenu = { titulo: string | null; elementos: ElementoMenu[] }
@@ -172,6 +173,13 @@ export const GRUPOS_MENU: GrupoMenu[] = [
         texto: 'Carnets QR',
         Icono: IdCard,
         roles: ['ADMIN', 'AUXILIAR', 'DOCENTE'],
+      },
+      {
+        ruta: '/apoderados/solicitudes',
+        texto: 'Solicitudes de apoderados',
+        Icono: UserCheck,
+        roles: ['ADMIN', 'AUXILIAR'],
+        contador: 'vinculos',
       },
       { ruta: '/personal', texto: 'Personal', Icono: Users, roles: ['ADMIN'] },
       {

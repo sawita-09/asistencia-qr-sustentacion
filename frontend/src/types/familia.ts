@@ -2,7 +2,7 @@
 
 export type Parentesco =
   'MADRE' | 'PADRE' | 'TUTOR_LEGAL' | 'ABUELO' | 'TIO' | 'HERMANO_MAYOR' | 'OTRO'
-export type EstadoVinculo = 'PENDIENTE' | 'APROBADO' | 'RECHAZADO' | 'REVOCADO'
+export type EstadoVinculo = 'PENDIENTE' | 'APROBADO' | 'RECHAZADO' | 'REVOCADO' | 'RETIRADO'
 
 export const ETIQUETA_PARENTESCO: Record<Parentesco, string> = {
   MADRE: 'Madre',
@@ -19,6 +19,7 @@ export const ETIQUETA_ESTADO_VINCULO: Record<EstadoVinculo, string> = {
   APROBADO: 'Aprobado',
   RECHAZADO: 'Rechazado',
   REVOCADO: 'Revocado',
+  RETIRADO: 'Retirada por ti',
 }
 
 /** N-99: documento o ID del carnet, fecha de nacimiento, grado y sección, más el parentesco. */
@@ -57,8 +58,7 @@ export type Solicitud = {
   estado: EstadoVinculo
   solicitado_en: string
   resuelto_en: string | null
-  motivo: string | null
-  /** N-114: solo con el vínculo aprobado. */
+  /** N-114: solo con el vínculo aprobado. El motivo de un rechazo no llega (N-121). */
   estudiante: { id: string; codigo: string; apellidos: string; nombres: string } | null
 }
 

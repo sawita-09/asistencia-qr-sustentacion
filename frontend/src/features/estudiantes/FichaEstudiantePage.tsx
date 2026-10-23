@@ -26,6 +26,7 @@ import {
   DialogoIncorporar,
   DialogoTerminar,
 } from './DialogosFicha'
+import { SeccionApoderados } from '../apoderados/SeccionApoderados'
 import { AsistenciaEstudiante } from './AsistenciaEstudiante'
 import { textoAula } from './aula'
 
@@ -119,6 +120,7 @@ export function FichaEstudiantePage() {
 
       {gestiona ? (
         <>
+          <SeccionApoderados estudianteId={estudiante.id} />
           <Seccion titulo="Datos personales">
             <dl className="grid gap-2 text-sm sm:grid-cols-2">
               <Dato etiqueta="Fecha de nacimiento">

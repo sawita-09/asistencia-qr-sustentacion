@@ -22,4 +22,11 @@ export const servicioFamilia = {
     solicitar<{ estado: 'SOLICITADA'; solicitud_id: string }>('POST', '/familia/vinculos', {
       cuerpo: { operation_id: operationId, ...datos },
     }),
+  /** El apoderado retira su solicitud o su vínculo (N-122). */
+  retirar: (operationId: string, id: string) =>
+    solicitar<{ id: string; estado: 'RETIRADO' }>(
+      'POST',
+      `/familia/vinculos/${encodeURIComponent(id)}/retirar`,
+      { cuerpo: { operation_id: operationId } },
+    ),
 }

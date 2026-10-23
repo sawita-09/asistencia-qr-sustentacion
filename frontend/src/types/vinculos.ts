@@ -1,0 +1,105 @@
+/** Contratos de la bandeja de vínculos (backend/app/modules/family/schemas.py, F11b). */
+import type { EstadoVinculo, Parentesco } from './familia'
+
+export type Verificacion = 'PRESENCIAL' | 'LLAMADA' | 'FICHA_MATRICULA' | 'OTRO'
+
+export const ETIQUETA_VERIFICACION: Record<Verificacion, string> = {
+  PRESENCIAL: 'Se presentó en la institución',
+  LLAMADA: 'Llamada a su celular registrado',
+  FICHA_MATRICULA: 'Coincide con la ficha de matrícula',
+  OTRO: 'Otro',
+}
+
+/** Para el personal (en «Mi familia» la familia ve otros textos). */
+export const ETIQUETA_ESTADO_SOLICITUD: Record<EstadoVinculo, string> = {
+  PENDIENTE: 'Pendiente',
+  APROBADO: 'Aprobado',
+  RECHAZADO: 'Rechazado',
+  REVOCADO: 'Revocado',
+  RETIRADO: 'Retirado por el apoderado',
+}
+
+type EstudianteResumen = { codigo: string; apellidos: string; nombres: string }
+
+export type FilaVinculo = {
+  id: string
+  estado: EstadoVinculo
+  parentesco: Parentesco
+  parentesco_otro: string | null
+  grado: number
+  seccion: string
+  solicitado_en: string
+  resuelto_en: string | null
+  dias_habiles_espera: number | null
+  solicitante: string
+  estudiante: EstudianteResumen
+  propia: boolean
+}
+
+export type BandejaVinculos = { total: number; pendientes: number; filas: FilaVinculo[] }
+
+export type Vinculo = {
+  id: string
+  estado: EstadoVinculo
+  parentesco: Parentesco
+  parentesco_otro: string | null
+  grado: number
+  seccion: string
+  identificado_con: string
+  solicitado_en: string
+  resuelto_en: string | null
+  resuelto_por: string | null
+  motivo: string | null
+  aprobado_en: string | null
+  aprobado_por: string | null
+  verificacion: Verificacion | null
+  verificacion_otro: string | null
+  apoderado: { id: string; nombre: string }
+  estudiante: EstudianteResumen & { id: string }
+}
+
+export type DetalleVinculo = Vinculo & {
+  propia: boolean
+  acciones: { aprobar: boolean; rechazar: boolean; revocar: boolean }
+  solicitante: {
+    nombres: string
+    apellidos: string
+    correo: string | null
+    correo_confirmado: boolean
+    tipo_documento: string
+    numero_documento: string
+    telefono: string
+    es_personal: boolean
+  }
+  estudiante_detalle: {
+    fecha_nacimiento: string
+    documento: { tipo: string; numero: string } | null
+    aula_actual: string | null
+    cambio_de_aula: boolean
+  }
+  otros_apoderados: {
+    nombre: string
+    parentesco: Parentesco
+    parentesco_otro: string | null
+    estado: EstadoVinculo
+  }[]
+  otras_solicitudes: {
+    estudiante: string
+    codigo: string
+    estado: EstadoVinculo
+    solicitado_en: string
+  }[]
+  antecedentes: { estado: EstadoVinculo; resuelto_en: string | null; motivo: string | null }[]
+}
+
+export type ApoderadoDeEstudiante = {
+  id: string
+  estado: EstadoVinculo
+  parentesco: Parentesco
+  parentesco_otro: string | null
+  nombre: string
+  telefono: string
+  solicitado_en: string
+  aprobado_en: string | null
+  puede_revocar: boolean
+}
