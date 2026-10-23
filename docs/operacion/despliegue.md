@@ -1,5 +1,7 @@
 # Publicar el sistema: Render (API) + Cloudflare Pages (sitio)
 
+> Forma parte de la lista maestra [`puesta-en-marcha.md`](puesta-en-marcha.md) (fase C).
+
 Guía para dejar el sistema funcionando en internet sin una computadora encendida (Base
 Maestra §12). La ejecuta la responsable del proyecto. Las claves **nunca** se pegan en
 chats, issues, commits ni capturas.

@@ -1,5 +1,8 @@
 # Supabase en la nube: creación y configuración
 
+> Para instalar todo el sistema en orden (cuentas, base, API, sitio, familias, avisos y
+> datos), sigue la lista maestra [`puesta-en-marcha.md`](puesta-en-marcha.md).
+
 Guía para crear el proyecto en Supabase (plan **Free**) y dejarlo igual de seguro que el
 entorno local. La ejecuta la responsable del proyecto: usa contraseñas y claves que
 **nunca** se pegan en chats, issues, commits ni capturas.
