@@ -196,8 +196,8 @@ begin
         if v_h.origen is null or v_h.origen = 'SIN_HORARIO' then
           continue;
         end if;
-        v_hora := case v_conf.tarea when 'CIERRE_DIARIO' then v_h.limite_qr else v_h.fin_salida end
-                  + make_interval(mins => v_conf.minutos);
+        v_hora := app.hora_mas_minutos(case v_conf.tarea when 'CIERRE_DIARIO' then v_h.limite_qr else v_h.fin_salida end,
+                                       v_conf.minutos);
         v_prevista := app.instante_escolar(v_fecha, v_hora);
         if v_prevista > p_instante then
           continue;

@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 \ir ../ayudantes/autenticacion.psql
-select plan(16);
+select plan(18);
 
 select pg_temp.crear_personal('admin@prueba.local', array['ADMIN']) as admin \gset
 select pg_temp.crear_sesion(:'admin') as s_admin \gset
@@ -60,6 +60,8 @@ select is((:'e'::jsonb) -> 'hoy' -> 0 ->> 'salida_prevista', '15:00:00', 'salida
 -- Hora local y coherencia de la salida automática ------------------------------------------------------------
 select pg_temp.actuar_como_postgres();
 select is(app.hora_escolar(app.instante_escolar(pg_temp.hoy(), '08:20')), '08:20:00'::time, 'el instante escolar respeta la zona horaria');
+select is(app.hora_mas_minutos('23:58', 15), '23:59:59'::time, 'pasar de medianoche no da la vuelta a la madrugada');
+select is(app.hora_mas_minutos('14:30', 30), '15:00:00'::time, '…y sin pasar, suma normalmente');
 select throws_ok(format($$ insert into app.hecho_asistencia (estudiante_id, fecha, tipo, origen, hora_observada, hora_programada, operation_id, asignacion_id, aula_id)
   select s.estudiante_id, pg_temp.hoy(), 'SALIDA_AUTOMATICA', 'SISTEMA', '15:00', '15:00', gen_random_uuid(), s.id, s.aula_id
     from app.asignacion_estudiante s where s.aula_id = %L $$, :'a1a'), '23514', null,

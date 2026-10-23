@@ -61,6 +61,18 @@ alter table app.hecho_asistencia
     (tipo = 'SALIDA_AUTOMATICA') = (hora_programada is not null)
     and (tipo <> 'SALIDA_AUTOMATICA' or (origen = 'SISTEMA' and hora_observada is null)));
 
+-- Hora base + minutos sin pasar de medianoche: time + interval «da la vuelta»
+-- (23:58 + 15 min = 00:13) y la tarea correría de madrugada; se topa en 23:59:59.
+create function app.hora_mas_minutos(p_hora time, p_minutos integer)
+returns time
+language sql
+immutable
+set search_path = ''
+as $$
+  select case when p_hora + make_interval(mins => p_minutos) < p_hora then time '23:59:59'
+              else p_hora + make_interval(mins => p_minutos) end;
+$$;
+
 -- Instante de un día escolar a una hora local (zona de la institución).
 create function app.instante_escolar(p_fecha date, p_hora time)
 returns timestamptz
@@ -104,9 +116,9 @@ begin
                'lectivo', d.lectivo,
                'limite_qr', h.limite_qr, 'fin_salida', h.fin_salida,
                'cierre_previsto', case when d.lectivo and h.limite_qr is not null then
-                   h.limite_qr + make_interval(mins => (select minutos from app.tarea_configuracion where tarea = 'CIERRE_DIARIO')) end,
+                   app.hora_mas_minutos(h.limite_qr, (select minutos from app.tarea_configuracion where tarea = 'CIERRE_DIARIO')) end,
                'salida_prevista', case when d.lectivo and h.fin_salida is not null then
-                   h.fin_salida + make_interval(mins => (select minutos from app.tarea_configuracion where tarea = 'SALIDA_AUTOMATICA')) end)
+                   app.hora_mas_minutos(h.fin_salida, (select minutos from app.tarea_configuracion where tarea = 'SALIDA_AUTOMATICA')) end)
              order by x.grado, x.seccion)
         from app.aula x
         join app.anio_escolar a on a.id = x.anio_id and a.estado = 'ACTIVO' and v_hoy between a.inicio and a.fin
@@ -173,6 +185,7 @@ $$;
 
 revoke all on table app.tarea_configuracion, app.tarea_ejecucion from public, anon, authenticated, service_role;
 revoke all on function app.instante_escolar(date, time) from public, anon, authenticated, service_role;
+revoke all on function app.hora_mas_minutos(time, integer) from public, anon, authenticated, service_role;
 revoke all on function api.tareas_automaticas_estado() from public, anon, authenticated, service_role;
 revoke all on function api.tarea_configurar(uuid, text, boolean, integer, text) from public, anon, authenticated, service_role;
 grant execute on function api.tareas_automaticas_estado() to authenticated;
