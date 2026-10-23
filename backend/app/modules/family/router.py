@@ -5,10 +5,12 @@
 - El resumen y las solicitudes desde la sesión reenvían el JWT del usuario (ADR-04).
 """
 
+from datetime import date
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, Query, Request, status
+from pydantic import TypeAdapter
 
 from app.core.config import get_settings
 from app.core.security import RequestId, Token
@@ -17,6 +19,9 @@ from app.modules.family import service
 from app.modules.family.captcha import Captcha, huella_conexion, ip_cliente
 from app.modules.family.schemas import (
     AvisoPrivacidad,
+    DiaFamilia,
+    HijoFamilia,
+    MesFamilia,
     OperacionEntrada,
     RegistroEntrada,
     RegistroResultado,
@@ -28,6 +33,7 @@ from app.modules.family.schemas import (
 
 router = APIRouter(prefix="/familia", tags=["familia"])
 Cliente = Annotated[SupabaseClient, Depends(get_supabase)]
+_hijos = TypeAdapter(list[HijoFamilia])
 
 
 @router.get("/aviso-privacidad")
@@ -108,3 +114,45 @@ async def retirar_vinculo(
         request_id,
     )
     return Retiro.model_validate(resultado)
+
+
+@router.get("/estudiantes")
+async def estudiantes(cliente: Cliente, token: Token, request_id: RequestId) -> list[HijoFamilia]:
+    """Hijos con vínculo aprobado, su aula y su estado de hoy (N-141, N-142)."""
+    return _hijos.validate_python(await cliente.rpc("familia_estudiantes", {}, token, request_id))
+
+
+@router.get("/estudiantes/{estudiante_id}/mes")
+async def mes(
+    estudiante_id: UUID,
+    cliente: Cliente,
+    token: Token,
+    request_id: RequestId,
+    mes: Annotated[date | None, Query()] = None,
+) -> MesFamilia:
+    """Un mes del año escolar actual con su resumen y el del año (N-138 a N-140)."""
+    resultado = await cliente.rpc(
+        "familia_mes",
+        {"p_estudiante_id": str(estudiante_id), "p_mes": mes.isoformat() if mes else None},
+        token,
+        request_id,
+    )
+    return MesFamilia.model_validate(resultado)
+
+
+@router.get("/estudiantes/{estudiante_id}/dia")
+async def dia(
+    estudiante_id: UUID,
+    fecha: Annotated[date, Query()],
+    cliente: Cliente,
+    token: Token,
+    request_id: RequestId,
+) -> DiaFamilia:
+    """Detalle de un día: clasificación, horas y movimientos (N-133)."""
+    resultado = await cliente.rpc(
+        "familia_dia",
+        {"p_estudiante_id": str(estudiante_id), "p_fecha": fecha.isoformat()},
+        token,
+        request_id,
+    )
+    return DiaFamilia.model_validate(resultado)

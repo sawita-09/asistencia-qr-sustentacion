@@ -251,3 +251,84 @@ class ApoderadoDeEstudiante(BaseModel):
 class Retiro(BaseModel):
     id: UUID
     estado: Literal["RETIRADO"]
+
+
+# --- Consulta de la familia (F11c, N-133 a N-144) ----------------------------------------------
+
+EstadoDia = Literal[
+    "PUNTUAL",
+    "TARDANZA",
+    "FALTA",
+    "JUSTIFICADA",
+    "TARDANZA_JUSTIFICADA",
+    "ASISTIO",
+    "SIN_REGISTRO",
+    "SIN_CLASES",
+    "SIN_AULA",
+    "FUTURO",
+]
+TipoMovimiento = Literal[
+    "SALIDA_ANTICIPADA", "SALIDA_TEMPORAL", "RETORNO", "REINGRESO", "SALIDA_AUTOMATICA"
+]
+
+
+class MovimientoFamilia(BaseModel):
+    """Tipo y hora; nunca quién, motivo ni autorización (N-133)."""
+
+    tipo: TipoMovimiento
+    hora: str | None
+
+
+class DiaFamilia(BaseModel):
+    fecha: date
+    estado: EstadoDia
+    # Solo en días con clases y hasta hoy.
+    cierre_pendiente: bool | None = None
+    hora_ingreso: str | None = None
+    hora_salida: str | None = None
+    justificacion: Literal["FALTA", "TARDANZA", "AMBAS"] | None = None
+    movimientos: list[MovimientoFamilia] = []
+
+
+class Conteo(BaseModel):
+    puntuales: int
+    tardanzas: int
+    tardanzas_justificadas: int
+    faltas: int
+    justificadas: int
+    pendientes: int
+    porcentaje: float | None
+
+
+class HijoFamilia(BaseModel):
+    id: UUID
+    codigo: str
+    apellidos: str
+    nombres: str
+    parentesco: Parentesco
+    parentesco_otro: str | None
+    aula: str | None
+    hoy: DiaFamilia
+
+
+class AnioFamilia(BaseModel):
+    anio: int
+    inicio: date
+    fin: date
+
+
+class EstudianteFamilia(BaseModel):
+    id: UUID
+    codigo: str
+    apellidos: str
+    nombres: str
+
+
+class MesFamilia(BaseModel):
+    estudiante: EstudianteFamilia
+    aula: str | None
+    anio: AnioFamilia
+    mes: date
+    dias: list[DiaFamilia]
+    resumen_mes: Conteo
+    resumen_anio: Conteo
