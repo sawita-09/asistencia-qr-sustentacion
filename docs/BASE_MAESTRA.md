@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.34 — 23 de octubre de 2026**.
+Versión documental: **2.35 — 23 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -1123,7 +1123,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-148 | **Correcciones (decidido el 23-10-2026):** se avisa todo cambio de la clasificación de un día que ya tenía clasificación, venga de donde venga (justificación, regularización, anulación, cierre deshecho, cambio de asignación), y la anulación de un movimiento ya avisado («Se anuló la salida de las 10:15»). Si al deshacer un cierre el día queda sin registro y la F ya había salido, la corrección dice «Aún sin registro». Solo del año escolar actual (N-138) |
 | N-149 | **Cuándo se genera (decidido el 23-10-2026):** solo si el estudiante tiene en ese momento un vínculo **aprobado** cuyo apoderado tiene al menos una suscripción **activa**; se vuelve a comprobar al reclamar. Un vínculo aprobado después no recibe avisos anteriores. Hasta F11e no hay suscripciones, así que no se genera nada |
 | N-150 | **Suscripción (decidido el 23-10-2026):** F11d crea solo la estructura de `suscripcion` (por apoderado y canal). El alta, la baja y la protección de los datos de destino (Vault u otra) se deciden en F11e |
-| N-151 | **Plazos del despacho (decidido el 23-10-2026):** un aviso vence **12 horas** después de crearse; cada entrega admite **5 intentos** con esperas de 1, 2, 4, 8 y 16 minutos; el reclamo dura **2 minutos** |
+| N-151 | **Plazos del despacho (decidido el 23-10-2026):** un aviso vence **12 horas** después de crearse; cada entrega admite **5 intentos** con esperas de 1, 2, 4 y 8 minutos entre ellos (**precisado el 23-10-2026**: entre 5 intentos caben 4 esperas; el texto original decía «1, 2, 4, 8 y 16»); el reclamo dura **2 minutos** |
 | N-152 | **Conservación de los avisos (decidido el 23-10-2026, §10):** los avisos cerrados se borran a los **30 días** con una tarea diaria. No se audita cada aviso: la entrega es su registro. «Enviado» no significa «leído» |
 | N-153 | **Contenido del outbox (decidido el 23-10-2026, §11.5):** solo códigos (tipo, fecha, hora, clasificación, movimiento), **sin nombres**. El texto de la pantalla bloqueada se decide en F11e |
 | N-154 | **Hechos de otro día (decidido el 23-10-2026):** un hecho registrado con una fecha distinta de la fecha escolar del momento (por ejemplo, un ingreso manual de ayer) se avisa como **corrección**, no como «ingresó» |
@@ -1157,6 +1157,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-156…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.35 — 23 de octubre de 2026
+
+- **N-151** precisado: entre 5 intentos hay 4 esperas (1, 2, 4 y 8 minutos), como quedó implementado en F11d. Siguiente pendiente: **N-156**.
 
 ### v2.34 — 23 de octubre de 2026
 

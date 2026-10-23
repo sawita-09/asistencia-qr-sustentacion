@@ -38,7 +38,7 @@ migraciones aplicadas en la nube (confirmado por la usuaria). `fase-09/cierre-me
 | F11a | E3: cuentas de familia con el primer hijo (RF-APO-01, 02, 04, N-97 a N-119, ADR-14) | `fase-11a/cuentas-familia` (desde `main`) | 🔀 Fusionada (PR #15), migraciones en la nube; registro cerrado hasta F11b (N-119) | [F11a](F11a-cuentas-familia.md) |
 | F11b | E3: bandeja de vínculos (RF-APO-03, 04, N-120 a N-132) | `fase-11b/vinculos` (desde `main`) | 🔀 Fusionada (PR #16), migración en la nube, registro de familias abierto | [F11b](F11b-vinculos.md) |
 | F11c | E3: consulta de la familia (RF-APO-05, N-133 a N-144) | `fase-11c/consulta-apoderado` (desde `main`) | 🔀 Fusionada (PR #17), migración en la nube | [F11c](F11c-consulta-apoderado.md) |
-| F11d | E3: outbox de avisos a la familia (RF-NOT-02, N-145 a N-155), sin envío todavía | `fase-11d/outbox` (desde `main`) | ✅ Cerrada; falta `db push` de 3 migraciones y el PR | [F11d](F11d-outbox.md) |
+| F11d | E3: outbox de avisos a la familia (RF-NOT-02, N-145 a N-155), sin envío todavía | `fase-11d/outbox` (desde `main`) | 🔀 Fusionada (PR #18), migraciones en la nube | [F11d](F11d-outbox.md) |
 | F11e | E3: Web Push (RF-NOT-01, N-08) | — | ⬜ | — |
 | F12 | E4: sin conexión y limpieza | — | ⬜ | — |
 
