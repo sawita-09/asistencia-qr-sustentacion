@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.31 — 23 de octubre de 2026**.
+Versión documental: **2.32 — 23 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -453,7 +453,7 @@ Precisiones de F10e (incidencias docentes): **N-84** a **N-96** (sección 18).
 | RF-NOT-03 | Las incidencias nunca se notifican. Los recordatorios de corte de justificación quedan desactivados hasta definirlos. |
 | RF-NOT-04 | Diseño de canales extensible (adaptador por canal) para incorporar a futuro Telegram, WhatsApp o SMS desde la sesión del apoderado. |
 
-Precisiones de E3: **N-97** a **N-119** (sección 18).
+Precisiones de E3: **N-97** a **N-131** (sección 18).
 
 ### 6.14 Continuidad (E4)
 
@@ -1091,6 +1091,18 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-117 | **Personal que es apoderado (decidido el 22-10-2026, ADR-14):** una sola cuenta; el rol `APODERADO` convive con los de personal. Quien ya tiene cuenta agrega a su hijo desde «Mi familia» dentro de su sesión (la primera vez completa sus datos de apoderado), nunca desde el registro público |
 | N-118 | **Nadie aprueba su propia solicitud (decidido el 22-10-2026, ADR-14):** un auxiliar o administrador que también es apoderado necesita que otra persona apruebe su vínculo (F11b) |
 | N-119 | **Sin la clave de Turnstile (decidido el 23-10-2026, cambia N-113):** la API **arranca igual** en producción y lo anota como error en el registro; solo el registro de familias responde «no disponible por ahora» (503) hasta configurar la clave. Así, fusionar antes de configurar Render no deja sin sistema al personal. En pruebas el CAPTCHA se sigue omitiendo |
+| N-120 | **Verificación al aprobar (decidido el 23-10-2026, F11b, RF-APO-03):** quien aprueba elige obligatoriamente cómo confirmó al apoderado: presencial, llamada al celular registrado, ficha de matrícula u otro (con texto). Queda en el vínculo y en la auditoría |
+| N-121 | **Motivo interno (decidido el 23-10-2026, §11.5):** rechazar y revocar exigen motivo, pero el apoderado no lo ve: «Mi familia» muestra un texto fijo («No se pudo aprobar. Acércate a la institución») |
+| N-122 | **El apoderado retira (decidido el 23-10-2026, RF-APO-04):** desde «Mi familia» puede retirar su solicitud pendiente o su vínculo aprobado, sin motivo |
+| N-123 | **Volver a solicitar (decidido el 23-10-2026):** tras un rechazo, una revocación o un retiro se puede volver a solicitar, con los mismos límites (N-112); la bandeja muestra el antecedente |
+| N-124 | **Solicitudes antiguas (decidido el 23-10-2026):** no vencen solas. La bandeja ordena de la más antigua a la más reciente, muestra los días de espera y marca las que pasan de 5 días hábiles |
+| N-125 | **Contador de solicitudes (decidido el 23-10-2026):** el administrador y el auxiliar ven en el menú cuántas solicitudes están pendientes; sin correo |
+| N-126 | **Datos para decidir (decidido el 23-10-2026):** del solicitante, nombres, correo, documento, celular, parentesco y fecha; del estudiante, nombre, ID, aula actual, documento, fecha de nacimiento y con qué dato se identificó; además, los otros apoderados del estudiante, las otras solicitudes de esa persona y una orientación para casos dudosos |
+| N-127 | **Estudiante que cambió durante la espera (decidido el 23-10-2026):** solo se aprueba si el estudiante tiene aula vigente en un año no cerrado; si cambió de aula se avisa, pero se puede aprobar. Un vínculo aprobado se conserva entre años (§11.4) |
+| N-128 | **Resolución simultánea (decidido el 23-10-2026):** si dos personas resuelven la misma solicitud a la vez, gana la primera y la segunda recibe «Esta solicitud ya fue resuelta» |
+| N-129 | **Apoderados en la ficha (decidido el 23-10-2026):** la ficha del estudiante muestra al administrador y al auxiliar sus apoderados aprobados y pendientes, con «Revocar»; el docente no la ve |
+| N-130 | **Sin correo al aprobar (decidido el 23-10-2026):** la familia ve el resultado en «Mi familia»; el aviso al celular llega con Web Push (F11e) |
+| N-131 | **Personal que es apoderado en la bandeja (decidido el 23-10-2026, N-118):** ve sus propias solicitudes sin el botón «Aprobar», con la nota «Debe aprobarla otra persona» |
 
 **Abiertos**
 
@@ -1101,7 +1113,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-20 | **Documento ya registrado con otro nombre o fecha de nacimiento** (**ratificado el 20-10-2026**): la fila queda **en conflicto** y no se importa; se revisa en la ficha (corrección con motivo) y se vuelve a importar. Nunca se une ni se corrige solo | Decidido: así funciona la importación |
 | N-21 | **Silueta por sexo en el carnet:** la Base no guarda el sexo del estudiante (N-02). Para imprimir una silueta de hombre y otra de mujer habría que guardarlo (la nómina lo trae; el registro manual tendría que pedirlo) | El carnet lleva una **silueta neutra** |
 
-Los pendientes nuevos se registran aquí con el siguiente número (N-120…).
+Los pendientes nuevos se registran aquí con el siguiente número (N-132…).
 
 ## 19. Riesgos vigentes
 
@@ -1120,6 +1132,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-120…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.32 — 23 de octubre de 2026
+
+- Reglas de **F11b — vínculos** que no estaban en la Base: verificación al aprobar, motivo interno, retiro por el apoderado, volver a solicitar, solicitudes antiguas, contador, datos para decidir, cambios del estudiante, resolución simultánea, apoderados en la ficha, sin correo y personal apoderado en la bandeja. Decisiones **N-120** a **N-131**. Siguiente pendiente: **N-132**.
 
 ### v2.31 — 23 de octubre de 2026
 
