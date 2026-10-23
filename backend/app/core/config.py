@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     frontend_url: str = "http://127.0.0.1:5173"
 
     # Cloudflare Turnstile (CAPTCHA del registro de familias, N-101). En pruebas
-    # (APP_ENV=test) no se verifica; en producción la API no arranca sin ella (N-113).
+    # (APP_ENV=test) no se verifica; sin ella, solo el registro responde 503 (N-119).
     # Para desarrollo local sirve la clave de prueba de Cloudflare que siempre aprueba.
     turnstile_secret_key: SecretStr = SecretStr("")
 

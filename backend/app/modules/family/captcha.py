@@ -1,4 +1,4 @@
-"""CAPTCHA del registro de familias con Cloudflare Turnstile (N-101, N-113).
+"""CAPTCHA del registro de familias con Cloudflare Turnstile (N-101, N-113, N-119).
 
 Se verifica en el servidor: el token que entrega el widget no prueba nada hasta que
 Cloudflare lo confirma con la clave secreta. En pruebas (APP_ENV=test) no se

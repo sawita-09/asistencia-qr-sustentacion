@@ -38,9 +38,12 @@ async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
         logging.getLogger(__name__).error(
             "Configuración: %s. No se podrá invitar personal.", problema
         )
-    # N-113: en producción el registro público de familias exige el CAPTCHA.
-    if settings.app_env == "production" and not settings.turnstile_secret_key.get_secret_value():
-        raise RuntimeError("Falta TURNSTILE_SECRET_KEY: la API no arranca en producción sin ella")
+    # N-119: sin la clave de Turnstile la API arranca igual; solo el registro de
+    # familias responde 503 hasta configurarla.
+    if settings.captcha_obligatorio() and not settings.turnstile_secret_key.get_secret_value():
+        logging.getLogger(__name__).error(
+            "Configuración: falta TURNSTILE_SECRET_KEY. El registro de familias no está disponible."
+        )
     # Un solo cliente HTTP compartido; la identidad va en cada petición, nunca en el cliente.
     async with httpx.AsyncClient(timeout=settings.supabase_timeout_segundos) as http:
         app.state.http = http

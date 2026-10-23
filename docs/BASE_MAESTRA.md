@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.30 — 22 de octubre de 2026**.
+Versión documental: **2.31 — 23 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -453,7 +453,7 @@ Precisiones de F10e (incidencias docentes): **N-84** a **N-96** (sección 18).
 | RF-NOT-03 | Las incidencias nunca se notifican. Los recordatorios de corte de justificación quedan desactivados hasta definirlos. |
 | RF-NOT-04 | Diseño de canales extensible (adaptador por canal) para incorporar a futuro Telegram, WhatsApp o SMS desde la sesión del apoderado. |
 
-Precisiones de E3: **N-97** a **N-118** (sección 18).
+Precisiones de E3: **N-97** a **N-119** (sección 18).
 
 ### 6.14 Continuidad (E4)
 
@@ -1084,12 +1084,13 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-110 | **Teléfono del apoderado (decidido el 22-10-2026):** celular peruano de 9 dígitos que empieza con 9 |
 | N-111 | **Parentesco (decidido el 22-10-2026):** Madre, Padre, Tutor legal, Abuela/o, Tía/o, Hermana/o mayor u Otro (con texto) |
 | N-112 | **Límites del registro (decidido el 22-10-2026, concreta N-101):** 5 intentos fallidos por día por conexión (la IP se guarda solo como huella cifrada), 3 registros por día por correo y 20 correos por hora en Auth |
-| N-113 | **CAPTCHA y entornos (decidido el 22-10-2026):** en pruebas (`APP_ENV=test`) la verificación de Turnstile se omite; en producción la API no arranca sin la clave secreta |
+| N-113 | **CAPTCHA y entornos (decidido el 22-10-2026):** en pruebas (`APP_ENV=test`) la verificación de Turnstile se omite; en producción la API no arranca sin la clave secreta (**cambiada por N-119**) |
 | N-114 | **Inicio de familia (decidido el 22-10-2026):** muestra sus solicitudes con grado, sección, parentesco, estado y fecha, y la orientación de cinco días hábiles. El **nombre del estudiante no se muestra hasta que se aprueba** |
 | N-115 | **Aviso de privacidad (decidido el 22-10-2026, Ley 29733):** texto con responsable, finalidad, datos, plazo de conservación y derechos; se guarda la versión aceptada. El primer texto es un **borrador** hasta que la usuaria y la institución lo aprueben |
 | N-116 | **Sesión de la familia (decidido el 22-10-2026):** por ahora la misma regla de una hora sin actividad que el personal; se revisa en F11c |
 | N-117 | **Personal que es apoderado (decidido el 22-10-2026, ADR-14):** una sola cuenta; el rol `APODERADO` convive con los de personal. Quien ya tiene cuenta agrega a su hijo desde «Mi familia» dentro de su sesión (la primera vez completa sus datos de apoderado), nunca desde el registro público |
 | N-118 | **Nadie aprueba su propia solicitud (decidido el 22-10-2026, ADR-14):** un auxiliar o administrador que también es apoderado necesita que otra persona apruebe su vínculo (F11b) |
+| N-119 | **Sin la clave de Turnstile (decidido el 23-10-2026, cambia N-113):** la API **arranca igual** en producción y lo anota como error en el registro; solo el registro de familias responde «no disponible por ahora» (503) hasta configurar la clave. Así, fusionar antes de configurar Render no deja sin sistema al personal. En pruebas el CAPTCHA se sigue omitiendo |
 
 **Abiertos**
 
@@ -1100,7 +1101,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-20 | **Documento ya registrado con otro nombre o fecha de nacimiento** (**ratificado el 20-10-2026**): la fila queda **en conflicto** y no se importa; se revisa en la ficha (corrección con motivo) y se vuelve a importar. Nunca se une ni se corrige solo | Decidido: así funciona la importación |
 | N-21 | **Silueta por sexo en el carnet:** la Base no guarda el sexo del estudiante (N-02). Para imprimir una silueta de hombre y otra de mujer habría que guardarlo (la nómina lo trae; el registro manual tendría que pedirlo) | El carnet lleva una **silueta neutra** |
 
-Los pendientes nuevos se registran aquí con el siguiente número (N-119…).
+Los pendientes nuevos se registran aquí con el siguiente número (N-120…).
 
 ## 19. Riesgos vigentes
 
@@ -1119,6 +1120,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-119…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.31 — 23 de octubre de 2026
+
+- **N-119** cambia N-113: sin la clave de Turnstile la API arranca igual y solo el registro de familias queda no disponible. Siguiente pendiente: **N-120**.
 
 ### v2.30 — 22 de octubre de 2026
 

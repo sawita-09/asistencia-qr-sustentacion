@@ -232,3 +232,23 @@ async def test_turnstile_se_verifica_en_el_servidor() -> None:
     # En pruebas no se verifica (N-113).
     await Turnstile(http, Settings(app_env="test")).verificar("cualquiera", None, "r")
     await http.aclose()
+
+
+def test_sin_clave_de_turnstile_la_api_arranca_y_solo_el_registro_falla(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """N-119: fusionar antes de configurar Render no deja sin sistema al personal."""
+    from app.core.config import get_settings
+    from app.main import create_app
+
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("TURNSTILE_SECRET_KEY", "")
+    get_settings.cache_clear()
+    try:
+        with TestClient(create_app()) as cliente_real:
+            assert cliente_real.get("/api/v1/health").status_code == 200
+            respuesta = cliente_real.post("/api/v1/familia/registro", json=REGISTRO)
+            assert respuesta.status_code == 503
+            assert respuesta.json()["error"]["codigo"] == "configuracion_incompleta"
+    finally:
+        get_settings.cache_clear()
