@@ -6,6 +6,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import { ContextoSesion, type ValorSesion } from '../auth/contexto'
 import type { RolPersonal } from '../types/acceso'
 import { ADMIN } from '../features/organizacion/pruebas'
+import { servicioIncidencias } from '../services/incidencias'
 import { servicioMensual } from '../services/mensual'
 import { LayoutAutenticado } from './LayoutAutenticado'
 
@@ -46,6 +47,7 @@ describe('LayoutAutenticado', () => {
 
     expect(enlaces()).toEqual([
       'Inicio',
+      'Incidencias',
       'Escáner',
       'Registro manual',
       'Movimientos',
@@ -77,6 +79,7 @@ describe('LayoutAutenticado', () => {
     // Estadísticas: el tutor ve las de sus tutorías (Base §5).
     expect(enlaces()).toEqual([
       'Inicio',
+      'Incidencias',
       'Relación diaria',
       'Estadísticas',
       'Estudiantes',
@@ -84,6 +87,23 @@ describe('LayoutAutenticado', () => {
     ])
     expect(screen.queryByText('Organización escolar')).toBeNull()
     expect(screen.queryByText('Configuración')).toBeNull()
+  })
+
+  test('el auxiliar ve en el menú cuántas incidencias puede asumir (N-93)', async () => {
+    vi.spyOn(servicioIncidencias, 'contador').mockResolvedValue({ por_asumir: 2 })
+    como(['AUXILIAR'])
+
+    const enlace = screen.getByRole('link', { name: /Incidencias/ })
+    expect(await within(enlace).findByText('2')).toBeInTheDocument()
+    expect(enlace).toHaveTextContent('Incidencias2 por asumir')
+  })
+
+  test('al docente no se le consulta el contador', () => {
+    const contador = vi.spyOn(servicioIncidencias, 'contador')
+    como(['DOCENTE'])
+
+    expect(screen.getByRole('link', { name: 'Incidencias' })).toBeInTheDocument()
+    expect(contador).not.toHaveBeenCalled()
   })
 
   test('marca la sección actual y muestra al operador con su rol', () => {

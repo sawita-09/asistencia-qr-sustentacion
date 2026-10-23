@@ -17,6 +17,7 @@ import {
   GraduationCap,
   House,
   Inbox,
+  MessageSquareWarning,
   IdCard,
   Settings,
   Users,
@@ -32,6 +33,8 @@ export type ElementoMenu = {
   roles: readonly RolPersonal[] | null
   /** Otras direcciones en las que esta entrada se marca como actual. */
   activoEn?: readonly string[]
+  /** Número que se muestra junto al texto (N-93: incidencias por asumir). */
+  contador?: 'incidencias'
 }
 
 export type GrupoMenu = { titulo: string | null; elementos: ElementoMenu[] }
@@ -41,7 +44,19 @@ export type GrupoMenu = { titulo: string | null; elementos: ElementoMenu[] }
  * correcciones en F8, cierre mensual y reportes en F9). El menú es una guía: la autorización la decide el servidor.
  */
 export const GRUPOS_MENU: GrupoMenu[] = [
-  { titulo: null, elementos: [{ ruta: '/', texto: 'Inicio', Icono: House, roles: null }] },
+  {
+    titulo: null,
+    elementos: [
+      { ruta: '/', texto: 'Inicio', Icono: House, roles: null },
+      {
+        ruta: '/incidencias',
+        texto: 'Incidencias',
+        Icono: MessageSquareWarning,
+        roles: ['ADMIN', 'AUXILIAR', 'DOCENTE'],
+        contador: 'incidencias',
+      },
+    ],
+  },
   {
     titulo: 'Asistencia',
     elementos: [

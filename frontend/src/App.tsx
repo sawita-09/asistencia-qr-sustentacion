@@ -20,6 +20,8 @@ import { SinAsignacionPage } from './features/estudiantes/SinAsignacionPage'
 import { LotesImportadosPage } from './features/estudiantes/LotesImportadosPage'
 import { FichaEstudiantePage } from './features/estudiantes/FichaEstudiantePage'
 import { AvisosPage } from './features/avisos/AvisosPage'
+import { DetalleIncidenciaPage } from './features/incidencias/DetalleIncidenciaPage'
+import { IncidenciasPage } from './features/incidencias/IncidenciasPage'
 import { InicioPage } from './features/inicio/InicioPage'
 import { CierreMensualPage } from './features/mensual/CierreMensualPage'
 import { MovimientosPage } from './features/movimientos/MovimientosPage'
@@ -73,6 +75,8 @@ export default function App() {
                 <Route path="/carnets" element={<CarnetsPage />} />
                 <Route path="/asistencia/relacion" element={<RelacionDiariaPage />} />
                 <Route path="/reportes/estadisticas" element={<EstadisticasPage />} />
+                <Route path="/incidencias" element={<IncidenciasPage />} />
+                <Route path="/incidencias/:id" element={<DetalleIncidenciaPage />} />
               </Route>
               <Route element={<RutaProtegida roles={['ADMIN', 'AUXILIAR']} />}>
                 <Route path="/estudiantes/importar" element={<ImportarNominaPage />} />
