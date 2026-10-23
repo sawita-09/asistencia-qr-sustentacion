@@ -885,7 +885,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | **F8 — Justificaciones y regularización** | Justificaciones, regularización, presencia sin hora, suspensiones, bloqueos y habilitaciones, casos en revisión, deshacer cierre | Tabla de precedencias de la sección 7.5 probada ✅ (`docs/avances/F8-regularizacion.md`) |
 | **F9 — Cierre mensual y reportes** | Cierre mensual versionado, reapertura, estados del año, Excel oficial, estadísticas, actividad | **Corte 2: núcleo E1 completo** ✅ software (`docs/avances/F9-cierre-mensual.md`); faltan RF-EST-09/10 y Playwright |
 | **F9b — Completar el Corte 2** | Estudiantes sin asignación y preparación del año nuevo sin promoción automática (RF-EST-09, RF-EST-10); **compensar un lote de importación (RF-IMP-09), como bloque separado (N-33)**; flujos Playwright por rol (§16) | **Corte 2 declarado** ✅ software (`docs/avances/F9b-corte-2.md`); falta validar el Excel impreso (§6.10.1) |
-| **F10 — E2** | Movimientos, permanencias, salida y cierre automáticos (`pg_cron`), incidencias. Se divide en subfases (N-41): **F10b** salidas y retornos (RF-SAL-01 a 05, §7.10); **F10c** permanencias y pendientes de salida (RF-SAL-06, RF-SAL-08); **F10d** cierre diario y salida automáticos (RF-ASI-14, RF-SAL-07, RF-ORG-09); **F10e** incidencias docentes (§6.12). F10a fue el despliegue seguro | Escenarios de movimientos probados |
+| **F10 — E2** | Movimientos, permanencias, salida y cierre automáticos (`pg_cron`), incidencias. Se divide en subfases (N-41): **F10b** salidas y retornos (RF-SAL-01 a 05, §7.10); **F10c** permanencias y pendientes de salida (RF-SAL-06, RF-SAL-08); **F10d** cierre diario y salida automáticos (RF-ASI-14, RF-SAL-07, RF-ORG-09); **F10e** incidencias docentes (§6.12). F10a fue el despliegue seguro | Escenarios de movimientos probados ✅ (`docs/avances/F10b-salidas-y-retornos.md` a `F10e-incidencias-docentes.md`) |
 | **F11 — E3** | Familia, vínculos, Web Push | Prueba con dispositivos reales |
 | **F12 — E4** | Modo sin conexión, limpieza de años cerrados | Según sus decisiones |
 
@@ -1098,6 +1098,7 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-97…).
 ### v2.28 — 22 de octubre de 2026
 
 - Reglas de **F10e — incidencias docentes** que no estaban en la Base: aula, fecha de la situación, datos del caso, «todos los auxiliares», asumir, reasignar, resolver y cancelar, edición, posible duplicado, contador, años y meses cerrados, docentes con movimientos y permanencias, y administrador. Decisiones **N-84** a **N-96**. Siguiente pendiente: **N-97**.
+- F10e terminada (`docs/avances/F10e-incidencias-docentes.md`): E2 completa.
 
 ### v2.27 — 22 de octubre de 2026
 
