@@ -49,6 +49,22 @@ describe('reenvío de /api al backend (Base §12.1)', () => {
     expect(new TextDecoder().decode(opciones.body as ArrayBuffer)).toBe('{"operation_id":"1"}')
   })
 
+  test('envía la IP que pone Cloudflare y descarta la que mande el navegador (N-112)', async () => {
+    const enviar = vi.fn().mockResolvedValue(new Response('{}'))
+    const conIp = new Request('https://sitio.pages.dev/api/v1/familia/registro', {
+      headers: { 'CF-Connecting-IP': '190.12.34.56', 'X-Cliente-IP': '1.1.1.1' },
+    })
+    const sinIp = new Request('https://sitio.pages.dev/api/v1/familia/registro', {
+      headers: { 'X-Cliente-IP': '1.1.1.1' },
+    })
+
+    await reenviarAlBackend(conIp, 'https://api.onrender.com', enviar)
+    await reenviarAlBackend(sinIp, 'https://api.onrender.com', enviar)
+
+    expect((enviar.mock.calls[0]![1].headers as Headers).get('x-cliente-ip')).toBe('190.12.34.56')
+    expect((enviar.mock.calls[1]![1].headers as Headers).get('x-cliente-ip')).toBeNull()
+  })
+
   test('sin backend configurado o si no responde, contesta con el formato de error de la API', async () => {
     const sinConfigurar = await reenviarAlBackend(
       new Request('https://s.dev/api/v1/health'),
