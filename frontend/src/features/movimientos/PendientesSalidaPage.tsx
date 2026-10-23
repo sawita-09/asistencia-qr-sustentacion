@@ -38,7 +38,7 @@ const CATEGORIAS: { clave: CategoriaPendiente; titulo: string; ayuda: string }[]
   {
     clave: 'AUTOMATICA_SIN_CONFIRMAR',
     titulo: 'Salida automática sin confirmar',
-    ayuda: 'Llegará con la salida automática.',
+    ayuda: 'El sistema marcó su salida (sin hora observada). Confirmarla registra la hora real.',
   },
 ]
 
@@ -182,6 +182,9 @@ export function PendientesSalidaPage() {
                           </Insignia>
                         </>
                       ) : null}
+                      {f.categoria === 'AUTOMATICA_SIN_CONFIRMAR' && f.ultimo
+                        ? ` · salida automática programada a las ${horaCorta(f.ultimo.hora_programada)}`
+                        : ''}
                       {f.permanencia
                         ? ` · ${f.permanencia.motivo} (${f.permanencia.responsable}) hasta las ${horaCorta(f.permanencia.hora_limite)}`
                         : ''}
@@ -204,6 +207,11 @@ export function PendientesSalidaPage() {
                     {f.categoria === 'SIN_SALIDA' || f.categoria === 'PERMANENCIA_VENCIDA' ? (
                       <Boton onClick={() => setAbierto({ fila: f, accion: 'SALIDA' })}>
                         Registrar salida
+                      </Boton>
+                    ) : null}
+                    {f.categoria === 'AUTOMATICA_SIN_CONFIRMAR' ? (
+                      <Boton onClick={() => setAbierto({ fila: f, accion: 'SALIDA' })}>
+                        Confirmar salida
                       </Boton>
                     ) : null}
                   </div>

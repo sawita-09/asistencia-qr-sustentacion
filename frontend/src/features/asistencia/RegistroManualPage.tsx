@@ -283,7 +283,9 @@ function FilaManual({
           ) : null}
           {fila.salida ? (
             <Insignia tono="neutro">
-              Salió{fila.salida.hora ? ` ${horaCorta(fila.salida.hora)}` : ''}
+              {fila.salida.tipo === 'SALIDA_AUTOMATICA'
+                ? `Salida automática ${horaCorta(fila.salida.hora_programada)} (sin confirmar)`
+                : `Salió${fila.salida.hora ? ` ${horaCorta(fila.salida.hora)}` : ''}`}
             </Insignia>
           ) : null}
           {fila.permanencia === 'FUERA_TEMPORAL' ? (

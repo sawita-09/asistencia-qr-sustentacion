@@ -183,9 +183,36 @@ const PENDIENTES: PendientesSalida = {
     SIN_SALIDA: 1,
     TEMPORAL_SIN_RETORNO: 1,
     PERMANENCIA_VENCIDA: 1,
-    AUTOMATICA_SIN_CONFIRMAR: 0,
+    AUTOMATICA_SIN_CONFIRMAR: 1,
   },
   filas: [
+    {
+      estudiante_id: 'e-4',
+      codigo: 'EST-000004',
+      apellidos: 'Torres',
+      nombres: 'Iván',
+      aula_id: 'aula-1a',
+      aula: '1.º A',
+      categoria: 'AUTOMATICA_SIN_CONFIRMAR',
+      ingreso: { hora: '07:25:00', origen: 'QR' },
+      ultimo: {
+        id: 'h-auto',
+        tipo: 'SALIDA_AUTOMATICA',
+        origen: 'SISTEMA',
+        fecha: HOY,
+        hora_observada: null,
+        hora_programada: '15:00:00',
+        registrada_en: `${HOY}T20:00:00Z`,
+        clasificacion: null,
+        motivo_codigo: null,
+        nota: null,
+        motivo: null,
+        aula_id: 'aula-1a',
+        aula: '1.º A',
+      },
+      minutos_retraso: null,
+      permanencia: null,
+    },
     {
       estudiante_id: 'e-2',
       codigo: 'EST-000002',
@@ -268,7 +295,10 @@ describe('PendientesSalidaPage', () => {
     expect(within(temporal).getByRole('button', { name: 'No volvió' })).toBeInTheDocument()
     const vencida = screen.getByRole('region', { name: 'Permanencia vencida (1)' })
     expect(vencida).toHaveTextContent('Ensayo (Prof. Rivas) hasta las 17:30')
-    expect(screen.queryByRole('region', { name: /Salida automática/ })).toBeNull()
+    // F10d: la salida automática se confirma desde aquí (N-78).
+    const automatica = screen.getByRole('region', { name: 'Salida automática sin confirmar (1)' })
+    expect(automatica).toHaveTextContent('salida automática programada a las 15:00')
+    expect(within(automatica).getByRole('button', { name: 'Confirmar salida' })).toBeInTheDocument()
 
     const sinSalida = screen.getByRole('region', { name: 'Sin salida (1)' })
     await userEvent.click(within(sinSalida).getByRole('button', { name: 'Registrar salida' }))

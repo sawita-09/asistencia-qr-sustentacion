@@ -1,7 +1,22 @@
 import { act, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
+// Se captura el aviso «el servidor terminó la sesión» que el proveedor entrega a la API,
+// para dispararlo en el instante exacto de la carrera (ver la prueba del 401 en vuelo).
+const capturado = vi.hoisted(() => ({ alTerminarSesion: null as null | ((e: unknown) => void) }))
+vi.mock('../services/api', async (original) => {
+  const real = await original<typeof import('../services/api')>()
+  return {
+    ...real,
+    configurarApi: (cambios: Parameters<typeof real.configurarApi>[0]) => {
+      if (cambios.alTerminarSesion) capturado.alTerminarSesion = cambios.alTerminarSesion as never
+      real.configurarApi(cambios)
+    },
+  }
+})
+
 import { supabase } from '../lib/supabase'
+import { ErrorApi } from '../services/api'
 import { servicioSesion } from '../services/sesion'
 import { ADMIN } from '../features/organizacion/pruebas'
 import { MENSAJE_SESION_CERRADA, useSesion } from './contexto'
@@ -62,6 +77,46 @@ describe('ProveedorSesion: cerrar sesión', () => {
 
     expect(await screen.findByText('estado: anonimo')).toBeInTheDocument()
     expect(screen.getByText(MENSAJE_SESION_CERRADA)).toBeInTheDocument()
+  })
+
+  test('una petición en vuelo que vuelve con 401 durante el cierre no cambia el aviso', async () => {
+    vi.spyOn(supabase.auth, 'onAuthStateChange').mockImplementation((() => ({
+      data: { subscription: { unsubscribe: () => {} } },
+    })) as never)
+    vi.spyOn(supabase.auth, 'getSession').mockResolvedValue({
+      data: { session: { access_token: 'token-ficticio' } },
+      error: null,
+    } as never)
+    vi.spyOn(servicioSesion, 'yo').mockResolvedValue(cuentaVigente())
+    vi.spyOn(servicioSesion, 'cerrar').mockResolvedValue(undefined)
+    // Como en la CI: una consulta de Inicio que ya iba en camino vuelve con 401 justo
+    // después de que el cierre puso su aviso y antes del siguiente redibujado.
+    vi.spyOn(supabase.auth, 'signOut').mockImplementation((async () => {
+      capturado.alTerminarSesion?.(
+        new ErrorApi({
+          tipo: 'http',
+          estado: 401,
+          codigo: 'sesion_invalida',
+          mensaje: 'La sesión se cerró. Inicia sesión nuevamente.',
+        }),
+      )
+      return { error: null }
+    }) as never)
+
+    render(
+      <ProveedorSesion>
+        <Estado />
+      </ProveedorSesion>,
+    )
+    expect(await screen.findByText('estado: autenticado')).toBeInTheDocument()
+
+    await act(async () => {
+      screen.getByRole('button', { name: 'cerrar' }).click()
+    })
+
+    expect(await screen.findByText('estado: anonimo')).toBeInTheDocument()
+    expect(screen.getByText(MENSAJE_SESION_CERRADA)).toBeInTheDocument()
+    expect(screen.queryByText('La sesión se cerró. Inicia sesión nuevamente.')).toBeNull()
   })
 
   test('si la sesión se cierra en otra pestaña, esta vuelve al ingreso', async () => {

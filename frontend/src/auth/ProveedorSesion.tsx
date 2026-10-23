@@ -44,9 +44,12 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
   useEffect(() => {
     sesionRef.current = sesion
   }, [sesion])
+  // Cierre voluntario en curso: una petición que ya iba en camino puede volver con 401
+  // (el servidor ya cerró la sesión) y no debe cambiar el aviso por «la sesión se cerró».
+  const cerrandoRef = useRef(false)
 
   const terminarSesion = useCallback(async (texto: string) => {
-    if (sesionRef.current.estado !== 'autenticado') {
+    if (cerrandoRef.current || sesionRef.current.estado !== 'autenticado') {
       return
     }
     setSesion({ estado: 'anonimo', aviso: { tipo: 'aviso', texto } })
@@ -119,6 +122,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
   const registrarIngreso = useCallback(async (token: string) => {
     try {
       const cuenta = await servicioSesion.iniciar(token)
+      cerrandoRef.current = false
       setSesion({ estado: 'autenticado', cuenta })
     } catch (error) {
       await cerrarSesionLocal()
@@ -149,6 +153,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
   }, [registrarIngreso])
 
   const cerrarSesion = useCallback(async () => {
+    cerrandoRef.current = true
     // Primero el servidor (marca la sesión como cerrada); luego Auth en este navegador.
     await servicioSesion.cerrar().catch(() => {})
     setSesion({

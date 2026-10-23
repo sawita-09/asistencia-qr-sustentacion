@@ -23,6 +23,7 @@ from app.modules.operational_rules.router import router as operational_rules_rou
 from app.modules.reports.router import router as reports_router
 from app.modules.school.router import router as school_router
 from app.modules.students.router import router as students_router
+from app.modules.tasks.router import router as tasks_router
 
 API_PREFIX = "/api/v1"
 
@@ -65,6 +66,7 @@ def create_app() -> FastAPI:
     app.include_router(corrections_router, prefix=API_PREFIX)
     app.include_router(movements_router, prefix=API_PREFIX)
     app.include_router(operational_rules_router, prefix=API_PREFIX)
+    app.include_router(tasks_router, prefix=API_PREFIX)
     app.include_router(monthly_router, prefix=API_PREFIX)
     app.include_router(reports_router, prefix=API_PREFIX)
     return app

@@ -38,7 +38,7 @@ const secciones = () =>
     .map((enlace) => enlace.querySelector('span > span')?.textContent)
 
 describe('LayoutConfiguracion', () => {
-  test('el administrador ve las cinco secciones y empieza por Institución', () => {
+  test('el administrador ve las seis secciones y empieza por Institución', () => {
     como(['ADMIN'], '/configuracion')
 
     expect(secciones()).toEqual([
@@ -47,6 +47,7 @@ describe('LayoutConfiguracion', () => {
       'Calendario escolar',
       'Horarios',
       'Bloqueos y habilitaciones',
+      'Tareas automáticas',
     ])
     const submenu = within(screen.getByRole('navigation', { name: 'Configuración' }))
     expect(submenu.getByRole('link', { name: /Institución/ })).toHaveAttribute(
@@ -56,10 +57,15 @@ describe('LayoutConfiguracion', () => {
     expect(screen.getByText('Página de la sección')).toBeInTheDocument()
   })
 
-  test('el auxiliar solo ve calendario, horarios y bloqueos, y empieza por el calendario', () => {
+  test('el auxiliar ve calendario, horarios, bloqueos y tareas, y empieza por el calendario', () => {
     como(['AUXILIAR'], '/configuracion')
 
-    expect(secciones()).toEqual(['Calendario escolar', 'Horarios', 'Bloqueos y habilitaciones'])
+    expect(secciones()).toEqual([
+      'Calendario escolar',
+      'Horarios',
+      'Bloqueos y habilitaciones',
+      'Tareas automáticas',
+    ])
     const submenu = within(screen.getByRole('navigation', { name: 'Configuración' }))
     expect(submenu.getByRole('link', { name: /Calendario escolar/ })).toHaveAttribute(
       'aria-current',

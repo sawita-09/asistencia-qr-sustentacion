@@ -16,8 +16,14 @@ export function textoIngreso(ingreso: { hora: string | null; origen: string } | 
   return `${hora} (${ingreso.origen === 'QR' ? 'QR' : 'manual'})`
 }
 
-export function textoSalida(salida: { hora: string | null; tipo: string } | null): string {
+export function textoSalida(
+  salida: { hora: string | null; tipo: string; hora_programada?: string | null } | null,
+): string {
   if (!salida) return ''
+  // F10d: la salida automática no tiene hora observada; se distingue siempre (RF-SAL-07).
+  if (salida.tipo === 'SALIDA_AUTOMATICA') {
+    return `automática ${horaCorta(salida.hora_programada)} (sin confirmar)`
+  }
   return `${salida.hora ? horaCorta(salida.hora) : 'sin hora'}${salida.tipo === 'SALIDA_MANUAL' ? ' (manual)' : ''}`
 }
 

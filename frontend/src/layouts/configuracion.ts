@@ -1,4 +1,4 @@
-import { Building2, CalendarDays, Clock, School, ShieldBan } from 'lucide-react'
+import { Building2, CalendarDays, Clock, School, ShieldBan, Timer } from 'lucide-react'
 
 import type { ElementoMenu } from './menu'
 
@@ -40,6 +40,13 @@ export const SECCIONES_CONFIGURACION: (ElementoMenu & { descripcion: string })[]
     texto: 'Bloqueos y habilitaciones',
     descripcion: 'Excepciones del registro',
     Icono: ShieldBan,
+    roles: ['ADMIN', 'AUXILIAR'],
+  },
+  {
+    ruta: '/organizacion/tareas',
+    texto: 'Tareas automáticas',
+    descripcion: 'Cierre del día y salida automática',
+    Icono: Timer,
     roles: ['ADMIN', 'AUXILIAR'],
   },
 ]
