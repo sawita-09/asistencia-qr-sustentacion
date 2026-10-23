@@ -1103,7 +1103,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-129 | **Apoderados en la ficha (decidido el 23-10-2026):** la ficha del estudiante muestra al administrador y al auxiliar sus apoderados aprobados y pendientes, con «Revocar»; el docente no la ve |
 | N-130 | **Sin correo al aprobar (decidido el 23-10-2026):** la familia ve el resultado en «Mi familia»; el aviso al celular llega con Web Push (F11e) |
 | N-131 | **Personal que es apoderado en la bandeja (decidido el 23-10-2026, N-118):** ve sus propias solicitudes sin el botón «Aprobar», con la nota «Debe aprobarla otra persona» |
-| N-132 | **Correo sin confirmar (propuesto el 23-10-2026, F11b; pendiente de confirmar por la usuaria):** no se aprueba la solicitud de quien todavía no confirmó su correo («Podrás aprobarla cuando lo haga»): si se aprobara, la limpieza de 48 horas (N-103) borraría la cuenta con su vínculo aprobado |
+| N-132 | **Correo sin confirmar (decidido el 23-10-2026, F11b):** no se aprueba la solicitud de quien todavía no confirmó su correo («Podrás aprobarla cuando lo haga»): si se aprobara, la limpieza de 48 horas (N-103) borraría la cuenta con su vínculo aprobado |
 
 **Abiertos**
 
@@ -1136,7 +1136,7 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-133…).
 
 ### v2.32 — 23 de octubre de 2026
 
-- Reglas de **F11b — vínculos** que no estaban en la Base: verificación al aprobar, motivo interno, retiro por el apoderado, volver a solicitar, solicitudes antiguas, contador, datos para decidir, cambios del estudiante, resolución simultánea, apoderados en la ficha, sin correo y personal apoderado en la bandeja. Decisiones **N-120** a **N-131**; **N-132** propuesta durante la implementación. Siguiente pendiente: **N-133**.
+- Reglas de **F11b — vínculos** que no estaban en la Base: verificación al aprobar, motivo interno, retiro por el apoderado, volver a solicitar, solicitudes antiguas, contador, datos para decidir, cambios del estudiante, resolución simultánea, apoderados en la ficha, sin correo y personal apoderado en la bandeja. Decisiones **N-120** a **N-132** (N-132 surgió durante la implementación y la usuaria la confirmó). Siguiente pendiente: **N-133**.
 
 ### v2.31 — 23 de octubre de 2026
 
