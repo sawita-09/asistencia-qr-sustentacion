@@ -68,6 +68,7 @@ describe('LayoutAutenticado', () => {
       'Personal',
       'Asignación docente',
       'Configuración',
+      'Mi familia',
     ])
     // Organización escolar e institución van dentro de Configuración (submenú propio).
     expect(screen.queryByText('Organización escolar')).toBeNull()
@@ -84,6 +85,7 @@ describe('LayoutAutenticado', () => {
       'Estadísticas',
       'Estudiantes',
       'Carnets QR',
+      'Mi familia',
     ])
     expect(screen.queryByText('Organización escolar')).toBeNull()
     expect(screen.queryByText('Configuración')).toBeNull()

@@ -17,4 +17,7 @@ export const config = {
   ),
   // Mismo origen: en desarrollo, Vite reenvía /api al backend; en producción, el hosting.
   apiUrl: import.meta.env.VITE_API_URL || '/api/v1',
+  // Clave PÚBLICA del widget de Turnstile (registro de familias, N-101). Sin ella no se
+  // muestra el CAPTCHA y el servidor, salvo en pruebas, rechaza el registro.
+  turnstileSiteKey: import.meta.env.VITE_TURNSTILE_SITE_KEY || '',
 } as const

@@ -15,8 +15,20 @@ function ErrorDeSesion({ mensaje, reintentar }: { mensaje: string; reintentar: (
   )
 }
 
-/** Rutas que requieren sesión. Opcionalmente, restringe por rol (solo interfaz). */
-export function RutaProtegida({ roles = null }: { roles?: readonly RolPersonal[] | null }) {
+/** Pantalla de inicio según el tipo de cuenta (ADR-14): la familia tiene la suya. */
+export const INICIO_FAMILIA = '/familia'
+
+/**
+ * Rutas que requieren sesión. Opcionalmente, restringe por rol o por tipo de cuenta
+ * (solo interfaz: la autorización real la hace cada RPC).
+ */
+export function RutaProtegida({
+  roles = null,
+  tipo = null,
+}: {
+  roles?: readonly RolPersonal[] | null
+  tipo?: 'PERSONAL' | 'FAMILIA' | null
+}) {
   const { sesion, reintentar } = useSesion()
   const ubicacion = useLocation()
 
@@ -28,6 +40,9 @@ export function RutaProtegida({ roles = null }: { roles?: readonly RolPersonal[]
   }
   if (sesion.estado === 'anonimo') {
     return <Navigate to="/ingresar" replace state={{ desde: ubicacion.pathname }} />
+  }
+  if (tipo && sesion.cuenta.tipo !== tipo) {
+    return <Navigate to={sesion.cuenta.tipo === 'FAMILIA' ? INICIO_FAMILIA : '/'} replace />
   }
   if (!tieneAlgunRol(sesion.cuenta.roles, roles)) {
     return <Navigate to="/" replace />

@@ -1,0 +1,53 @@
+import { LogOut } from 'lucide-react'
+import { useState } from 'react'
+import { Outlet, useNavigate } from 'react-router'
+
+import { useCuenta, useSesion } from '../../auth/contexto'
+import { Escudo } from '../../components/Escudo'
+
+/**
+ * Marco de la cuenta de familia: solo su pantalla, sin el menú del personal. Pensado
+ * primero para el celular (RNF-13).
+ */
+export function LayoutFamilia() {
+  const cuenta = useCuenta()
+  const { cerrarSesion } = useSesion()
+  const navegar = useNavigate()
+  const [cerrando, setCerrando] = useState(false)
+
+  async function salir() {
+    setCerrando(true)
+    await cerrarSesion()
+    navegar('/ingresar', { replace: true })
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col bg-fondo">
+      <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-borde bg-superficie px-4 md:px-8">
+        <Escudo className="size-9 shrink-0" />
+        <div className="min-w-0 leading-tight">
+          <p className="truncate text-sm font-semibold text-texto">Alfonso Ugarte</p>
+          <p className="truncate text-xs text-texto-suave">
+            {cuenta.nombres} {cuenta.apellidos} · Apoderado
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={salir}
+          disabled={cerrando}
+          className="ml-auto inline-flex min-h-10 items-center gap-2 rounded-lg border border-borde px-3 text-sm font-medium text-texto hover:bg-fondo disabled:opacity-60"
+        >
+          <LogOut className="size-4" aria-hidden="true" />
+          {cerrando ? 'Cerrando…' : 'Cerrar sesión'}
+        </button>
+      </header>
+      <main className="min-w-0 flex-1 p-4 md:p-8">
+        <Outlet />
+      </main>
+      <footer className="border-t border-borde px-4 py-3 text-xs text-texto-suave md:px-8">
+        I. E. N.º 88021 «Alfonso Ugarte» · Por seguridad, la sesión se cierra tras una hora sin
+        actividad.
+      </footer>
+    </div>
+  )
+}

@@ -5,9 +5,12 @@ import { archivoDeCabeceras, cabecerasDeSeguridad, politicaDeContenido } from '.
 import { reenviarAlBackend } from './proxy.ts'
 
 describe('cabeceras de seguridad (Base §11.2, D03)', () => {
-  test('la CSP solo permite el propio sitio y el origen de Supabase', () => {
+  test('la CSP solo permite el propio sitio, Supabase y el CAPTCHA de Cloudflare', () => {
     const csp = politicaDeContenido('https://abc.supabase.co/')
-    expect(csp).toContain("script-src 'self'")
+    const directiva = (nombre: string) => csp.split('; ').find((d) => d.startsWith(`${nombre} `))
+    // Turnstile (N-101): su script y su marco, nada más.
+    expect(directiva('script-src')).toBe("script-src 'self' https://challenges.cloudflare.com")
+    expect(directiva('frame-src')).toBe('frame-src https://challenges.cloudflare.com')
     expect(csp).toContain("connect-src 'self' https://abc.supabase.co")
     expect(csp).toContain("frame-ancestors 'none'")
     expect(csp).not.toContain('unsafe-inline')

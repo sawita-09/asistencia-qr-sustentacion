@@ -15,6 +15,8 @@ export type CuentaActual = {
   apellidos: string
   correo: string | null
   roles: RolPersonal[]
+  /** Tiene perfil de apoderado (ADR-14): puede ser una cuenta de familia o del personal. */
+  apoderado: boolean
   sesion_vence_en: string
 }
 
