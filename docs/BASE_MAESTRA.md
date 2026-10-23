@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.33 — 23 de octubre de 2026**.
+Versión documental: **2.34 — 23 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -453,7 +453,7 @@ Precisiones de F10e (incidencias docentes): **N-84** a **N-96** (sección 18).
 | RF-NOT-03 | Las incidencias nunca se notifican. Los recordatorios de corte de justificación quedan desactivados hasta definirlos. |
 | RF-NOT-04 | Diseño de canales extensible (adaptador por canal) para incorporar a futuro Telegram, WhatsApp o SMS desde la sesión del apoderado. |
 
-Precisiones de E3: **N-97** a **N-144** (sección 18).
+Precisiones de E3: **N-97** a **N-155** (sección 18).
 
 ### 6.14 Continuidad (E4)
 
@@ -689,6 +689,7 @@ flowchart TB
   - las reglas de elegibilidad (vínculo vigente, suscripción válida) se comprueban en SQL al reclamar;
   - no depende del backend de Render, que puede estar dormido, y su volumen (unas 25 mil invocaciones al mes) está dentro del plan gratuito;
   - entrega al menos una vez, con deduplicación.
+- Reglas del outbox (F11d): **N-145** a **N-155**.
 
 ### 9.7 Contratos HTTP
 
@@ -723,7 +724,7 @@ Es un modelo lógico. Los nombres físicos se fijan en las migraciones (en espa�
 | Revisión | `caso_revision` (tipo, referencias, estado, resolución) |
 | Avisos internos | `aviso_interno` (destinatario, tipo, referencia, leído) |
 | Incidencias (E2) | `incidencia`, `incidencia_estudiante`, `incidencia_destinatario`, `incidencia_evento` |
-| Familia (E3) | `vinculo_apoderado` (cuenta, estudiante, datos de la solicitud, estado, verificador), `suscripcion` (canal, datos de destino protegidos, estado), `outbox`, `entrega` |
+| Familia (E3) | `vinculo_apoderado` (cuenta, estudiante, datos de la solicitud, estado, verificador), `suscripcion` (apoderado, canal, datos de destino protegidos, estado), `outbox` (estudiante, fecha, tipo, corrección, códigos sin nombres, clave de deduplicación, vencimiento; N-145 a N-153) y `entrega` (aviso, suscripción, estado, intentos, plazo de reclamo; única por aviso y suscripción) |
 | Operación | `operacion_idempotente` (clave, actor, huella, resultado), `tarea_ejecucion` (tarea, ámbito, horas prevista y efectiva, intentos, resultado) |
 | Auditoría | `auditoria` (tipo de actor `USUARIO` o `SISTEMA`, actor, acción, entidad, motivo, antes y después, instante, `request_id`); sin `UPDATE` ni `DELETE` para la aplicación |
 
@@ -1116,6 +1117,17 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-142 | **Estudiante retirado o trasladado (decidido el 23-10-2026, §11.4):** el vínculo se conserva; se muestra su historial del año hasta el retiro, con «Sin aula vigente» |
 | N-143 | **Sesión de la familia (decidido el 23-10-2026, revisa N-116):** **7 días** sin actividad para las cuentas **solo de familia**; una cuenta del personal que también es apoderado mantiene una hora |
 | N-144 | **Horas para la familia (decidido el 23-10-2026):** siempre en hora de Lima y con el formato del sistema (07:42) |
+| N-145 | **Cómo nace un aviso (decidido el 23-10-2026, F11d, RF-NOT-02):** con triggers `AFTER` sobre `hecho_asistencia` (inserción y anulación) y sobre `estado_diario` (cambio de la clasificación final), en la misma transacción que el hecho. Ninguna RPC escribe el outbox directamente, así ninguna ruta se olvida |
+| N-146 | **Qué hechos avisan (decidido el 23-10-2026, RF-NOT-01):** ingreso con su clasificación; presencia confirmada («Asistió, puntualidad por confirmar»); todas las salidas, incluida la regular; retorno; reingreso; salida automática (indicada como tal) y la confirmación de una salida automática con la hora real. La F se avisa al cierre. Las incidencias nunca (RF-NOT-03) |
+| N-147 | **Solo el resultado final (decidido el 23-10-2026, N-135):** un aviso sobre la clasificación de un día que todavía no se intentó enviar se reemplaza por el nuevo. Si se anula un hecho cuyo aviso aún no salió, se descarta sin mandar corrección |
+| N-148 | **Correcciones (decidido el 23-10-2026):** se avisa todo cambio de la clasificación de un día que ya tenía clasificación, venga de donde venga (justificación, regularización, anulación, cierre deshecho, cambio de asignación), y la anulación de un movimiento ya avisado («Se anuló la salida de las 10:15»). Si al deshacer un cierre el día queda sin registro y la F ya había salido, la corrección dice «Aún sin registro». Solo del año escolar actual (N-138) |
+| N-149 | **Cuándo se genera (decidido el 23-10-2026):** solo si el estudiante tiene en ese momento un vínculo **aprobado** cuyo apoderado tiene al menos una suscripción **activa**; se vuelve a comprobar al reclamar. Un vínculo aprobado después no recibe avisos anteriores. Hasta F11e no hay suscripciones, así que no se genera nada |
+| N-150 | **Suscripción (decidido el 23-10-2026):** F11d crea solo la estructura de `suscripcion` (por apoderado y canal). El alta, la baja y la protección de los datos de destino (Vault u otra) se deciden en F11e |
+| N-151 | **Plazos del despacho (decidido el 23-10-2026):** un aviso vence **12 horas** después de crearse; cada entrega admite **5 intentos** con esperas de 1, 2, 4, 8 y 16 minutos; el reclamo dura **2 minutos** |
+| N-152 | **Conservación de los avisos (decidido el 23-10-2026, §10):** los avisos cerrados se borran a los **30 días** con una tarea diaria. No se audita cada aviso: la entrega es su registro. «Enviado» no significa «leído» |
+| N-153 | **Contenido del outbox (decidido el 23-10-2026, §11.5):** solo códigos (tipo, fecha, hora, clasificación, movimiento), **sin nombres**. El texto de la pantalla bloqueada se decide en F11e |
+| N-154 | **Hechos de otro día (decidido el 23-10-2026):** un hecho registrado con una fecha distinta de la fecha escolar del momento (por ejemplo, un ingreso manual de ayer) se avisa como **corrección**, no como «ingresó» |
+| N-155 | **Quién despacha (decidido el 23-10-2026, ADR-04):** `service_role` (la Edge Function de F11e) ejecuta solo las dos RPC de despacho (reclamar y registrar el resultado), además del registro público de familias |
 
 **Abiertos**
 
@@ -1126,7 +1138,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-20 | **Documento ya registrado con otro nombre o fecha de nacimiento** (**ratificado el 20-10-2026**): la fila queda **en conflicto** y no se importa; se revisa en la ficha (corrección con motivo) y se vuelve a importar. Nunca se une ni se corrige solo | Decidido: así funciona la importación |
 | N-21 | **Silueta por sexo en el carnet:** la Base no guarda el sexo del estudiante (N-02). Para imprimir una silueta de hombre y otra de mujer habría que guardarlo (la nómina lo trae; el registro manual tendría que pedirlo) | El carnet lleva una **silueta neutra** |
 
-Los pendientes nuevos se registran aquí con el siguiente número (N-145…).
+Los pendientes nuevos se registran aquí con el siguiente número (N-156…).
 
 ## 19. Riesgos vigentes
 
@@ -1145,6 +1157,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-145…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.34 — 23 de octubre de 2026
+
+- Reglas de **F11d — outbox** que no estaban en la Base: cómo nace un aviso (triggers), qué hechos avisan, solo el resultado final, correcciones, cuándo se genera, suscripción, plazos, conservación, contenido sin nombres, hechos de otro día y quién despacha. Decisiones **N-145** a **N-155**. La sección 10 detalla las tablas del outbox. Siguiente pendiente: **N-156**.
 
 ### v2.33 — 23 de octubre de 2026
 
