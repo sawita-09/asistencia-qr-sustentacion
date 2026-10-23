@@ -34,10 +34,12 @@ invocaciones de **Edge Functions** del plan Free y la fecha en que lo miraste:
 
 | Fecha | Límite de invocaciones al mes | Quién lo verificó |
 |---|---|---|
-| (pendiente) | | |
+| 2026-10-23 | **500 000** (cuenta cada invocación, responda lo que responda) | Sahori Castro, en el panel (*Usage → Edge Function Invocations*) |
 
 La función solo se llama si hay avisos pendientes, de 06:00 a 20:00 (N-160): como máximo
-unas 840 veces al día, normalmente muchas menos.
+unas 840 veces al día, normalmente muchas menos. Aun en el peor caso (840 × 31 ≈ 26 000 al
+mes) se usa alrededor del **5 %** del límite. El panel muestra el uso por día; se actualiza
+cada hora.
 
 ## 2. Claves VAPID y token del despacho (en tu equipo)
 
