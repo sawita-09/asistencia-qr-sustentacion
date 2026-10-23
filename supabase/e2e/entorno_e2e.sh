@@ -118,10 +118,12 @@ for intento in $(seq 1 30); do
 done
 
 echo "== API (puerto $PUERTO_BACKEND)"
+# Clave pública VAPID ficticia: en Playwright la suscripción del navegador se simula (F11e).
 (
   cd "$RAIZ/backend"
   APP_ENV=test SUPABASE_URL="http://127.0.0.1:$PUERTO_API" SUPABASE_PUBLISHABLE_KEY="$PUBLICABLE" \
   SUPABASE_SECRET_KEY="$SECRETA" FRONTEND_URL="http://127.0.0.1:$PUERTO_FRONTEND" LOG_LEVEL=WARNING \
+  VAPID_PUBLIC_KEY="BE2E$(printf 'A%.0s' $(seq 1 83))" \
   nohup uv run uvicorn app.main:app --host 127.0.0.1 --port "$PUERTO_BACKEND" > "$TRABAJO/backend.log" 2>&1 &
   echo $! > "$TRABAJO/backend.pid"
 )
