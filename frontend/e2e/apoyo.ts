@@ -180,3 +180,49 @@ export async function correosPara(destinatario: string): Promise<number> {
   await contexto.dispose()
   return cuerpo.messages.filter((m) => m.To.some((t) => t.Address === destinatario)).length
 }
+
+type DatosHijo = { estudiante: string; fecha_nacimiento: string; grado: number; seccion: string }
+
+/**
+ * Registro público de una familia por la API (en pruebas no se verifica el CAPTCHA,
+ * N-113), con una IP propia para que los límites no se mezclen. Devuelve el correo.
+ */
+export async function registrarFamilia(apellidos: string, hijo: DatosHijo): Promise<string> {
+  const correo = `${apellidos.toLowerCase()}@familia.e2e`
+  const contexto = await request.newContext({
+    extraHTTPHeaders: {
+      'X-Cliente-IP': `10.30.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`,
+    },
+  })
+  const aviso = (await (await contexto.get(ruta('/familia/aviso-privacidad'))).json()) as {
+    version: string
+  }
+  const respuesta = await contexto.post(ruta('/familia/registro'), {
+    data: {
+      operation_id: nuevoOperationId(),
+      captcha: 'sin-captcha',
+      correo,
+      nombres: 'Rosa',
+      apellidos,
+      tipo_documento: 'DNI',
+      numero_documento: '41234567',
+      telefono: '987654321',
+      privacidad_version: aviso.version,
+      parentesco: 'MADRE',
+      ...hijo,
+    },
+  })
+  expect(respuesta.status(), await respuesta.text()).toBe(201)
+  await contexto.dispose()
+  return correo
+}
+
+/** Activa la cuenta desde el correo de Mailpit y deja a la familia en «Mi familia». */
+export async function activarFamilia(page: Page, correo: string) {
+  const enlace = (await ultimoCorreoPara(correo)).enlaces.find((e) => e.includes('type=invite'))
+  await page.goto(enlace!)
+  await page.getByLabel('Contraseña nueva').fill('FamiliaE2E2026')
+  await page.getByLabel('Repite la contraseña').fill('FamiliaE2E2026')
+  await page.getByRole('button', { name: 'Activar cuenta' }).click()
+  await expect(page.getByRole('heading', { name: 'Mi familia' })).toBeVisible()
+}

@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.32 — 23 de octubre de 2026**.
+Versión documental: **2.33 — 23 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -453,7 +453,7 @@ Precisiones de F10e (incidencias docentes): **N-84** a **N-96** (sección 18).
 | RF-NOT-03 | Las incidencias nunca se notifican. Los recordatorios de corte de justificación quedan desactivados hasta definirlos. |
 | RF-NOT-04 | Diseño de canales extensible (adaptador por canal) para incorporar a futuro Telegram, WhatsApp o SMS desde la sesión del apoderado. |
 
-Precisiones de E3: **N-97** a **N-132** (sección 18).
+Precisiones de E3: **N-97** a **N-144** (sección 18).
 
 ### 6.14 Continuidad (E4)
 
@@ -1087,7 +1087,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-113 | **CAPTCHA y entornos (decidido el 22-10-2026):** en pruebas (`APP_ENV=test`) la verificación de Turnstile se omite; en producción la API no arranca sin la clave secreta (**cambiada por N-119**) |
 | N-114 | **Inicio de familia (decidido el 22-10-2026):** muestra sus solicitudes con grado, sección, parentesco, estado y fecha, y la orientación de cinco días hábiles. El **nombre del estudiante no se muestra hasta que se aprueba** |
 | N-115 | **Aviso de privacidad (decidido el 22-10-2026, Ley 29733):** texto con responsable, finalidad, datos, plazo de conservación y derechos; se guarda la versión aceptada. El primer texto es un **borrador** hasta que la usuaria y la institución lo aprueben |
-| N-116 | **Sesión de la familia (decidido el 22-10-2026):** por ahora la misma regla de una hora sin actividad que el personal; se revisa en F11c |
+| N-116 | **Sesión de la familia (decidido el 22-10-2026):** por ahora la misma regla de una hora sin actividad que el personal; se revisa en F11c (**revisada por N-143**) |
 | N-117 | **Personal que es apoderado (decidido el 22-10-2026, ADR-14):** una sola cuenta; el rol `APODERADO` convive con los de personal. Quien ya tiene cuenta agrega a su hijo desde «Mi familia» dentro de su sesión (la primera vez completa sus datos de apoderado), nunca desde el registro público |
 | N-118 | **Nadie aprueba su propia solicitud (decidido el 22-10-2026, ADR-14):** un auxiliar o administrador que también es apoderado necesita que otra persona apruebe su vínculo (F11b) |
 | N-119 | **Sin la clave de Turnstile (decidido el 23-10-2026, cambia N-113):** la API **arranca igual** en producción y lo anota como error en el registro; solo el registro de familias responde «no disponible por ahora» (503) hasta configurar la clave. Así, fusionar antes de configurar Render no deja sin sistema al personal. En pruebas el CAPTCHA se sigue omitiendo |
@@ -1104,6 +1104,18 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-130 | **Sin correo al aprobar (decidido el 23-10-2026):** la familia ve el resultado en «Mi familia»; el aviso al celular llega con Web Push (F11e) |
 | N-131 | **Personal que es apoderado en la bandeja (decidido el 23-10-2026, N-118):** ve sus propias solicitudes sin el botón «Aprobar», con la nota «Debe aprobarla otra persona» |
 | N-132 | **Correo sin confirmar (decidido el 23-10-2026, F11b):** no se aprueba la solicitud de quien todavía no confirmó su correo («Podrás aprobarla cuando lo haga»): si se aprobara, la limpieza de 48 horas (N-103) borraría la cuenta con su vínculo aprobado |
+| N-133 | **Qué ve la familia de cada día (decidido el 23-10-2026, F11c, RF-APO-05):** la clasificación, la hora de ingreso y de salida, y los movimientos con su tipo y hora (salida anticipada, temporal, retorno, reingreso, salida automática). No ve quién registró, el motivo ni quién autorizó |
+| N-134 | **Justificaciones para la familia (decidido el 23-10-2026):** ve que el día está justificado y si cubre la falta o la tardanza, sin la referencia ni el documento |
+| N-135 | **Lo que la familia nunca ve (decidido el 23-10-2026, RF-INC-05):** incidencias docentes, casos en revisión, auditoría, nombres del personal y documentos; de una corrección, solo el resultado final |
+| N-136 | **Hoy antes del cierre (decidido el 23-10-2026):** «Aún sin registro» en lugar de «Falta» mientras el aula no haya cerrado el ingreso, como en la relación diaria |
+| N-137 | **Días sin clases (decidido el 23-10-2026):** fines de semana, feriados y días no lectivos aparecen como «Sin clases» |
+| N-138 | **Periodo de la consulta (decidido el 23-10-2026, matriz §5):** el año escolar actual (no cerrado), mes por mes, desde que el estudiante empezó; si cambió de aula se ve todo el año |
+| N-139 | **Estado vigente (decidido el 23-10-2026):** se muestra el estado actual de cada día (puede cambiar por una justificación o una corrección), con la nota «El registro oficial es el reporte mensual de la institución». La familia no descarga reportes |
+| N-140 | **Estadísticas para la familia (decidido el 23-10-2026):** resumen del mes (puntuales, tardanzas, faltas, justificadas) y porcentaje de asistencia del año |
+| N-141 | **Varios hijos (decidido el 23-10-2026):** en «Mi familia», cada hijo aprobado muestra su estado de hoy de un vistazo |
+| N-142 | **Estudiante retirado o trasladado (decidido el 23-10-2026, §11.4):** el vínculo se conserva; se muestra su historial del año hasta el retiro, con «Sin aula vigente» |
+| N-143 | **Sesión de la familia (decidido el 23-10-2026, revisa N-116):** **7 días** sin actividad para las cuentas **solo de familia**; una cuenta del personal que también es apoderado mantiene una hora |
+| N-144 | **Horas para la familia (decidido el 23-10-2026):** siempre en hora de Lima y con el formato del sistema (07:42) |
 
 **Abiertos**
 
@@ -1114,7 +1126,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-20 | **Documento ya registrado con otro nombre o fecha de nacimiento** (**ratificado el 20-10-2026**): la fila queda **en conflicto** y no se importa; se revisa en la ficha (corrección con motivo) y se vuelve a importar. Nunca se une ni se corrige solo | Decidido: así funciona la importación |
 | N-21 | **Silueta por sexo en el carnet:** la Base no guarda el sexo del estudiante (N-02). Para imprimir una silueta de hombre y otra de mujer habría que guardarlo (la nómina lo trae; el registro manual tendría que pedirlo) | El carnet lleva una **silueta neutra** |
 
-Los pendientes nuevos se registran aquí con el siguiente número (N-133…).
+Los pendientes nuevos se registran aquí con el siguiente número (N-145…).
 
 ## 19. Riesgos vigentes
 
@@ -1133,6 +1145,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-133…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.33 — 23 de octubre de 2026
+
+- Reglas de **F11c — consulta del apoderado** que no estaban en la Base: qué ve de cada día, justificaciones, lo que nunca ve, hoy antes del cierre, días sin clases, periodo, estado vigente, estadísticas, varios hijos, estudiante retirado, sesión de 7 días para las familias (revisa N-116) y horas. Decisiones **N-133** a **N-144**. Siguiente pendiente: **N-145**.
 
 ### v2.32 — 23 de octubre de 2026
 

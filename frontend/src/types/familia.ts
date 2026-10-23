@@ -63,3 +63,61 @@ export type Solicitud = {
 }
 
 export type ResumenFamilia = { apoderado: PerfilApoderado | null; solicitudes: Solicitud[] }
+
+// --- Consulta de la familia (F11c, N-133 a N-144) ---------------------------------------------
+
+export type EstadoDia =
+  | 'PUNTUAL'
+  | 'TARDANZA'
+  | 'FALTA'
+  | 'JUSTIFICADA'
+  | 'TARDANZA_JUSTIFICADA'
+  | 'ASISTIO'
+  | 'SIN_REGISTRO'
+  | 'SIN_CLASES'
+  | 'SIN_AULA'
+  | 'FUTURO'
+
+export type TipoMovimientoFamilia =
+  'SALIDA_ANTICIPADA' | 'SALIDA_TEMPORAL' | 'RETORNO' | 'REINGRESO' | 'SALIDA_AUTOMATICA'
+
+export type DiaFamilia = {
+  fecha: string
+  estado: EstadoDia
+  cierre_pendiente?: boolean | null
+  hora_ingreso?: string | null
+  hora_salida?: string | null
+  justificacion?: 'FALTA' | 'TARDANZA' | 'AMBAS' | null
+  movimientos?: { tipo: TipoMovimientoFamilia; hora: string | null }[]
+}
+
+export type Conteo = {
+  puntuales: number
+  tardanzas: number
+  tardanzas_justificadas: number
+  faltas: number
+  justificadas: number
+  pendientes: number
+  porcentaje: number | null
+}
+
+export type HijoFamilia = {
+  id: string
+  codigo: string
+  apellidos: string
+  nombres: string
+  parentesco: Parentesco
+  parentesco_otro: string | null
+  aula: string | null
+  hoy: DiaFamilia
+}
+
+export type MesFamilia = {
+  estudiante: { id: string; codigo: string; apellidos: string; nombres: string }
+  aula: string | null
+  anio: { anio: number; inicio: string; fin: string }
+  mes: string
+  dias: DiaFamilia[]
+  resumen_mes: Conteo
+  resumen_anio: Conteo
+}

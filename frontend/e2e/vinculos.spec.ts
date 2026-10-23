@@ -1,6 +1,16 @@
-import { request, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 
-import { apiComo, expect, ingresar, nuevoOperationId, ruta, test, ultimoCorreoPara } from './apoyo'
+import {
+  activarFamilia,
+  apiComo,
+  expect,
+  ingresar,
+  nuevoOperationId,
+  registrarFamilia,
+  ruta,
+  test,
+  ultimoCorreoPara,
+} from './apoyo'
 
 /**
  * Bandeja de vínculos (F11b, RF-APO-03, RF-APO-04, N-118, N-120 a N-132). Estudiantes de
@@ -9,46 +19,6 @@ import { apiComo, expect, ingresar, nuevoOperationId, ruta, test, ultimoCorreoPa
  */
 
 const MARCA = Date.now()
-
-/** Registro público por la API (en pruebas no se verifica el CAPTCHA, N-113). */
-async function registrar(apellidos: string, dni: string, seccion: string): Promise<string> {
-  const correo = `${apellidos.toLowerCase()}@familia.e2e`
-  const contexto = await request.newContext({
-    extraHTTPHeaders: { 'X-Cliente-IP': `10.20.${MARCA % 250}.${Math.floor(Math.random() * 250)}` },
-  })
-  const respuesta = await contexto.post(ruta('/familia/registro'), {
-    data: {
-      operation_id: nuevoOperationId(),
-      captcha: 'sin-captcha',
-      correo,
-      nombres: 'Rosa',
-      apellidos,
-      tipo_documento: 'DNI',
-      numero_documento: '41234567',
-      telefono: '987654321',
-      privacidad_version: (await (await contexto.get(ruta('/familia/aviso-privacidad'))).json())
-        .version,
-      estudiante: dni,
-      fecha_nacimiento: '2012-05-01',
-      grado: 1,
-      seccion,
-      parentesco: 'MADRE',
-    },
-  })
-  expect(respuesta.status(), await respuesta.text()).toBe(201)
-  await contexto.dispose()
-  return correo
-}
-
-/** Activa la cuenta desde el correo y deja a la familia en «Mi familia». */
-async function activar(page: Page, correo: string) {
-  const enlace = (await ultimoCorreoPara(correo)).enlaces.find((e) => e.includes('type=invite'))
-  await page.goto(enlace!)
-  await page.getByLabel('Contraseña nueva').fill('FamiliaE2E2026')
-  await page.getByLabel('Repite la contraseña').fill('FamiliaE2E2026')
-  await page.getByRole('button', { name: 'Activar cuenta' }).click()
-  await expect(page.getByRole('heading', { name: 'Mi familia' })).toBeVisible()
-}
 
 /** Abre la solicitud de quien tenga esos apellidos en la bandeja. */
 async function abrirSolicitud(page: Page, apellidos: string) {
@@ -70,9 +40,14 @@ test.describe('Vínculos de apoderados (F11b)', () => {
     browser,
   }) => {
     const apellidos = `Aprob${MARCA}`
-    const correo = await registrar(apellidos, '90000001', 'A')
+    const correo = await registrarFamilia(apellidos, {
+      estudiante: '90000001',
+      fecha_nacimiento: '2012-05-01',
+      grado: 1,
+      seccion: 'A',
+    })
     const familia = await browser.newPage()
-    await activar(familia, correo)
+    await activarFamilia(familia, correo)
     const solicitudes = familia.getByRole('list', { name: 'Solicitudes' })
     await expect(solicitudes).not.toContainText('Aguilar Prueba')
 
@@ -115,9 +90,14 @@ test.describe('Vínculos de apoderados (F11b)', () => {
     browser,
   }) => {
     const apellidos = `Rech${MARCA}`
-    const correo = await registrar(apellidos, '90000005', 'B')
+    const correo = await registrarFamilia(apellidos, {
+      estudiante: '90000005',
+      fecha_nacimiento: '2012-05-01',
+      grado: 1,
+      seccion: 'B',
+    })
     const familia = await browser.newPage()
-    await activar(familia, correo)
+    await activarFamilia(familia, correo)
 
     const auxiliar = await browser.newPage()
     await ingresar(auxiliar, 'auxiliar')
@@ -141,7 +121,12 @@ test.describe('Vínculos de apoderados (F11b)', () => {
   }) => {
     // Familia registrada que todavía no abrió el enlace.
     const apellidos = `Sinconf${MARCA}`
-    await registrar(apellidos, '90000002', 'A')
+    await registrarFamilia(apellidos, {
+      estudiante: '90000002',
+      fecha_nacimiento: '2012-05-01',
+      grado: 1,
+      seccion: 'A',
+    })
     await ingresar(page, 'auxiliar')
     await abrirSolicitud(page, apellidos)
     await expect(
