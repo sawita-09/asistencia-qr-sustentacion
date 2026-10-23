@@ -8,6 +8,7 @@ import { NuevaContrasenaPage } from './features/acceso/NuevaContrasenaPage'
 import { RecuperarPage } from './features/acceso/RecuperarPage'
 import { DetalleSolicitudPage } from './features/apoderados/DetalleSolicitudPage'
 import { SolicitudesApoderadosPage } from './features/apoderados/SolicitudesApoderadosPage'
+import { AsistenciaHijoPage } from './features/familia/AsistenciaHijoPage'
 import { LayoutFamilia } from './features/familia/LayoutFamilia'
 import { MiFamiliaPage } from './features/familia/MiFamiliaPage'
 import { RegistroPage } from './features/familia/RegistroPage'
@@ -70,6 +71,7 @@ export default function App() {
           <Route element={<RutaProtegida tipo="FAMILIA" />}>
             <Route element={<LayoutFamilia />}>
               <Route path="/familia" element={<MiFamiliaPage />} />
+              <Route path="/familia/estudiantes/:id" element={<AsistenciaHijoPage />} />
             </Route>
           </Route>
 
@@ -79,6 +81,7 @@ export default function App() {
               <Route path="/avisos" element={<AvisosPage />} />
               {/* El personal que también es apoderado (N-117). */}
               <Route path="/mi-familia" element={<MiFamiliaPage />} />
+              <Route path="/mi-familia/estudiantes/:id" element={<AsistenciaHijoPage />} />
               <Route element={<RutaProtegida roles={['ADMIN']} />}>
                 <Route path="/personal" element={<PersonalPage />} />
                 <Route path="/organizacion/docentes" element={<DocentesPage />} />

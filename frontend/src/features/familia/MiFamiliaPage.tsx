@@ -1,5 +1,6 @@
-import { Plus, Users } from 'lucide-react'
+import { ChevronRight, Plus, Users } from 'lucide-react'
 import { useState } from 'react'
+import { Link, useLocation } from 'react-router'
 
 import { Aviso } from '../../components/Aviso'
 import { Boton } from '../../components/Boton'
@@ -16,6 +17,7 @@ import {
 } from '../../types/familia'
 import { instanteLegible } from '../organizacion/formato'
 import { DialogoAgregarEstudiante } from './DialogoAgregarEstudiante'
+import { CLASES_TONO, ESTADO_DIA, resumenDia } from './presentacion'
 
 const TONO: Record<EstadoVinculo, 'aviso' | 'exito' | 'peligro' | 'neutro'> = {
   PENDIENTE: 'aviso',
@@ -38,6 +40,9 @@ const TEXTO_CERRADA: Partial<Record<EstadoVinculo, string>> = {
  */
 export function MiFamiliaPage() {
   const resumen = useConsulta('familia-resumen', (senal) => servicioFamilia.resumen(senal))
+  // N-141: cada hijo aprobado con su estado de hoy.
+  const hijos = useConsulta('familia-hijos', (senal) => servicioFamilia.estudiantes(senal))
+  const base = useLocation().pathname.startsWith('/mi-familia') ? '/mi-familia' : '/familia'
   const [agregando, setAgregando] = useState(false)
   const [retirando, setRetirando] = useState<Solicitud | null>(null)
   const [mensaje, setMensaje] = useState<string | null>(null)
@@ -69,6 +74,39 @@ export function MiFamiliaPage() {
         <p className="rounded-lg border border-borde bg-superficie p-4 text-sm text-texto-suave">
           Todavía no agregaste a ningún estudiante.
         </p>
+      ) : null}
+
+      {hijos.error ? <Aviso tipo="error">{hijos.error}</Aviso> : null}
+      {hijos.datos && hijos.datos.length > 0 ? (
+        <section aria-labelledby="titulo-hijos" className="flex flex-col gap-2">
+          <h2 id="titulo-hijos" className="text-base font-semibold text-texto">
+            Hoy
+          </h2>
+          <ul className="flex flex-col gap-2" aria-label="Mis hijos">
+            {hijos.datos.map((h) => (
+              <li key={h.id}>
+                <Link
+                  to={`${base}/estudiantes/${h.id}`}
+                  className="flex items-center gap-3 rounded-lg border border-borde bg-superficie p-4 hover:bg-fondo"
+                >
+                  <span className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span className="font-semibold text-texto">
+                      {h.apellidos}, {h.nombres}
+                    </span>
+                    <span className="text-xs text-texto-suave">{h.aula ?? 'Sin aula vigente'}</span>
+                    <span
+                      className={`self-start rounded px-2 py-0.5 text-sm font-medium ${CLASES_TONO[ESTADO_DIA[h.hoy.estado].tono]}`}
+                    >
+                      {resumenDia(h.hoy)}
+                    </span>
+                  </span>
+                  <ChevronRight className="size-5 shrink-0 text-texto-suave" aria-hidden="true" />
+                  <span className="sr-only">Ver asistencia</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
 
       {solicitudes.length > 0 ? (
