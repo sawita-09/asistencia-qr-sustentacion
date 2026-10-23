@@ -102,6 +102,21 @@ psql -X -q -v ON_ERROR_STOP=1 -At "$DB_URL" \
 # dos estudiantes nuevos y uno que ya está en el aula (sale DUPLICADA).
 (cd "$RAIZ/backend" && uv run --quiet python "$RAIZ/supabase/e2e/nomina.py" "$TRABAJO/nomina_1B.pdf")
 
+# Tras `db reset` sobre una pila ya levantada, la API de datos (PostgREST) puede
+# seguir un momento sin ver las funciones nuevas (PGRST202). Se le pide recargar y
+# se espera a que su registro informe todas las funciones del esquema `api`.
+echo "== Caché de la API de datos"
+ESPERADAS="$(psql -X -At "$DB_URL" -c "select count(distinct p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'api'")"
+DESDE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+psql -X -q -At "$DB_URL" -c "notify pgrst, 'reload schema'"
+for intento in $(seq 1 30); do
+  VISTAS="$(docker logs --since "$DESDE" supabase_rest_asistencia-qr-e2e 2>&1 \
+    | grep -oE '[0-9]+ RPCs' | tail -1 | cut -d' ' -f1 || true)"
+  if [[ -n "$VISTAS" && "$VISTAS" -ge "$ESPERADAS" ]]; then break; fi
+  sleep 1
+  if [[ "$intento" == "30" ]]; then echo "La API de datos no cargó las $ESPERADAS funciones de api (vio: ${VISTAS:-ninguna})"; exit 1; fi
+done
+
 echo "== API (puerto $PUERTO_BACKEND)"
 (
   cd "$RAIZ/backend"
