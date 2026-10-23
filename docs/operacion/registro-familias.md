@@ -3,11 +3,9 @@
 Pasos de panel para que madres, padres y apoderados puedan crear su cuenta (Base §6.13,
 N-97 a N-119). Nada de esto toca la base de datos: las migraciones van por la terminal.
 
-> **Cuándo activarlo.** Mientras no exista la bandeja de aprobación (F11b), nadie puede
-> aprobar las solicitudes: los apoderados quedarían esperando sin respuesta. Hasta entonces
-> **no pongas `TURNSTILE_SECRET_KEY` en Render**. Sin esa clave el sistema funciona con
-> normalidad y el registro responde «no disponible por ahora» (N-119). Los pasos 1 y 2 se
-> pueden hacer antes; el 3 y el 5, cuando F11b esté publicada.
+> **Cuándo activarlo.** El registro se abre poniendo `TURNSTILE_SECRET_KEY` en Render (paso 3),
+> **después de publicar F11b** (la bandeja «Solicitudes de apoderados»). Sin esa clave el
+> sistema funciona con normalidad y el registro responde «no disponible por ahora» (N-119).
 
 ## 0. Migraciones (siempre antes de fusionar)
 
@@ -65,3 +63,7 @@ en Cloudflare Pages ni en el repositorio.
   aceptó cada apoderado.
 - Avisa al personal: el docente, auxiliar o administrador que también es apoderado entra con
   su cuenta y usa **«Mi familia»**; no debe crear otra cuenta (ADR-14).
+- Explica al administrador y a los auxiliares la bandeja **«Solicitudes de apoderados»**: antes
+  de aprobar, confirmar que es el apoderado (que se presente, llamar a su celular registrado o
+  comparar con la ficha de matrícula) y elegir cómo se verificó (N-120). El motivo de un rechazo
+  o una revocación es interno: la familia no lo ve. Nadie aprueba su propia solicitud.
