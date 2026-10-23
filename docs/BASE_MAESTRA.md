@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.29 — 22 de octubre de 2026**.
+Versión documental: **2.30 — 22 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -91,6 +91,7 @@ Sistema web para registrar y consultar la asistencia de los estudiantes de **sec
 | ADR-10 | **Canales de notificación como adaptadores.** Web Push es el primero (E3); Telegram, WhatsApp y SMS quedan como integraciones futuras posibles. | Ampliar sin rediseñar. |
 | ADR-11 | **Migraciones con Supabase CLI y pruebas SQL con pgTAP** desde la primera migración. | Base reproducible y reglas verificadas en PostgreSQL real. |
 | ADR-12 | **Cuentas separadas** para personal y para familia. Una cuenta de personal puede tener varios roles de personal; un apoderado tiene una cuenta propia. | Ámbitos de acceso sin mezclas. |
+| ADR-14 | **Una sola cuenta** para quien es personal y apoderado (sustituye a ADR-12): `APODERADO` es un rol que convive con los de personal; cada RPC exige su propio rol y ámbito; nadie aprueba su propia solicitud. | Evitar un segundo correo y contraseña sin mezclar alcances. |
 
 Cada ADR se registra también como archivo en `docs/adr/` del repositorio nuevo.
 
@@ -163,7 +164,7 @@ El **modelo de datos se diseña completo desde el inicio** (incluidos E2 y E3), 
 La autorización es **operación + ámbito + condiciones** y se comprueba en la RPC. Ocultar botones solo mejora la interfaz.
 
 - Roles de personal: `ADMIN`, `AUXILIAR`, `DOCENTE`. Una cuenta de personal puede tener varios.
-- Cuenta de familia: `APODERADO`.
+- Cuenta de familia: `APODERADO`. Desde ADR-14 (N-117), el rol `APODERADO` también puede estar en una cuenta del personal; cada operación exige su propio rol y ámbito.
 - **«Año actual»** significa cualquier año **no cerrado** (activo o en cierre), salvo que se diga otra cosa.
 
 Leyenda: **Sí** = permitido en su ámbito · **Hoy** = solo la fecha actual · **Tutoría** = aulas de tutoría vigentes · **Asignación** = aulas asignadas vigentes · **Vínculo** = estudiantes vinculados y aprobados · **No** = denegado.
@@ -452,7 +453,7 @@ Precisiones de F10e (incidencias docentes): **N-84** a **N-96** (sección 18).
 | RF-NOT-03 | Las incidencias nunca se notifican. Los recordatorios de corte de justificación quedan desactivados hasta definirlos. |
 | RF-NOT-04 | Diseño de canales extensible (adaptador por canal) para incorporar a futuro Telegram, WhatsApp o SMS desde la sesión del apoderado. |
 
-Precisiones de E3: **N-97** a **N-104** (sección 18).
+Precisiones de E3: **N-97** a **N-118** (sección 18).
 
 ### 6.14 Continuidad (E4)
 
@@ -1075,6 +1076,20 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-102 | **Más hijos (decidido el 22-10-2026, RF-APO-04):** se agregan desde la sesión del apoderado con los mismos datos de N-99 y el parentesco; cada solicitud se aprueba o rechaza por separado (F11b) |
 | N-103 | **Limpieza de cuentas de familia (decidido el 22-10-2026, Ley 29733):** `pg_cron` borra las cuentas que no confirmaron el correo en **48 horas** y las que pasan **30 días** sin ningún vínculo aprobado ni pendiente |
 | N-104 | **ID de estudiante correlativo (decidido el 22-10-2026, ratifica N-01):** se mantiene `EST-000001` en orden. Es un rótulo público impreso en el carnet, no un secreto: la seguridad del vínculo descansa en la fecha de nacimiento, el grado y la sección, los límites y la aprobación humana. Cambiarlo obligaría a reimprimir los carnets |
+| N-105 | **Contraseña del apoderado (decidido el 22-10-2026, F11a):** el formulario no la pide. Llega un enlace al correo y la crea al abrirlo (como el personal en `/activar`); así se confirma el correo |
+| N-106 | **Correo de activación (decidido el 22-10-2026):** asunto común «Activa tu cuenta — Sistema de asistencia Alfonso Ugarte»; el cuerpo cambia según sea personal o familia. Se actualiza también en el panel de Supabase |
+| N-107 | **Enlace vencido (decidido el 22-10-2026):** quien no confirmó puede volver a registrarse con el mismo correo; la cuenta sin confirmar se reemplaza |
+| N-108 | **Correo ya registrado (decidido el 22-10-2026):** si es de una cuenta de familia, «Ya existe una cuenta con ese correo: ingresa o recupera tu contraseña»; si es del personal, «Ya tienes una cuenta: ingresa y agrega a tu hijo desde *Mi familia*» (N-117) |
+| N-109 | **Documento del apoderado (decidido el 22-10-2026):** DNI o carné de extranjería |
+| N-110 | **Teléfono del apoderado (decidido el 22-10-2026):** celular peruano de 9 dígitos que empieza con 9 |
+| N-111 | **Parentesco (decidido el 22-10-2026):** Madre, Padre, Tutor legal, Abuela/o, Tía/o, Hermana/o mayor u Otro (con texto) |
+| N-112 | **Límites del registro (decidido el 22-10-2026, concreta N-101):** 5 intentos fallidos por día por conexión (la IP se guarda solo como huella cifrada), 3 registros por día por correo y 20 correos por hora en Auth |
+| N-113 | **CAPTCHA y entornos (decidido el 22-10-2026):** en pruebas (`APP_ENV=test`) la verificación de Turnstile se omite; en producción la API no arranca sin la clave secreta |
+| N-114 | **Inicio de familia (decidido el 22-10-2026):** muestra sus solicitudes con grado, sección, parentesco, estado y fecha, y la orientación de cinco días hábiles. El **nombre del estudiante no se muestra hasta que se aprueba** |
+| N-115 | **Aviso de privacidad (decidido el 22-10-2026, Ley 29733):** texto con responsable, finalidad, datos, plazo de conservación y derechos; se guarda la versión aceptada. El primer texto es un **borrador** hasta que la usuaria y la institución lo aprueben |
+| N-116 | **Sesión de la familia (decidido el 22-10-2026):** por ahora la misma regla de una hora sin actividad que el personal; se revisa en F11c |
+| N-117 | **Personal que es apoderado (decidido el 22-10-2026, ADR-14):** una sola cuenta; el rol `APODERADO` convive con los de personal. Quien ya tiene cuenta agrega a su hijo desde «Mi familia» dentro de su sesión (la primera vez completa sus datos de apoderado), nunca desde el registro público |
+| N-118 | **Nadie aprueba su propia solicitud (decidido el 22-10-2026, ADR-14):** un auxiliar o administrador que también es apoderado necesita que otra persona apruebe su vínculo (F11b) |
 
 **Abiertos**
 
@@ -1085,7 +1100,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-20 | **Documento ya registrado con otro nombre o fecha de nacimiento** (**ratificado el 20-10-2026**): la fila queda **en conflicto** y no se importa; se revisa en la ficha (corrección con motivo) y se vuelve a importar. Nunca se une ni se corrige solo | Decidido: así funciona la importación |
 | N-21 | **Silueta por sexo en el carnet:** la Base no guarda el sexo del estudiante (N-02). Para imprimir una silueta de hombre y otra de mujer habría que guardarlo (la nómina lo trae; el registro manual tendría que pedirlo) | El carnet lleva una **silueta neutra** |
 
-Los pendientes nuevos se registran aquí con el siguiente número (N-105…).
+Los pendientes nuevos se registran aquí con el siguiente número (N-119…).
 
 ## 19. Riesgos vigentes
 
@@ -1104,6 +1119,11 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-105…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.30 — 22 de octubre de 2026
+
+- Reglas de **F11a — cuentas de familia** que no estaban en la Base: contraseña por enlace, correo de activación, enlace vencido, correo ya registrado, documento y teléfono del apoderado, parentesco, límites, CAPTCHA por entorno, inicio de familia, aviso de privacidad y sesión. Decisiones **N-105** a **N-116**.
+- **ADR-14** sustituye a ADR-12: una sola cuenta para quien es personal y apoderado (N-117), y nadie aprueba su propia solicitud (N-118). Siguiente pendiente: **N-119**.
 
 ### v2.29 — 22 de octubre de 2026
 

@@ -1,6 +1,6 @@
 # ADR-12: Cuentas separadas para personal y familia
 
-- **Estado:** aceptado
+- **Estado:** sustituido por [ADR-14](ADR-14-una-cuenta-con-perfil-familiar.md) (2026-10-22)
 - **Fecha:** 2026-10-19
 - **Fuente:** Base Maestra §2
 
