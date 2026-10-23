@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.26 — 22 de octubre de 2026**.
+Versión documental: **2.27 — 22 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -1038,6 +1038,18 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-69 | **«Sin salida» en Pendientes de salida (decidido el 22-10-2026, RF-SAL-08):** hoy cuenta solo **después de `fin_salida`**, y quien tiene permanencia vigente no cuenta hasta su hora límite; en días pasados, todo el que no terminó con una salida definitiva. Filtro por fecha y por aula, grado o secundaria |
 | N-70 | **Acciones desde Pendientes de salida (decidido el 22-10-2026):** registrar la salida (manual, con la hora real), el retorno o la conversión en definitiva, con los diálogos existentes; en días pasados rigen las reglas de contingencia |
 | N-71 | **Docentes y permanencias (decidido el 22-10-2026):** el docente no ve ni crea permanencias aunque figure como responsable (matriz §5); se revisa en F10e |
+| N-72 | **Hora del cierre automático (decidido el 22-10-2026, F10d, RF-ASI-14):** X minutos después del **límite QR** del horario efectivo de cada aula ese día (por defecto 15); se adapta a las jornadas especiales |
+| N-73 | **Hora de la salida automática (decidido el 22-10-2026, RF-SAL-07):** X minutos después del **fin de la salida** del horario efectivo de cada aula (por defecto 30) |
+| N-74 | **Frecuencia (decidido el 22-10-2026, ADR-09):** `pg_cron` revisa **cada 5 minutos, todo el día**; la función termina de inmediato si no hay nada pendiente |
+| N-75 | **Recuperación (decidido el 22-10-2026):** una tarea atrasada se recupera **hasta 7 días atrás**, solo en meses abiertos y días lectivos. Más atrás no se hace sola: queda visible en «última ejecución» para hacerla a mano |
+| N-76 | **Elegibilidad de la salida automática (decidido el 22-10-2026):** quien a la hora programada estaba **dentro** (ingreso o presencia confirmada y sin salida). Quedan fuera quien está fuera con salida temporal (sigue en Pendientes) y quien tiene **permanencia ese día**, aunque esté vencida (RF-SAL-06) |
+| N-77 | **Duda en la salida automática (decidido el 22-10-2026):** si al ejecutarse el estudiante tiene registros hechos **después** de la hora programada, o movimientos con hora desconocida ese día, no se le marca salida: se abre un caso `SALIDA_AUTOMATICA_INCIERTA` por estudiante |
+| N-78 | **Confirmación de la salida automática (decidido el 22-10-2026):** es opcional. Una salida posterior (QR o manual) se guarda como **confirmación** ligada a la automática, con su hora real, y se conservan ambos hechos. Sin confirmar no bloquea nada |
+| N-79 | **Bloqueos y procesos automáticos (decidido el 22-10-2026, RF-ORG-06):** un bloqueo `SALIDA` vigente del aula **omite** su salida automática (queda anotado). El cierre no tiene bloqueo propio |
+| N-80 | **Configuración (decidido el 22-10-2026, RF-ORG-09):** administrador y auxiliar activan cada tarea por separado y cambian los minutos; ambas **desactivadas** por defecto. **«Ejecutar ahora»** (solo administrador) corre la revisión sin esperar |
+| N-81 | **Avisos de las tareas (decidido el 22-10-2026):** si una tarea **falla**, aviso interno al administrador; lo normal no avisa y se ve en la página de tareas |
+| N-82 | **Cierre deshecho a mano (decidido el 22-10-2026, RF-ASI-13):** el cierre automático no vuelve a cerrar ese día; queda anotado como omitido |
+| N-83 | **`pg_cron` en la nube (decidido el 22-10-2026):** lo crea la migración; tras el `db push` se comprueba que quedó programado (si Supabase lo exige, se activa en el panel) |
 
 **Abiertos**
 
@@ -1048,7 +1060,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-20 | **Documento ya registrado con otro nombre o fecha de nacimiento** (**ratificado el 20-10-2026**): la fila queda **en conflicto** y no se importa; se revisa en la ficha (corrección con motivo) y se vuelve a importar. Nunca se une ni se corrige solo | Decidido: así funciona la importación |
 | N-21 | **Silueta por sexo en el carnet:** la Base no guarda el sexo del estudiante (N-02). Para imprimir una silueta de hombre y otra de mujer habría que guardarlo (la nómina lo trae; el registro manual tendría que pedirlo) | El carnet lleva una **silueta neutra** |
 
-Los pendientes nuevos se registran aquí con el siguiente número (N-72…).
+Los pendientes nuevos se registran aquí con el siguiente número (N-84…).
 
 ## 19. Riesgos vigentes
 
@@ -1067,6 +1079,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-72…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.27 — 22 de octubre de 2026
+
+- Reglas de **F10d — cierre diario y salida automáticos** que no estaban en la Base: horas, frecuencia, recuperación, elegibilidad, dudas, confirmación, bloqueos, configuración, avisos, cierre deshecho y `pg_cron` en la nube. Decisiones **N-72** a **N-83**. Siguiente pendiente: **N-84**.
 
 ### v2.26 — 22 de octubre de 2026
 
