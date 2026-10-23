@@ -67,6 +67,8 @@ export type HechoResumen = {
   /** Movimientos (F10b): hecho del que depende, retraso del retorno y autorización. */
   relacionado_id?: string | null
   minutos_retraso?: number | null
+  /** Solo en la salida automática (F10d): no tiene hora observada. */
+  hora_programada?: string | null
   autorizacion?: AutorizacionResumen | null
 }
 
@@ -133,7 +135,12 @@ export type FilaRelacion = {
   estado: string
   origen: string | null
   ingreso: { hora: string | null; origen: string; registrada_en: string } | null
-  salida: { hora: string | null; tipo: string; motivo: string | null } | null
+  salida: {
+    hora: string | null
+    tipo: string
+    motivo: string | null
+    hora_programada?: string | null
+  } | null
   /** Nula para el docente (N-58). */
   permanencia?: Permanencia | null
 }

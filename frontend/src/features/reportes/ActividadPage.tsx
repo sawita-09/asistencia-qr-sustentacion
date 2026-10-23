@@ -93,11 +93,12 @@ export function ActividadPage() {
                   <th scope="row" className="px-3 py-2 text-left font-medium text-texto-suave">
                     Procesos automáticos
                   </th>
-                  <td colSpan={4} />
-                  <td className="px-3 py-2 text-right text-texto-suave">
-                    {a.automaticos.cierres_diarios ?? 0}
-                  </td>
-                  <td />
+                  {/* Cada cifra automática bajo su columna (salidas y cierres del día). */}
+                  {COLUMNAS.map(([k]) => (
+                    <td key={k} className="px-3 py-2 text-right text-texto-suave">
+                      {k === 'salidas' || k === 'cierres_diarios' ? (a.automaticos?.[k] ?? 0) : ''}
+                    </td>
+                  ))}
                 </tr>
               ) : null}
             </tbody>

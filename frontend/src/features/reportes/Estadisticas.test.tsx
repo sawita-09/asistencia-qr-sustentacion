@@ -398,12 +398,16 @@ test('actividad: una fila por persona y los automáticos aparte', async () => {
         cierres_mensuales: 0,
       },
     ],
-    automaticos: { cierres_diarios: 3 },
+    automaticos: { cierres_diarios: 3, salidas: 7 },
   })
   renderizarAutenticado(<ActividadPage />)
   const fila = await screen.findByRole('row', { name: /Auxiliar Uno/ })
   expect(within(fila).getByText('120')).toBeInTheDocument()
-  expect(screen.getByRole('row', { name: /Procesos automáticos/ })).toHaveTextContent('3')
+  // Cada cifra automática va bajo su columna: Salidas (3.ª) y Cierres del día (6.ª).
+  const celdas = within(screen.getByRole('row', { name: /Procesos automáticos/ })).getAllByRole(
+    'cell',
+  )
+  expect(celdas.map((c) => c.textContent)).toEqual(['', '', '7', '', '', '3', ''])
 })
 
 test('auditoría: filtra por acción y muestra el detalle', async () => {

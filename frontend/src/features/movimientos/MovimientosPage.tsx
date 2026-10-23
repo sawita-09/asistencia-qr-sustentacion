@@ -197,7 +197,10 @@ function DiaMovimientos({
               <li key={h.id} className="flex flex-col gap-1 py-2 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={h.anulado_en ? 'text-texto-suave line-through' : 'text-texto'}>
-                    {ETIQUETA_TIPO_HECHO[h.tipo] ?? h.tipo} · {horaCorta(h.hora_observada)}
+                    {ETIQUETA_TIPO_HECHO[h.tipo] ?? h.tipo} ·{' '}
+                    {h.tipo === 'SALIDA_AUTOMATICA'
+                      ? `programada ${horaCorta(h.hora_programada)} (no observada)`
+                      : horaCorta(h.hora_observada)}
                   </span>
                   {h.minutos_retraso ? (
                     <Insignia tono="peligro">{h.minutos_retraso} min de retraso</Insignia>

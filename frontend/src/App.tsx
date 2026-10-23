@@ -34,6 +34,7 @@ import { CalendarioPage } from './features/organizacion/CalendarioPage'
 import { DocentesPage } from './features/organizacion/DocentesPage'
 import { HorariosPage } from './features/organizacion/HorariosPage'
 import { InstitucionPage } from './features/organizacion/InstitucionPage'
+import { TareasAutomaticasPage } from './features/organizacion/TareasAutomaticasPage'
 import { PersonalPage } from './features/personal/PersonalPage'
 import { Cargando } from './components/Cargando'
 import { LayoutAutenticado } from './layouts/LayoutAutenticado'
@@ -108,6 +109,7 @@ export default function App() {
                   <Route path="/organizacion/calendario" element={<CalendarioPage />} />
                   <Route path="/organizacion/horarios" element={<HorariosPage />} />
                   <Route path="/organizacion/bloqueos" element={<BloqueosPage />} />
+                  <Route path="/organizacion/tareas" element={<TareasAutomaticasPage />} />
                 </Route>
               </Route>
             </Route>
