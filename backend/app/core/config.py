@@ -33,6 +33,10 @@ class Settings(BaseSettings):
     # Para desarrollo local sirve la clave de prueba de Cloudflare que siempre aprueba.
     turnstile_secret_key: SecretStr = SecretStr("")
 
+    # Clave pública VAPID de los avisos Web Push (F11e). Es pública: el navegador la usa
+    # para suscribirse. Sin ella, los avisos figuran como no disponibles (como N-119).
+    vapid_public_key: str = ""
+
     def captcha_obligatorio(self) -> bool:
         return self.app_env != "test"
 

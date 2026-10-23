@@ -332,3 +332,37 @@ class MesFamilia(BaseModel):
     dias: list[DiaFamilia]
     resumen_mes: Conteo
     resumen_anio: Conteo
+
+
+# --- Avisos al celular (F11e, N-156 a N-165) --------------------------------------------------
+
+# El endpoint de un servicio de avisos es una URL larga; la RPC decide si el servicio se
+# acepta (N-157). Las claves vienen del navegador en base64url.
+Endpoint = Annotated[str, StringConstraints(strip_whitespace=True, min_length=10, max_length=2048)]
+ClaveNavegador = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{16,100}={0,2}$")]
+
+
+class AvisosConfiguracion(BaseModel):
+    disponible: bool
+    clave_publica: str | None
+
+
+class AvisosEstadoEntrada(_Entrada):
+    endpoint: Endpoint | None = None
+
+
+class AvisosActivarEntrada(_Entrada):
+    operation_id: UUID
+    endpoint: Endpoint
+    p256dh: ClaveNavegador
+    auth: ClaveNavegador
+
+
+class AvisosDesactivarEntrada(_Entrada):
+    operation_id: UUID
+    endpoint: Endpoint
+
+
+class AvisosEstado(BaseModel):
+    activa: bool
+    dispositivos: int
