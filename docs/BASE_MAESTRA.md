@@ -724,7 +724,7 @@ Es un modelo lógico. Los nombres físicos se fijan en las migraciones (en espa�
 | Revisión | `caso_revision` (tipo, referencias, estado, resolución) |
 | Avisos internos | `aviso_interno` (destinatario, tipo, referencia, leído) |
 | Incidencias (E2) | `incidencia`, `incidencia_estudiante`, `incidencia_destinatario`, `incidencia_evento` |
-| Familia (E3) | `vinculo_apoderado` (cuenta, estudiante, datos de la solicitud, estado, verificador), `suscripcion` (canal, datos de destino protegidos, estado), `outbox`, `entrega` |
+| Familia (E3) | `vinculo_apoderado` (cuenta, estudiante, datos de la solicitud, estado, verificador), `suscripcion` (apoderado, canal, datos de destino protegidos, estado), `outbox` (estudiante, fecha, tipo, corrección, códigos sin nombres, clave de deduplicación, vencimiento; N-145 a N-153) y `entrega` (aviso, suscripción, estado, intentos, plazo de reclamo; única por aviso y suscripción) |
 | Operación | `operacion_idempotente` (clave, actor, huella, resultado), `tarea_ejecucion` (tarea, ámbito, horas prevista y efectiva, intentos, resultado) |
 | Auditoría | `auditoria` (tipo de actor `USUARIO` o `SISTEMA`, actor, acción, entidad, motivo, antes y después, instante, `request_id`); sin `UPDATE` ni `DELETE` para la aplicación |
 
@@ -1160,7 +1160,7 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-156…).
 
 ### v2.34 — 23 de octubre de 2026
 
-- Reglas de **F11d — outbox** que no estaban en la Base: cómo nace un aviso (triggers), qué hechos avisan, solo el resultado final, correcciones, cuándo se genera, suscripción, plazos, conservación, contenido sin nombres, hechos de otro día y quién despacha. Decisiones **N-145** a **N-155**. Siguiente pendiente: **N-156**.
+- Reglas de **F11d — outbox** que no estaban en la Base: cómo nace un aviso (triggers), qué hechos avisan, solo el resultado final, correcciones, cuándo se genera, suscripción, plazos, conservación, contenido sin nombres, hechos de otro día y quién despacha. Decisiones **N-145** a **N-155**. La sección 10 detalla las tablas del outbox. Siguiente pendiente: **N-156**.
 
 ### v2.33 — 23 de octubre de 2026
 
