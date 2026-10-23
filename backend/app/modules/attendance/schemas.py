@@ -105,6 +105,8 @@ class HechoResumen(BaseModel):
     # Movimientos (F10b): hecho del que depende, retraso del retorno y autorización.
     relacionado_id: UUID | None = None
     minutos_retraso: int | None = None
+    # Solo en la salida automática (F10d): no tiene hora observada.
+    hora_programada: time | None = None
     autorizacion: AutorizacionResumen | None = None
 
 
