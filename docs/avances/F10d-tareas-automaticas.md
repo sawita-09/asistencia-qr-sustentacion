@@ -34,6 +34,10 @@
   23:59:59 (`app.hora_mas_minutos`). Lo destapó la semilla de la pila de pruebas.
 - **Actividad (error de F10b):** al agregar la columna «Retornos», la fila de procesos
   automáticos quedó corrida. Corregido; la prueba comprueba la columna de cada cifra.
+- **Cierre de sesión (no era de F10d):** la CI del PR falló en `acceso.spec` porque una consulta
+  de Inicio que iba en camino volvió con 401 justo después de «Cerrar sesión», y el aviso
+  correcto se cambió por «La sesión se cerró». Una marca de cierre voluntario lo evita; la
+  prueba nueva reproduce el instante exacto y falla sin el arreglo.
 - La regla de duda (N-77) hace que un ingreso registrado **después** de la hora prevista abra un
   caso en vez de marcar la salida: es lo esperado al recuperar un día atrasado.
 
