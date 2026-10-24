@@ -514,12 +514,10 @@ Cada fase, con su rama, sus decisiones registradas en la Base, sus pruebas y su 
 | U1 | Cancelar y reenviar invitaciones: **solo el administrador** (es quien crea las cuentas del personal). Enlace de **24 horas** en la nube |
 | U7 | WhatsApp **solo administrador y auxiliar** por ahora (los docentes, quizá más adelante) |
 | U9 | **Se deja como está** (la tardanza cuenta como asistencia, RF-REP-06). Pendiente consultar el reglamento interno; sin cambios hasta entonces |
-| U10 | **Excel en lugar del CSV** (el CSV es texto de una sola tabla; solo el Excel admite varias hojas). Hojas en este orden: **Puntual**, **Falta** (primero todas las F y al final las J), **Tardanza** (primero todas las T y al final las U), **Sin ingreso registrado**. Dentro de cada bloque: grado, sección (1.º A … último aula del 5.º) y apellidos. A confirmar: los días «asistió, puntualidad por confirmar» van al final de la hoja Puntual, marcados |
+| U10 | **Excel en lugar del CSV** (el CSV es texto de una sola tabla; solo el Excel admite varias hojas). Hojas en este orden: **Puntual**, **Falta** (primero todas las F y al final las J), **Tardanza** (primero todas las T y al final las U), **Sin ingreso registrado**. Dentro de cada bloque: grado, sección (1.º A … último aula del 5.º) y apellidos. Los días «asistió, puntualidad por confirmar» van **al final de la hoja Puntual**, marcados |
 | U20 | Corregir la causa probable (lista de cámaras antes del permiso) con el botón «Cambiar cámara»; horarios a la vista |
 | IA | De acuerdo: **patrones solo al personal**, con decisión humana; **aviso a la familia como regla aparte** (no IA), con texto aprobado por la institución. Se registrará en la Base (ADR y N-xx) al empezar la fase |
 | Orden | De acuerdo con el orden sugerido |
 
-### Preguntas que quedan
-
-- U10: ¿«asistió, puntualidad por confirmar» al final de la hoja Puntual, marcados? (propuesta)
+No quedan preguntas abiertas de esta revisión.
 

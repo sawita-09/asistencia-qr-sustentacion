@@ -309,3 +309,15 @@ piden claves nuevas para el proyecto definitivo (salvo R7).
    `ESTADO_ACTUAL.md`.
 3. R1 toca contrato (campo nuevo en la sesión): conviene registrarlo en la Base como precisión
    de N-143.
+
+## 8. Decisiones de la usuaria (24-10-2026)
+
+| N.º | Decisión |
+|---|---|
+| R1 | **Arreglar** (primero). Precisar N-143 en la Base: el servidor informa el plazo de inactividad |
+| R2 | **Arreglar** |
+| R3 | **Arreglar** |
+| R4 | **Arreglar** |
+| R5 | **Descartar**: la fecha la pone el servidor; incluirla convertiría en conflicto un reintento legítimo que cruce la medianoche, y hoy no hay un fallo observable |
+| R6 | **Posponer** hasta que ocurra un caso real |
+| R7 | **Arreglar** (solo la guía) |
