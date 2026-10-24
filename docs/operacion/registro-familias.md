@@ -61,6 +61,8 @@ en Cloudflare Pages ni en el repositorio.
 - El **aviso de privacidad** nace como **borrador** (N-115). La versión aprobada por la
   institución se carga con una migración nueva; la anterior queda en la base para saber qué
   aceptó cada apoderado.
+  Desde F13c (versión `2026-10-24-borrador`) dice además que el personal puede escribir por
+  **WhatsApp** al celular registrado (N-179); conviene usar un celular institucional.
 - Avisa al personal: el docente, auxiliar o administrador que también es apoderado entra con
   su cuenta y usa **«Mi familia»**; no debe crear otra cuenta (ADR-14).
 - Explica al administrador y a los auxiliares la bandeja **«Solicitudes de apoderados»**: antes

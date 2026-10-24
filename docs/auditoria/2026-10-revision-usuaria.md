@@ -537,3 +537,6 @@ No quedan preguntas abiertas de esta revisión.
 | U4 | **Hecho** en F13b-1 (N-176): frases por acción en 8 temas, «sobre qué», lista de cambios, datos técnicos plegados y filtros por tema, persona y procesos automáticos |
 | U2 | **Hecho** en F13b-2 (N-175): ficha del personal con datos y roles, aulas, actividad y auditoría; «Mi ficha» para el auxiliar |
 | U5 a y b | **Hecho** en F13b-2 (N-177): «Nueva asignación» desde la ficha del docente, con varias aulas a la vez (todas o ninguna) |
+| U7 | **Hecho** en F13c-1 (N-179): WhatsApp junto a cada apoderado aprobado, con texto inicial; el aviso de privacidad (borrador) lo menciona |
+| U11 a U14 (ficha) | **Hecho** en F13c-1 (N-178): suspender, justificar, corregir un día y cerrar casos desde la ficha; «Corregir asistencia» desde la ficha y la relación diaria; atajo de justificación en el registro manual |
+| U11 a U13 (Inicio) | Siguiente: F13c-2 (N-180) |
