@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 \ir ../ayudantes/autenticacion.psql
-select plan(24);
+select plan(23);
 
 select pg_temp.crear_personal('admin@prueba.local', array['ADMIN']) as admin \gset
 select pg_temp.crear_sesion(:'admin') as s_admin \gset
@@ -82,8 +82,11 @@ select throws_ok(format($$ select api.personal_invitacion_reenviar(gen_random_uu
   'PT409', 'La invitación se reenvió hace menos de un minuto. Espera un momento.',
   'otro reenvío dentro del minuto se rechaza');
 select pg_temp.actuar_como_postgres();
+-- La auditoría no admite cambios; solo dentro de esta transacción de prueba se simula que pasó el minuto.
+alter table app.auditoria disable trigger auditoria_sin_update_delete;
 update app.auditoria set ocurrido_en = ocurrido_en - interval '2 minutes'
  where accion = 'personal.reenviar_invitacion' and entidad_id = :'pend2';
+alter table app.auditoria enable trigger auditoria_sin_update_delete;
 select pg_temp.actuar_como(:'admin', :'s_admin');
 select lives_ok(format($$ select api.personal_invitacion_reenviar(gen_random_uuid(), %L) $$, :'pend2'),
   'pasado el minuto se puede reenviar otra vez');

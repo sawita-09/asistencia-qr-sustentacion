@@ -39,8 +39,8 @@ select is((api.personal_listar() ->> 'total')::int, 3, 'el listado cuenta todo e
 select is((api.personal_listar('docente') ->> 'total')::int, 1, 'la búsqueda filtra por correo');
 select is((api.personal_listar('PRUEBA.LOCAL') ->> 'total')::int, 3, 'la búsqueda no distingue mayúsculas');
 select is((api.personal_listar('%') ->> 'total')::int, 0, 'los comodines se buscan como texto');
-select is(jsonb_array_length(api.personal_listar(null, null, 2, 0) -> 'filas'), 2, 'el listado respeta el límite');
-select is((api.personal_listar(null, null, 1000, 0) ->> 'limite')::int, 100, 'el límite máximo es 100');
+select is(jsonb_array_length(api.personal_listar(null, null, null, 2, 0) -> 'filas'), 2, 'el listado respeta el límite');
+select is((api.personal_listar(null, null, null, 1000, 0) ->> 'limite')::int, 100, 'el límite máximo es 100');
 
 -- Cambio de estado -----------------------------------------------------------------------------
 select throws_ok(
