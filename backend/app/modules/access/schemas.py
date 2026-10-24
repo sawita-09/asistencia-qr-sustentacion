@@ -59,6 +59,8 @@ class PaginaPersonal(BaseModel):
     total: int
     limite: int
     desplazamiento: int
+    # N-174: cuántas personas hay por rol (con los mismos filtros de texto y estado).
+    por_rol: dict[RolPersonal, int]
     filas: list[Personal]
 
 
@@ -80,6 +82,20 @@ class RolesEntrada(_Entrada):
     operation_id: UUID
     roles: list[RolPersonal] = Field(min_length=1, max_length=3)
     motivo: Motivo
+
+
+class OperacionEntrada(_Entrada):
+    operation_id: UUID
+
+
+class CancelacionEntrada(_Entrada):
+    operation_id: UUID
+    motivo: Motivo
+
+
+class InvitacionGestionada(BaseModel):
+    cuenta_id: UUID
+    estado: Literal["REENVIADA", "CANCELADA"]
 
 
 class DatosPersonalesEntrada(_Entrada):

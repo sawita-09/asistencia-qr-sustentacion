@@ -72,3 +72,27 @@ async def invitar_personal(
                 eliminado,
             )
         raise
+
+
+async def reenviar_correo(
+    cliente: SupabaseClient, correo: str, redirigir_a: str, request_id: str
+) -> None:
+    """Vuelve a enviar la invitación de Auth (N-172) con mensajes propios del reenvío."""
+    try:
+        await cliente.invitar(correo, redirigir_a, request_id)
+    except ApiError as error:
+        if error.codigo == "correo_en_uso":
+            # Auth ya no la considera pendiente: la persona activó la cuenta entretanto.
+            raise ApiError(
+                409,
+                "invitacion_ya_activada",
+                "La persona ya activó su cuenta: no hace falta reenviar la invitación.",
+            ) from error
+        if error.codigo == "limite_de_correos":
+            raise ApiError(
+                429,
+                "limite_de_correos",
+                "Se alcanzó el límite de envío de correos. Espera unos minutos y vuelve a "
+                "reenviar la invitación.",
+            ) from error
+        raise
