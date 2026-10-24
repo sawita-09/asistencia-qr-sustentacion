@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 \ir ../ayudantes/autenticacion.psql
-select plan(24);
+select plan(25);
 
 select pg_temp.crear_personal('admin@prueba.local', array['ADMIN']) as admin \gset
 select pg_temp.crear_sesion(:'admin') as s_admin \gset
@@ -27,6 +27,9 @@ select api.personal_actualizar_datos(gen_random_uuid(), :'aux'::uuid, 'Luis', 'B
 select pg_temp.actuar_como(:'aux', :'s_aux');
 select (api.estudiante_registrar(gen_random_uuid(), 'Aguilar', 'Ana', '2012-05-01', 'DNI', '79100001', :'a1a', pg_temp.hoy())
         -> 'estudiante' ->> 'id') as e1 \gset
+select api.credenciales_emitir(gen_random_uuid(), jsonb_build_array(
+  jsonb_build_object('estudiante_id', :'e1', 'token_hash', encode(sha256(convert_to('TOKENAUDL1QQQQQQQQQQQQQQQ', 'UTF8')), 'hex'))),
+  false, null, repeat('0', 64)) is not null;
 select pg_temp.actuar_como_postgres();
 insert into app.horario_version (apertura, entrada, tolerancia_minutos, limite_qr, salida_regular, fin_salida, motivo)
 values (time '00:00', time '00:00', 0, time '23:58', time '23:58', time '23:59', 'Prueba');
@@ -87,6 +90,7 @@ select is(pg_temp.fila(:'todo', 'asistencia.ingreso_manual') ->> 'objeto', 'Agui
   'un ingreso dice de qué estudiante y en qué aula');
 select is(pg_temp.fila(:'todo', 'estudiante.registrar') ->> 'objeto', 'Aguilar, Ana', 'un estudiante, por su nombre');
 select is(pg_temp.fila(:'todo', 'aula.crear') ->> 'objeto', '1.º A', 'un aula, por su nombre');
+select is(pg_temp.fila(:'todo', 'credencial.emitir') ->> 'objeto', 'Aguilar, Ana', 'un carnet, por su estudiante');
 select is(pg_temp.fila(:'todo', 'asignacion_docente.crear') ->> 'objeto', 'Rosa García Paz · 1.º A',
   'una asignación docente: docente y aula');
 select is(pg_temp.fila(:'todo', 'personal.actualizar_datos') ->> 'objeto', 'Luis Benites Soto', 'una cuenta, por su nombre');
