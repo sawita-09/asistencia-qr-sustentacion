@@ -70,6 +70,22 @@ def test_mi_cuenta_reenvia_el_token(cliente: TestClient, supabase: SupabaseFalso
     assert supabase.llamadas == [("mi_cuenta", {}, TOKEN)]
 
 
+def test_mi_cuenta_informa_el_plazo_de_inactividad(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    """N-167: el navegador cierra la sesión con el plazo del servidor (7 días para la familia)."""
+    supabase.respuestas["mi_cuenta"] = {
+        **CUENTA,
+        "tipo": "FAMILIA",
+        "roles": [],
+        "apoderado": True,
+        "inactividad_segundos": 604800,
+    }
+    respuesta = cliente.get("/api/v1/sesion/yo", headers=CABECERAS)
+    assert respuesta.json()["inactividad_segundos"] == 604800
+    assert respuesta.json()["apoderado"] is True
+
+
 def test_error_de_la_base_se_devuelve_tal_cual(
     cliente: TestClient, supabase: SupabaseFalso
 ) -> None:

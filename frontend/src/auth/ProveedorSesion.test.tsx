@@ -152,3 +152,57 @@ describe('ProveedorSesion: cerrar sesión', () => {
     expect(await screen.findByText('estado: anonimo')).toBeInTheDocument()
   })
 })
+
+describe('ProveedorSesion: plazo de inactividad (N-143, N-167)', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  function iniciarComo(cuenta: ReturnType<typeof cuentaVigente>) {
+    vi.spyOn(supabase.auth, 'onAuthStateChange').mockImplementation((() => ({
+      data: { subscription: { unsubscribe: () => {} } },
+    })) as never)
+    vi.spyOn(supabase.auth, 'getSession').mockResolvedValue({
+      data: { session: { access_token: 'token-ficticio' } },
+      error: null,
+    } as never)
+    vi.spyOn(supabase.auth, 'signOut').mockResolvedValue({ error: null } as never)
+    vi.spyOn(servicioSesion, 'yo').mockResolvedValue(cuenta)
+    // Solo el reloj y el intervalo de revisión son falsos: las esperas de la prueba siguen reales.
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+    render(
+      <ProveedorSesion>
+        <Estado />
+      </ProveedorSesion>,
+    )
+  }
+
+  test('una cuenta solo de familia sigue conectada pasada la hora y se cierra a los 7 días', async () => {
+    const sieteDias = 7 * 24 * 60 * 60_000
+    iniciarComo({
+      ...cuentaVigente(),
+      tipo: 'FAMILIA',
+      roles: [],
+      sesion_vence_en: new Date(Date.now() + sieteDias).toISOString(),
+      inactividad_segundos: 604800,
+    })
+    expect(await screen.findByText('estado: autenticado')).toBeInTheDocument()
+    act(() => {
+      vi.advanceTimersByTime(61 * 60_000)
+    })
+    expect(screen.getByText('estado: autenticado')).toBeInTheDocument()
+    act(() => {
+      vi.advanceTimersByTime(sieteDias)
+    })
+    expect(await screen.findByText('estado: anonimo')).toBeInTheDocument()
+  })
+
+  test('el personal se sigue cerrando a la hora', async () => {
+    iniciarComo({ ...cuentaVigente(), inactividad_segundos: 3600 })
+    expect(await screen.findByText('estado: autenticado')).toBeInTheDocument()
+    act(() => {
+      vi.advanceTimersByTime(61 * 60_000)
+    })
+    expect(await screen.findByText('estado: anonimo')).toBeInTheDocument()
+  })
+})

@@ -1,8 +1,9 @@
 /**
  * Actividad humana e inactividad (RF-ACC-05).
  *
- * El servidor es la autoridad: rechaza la sesión tras 1 hora sin actividad
- * humana. Aquí solo se avisa al servidor de la actividad (como máximo una vez
+ * El servidor es la autoridad: rechaza la sesión tras su plazo sin actividad
+ * humana (1 hora para el personal, 7 días para una cuenta solo de familia; lo
+ * informa en `inactividad_segundos`, N-143 y N-167). Aquí solo se avisa al servidor de la actividad (como máximo una vez
  * por minuto) y se cierra la sesión local cuando ya venció, para no esperar a
  * la siguiente petición. Las consultas automáticas no cuentan como actividad.
  *
@@ -25,23 +26,28 @@ export function debeEnviarActividad(ultimoEnvio: number | null, ahora: number): 
   return ultimoEnvio === null || ahora - ultimoEnvio >= INTERVALO_ENVIO_MS
 }
 
-export function vencidaPorInactividad(ultimaActividad: number, ahora: number): boolean {
-  return ahora - ultimaActividad > INACTIVIDAD_MAXIMA_MS
+export function vencidaPorInactividad(
+  ultimaActividad: number,
+  ahora: number,
+  plazoMs: number = INACTIVIDAD_MAXIMA_MS,
+): boolean {
+  return ahora - ultimaActividad > plazoMs
 }
 
 /**
  * Última actividad con la que arranca el reloj local: la más reciente entre la
- * confirmada por el servidor (vencimiento − 1 h) y la compartida por otras
+ * confirmada por el servidor (vencimiento − plazo) y la compartida por otras
  * pestañas, sin superar el momento actual. Sin ninguna de las dos, ahora.
  */
 export function inicioDeActividad(
   venceEn: string | null | undefined,
   compartida: number | null,
   ahora: number,
+  plazoMs: number = INACTIVIDAD_MAXIMA_MS,
 ): number {
   const candidatos: number[] = []
   if (venceEn) {
-    const servidor = Date.parse(venceEn) - INACTIVIDAD_MAXIMA_MS
+    const servidor = Date.parse(venceEn) - plazoMs
     if (Number.isFinite(servidor)) candidatos.push(servidor)
   }
   if (compartida !== null && Number.isFinite(compartida)) candidatos.push(compartida)
@@ -80,6 +86,8 @@ type Opciones = {
   activo: boolean
   /** Vencimiento confirmado por el servidor (ISO 8601) al cargar la sesión. */
   venceEn?: string | null
+  /** Plazo de inactividad que informa el servidor; sin él, una hora (N-167). */
+  plazoMs?: number
   enviarActividad: () => Promise<unknown>
   alVencer: () => void
   ahora?: () => number
@@ -88,13 +96,14 @@ type Opciones = {
 export function useActividadHumana({
   activo,
   venceEn = null,
+  plazoMs = INACTIVIDAD_MAXIMA_MS,
   enviarActividad,
   alVencer,
   ahora = Date.now,
 }: Opciones) {
-  const referencias = useRef({ enviarActividad, alVencer, ahora, venceEn })
+  const referencias = useRef({ enviarActividad, alVencer, ahora, venceEn, plazoMs })
   useEffect(() => {
-    referencias.current = { enviarActividad, alVencer, ahora, venceEn }
+    referencias.current = { enviarActividad, alVencer, ahora, venceEn, plazoMs }
   })
 
   useEffect(() => {
@@ -102,7 +111,12 @@ export function useActividadHumana({
       return
     }
     const inicio = referencias.current.ahora()
-    let ultimaActividad = inicioDeActividad(referencias.current.venceEn, leerCompartida(), inicio)
+    let ultimaActividad = inicioDeActividad(
+      referencias.current.venceEn,
+      leerCompartida(),
+      inicio,
+      referencias.current.plazoMs,
+    )
     // Ingresar ya cuenta como actividad en el servidor: el primer aviso puede esperar un minuto.
     let ultimoEnvio: number | null = inicio
     let ultimaEscritura: number | null = null
@@ -130,7 +144,8 @@ export function useActividadHumana({
     }
 
     const revisar = () => {
-      if (vencidaPorInactividad(ultimaActividad, referencias.current.ahora())) {
+      const { ahora: reloj, plazoMs: plazo } = referencias.current
+      if (vencidaPorInactividad(ultimaActividad, reloj(), plazo)) {
         referencias.current.alVencer()
       }
     }

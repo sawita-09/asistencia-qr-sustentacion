@@ -28,7 +28,12 @@ class CuentaActual(BaseModel):
     apellidos: str
     correo: str | None
     roles: list[RolPersonal]
+    # Tiene perfil de apoderado (ADR-14). La base ya lo enviaba; la API lo descartaba.
+    apoderado: bool = False
     sesion_vence_en: datetime
+    # Plazo de inactividad de la cuenta (N-143, N-167): 1 hora o 7 días. Si la base aún no
+    # lo envía (migración pendiente), el navegador usa una hora.
+    inactividad_segundos: int = 3600
 
 
 class ActividadSesion(BaseModel):

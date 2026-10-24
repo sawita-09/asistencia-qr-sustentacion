@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 \ir ../ayudantes/autenticacion.psql
-select plan(32);
+select plan(34);
 
 select pg_temp.crear_personal('admin@prueba.local', array['ADMIN']) as admin \gset
 select pg_temp.crear_sesion(:'admin') as s_admin \gset
@@ -153,12 +153,15 @@ select pg_temp.actuar_como_postgres();
 update app.sesion_actividad set ultima_actividad_humana = now() - interval '3 days' where session_id = :'s_f2';
 select pg_temp.actuar_como(:'f2', :'s_f2');
 select lives_ok($$ select api.mi_cuenta() $$, 'una familia sigue con la sesión tras 3 días sin actividad');
+select is((api.mi_cuenta() ->> 'inactividad_segundos')::int, 604800,
+  'la sesión informa su plazo al navegador: 7 días para la cuenta solo de familia (N-167)');
 select pg_temp.actuar_como_postgres();
 update app.sesion_actividad set ultima_actividad_humana = now() - interval '8 days' where session_id = :'s_f2';
 select pg_temp.actuar_como(:'f2', :'s_f2');
 select throws_ok($$ select api.mi_cuenta() $$, 'PT401', null, '…pero vence a los 7 días');
 select pg_temp.actuar_como(:'aux', :'s_aux');
-select api.mi_cuenta();
+select is((api.mi_cuenta() ->> 'inactividad_segundos')::int, 3600,
+  'y una hora para el personal, aunque sea apoderado (N-167)');
 select pg_temp.actuar_como_postgres();
 update app.sesion_actividad set ultima_actividad_humana = now() - interval '2 hours' where session_id = :'s_aux';
 select pg_temp.actuar_como(:'aux', :'s_aux');
