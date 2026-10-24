@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response
+from pydantic import StringConstraints
 
 from app.core.security import RequestId, Token
 from app.core.supabase import SupabaseClient, get_supabase
@@ -15,6 +16,8 @@ from app.modules.reports.schemas import Actividad, Estadisticas, PaginaAuditoria
 router = APIRouter(prefix="/reportes", tags=["reportes"])
 Cliente = Annotated[SupabaseClient, Depends(get_supabase)]
 Alcance = Literal["AULA", "GRADO", "SECUNDARIA"]
+# Tema de la auditoría: lo que va antes del punto en el código de la acción.
+Tema = Annotated[str, StringConstraints(pattern=r"^[a-z_]{2,40}$")]
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
@@ -123,18 +126,24 @@ async def auditoria(
     request_id: RequestId,
     desde: date,
     hasta: date,
-    accion: Annotated[str | None, Query(max_length=80)] = None,
+    tema: Annotated[list[Tema] | None, Query(max_length=40)] = None,
+    actor_id: UUID | None = None,
+    sistema: bool = False,
     entidad: Annotated[str | None, Query(max_length=62)] = None,
     entidad_id: Annotated[str | None, Query(max_length=80)] = None,
     limite: Annotated[int, Query(ge=1, le=100)] = 50,
     desplazamiento: Annotated[int, Query(ge=0)] = 0,
 ) -> PaginaAuditoria:
+    """Temas, persona y procesos automáticos (N-176). El auxiliar solo ve lo
+    suyo: si pide a otra persona, la RPC responde 403."""
     resultado = await cliente.rpc(
         "auditoria_consultar",
         {
             "p_desde": desde.isoformat(),
             "p_hasta": hasta.isoformat(),
-            "p_accion": accion,
+            "p_temas": tema or None,
+            "p_actor_id": str(actor_id) if actor_id else None,
+            "p_solo_sistema": sistema,
             "p_entidad": entidad,
             "p_entidad_id": entidad_id,
             "p_limite": limite,
