@@ -532,4 +532,5 @@ No quedan preguntas abiertas de esta revisión.
 | U1 | **Hecho** en F13a (N-171 a N-173): reenviar y cancelar invitaciones pendientes; enlaces de 24 horas |
 | U3 | **Hecho** en F13a (N-174): filtros por rol con conteo y cajas de Inicio filtradas |
 | U5-c | Descartado (fechas con el selector del navegador) |
-| U2, U4, U5 a y b | Siguiente: F13b |
+| U4 | **Hecho** en F13b-1 (N-176): frases por acción en 8 temas, «sobre qué», lista de cambios, datos técnicos plegados y filtros por tema, persona y procesos automáticos |
+| U2, U5 a y b | Siguiente: F13b-2 (ficha del personal y varias aulas; N-175 y N-177 ya en la Base) |
