@@ -61,16 +61,24 @@ unas 840 veces al día. Aun en el peor caso (840 × 31 ≈ 26 000 al mes) se usa
 
 ## 2. Claves VAPID y token del despacho (en tu equipo)
 
-**2.1 Generar el archivo** (`umask 077` hace que solo tú puedas leerlo):
+**2.1 Generar el archivo.** Copia el bloque completo y ejecútalo **una sola vez**. Los
+paréntesis hacen que `umask 077` (solo tú puedes leer el archivo) valga únicamente para este
+bloque y no cambie la configuración de tu terminal:
 
 ```bash
-umask 077
-(cd supabase/functions/despacho-avisos && deno eval --config deno.json \
-  "import w from 'web-push'; const k = w.generateVAPIDKeys(); console.log('VAPID_PUBLIC_KEY=' + k.publicKey); console.log('VAPID_PRIVATE_KEY=' + k.privateKey)") \
-  > ~/despacho-avisos.env
-echo "DESPACHO_TOKEN=$(openssl rand -hex 32)" >> ~/despacho-avisos.env
-echo "VAPID_SUBJECT=mailto:TU_CORREO" >> ~/despacho-avisos.env
+(
+  umask 077
+  cd supabase/functions/despacho-avisos
+  deno eval --config deno.json \
+    "import w from 'web-push'; const k = w.generateVAPIDKeys(); console.log('VAPID_PUBLIC_KEY=' + k.publicKey); console.log('VAPID_PRIVATE_KEY=' + k.privateKey)" \
+    > ~/despacho-avisos.env
+  echo "DESPACHO_TOKEN=$(openssl rand -hex 32)" >> ~/despacho-avisos.env
+  echo "VAPID_SUBJECT=mailto:TU_CORREO" >> ~/despacho-avisos.env
+)
 ```
+
+Si lo ejecutas dos veces, el archivo queda con líneas repetidas: bórralo
+(`rm ~/despacho-avisos.env`) y ejecuta el bloque otra vez.
 
 **2.2 Poner el correo de contacto** (N-165; el de la institución cuando exista). Cambia
 `correo@ejemplo.com` por el correo real:
