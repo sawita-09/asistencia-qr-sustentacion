@@ -4,9 +4,10 @@
 --             usuaria U4 (F13b)
 -- Qué hace:
 --   - app.etiqueta_auditoria(entidad, id): «sobre qué» en palabras: el
---     estudiante (con el aula del hecho, si la tiene), la cuenta, el aula, la
---     asignación docente (docente · aula) o el año. Nunca el DNI. Si la
---     entidad no se reconoce o ya no existe, null (la interfaz usa el tipo).
+--     estudiante (con el aula del hecho, si la tiene; también el de un carnet),
+--     la cuenta, el aula, la asignación docente (docente · aula) o el año.
+--     Nunca el DNI. Si la entidad no se reconoce o ya no existe, null (la
+--     interfaz usa el tipo).
 --   - api.auditoria_consultar: la firma cambia. «Acción empieza con» se
 --     reemplaza por una lista de temas (lo que va antes del punto en el código
 --     de la acción) y se añaden los filtros por persona y por procesos
@@ -66,6 +67,8 @@ begin
       select r.estudiante_id into v_estudiante from app.regularizacion r where r.id = v_id;
     when 'documento_estudiante' then
       select d.estudiante_id into v_estudiante from app.documento_estudiante d where d.id = v_id;
+    when 'credencial' then
+      select c.estudiante_id into v_estudiante from app.credencial c where c.id = v_id;
     else
       return null;
   end case;
