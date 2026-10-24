@@ -143,3 +143,27 @@ describe('CorreccionPage', () => {
     expect(screen.queryByRole('button', { name: 'Regularizar' })).toBeNull()
   })
 })
+
+describe('Corregir asistencia con el estudiante ya elegido (N-178)', () => {
+  test('desde la ficha o la relación diaria llega con el estudiante y la fecha', async () => {
+    vi.spyOn(servicioEstudiantes, 'obtener').mockResolvedValue({
+      ...ESTUDIANTE,
+      creado_en: null,
+      documentos: null,
+      asignaciones: null,
+      casos_abiertos: 0,
+    })
+    const consulta = vi
+      .spyOn(servicioCorrecciones, 'dia')
+      .mockResolvedValue(dia({ fecha: '2026-10-15' }))
+    renderizarAutenticado(
+      <CorreccionPage />,
+      undefined,
+      '/asistencia/correccion?estudiante=e-1&fecha=2026-10-15',
+    )
+    expect(await screen.findByRole('heading', { name: 'Corregir asistencia' })).toBeInTheDocument()
+    expect(await screen.findByText('Quispe, Ana')).toBeInTheDocument()
+    expect(screen.getByLabelText('Fecha')).toHaveValue('2026-10-15')
+    expect(consulta.mock.calls[0]!.slice(0, 2)).toEqual(['e-1', '2026-10-15'])
+  })
+})
