@@ -1,7 +1,9 @@
 # Revisión de la usuaria — cambios, ideas y dudas (24-10-2026)
 
 - **Origen:** observaciones de la usuaria al usar el sistema (21 puntos y el caso de la IA).
-- **Estado:** propuesta. **Nada está aprobado ni implementado.** Cada punto espera su decisión.
+- **Estado:** decisiones de la usuaria registradas el 24-10-2026 (sección «Decisiones», al
+  final). **Nada está implementado.** Cada decisión se registrará en la Base (N-xx) al empezar
+  la fase que la implemente.
 - **Relación:** se decide junto con la [revisión integral](2026-10-revision-integral.md)
   (R1 a R7), porque varios puntos tocan las mismas piezas.
 - **Cómo leerlo:** para cada punto, *qué pides*, *qué hace hoy* (comprobado en el código),
@@ -360,10 +362,18 @@ Sin cambios (salvo el atajo opcional de U13).
 tiene más de una cámara, aparece un selector «Dispositivo» con los nombres técnicos que da el
 navegador (en Android suelen ser «camera2 0, facing back»), que confunden.
 
-**Opinión.** Recomiendo un botón simple **«Cambiar cámara»** (trasera ↔ frontal), con los
-nombres en español, y recordar la elección en ese equipo. Lo que vio tu compañero
-probablemente fue ese selector o el permiso de cámara del navegador; si me dices qué vio, lo
-confirmo. **Mostrar los horarios** (apertura, entrada, tolerancia, límite del QR y salida) en
+**Causa probable de lo que vio el compañero (por lectura del código, 24-10-2026).**
+`useCamarasDisponibles` (`frontend/src/features/asistencia/useCamara.ts`) arma la lista de
+cámaras **una sola vez, al abrir la pantalla, antes de que el navegador conceda el permiso**,
+y no la vuelve a leer después. Antes del permiso, los navegadores de celular no dan los
+nombres: la lista muestra «Cámara 1», «Cámara 2», «Cámara 3» sin decir cuál es frontal o
+trasera, y muchos celulares tienen **varias cámaras traseras** (gran angular, macro) que abren
+una imagen extraña o sin foco. En iPhone, antes del permiso, las opciones pueden quedar con
+identificadores vacíos. No se pudo reproducir sin un celular real, pero el código lo permite.
+
+**Opinión.** Recomiendo cambiar el selector por un botón simple **«Cambiar cámara»** (trasera ↔
+frontal, por `facingMode`, sin elegir lentes), con la trasera por defecto, volver a leer la
+lista después del permiso si se conserva algún selector, y recordar la elección en ese equipo. **Mostrar los horarios** (apertura, entrada, tolerancia, límite del QR y salida) en
 una franja arriba del escáner: sí, sencillo y útil, y puede resaltar en qué tramo estamos
 («Puntual hasta las 07:45»).
 
@@ -497,12 +507,19 @@ piloto se ajusta.
 
 Cada fase, con su rama, sus decisiones registradas en la Base, sus pruebas y su PR.
 
-## Decisiones pendientes de la usuaria
+## Decisiones de la usuaria (24-10-2026)
 
-- U1: ¿solo el administrador cancela y reenvía? ¿Enlace de 24 horas?
-- U7: ¿docentes también? ¿Texto inicial? ¿Hay celular institucional?
-- U9: preguntar a la institución por su reglamento de tardanzas.
-- U10: ¿dónde van J, U y «pendiente»? ¿Se conserva el CSV?
-- U20: ¿qué vio tu compañero al abrir el escáner?
-- IA: ¿de acuerdo con «patrones solo al personal» y «aviso a familias como regla aparte»?
-- Orden de las fases.
+| Punto | Decisión |
+|---|---|
+| U1 | Cancelar y reenviar invitaciones: **solo el administrador** (es quien crea las cuentas del personal). Enlace de **24 horas** en la nube |
+| U7 | WhatsApp **solo administrador y auxiliar** por ahora (los docentes, quizá más adelante) |
+| U9 | **Se deja como está** (la tardanza cuenta como asistencia, RF-REP-06). Pendiente consultar el reglamento interno; sin cambios hasta entonces |
+| U10 | **Excel en lugar del CSV** (el CSV es texto de una sola tabla; solo el Excel admite varias hojas). Hojas en este orden: **Puntual**, **Falta** (primero todas las F y al final las J), **Tardanza** (primero todas las T y al final las U), **Sin ingreso registrado**. Dentro de cada bloque: grado, sección (1.º A … último aula del 5.º) y apellidos. A confirmar: los días «asistió, puntualidad por confirmar» van al final de la hoja Puntual, marcados |
+| U20 | Corregir la causa probable (lista de cámaras antes del permiso) con el botón «Cambiar cámara»; horarios a la vista |
+| IA | De acuerdo: **patrones solo al personal**, con decisión humana; **aviso a la familia como regla aparte** (no IA), con texto aprobado por la institución. Se registrará en la Base (ADR y N-xx) al empezar la fase |
+| Orden | De acuerdo con el orden sugerido |
+
+### Preguntas que quedan
+
+- U10: ¿«asistió, puntualidad por confirmar» al final de la hoja Puntual, marcados? (propuesta)
+
