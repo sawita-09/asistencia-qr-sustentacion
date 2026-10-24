@@ -512,6 +512,9 @@ Cada fase, con su rama, sus decisiones registradas en la Base, sus pruebas y su 
 | Punto | Decisión |
 |---|---|
 | U1 | Cancelar y reenviar invitaciones: **solo el administrador** (es quien crea las cuentas del personal). Enlace de **24 horas** en la nube |
+| U2 | Ficha del personal: **el administrador** ve la de todos; **el auxiliar, solo la suya** (sus datos, su actividad y lo que él hizo) y puede corregir su nombre y apellidos, nunca sus roles. **El docente no tiene ficha** (N-175) |
+| U4 | Auditoría en lenguaje claro, filtros por tema y persona; el auxiliar sigue viendo solo lo suyo (N-176) |
+| U5 a y b | Asignar desde la ficha del docente; **varias aulas a la vez, todas o ninguna**, con el mismo tipo y fechas (N-177) |
 | U5-c | **Las fechas se quedan como están** (24-10-2026): el formato del selector depende del idioma del navegador; en uno en español ya sale dd/mm/aaaa. No se crea un campo propio |
 | U7 | WhatsApp **solo administrador y auxiliar** por ahora (los docentes, quizá más adelante) |
 | U9 | **Se deja como está** (la tardanza cuenta como asistencia, RF-REP-06). Pendiente consultar el reglamento interno; sin cambios hasta entonces |
