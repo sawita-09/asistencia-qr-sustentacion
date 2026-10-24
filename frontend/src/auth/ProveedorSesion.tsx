@@ -169,6 +169,11 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
   useActividadHumana({
     activo: sesion.estado === 'autenticado',
     venceEn: sesion.estado === 'autenticado' ? sesion.cuenta.sesion_vence_en : null,
+    // N-167: 7 días para una cuenta solo de familia, una hora para el personal.
+    plazoMs:
+      sesion.estado === 'autenticado' && sesion.cuenta.inactividad_segundos
+        ? sesion.cuenta.inactividad_segundos * 1000
+        : undefined,
     enviarActividad: servicioSesion.registrarActividad,
     alVencer: () => {
       void terminarSesion('La sesión venció por inactividad. Inicia sesión nuevamente.')

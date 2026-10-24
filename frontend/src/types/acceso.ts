@@ -18,6 +18,8 @@ export type CuentaActual = {
   /** Tiene perfil de apoderado (ADR-14): puede ser una cuenta de familia o del personal. */
   apoderado: boolean
   sesion_vence_en: string
+  /** Plazo de inactividad de la cuenta en segundos (N-167): 3600 o 604800. */
+  inactividad_segundos?: number
 }
 
 export type ActividadSesion = {
