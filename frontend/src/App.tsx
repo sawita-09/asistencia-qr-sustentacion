@@ -43,6 +43,7 @@ import { DocentesPage } from './features/organizacion/DocentesPage'
 import { HorariosPage } from './features/organizacion/HorariosPage'
 import { InstitucionPage } from './features/organizacion/InstitucionPage'
 import { TareasAutomaticasPage } from './features/organizacion/TareasAutomaticasPage'
+import { FichaPersonalPage } from './features/personal/FichaPersonalPage'
 import { PersonalPage } from './features/personal/PersonalPage'
 import { Cargando } from './components/Cargando'
 import { LayoutAutenticado } from './layouts/LayoutAutenticado'
@@ -97,6 +98,8 @@ export default function App() {
                 <Route path="/incidencias/:id" element={<DetalleIncidenciaPage />} />
               </Route>
               <Route element={<RutaProtegida roles={['ADMIN', 'AUXILIAR']} />}>
+                {/* N-175: el administrador abre cualquier ficha; el auxiliar, la suya. */}
+                <Route path="/personal/:id" element={<FichaPersonalPage />} />
                 <Route path="/estudiantes/importar" element={<ImportarNominaPage />} />
                 <Route path="/estudiantes/sin-aula" element={<SinAsignacionPage />} />
                 <Route

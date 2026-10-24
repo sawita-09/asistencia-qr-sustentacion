@@ -1,3 +1,5 @@
+import type { AsignacionDocente } from '../../types/organizacion'
+
 /** Formato de fechas y horas para la organización escolar (solo presentación). */
 
 const FECHA = new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium', timeZone: 'America/Lima' })
@@ -33,4 +35,19 @@ const FECHA_ISO_LIMA = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lim
  */
 export function hoyIso(ahora: Date = new Date()): string {
   return FECHA_ISO_LIMA.format(ahora)
+}
+
+/** «a», «a y b», «a, b y c». */
+export function listaLegible(partes: readonly string[]): string {
+  if (partes.length <= 1) return partes[0] ?? ''
+  return `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}`
+}
+
+/** «Ana Ruiz asignado/a a 1.º B y 2.º A.» (N-177) */
+export function mensajeAsignadas(asignaciones: readonly AsignacionDocente[]): string {
+  const primera = asignaciones[0]
+  if (!primera) return 'Asignación guardada.'
+  return `${primera.cuenta.nombres} ${primera.cuenta.apellidos} asignado/a a ${listaLegible(
+    asignaciones.map((a) => a.aula.nombre),
+  )}.`
 }

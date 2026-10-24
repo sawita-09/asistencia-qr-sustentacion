@@ -1,6 +1,6 @@
 import { MailX, Pencil, Search, Send, ShieldCheck, UserCheck, UserPlus, UserX } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 
 import { useCuenta } from '../../auth/contexto'
 import { Aviso } from '../../components/Aviso'
@@ -252,7 +252,7 @@ export function PersonalPage() {
                   <tr key={persona.id}>
                     <td className="px-4 py-3">
                       <p className="font-medium text-texto">
-                        {persona.apellidos}, {persona.nombres}{' '}
+                        <EnlaceFicha persona={persona} />{' '}
                         {esPropia ? <span className="text-texto-suave">(tú)</span> : null}
                       </p>
                       <p className="text-xs break-all text-texto-suave">{persona.correo}</p>
@@ -409,6 +409,15 @@ function FiltroRol({
   )
 }
 
+/** El nombre abre la ficha de la persona (N-175). */
+function EnlaceFicha({ persona }: { persona: Personal }) {
+  return (
+    <Link to={`/personal/${persona.id}`} className="text-primario hover:underline">
+      {persona.apellidos}, {persona.nombres}
+    </Link>
+  )
+}
+
 function EstadoPersona({ persona }: { persona: Personal }) {
   return (
     <div className="flex flex-wrap gap-1">
@@ -427,7 +436,7 @@ function FichaPersona({ persona, esPropia }: { persona: Personal; esPropia: bool
     <div className="flex flex-col gap-2">
       <div>
         <p className="font-medium text-texto">
-          {persona.apellidos}, {persona.nombres}{' '}
+          <EnlaceFicha persona={persona} />{' '}
           {esPropia ? <span className="text-texto-suave">(tú)</span> : null}
         </p>
         <p className="text-xs break-all text-texto-suave">{persona.correo}</p>

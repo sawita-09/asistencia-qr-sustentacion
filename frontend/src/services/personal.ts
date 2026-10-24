@@ -1,4 +1,10 @@
-import type { EstadoCuenta, PaginaPersonal, Personal, RolPersonal } from '../types/acceso'
+import type {
+  EstadoCuenta,
+  FichaPersonal,
+  PaginaPersonal,
+  Personal,
+  RolPersonal,
+} from '../types/acceso'
 import { solicitar } from './api'
 
 export type FiltrosPersonal = {
@@ -20,6 +26,10 @@ export type DatosInvitacion = {
 export const servicioPersonal = {
   listar: (filtros: FiltrosPersonal, senal?: AbortSignal) =>
     solicitar<PaginaPersonal>('GET', '/personal', { consulta: filtros, senal }),
+
+  /** El administrador abre cualquier ficha; el auxiliar, solo la suya (N-175). */
+  obtener: (id: string, senal?: AbortSignal) =>
+    solicitar<FichaPersonal>('GET', `/personal/${id}`, { senal }),
 
   invitar: (operationId: string, datos: DatosInvitacion) =>
     solicitar<Personal>('POST', '/personal', { cuerpo: { operation_id: operationId, ...datos } }),
