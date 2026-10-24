@@ -321,3 +321,27 @@ piden claves nuevas para el proyecto definitivo (salvo R7).
 | R5 | **Descartar**: la fecha la pone el servidor; incluirla convertiría en conflicto un reintento legítimo que cruce la medianoche, y hoy no hay un fallo observable |
 | R6 | **Posponer** hasta que ocurra un caso real |
 | R7 | **Arreglar** (solo la guía) |
+
+## 9. Estado de los arreglos (fase F11f, 24-10-2026)
+
+Rama `fase-11f/correcciones-revision`; cada arreglo con la prueba roja primero y la
+corrección después. Registro de la fase: [`F11f`](../avances/F11f-correcciones-revision.md).
+
+| N.º | Estado | Migración o archivos | Prueba que lo cubre |
+|---|---|---|---|
+| R1 | **Corregido** | `20261112100300` + `CuentaActual` + `actividad.ts` y `ProveedorSesion.tsx` | pgTAP 52, pytest de `/sesion/yo`, Vitest del gancho y del proveedor |
+| R2 | **Corregido** | `20261112100100` | pgTAP 54 (suscripción posterior y retiro con fecha pasada) |
+| R3 | **Corregido** | `20261112100200` | pgTAP 49 (seis intentos con correo existente) |
+| R4 | **Corregido** | `20261112100000` | pgTAP 07 (la familia ve lo suyo; nadie ve lo ajeno) |
+| R5 | Descartado | — | — |
+| R6 | Pospuesto | — | — |
+| R7 | **Corregido** | `docs/operacion/web-push.md` | Bloque probado con un archivo temporal |
+
+Hallazgos nuevos durante los arreglos:
+
+- **R8 · Prueba Playwright dependiente de la hora (corregido).** `e2e/familia-consulta.spec.ts`
+  registraba un ingreso a las 07:30 y una salida a las 09:00 de hoy: entre las 00:00 y las 09:00
+  de Lima fallaba con «hora_futura» (también en la CI). Ahora usa la hora actual.
+- **R9 · La API descartaba `apoderado` de la cuenta (corregido con R1).** La base lo enviaba y el
+  tipo del frontend lo prometía, pero `CuentaActual` no lo declaraba. No tenía efecto visible
+  (el menú muestra «Mi familia» a todo el personal), pero el contrato mentía.
