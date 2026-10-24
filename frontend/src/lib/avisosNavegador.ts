@@ -25,6 +25,12 @@ export function esIos(
   return /iPhone|iPad|iPod/.test(agente) || (/Macintosh/.test(agente) && puntosTactiles > 1)
 }
 
+/** Brave trae desactivado el servicio de avisos (no usa el de Google sin permiso). */
+export async function esBrave(): Promise<boolean> {
+  const brave = (navigator as Navigator & { brave?: { isBrave?: () => Promise<boolean> } }).brave
+  return typeof brave?.isBrave === 'function' ? await brave.isBrave().catch(() => false) : false
+}
+
 export function instaladaEnInicio(): boolean {
   const standalone = (navigator as Navigator & { standalone?: boolean }).standalone
   return standalone === true || window.matchMedia?.('(display-mode: standalone)').matches === true
