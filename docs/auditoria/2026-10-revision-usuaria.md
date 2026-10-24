@@ -533,4 +533,5 @@ No quedan preguntas abiertas de esta revisión.
 | U3 | **Hecho** en F13a (N-174): filtros por rol con conteo y cajas de Inicio filtradas |
 | U5-c | Descartado (fechas con el selector del navegador) |
 | U4 | **Hecho** en F13b-1 (N-176): frases por acción en 8 temas, «sobre qué», lista de cambios, datos técnicos plegados y filtros por tema, persona y procesos automáticos |
-| U2, U5 a y b | Siguiente: F13b-2 (ficha del personal y varias aulas; N-175 y N-177 ya en la Base) |
+| U2 | **Hecho** en F13b-2 (N-175): ficha del personal con datos y roles, aulas, actividad y auditoría; «Mi ficha» para el auxiliar |
+| U5 a y b | **Hecho** en F13b-2 (N-177): «Nueva asignación» desde la ficha del docente, con varias aulas a la vez (todas o ninguna) |

@@ -40,6 +40,9 @@ export type Personal = {
   creada_en: string
 }
 
+/** Ficha del personal (N-175): además, la última actividad humana registrada. */
+export type FichaPersonal = Personal & { ultima_actividad: string | null }
+
 export type PaginaPersonal = {
   total: number
   limite: number

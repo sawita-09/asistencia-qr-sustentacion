@@ -3,23 +3,15 @@ import { useState } from 'react'
 
 import { Aviso } from '../../components/Aviso'
 import { Boton } from '../../components/Boton'
-import { Campo } from '../../components/Campo'
 import { Cargando } from '../../components/Cargando'
 import { Insignia } from '../../components/Insignia'
 import { Selector } from '../../components/Selector'
 import { useConsulta } from '../../hooks/useConsulta'
 import { servicioOrganizacion } from '../../services/organizacion'
 import { servicioPersonal } from '../../services/personal'
-import type { Personal } from '../../types/acceso'
-import {
-  ETIQUETA_TIPO_ASIGNACION,
-  type Anio,
-  type AsignacionDocente,
-  type Aula,
-  type TipoAsignacionDocente,
-} from '../../types/organizacion'
-import { DialogoMotivo } from './DialogoMotivo'
-import { fechaLegible } from './formato'
+import { ETIQUETA_TIPO_ASIGNACION, type AsignacionDocente } from '../../types/organizacion'
+import { DialogoNuevaAsignacion, DialogoTerminar } from './DialogoAsignacion'
+import { fechaLegible, mensajeAsignadas } from './formato'
 import { SelectorAnio } from './SelectorAnio'
 import { useAnioElegido } from './useAnioElegido'
 
@@ -167,9 +159,7 @@ export function DocentesPage() {
           aulas={(aulas.datos ?? []).filter((a) => a.estado === 'ACTIVA')}
           docentes={docentes.datos ?? []}
           alCerrar={() => setDialogo(null)}
-          alCompletar={(a) =>
-            completado(`${a.cuenta.nombres} ${a.cuenta.apellidos} asignado/a a ${a.aula.nombre}.`)
-          }
+          alCompletar={(creadas) => completado(mensajeAsignadas(creadas))}
         />
       ) : null}
       <DialogoTerminar
@@ -178,159 +168,5 @@ export function DocentesPage() {
         alCompletar={(a) => completado(`Asignación en ${a.aula.nombre} terminada.`)}
       />
     </div>
-  )
-}
-
-function DialogoNuevaAsignacion({
-  abierto,
-  anio,
-  aulas,
-  docentes,
-  alCerrar,
-  alCompletar,
-}: {
-  abierto: boolean
-  anio: Anio
-  aulas: Aula[]
-  docentes: Personal[]
-  alCerrar: () => void
-  alCompletar: (a: AsignacionDocente) => void
-}) {
-  const [cuentaId, setCuentaId] = useState('')
-  const [aulaId, setAulaId] = useState('')
-  const [tipo, setTipo] = useState<TipoAsignacionDocente>('CURSO')
-  const [inicio, setInicio] = useState('')
-  const [fin, setFin] = useState('')
-
-  return (
-    <DialogoMotivo
-      abierto={abierto}
-      titulo={`Nueva asignación docente (${anio.anio})`}
-      descripcion="Sin fechas, la asignación cubre todo el año escolar."
-      textoBoton="Asignar"
-      requiereMotivo={false}
-      validar={() =>
-        !cuentaId
-          ? 'Elige el docente.'
-          : !aulaId
-            ? 'Elige el aula.'
-            : inicio && fin && inicio > fin
-              ? 'La fecha de inicio debe ser anterior o igual a la de fin.'
-              : null
-      }
-      ejecutar={(operationId) =>
-        servicioOrganizacion.crearAsignacionDocente(operationId, {
-          cuenta_id: cuentaId,
-          aula_id: aulaId,
-          tipo,
-          inicio: inicio || null,
-          fin: fin || null,
-        })
-      }
-      alCerrar={alCerrar}
-      alCompletar={alCompletar}
-    >
-      <Selector
-        etiqueta="Docente"
-        value={cuentaId}
-        onChange={(e) => setCuentaId(e.target.value)}
-        ayuda={
-          docentes.length === 0
-            ? 'No hay personal activo con el rol Docente. Asígnalo en Personal.'
-            : undefined
-        }
-      >
-        <option value="">Elige un docente</option>
-        {docentes.map((d) => (
-          <option key={d.id} value={d.id}>
-            {d.apellidos}, {d.nombres}
-          </option>
-        ))}
-      </Selector>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Selector etiqueta="Aula" value={aulaId} onChange={(e) => setAulaId(e.target.value)}>
-          <option value="">Elige un aula</option>
-          {aulas.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.nombre}
-            </option>
-          ))}
-        </Selector>
-        <Selector
-          etiqueta="Tipo"
-          value={tipo}
-          onChange={(e) => setTipo(e.target.value as TipoAsignacionDocente)}
-        >
-          <option value="CURSO">Curso</option>
-          <option value="TUTORIA">Tutoría</option>
-        </Selector>
-        <Campo
-          etiqueta="Desde (opcional)"
-          type="date"
-          min={anio.inicio}
-          max={anio.fin}
-          value={inicio}
-          onChange={(e) => setInicio(e.target.value)}
-        />
-        <Campo
-          etiqueta="Hasta (opcional)"
-          type="date"
-          min={anio.inicio}
-          max={anio.fin}
-          value={fin}
-          onChange={(e) => setFin(e.target.value)}
-        />
-      </div>
-    </DialogoMotivo>
-  )
-}
-
-function DialogoTerminar({
-  asignacion,
-  alCerrar,
-  alCompletar,
-}: {
-  asignacion: AsignacionDocente | null
-  alCerrar: () => void
-  alCompletar: (a: AsignacionDocente) => void
-}) {
-  const [fin, setFin] = useState('')
-  return (
-    <DialogoMotivo
-      abierto={asignacion !== null}
-      titulo={
-        asignacion
-          ? `Terminar la asignación de ${asignacion.cuenta.nombres} ${asignacion.cuenta.apellidos}`
-          : ''
-      }
-      descripcion={
-        asignacion
-          ? `${asignacion.aula.nombre} · ${ETIQUETA_TIPO_ASIGNACION[asignacion.tipo]} · hasta ahora ${fechaLegible(asignacion.fin)}`
-          : undefined
-      }
-      textoBoton="Terminar asignación"
-      peligro
-      validar={() => (!fin ? 'Indica el último día de la asignación.' : null)}
-      ejecutar={(operationId, motivo) =>
-        servicioOrganizacion.terminarAsignacionDocente(operationId, asignacion?.id ?? '', {
-          fin,
-          motivo,
-        })
-      }
-      alCerrar={() => {
-        setFin('')
-        alCerrar()
-      }}
-      alCompletar={alCompletar}
-    >
-      <Campo
-        etiqueta="Último día"
-        type="date"
-        min={asignacion?.inicio}
-        max={asignacion?.fin}
-        value={fin}
-        onChange={(e) => setFin(e.target.value)}
-      />
-    </DialogoMotivo>
   )
 }

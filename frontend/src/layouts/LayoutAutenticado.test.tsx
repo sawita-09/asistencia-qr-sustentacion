@@ -133,6 +133,19 @@ describe('LayoutAutenticado', () => {
     ).toBeInTheDocument()
   })
 
+  test('el auxiliar abre «Mi ficha» desde el menú (N-175)', () => {
+    como(['AUXILIAR'])
+    expect(screen.getByRole('link', { name: 'Mi ficha' })).toHaveAttribute(
+      'href',
+      '/personal/admin-1',
+    )
+  })
+
+  test('el docente no ve «Mi ficha»', () => {
+    como(['DOCENTE'])
+    expect(screen.queryByRole('link', { name: 'Mi ficha' })).toBeNull()
+  })
+
   test('la campana despliega los últimos avisos sin cambiar de pantalla', async () => {
     const usuario = userEvent.setup()
     vi.spyOn(servicioMensual, 'avisos').mockResolvedValue({

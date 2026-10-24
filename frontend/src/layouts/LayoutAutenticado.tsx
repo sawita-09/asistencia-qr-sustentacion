@@ -1,4 +1,4 @@
-import { ChevronsLeft, ChevronsRight, LogOut, Menu, X } from 'lucide-react'
+import { ChevronsLeft, ChevronsRight, IdCard, LogOut, Menu, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 
@@ -201,6 +201,19 @@ export function LayoutAutenticado() {
         </nav>
 
         <div className="flex flex-col gap-2 border-t border-borde pt-3">
+          {/* N-175: el docente no tiene ficha. */}
+          {gestiona ? (
+            <Link
+              to={`/personal/${cuenta.id}`}
+              title={contraido ? 'Mi ficha' : undefined}
+              className={`inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-texto hover:bg-primario-suave ${
+                contraido ? 'md:justify-center md:px-0' : ''
+              }`}
+            >
+              <IdCard className="size-4 shrink-0" aria-hidden="true" />
+              <span className={textoOculto}>Mi ficha</span>
+            </Link>
+          ) : null}
           <button
             type="button"
             onClick={cambiarOperador}

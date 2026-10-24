@@ -16,6 +16,7 @@ from app.modules.access.schemas import (
     CuentaActual,
     DatosPersonalesEntrada,
     EstadoCuenta,
+    FichaPersonal,
     InvitacionEntrada,
     InvitacionGestionada,
     OperacionEntrada,
@@ -184,6 +185,17 @@ async def actualizar_roles(
         request_id,
     )
     return Personal.model_validate(resultado)
+
+
+@router.get("/personal/{cuenta_id}", tags=["personal"])
+async def ficha_personal(
+    cuenta_id: UUID, cliente: Cliente, token: Token, request_id: RequestId
+) -> FichaPersonal:
+    """El administrador abre cualquier ficha; el auxiliar, solo la suya (lo decide SQL)."""
+    resultado = await cliente.rpc(
+        "personal_obtener", {"p_cuenta_id": str(cuenta_id)}, token, request_id
+    )
+    return FichaPersonal.model_validate(resultado)
 
 
 @router.patch("/personal/{cuenta_id}", tags=["personal"])

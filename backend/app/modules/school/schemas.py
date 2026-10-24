@@ -311,12 +311,18 @@ class AsignacionDocente(BaseModel):
 
 
 class AsignacionDocenteEntrada(_Entrada):
+    """N-177: varias aulas con el mismo tipo y fechas; se guardan todas o ninguna."""
+
     operation_id: UUID
     cuenta_id: UUID
-    aula_id: UUID
+    aula_ids: Annotated[list[UUID], Field(min_length=1, max_length=40)]
     tipo: TipoAsignacionDocente
     inicio: date | None = None
     fin: date | None = None
+
+
+class AsignacionesCreadas(BaseModel):
+    asignaciones: list[AsignacionDocente]
 
 
 class TerminarAsignacionEntrada(_Entrada):

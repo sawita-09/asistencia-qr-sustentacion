@@ -15,6 +15,7 @@ from app.modules.school.schemas import (
     AnioEntrada,
     AsignacionDocente,
     AsignacionDocenteEntrada,
+    AsignacionesCreadas,
     Aula,
     AulaEntrada,
     DiaEscolar,
@@ -469,15 +470,15 @@ async def mis_asignaciones_docentes(
 
 
 @router.post("/asignaciones-docentes", status_code=status.HTTP_201_CREATED, tags=["docentes"])
-async def crear_asignacion_docente(
+async def crear_asignaciones_docentes(
     datos: AsignacionDocenteEntrada, cliente: Cliente, token: Token, request_id: RequestId
-) -> AsignacionDocente:
+) -> AsignacionesCreadas:
     resultado = await cliente.rpc(
-        "asignacion_docente_crear",
+        "asignaciones_docentes_crear",
         _parametros(
             p_operation_id=datos.operation_id,
             p_cuenta_id=datos.cuenta_id,
-            p_aula_id=datos.aula_id,
+            p_aula_ids=[str(a) for a in datos.aula_ids],
             p_tipo=datos.tipo,
             p_inicio=datos.inicio,
             p_fin=datos.fin,
@@ -485,7 +486,7 @@ async def crear_asignacion_docente(
         token,
         request_id,
     )
-    return AsignacionDocente.model_validate(resultado)
+    return AsignacionesCreadas.model_validate(resultado)
 
 
 @router.post("/asignaciones-docentes/{asignacion_id}/terminar", tags=["docentes"])

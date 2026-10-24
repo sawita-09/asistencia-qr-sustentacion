@@ -55,6 +55,12 @@ class Personal(BaseModel):
     creada_en: datetime
 
 
+class FichaPersonal(Personal):
+    """Ficha del personal (N-175): además, la última actividad humana registrada."""
+
+    ultima_actividad: datetime | None
+
+
 class PaginaPersonal(BaseModel):
     total: int
     limite: int

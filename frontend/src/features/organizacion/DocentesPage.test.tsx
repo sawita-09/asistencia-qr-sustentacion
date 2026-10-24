@@ -38,9 +38,17 @@ afterEach(() => {
 })
 
 describe('DocentesPage', () => {
-  test('lista las asignaciones y crea una nueva solo con docentes', async () => {
+  test('lista las asignaciones y asigna varias aulas a la vez, solo a docentes (N-177)', async () => {
+    const AULA_1B = { ...AULA_1A, id: 'aula-1b', seccion: 'B', nombre: '1.º B' }
+    const AULA_2A = {
+      ...AULA_1A,
+      id: 'aula-2a',
+      grado: 2,
+      grado_nombre: 'SEGUNDO',
+      nombre: '2.º A',
+    }
     vi.spyOn(servicioOrganizacion, 'listarAnios').mockResolvedValue([ANIO_2026])
-    vi.spyOn(servicioOrganizacion, 'listarAulas').mockResolvedValue([AULA_1A])
+    vi.spyOn(servicioOrganizacion, 'listarAulas').mockResolvedValue([AULA_1A, AULA_1B, AULA_2A])
     vi.spyOn(servicioOrganizacion, 'listarAsignacionesDocentes').mockResolvedValue([ASIGNACION])
     vi.spyOn(servicioPersonal, 'listar').mockResolvedValue({
       total: 2,
@@ -49,9 +57,19 @@ describe('DocentesPage', () => {
       por_rol: { ADMIN: 0, AUXILIAR: 0, DOCENTE: 0 },
       filas: [DOCENTE, { ...DOCENTE, id: 'aux-1', apellidos: 'Solís', roles: ['AUXILIAR'] }],
     })
-    const crear = vi
-      .spyOn(servicioOrganizacion, 'crearAsignacionDocente')
-      .mockResolvedValue({ ...ASIGNACION, id: 'asig-2', tipo: 'CURSO' })
+    const aula = (a: typeof AULA_1A) => ({
+      id: a.id,
+      anio_id: a.anio_id,
+      anio: 2026,
+      nombre: a.nombre,
+      estado: 'ACTIVA' as const,
+    })
+    const crear = vi.spyOn(servicioOrganizacion, 'crearAsignacionesDocentes').mockResolvedValue({
+      asignaciones: [
+        { ...ASIGNACION, id: 'asig-2', aula: aula(AULA_1B) },
+        { ...ASIGNACION, id: 'asig-3', aula: aula(AULA_2A) },
+      ],
+    })
     renderizarAutenticado(<DocentesPage />)
 
     expect(await screen.findByText('Ruiz, Ana')).toBeInTheDocument()
@@ -63,17 +81,47 @@ describe('DocentesPage', () => {
     const docentes = within(dialogo).getByLabelText('Docente')
     expect(within(docentes).queryByRole('option', { name: /Solís/ })).not.toBeInTheDocument()
     await userEvent.selectOptions(docentes, 'doc-1')
-    await userEvent.selectOptions(within(dialogo).getByLabelText('Aula'), 'aula-1a')
+    await userEvent.selectOptions(within(dialogo).getByLabelText('Tipo'), 'TUTORIA')
+
+    // Agrupadas por grado; la que ya tiene como tutoría aparece deshabilitada.
+    const primero = within(dialogo).getByRole('group', { name: '1.º grado' })
+    expect(within(dialogo).getByRole('group', { name: '2.º grado' })).toBeInTheDocument()
+    expect(
+      await within(primero).findByRole('checkbox', { name: '1.º A (ya asignada)' }),
+    ).toBeDisabled()
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Asignar' }))
+    expect(within(dialogo).getByText('Elige al menos un aula.')).toBeInTheDocument()
+
+    await userEvent.click(within(primero).getByRole('checkbox', { name: '1.º B' }))
+    await userEvent.click(within(dialogo).getByRole('checkbox', { name: '2.º A' }))
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Asignar' }))
 
-    expect(await screen.findByText(/asignado\/a a 1\.º A/)).toBeInTheDocument()
+    expect(await screen.findByText('Ana Ruiz asignado/a a 1.º B y 2.º A.')).toBeInTheDocument()
     expect(crear.mock.calls[0]![1]).toEqual({
       cuenta_id: 'doc-1',
-      aula_id: 'aula-1a',
-      tipo: 'CURSO',
+      aula_ids: ['aula-1b', 'aula-2a'],
+      tipo: 'TUTORIA',
       inicio: null,
       fin: null,
     })
+  })
+
+  test('con el tipo «Curso», el aula que solo tiene como tutoría sí se puede elegir', async () => {
+    vi.spyOn(servicioOrganizacion, 'listarAnios').mockResolvedValue([ANIO_2026])
+    vi.spyOn(servicioOrganizacion, 'listarAulas').mockResolvedValue([AULA_1A])
+    vi.spyOn(servicioOrganizacion, 'listarAsignacionesDocentes').mockResolvedValue([ASIGNACION])
+    vi.spyOn(servicioPersonal, 'listar').mockResolvedValue({
+      total: 1,
+      limite: 100,
+      desplazamiento: 0,
+      por_rol: { ADMIN: 0, AUXILIAR: 0, DOCENTE: 1 },
+      filas: [DOCENTE],
+    })
+    renderizarAutenticado(<DocentesPage />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Nueva asignación' }))
+    const dialogo = screen.getByRole('dialog')
+    await userEvent.selectOptions(within(dialogo).getByLabelText('Docente'), 'doc-1')
+    expect(await within(dialogo).findByRole('checkbox', { name: '1.º A' })).toBeEnabled()
   })
 
   test('terminar una asignación exige el último día y el motivo', async () => {

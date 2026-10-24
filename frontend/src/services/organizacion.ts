@@ -40,9 +40,10 @@ export type DatosExcepcionHorario = ValoresHorario & {
   aula_id?: string | null
   motivo: string
 }
+/** N-177: varias aulas con el mismo tipo y fechas; se guardan todas o ninguna. */
 export type DatosAsignacionDocente = {
   cuenta_id: string
-  aula_id: string
+  aula_ids: string[]
   tipo: TipoAsignacionDocente
   inicio?: string | null
   fin?: string | null
@@ -143,8 +144,8 @@ export const servicioOrganizacion = {
     }),
   misAsignacionesDocentes: (senal?: AbortSignal) =>
     solicitar<AsignacionDocente[]>('GET', '/asignaciones-docentes/mias', { senal }),
-  crearAsignacionDocente: (operationId: string, datos: DatosAsignacionDocente) =>
-    solicitar<AsignacionDocente>(
+  crearAsignacionesDocentes: (operationId: string, datos: DatosAsignacionDocente) =>
+    solicitar<{ asignaciones: AsignacionDocente[] }>(
       'POST',
       '/asignaciones-docentes',
       conOperacion(operationId, datos),

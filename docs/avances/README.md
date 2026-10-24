@@ -42,8 +42,8 @@ migraciones aplicadas en la nube (confirmado por la usuaria). `fase-09/cierre-me
 | F11e | E3: avisos al celular con Web Push (RF-NOT-01, N-08, N-156 a N-165) | `fase-11e/web-push` y `fase-11e/configuracion` | 🔀 Fusionada (PR #19 y #20), migraciones en la nube y configurada; falta la prueba con celulares | [F11e](F11e-web-push.md) |
 | F11f | Arreglos de la revisión integral: R1 (sesión de familia), R2, R3, R4, R7 y R8 (N-167 a N-170) | `fase-11f/correcciones-revision` | 🔀 Fusionada (PR #21), migraciones en la nube | [F11f](F11f-correcciones-revision.md) |
 | F13a | Mejoras de la usuaria: reenviar y cancelar invitaciones, enlaces de 24 h, personal por rol (U1, U3; N-171 a N-174) | `fase-13a/personal` | 🔀 Fusionada (PR #22), migración en la nube y enlaces de 24 h en el panel | [F13a](F13a-invitaciones-y-filtros.md) |
-| F13b-1 | Mejoras de la usuaria: auditoría legible, con frases, «sobre qué», lista de cambios y filtros por tema y persona (U4; N-175 a N-177 en la Base) | `fase-13b/auditoria-legible` | ✅ Cerrada; falta el PR y `db push` de 1 migración | [F13b-1](F13b-auditoria-legible.md) |
-| F13b-2 | Mejoras de la usuaria: ficha del personal y varias aulas por asignación (U2, U5 a y b) | `fase-13b/ficha-personal` (desde `main` tras F13b-1) | ⬜ | — |
+| F13b-1 | Mejoras de la usuaria: auditoría legible, con frases, «sobre qué», lista de cambios y filtros por tema y persona (U4; N-175 a N-177 en la Base) | `fase-13b/auditoria-legible` | 🔀 Fusionada (PR #23), migración en la nube | [F13b-1](F13b-auditoria-legible.md) |
+| F13b-2 | Mejoras de la usuaria: ficha del personal y varias aulas por asignación, todas o ninguna (U2, U5 a y b; N-175, N-177) | `fase-13b/ficha-personal` | ✅ Cerrada; falta el PR y `db push` de 1 migración | [F13b-2](F13b-ficha-personal.md) |
 | F12 | E4: sin conexión y limpieza | — | ⬜ | — |
 
 ## Cómo se actualiza
