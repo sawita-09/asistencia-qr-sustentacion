@@ -432,8 +432,11 @@ def test_actualizar_institucion_rechaza_campos_no_editables(cliente: TestClient)
 # --- Asignaciones docentes -----------------------------------------------------------------------
 
 
-def test_crear_asignacion_docente_sin_fechas(cliente: TestClient, supabase: SupabaseFalso) -> None:
-    supabase.respuestas["asignacion_docente_crear"] = ASIGNACION
+def test_crear_asignaciones_con_varias_aulas(cliente: TestClient, supabase: SupabaseFalso) -> None:
+    """N-177: varias aulas en una sola operación (todas o ninguna lo decide SQL)."""
+    otra = {**ASIGNACION, "id": "dddddddd-0000-0000-0000-000000000002"}
+    supabase.respuestas["asignaciones_docentes_crear"] = {"asignaciones": [ASIGNACION, otra]}
+    segunda_aula = "22222222-0000-0000-0000-000000000002"
 
     respuesta = cliente.post(
         "/api/v1/asignaciones-docentes",
@@ -441,17 +444,37 @@ def test_crear_asignacion_docente_sin_fechas(cliente: TestClient, supabase: Supa
         json={
             "operation_id": OP,
             "cuenta_id": ASIGNACION["cuenta"]["id"],
-            "aula_id": AULA["id"],
+            "aula_ids": [AULA["id"], segunda_aula],
             "tipo": "TUTORIA",
         },
     )
 
     assert respuesta.status_code == 201
-    assert respuesta.json()["aula"]["nombre"] == "1.º A"
-    parametros = supabase.llamadas[0][1]
+    assert [a["id"] for a in respuesta.json()["asignaciones"]] == [ASIGNACION["id"], otra["id"]]
+    nombre, parametros = supabase.llamadas[0][0], supabase.llamadas[0][1]
+    assert nombre == "asignaciones_docentes_crear"
+    assert parametros["p_aula_ids"] == [AULA["id"], segunda_aula]
     assert parametros["p_inicio"] is None
     assert parametros["p_fin"] is None
     assert parametros["p_tipo"] == "TUTORIA"
+
+
+def test_asignaciones_sin_aulas_o_con_demasiadas_no_llegan_a_la_base(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    for aulas in ([], [f"22222222-0000-0000-0000-{n:012d}" for n in range(41)]):
+        respuesta = cliente.post(
+            "/api/v1/asignaciones-docentes",
+            headers=CABECERAS,
+            json={
+                "operation_id": OP,
+                "cuenta_id": ASIGNACION["cuenta"]["id"],
+                "aula_ids": aulas,
+                "tipo": "CURSO",
+            },
+        )
+        assert respuesta.status_code == 422, len(aulas)
+    assert supabase.llamadas == []
 
 
 def test_terminar_asignacion_y_listados(cliente: TestClient, supabase: SupabaseFalso) -> None:
