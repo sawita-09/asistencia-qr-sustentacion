@@ -12,6 +12,8 @@ import {
   vencidaPorInactividad,
 } from './actividad'
 
+const SIETE_DIAS_MS = 7 * 24 * 60 * 60_000
+
 describe('reglas puras', () => {
   test('la actividad se envía como máximo una vez por minuto', () => {
     expect(debeEnviarActividad(null, 0)).toBe(true)
@@ -42,6 +44,16 @@ describe('reglas puras', () => {
     // Nada del futuro ni valores inválidos.
     expect(inicioDeActividad('no-es-fecha', ahora + 5_000, ahora)).toBe(ahora)
   })
+
+  test('con el plazo que informa el servidor (7 días para la familia, N-167)', () => {
+    const ahora = Date.parse('2026-10-19T15:00:00Z')
+    expect(vencidaPorInactividad(0, INACTIVIDAD_MAXIMA_MS + 1, SIETE_DIAS_MS)).toBe(false)
+    expect(vencidaPorInactividad(0, SIETE_DIAS_MS + 1, SIETE_DIAS_MS)).toBe(true)
+    // Vence dentro de 6 días y 23 horas: la última actividad fue hace una hora.
+    expect(inicioDeActividad('2026-10-26T14:00:00Z', null, ahora, SIETE_DIAS_MS)).toBe(
+      Date.parse('2026-10-19T14:00:00Z'),
+    )
+  })
 })
 
 describe('useActividadHumana', () => {
@@ -54,13 +66,16 @@ describe('useActividadHumana', () => {
     limpiarActividadCompartida()
   })
 
-  function montar(opciones: { venceEn?: string | null; alVencer?: () => void } = {}) {
+  function montar(
+    opciones: { venceEn?: string | null; alVencer?: () => void; plazoMs?: number } = {},
+  ) {
     const enviarActividad = vi.fn(async () => undefined)
     const alVencer = opciones.alVencer ?? vi.fn()
     renderHook(() =>
       useActividadHumana({
         activo: true,
         venceEn: opciones.venceEn,
+        plazoMs: opciones.plazoMs,
         enviarActividad,
         alVencer,
       }),
@@ -153,6 +168,18 @@ describe('useActividadHumana', () => {
       vi.advanceTimersByTime(2 * 60_000)
     })
 
+    expect(alVencer).toHaveBeenCalled()
+  })
+
+  test('una cuenta solo de familia no se cierra a la hora, sino a los 7 días (N-143, N-167)', () => {
+    const { alVencer } = montar({ plazoMs: SIETE_DIAS_MS })
+    act(() => {
+      vi.advanceTimersByTime(INACTIVIDAD_MAXIMA_MS + 60_000)
+    })
+    expect(alVencer).not.toHaveBeenCalled()
+    act(() => {
+      vi.advanceTimersByTime(SIETE_DIAS_MS)
+    })
     expect(alVencer).toHaveBeenCalled()
   })
 
