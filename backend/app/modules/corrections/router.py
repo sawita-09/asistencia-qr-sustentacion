@@ -260,8 +260,10 @@ async def casos_revision(
     tipo: TipoCaso | None = None,
     limite: Annotated[int, Query(ge=1, le=100)] = 50,
     desplazamiento: Annotated[int, Query(ge=0)] = 0,
+    estudiante_id: UUID | None = None,
 ) -> BandejaCasos:
-    """Bandeja de casos en revisión (RF-REV-01). Por defecto, los abiertos; TODOS = sin filtro."""
+    """Bandeja de casos en revisión (RF-REV-01). Por defecto, los abiertos; TODOS = sin filtro.
+    Con `estudiante_id`, los de ese estudiante (su ficha, N-178)."""
     resultado = await cliente.rpc(
         "casos_revision_listar",
         _parametros(
@@ -269,6 +271,7 @@ async def casos_revision(
             p_tipo=tipo,
             p_limite=limite,
             p_desplazamiento=desplazamiento,
+            p_estudiante_id=estudiante_id,
         ),
         token,
         request_id,
