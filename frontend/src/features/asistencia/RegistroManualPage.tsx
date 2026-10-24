@@ -17,6 +17,7 @@ import {
 import { useAulas } from '../estudiantes/useAulas'
 import { fechaLegible, horaCorta, hoyIso } from '../organizacion/formato'
 import { useAnioElegido } from '../organizacion/useAnioElegido'
+import { DialogoJustificar } from '../correcciones/PanelJustificaciones'
 import { DialogoMarcacion } from './DialogoMarcacion'
 import { describirResultado } from './escaneo'
 import {
@@ -58,6 +59,8 @@ export function RegistroManualPage() {
   const [texto, setTexto] = useState('')
   const [detalle, setDetalle] = useState<{ fila: FilaRelacion; aviso: string | null } | null>(null)
   const [ultimo, setUltimo] = useState<ResultadoAsistencia | null>(null)
+  const [justificando, setJustificando] = useState<FilaRelacion | null>(null)
+  const [justificada, setJustificada] = useState<string | null>(null)
   const marcacion = useMarcacion()
 
   const filtros = {
@@ -193,6 +196,7 @@ export function RegistroManualPage() {
         </div>
       </section>
 
+      {justificada ? <Aviso tipo="exito">{justificada}</Aviso> : null}
       {ultimo ? (
         <Aviso tipo={ultimo.resultado === 'RECHAZADO' ? 'error' : 'exito'}>
           {ultimo.estudiante.apellidos}, {ultimo.estudiante.nombres} · {fechaLegible(ultimo.fecha)}:{' '}
@@ -246,6 +250,28 @@ export function RegistroManualPage() {
           aviso={detalle.aviso}
           alCerrar={() => setDetalle(null)}
           alCompletar={registrado}
+          alJustificar={() => {
+            setJustificando(detalle.fila)
+            setDetalle(null)
+          }}
+        />
+      ) : null}
+      {justificando ? (
+        <DialogoJustificar
+          abierto
+          estudiante={{
+            id: justificando.estudiante_id,
+            apellidos: justificando.apellidos,
+            nombres: justificando.nombres,
+          }}
+          fechaInicial={fecha}
+          alCerrar={() => setJustificando(null)}
+          alCompletar={(r) => {
+            setJustificada(
+              `Justificación de ${justificando.apellidos}, ${justificando.nombres} registrada para ${r.justificacion.fechas.length} día(s) de clases.`,
+            )
+            relacion.recargar()
+          }}
         />
       ) : null}
     </div>

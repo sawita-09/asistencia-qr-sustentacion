@@ -106,6 +106,8 @@ export const servicioCorrecciones = {
     filtros: {
       estado: EstadoCaso | 'TODOS'
       tipo?: TipoCaso
+      /** Los casos de un estudiante (su ficha, N-178). */
+      estudiante_id?: string
       limite: number
       desplazamiento: number
     },

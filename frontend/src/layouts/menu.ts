@@ -100,7 +100,7 @@ export const GRUPOS_MENU: GrupoMenu[] = [
       },
       {
         ruta: '/asistencia/correccion',
-        texto: 'Corrección del día',
+        texto: 'Corregir asistencia',
         Icono: FilePen,
         roles: ['ADMIN', 'AUXILIAR'],
       },

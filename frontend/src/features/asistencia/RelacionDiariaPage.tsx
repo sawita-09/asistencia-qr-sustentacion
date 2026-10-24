@@ -1,5 +1,6 @@
 import { Download, ListChecks } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router'
 
 import { tieneAlgunRol, useCuenta } from '../../auth/contexto'
 import { Aviso } from '../../components/Aviso'
@@ -148,11 +149,16 @@ export function RelacionDiariaPage() {
                   <th scope="col" className="px-3 py-3 font-medium">
                     Salida
                   </th>
+                  {gestiona ? (
+                    <th scope="col" className="px-3 py-3">
+                      <span className="sr-only">Corregir</span>
+                    </th>
+                  ) : null}
                 </tr>
               </thead>
               <tbody className="divide-y divide-borde">
                 {datos.filas.map((f) => (
-                  <Fila key={f.estudiante_id} f={f} conDocumento={gestiona} />
+                  <Fila key={f.estudiante_id} f={f} fecha={datos.fecha} conDocumento={gestiona} />
                 ))}
               </tbody>
             </table>
@@ -163,7 +169,15 @@ export function RelacionDiariaPage() {
   )
 }
 
-function Fila({ f, conDocumento }: { f: FilaRelacion; conDocumento: boolean }) {
+function Fila({
+  f,
+  fecha,
+  conDocumento,
+}: {
+  f: FilaRelacion
+  fecha: string
+  conDocumento: boolean
+}) {
   return (
     <tr>
       <td className="px-3 py-2 text-texto-suave">{f.codigo}</td>
@@ -183,6 +197,18 @@ function Fila({ f, conDocumento }: { f: FilaRelacion; conDocumento: boolean }) {
       </td>
       <td className="px-3 py-2 text-texto-suave">{textoIngreso(f.ingreso) || '—'}</td>
       <td className="px-3 py-2 text-texto-suave">{textoSalida(f.salida) || '—'}</td>
+      {/* N-178: corregir ese día sin buscar al estudiante otra vez (administrador y auxiliar). */}
+      {conDocumento ? (
+        <td className="px-3 py-2 text-right">
+          <Link
+            to={`/asistencia/correccion?estudiante=${f.estudiante_id}&fecha=${fecha}`}
+            aria-label={`Corregir: ${f.apellidos}, ${f.nombres}`}
+            className="text-xs font-medium text-primario hover:underline"
+          >
+            Corregir
+          </Link>
+        </td>
+      ) : null}
     </tr>
   )
 }

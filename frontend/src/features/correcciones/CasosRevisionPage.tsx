@@ -10,22 +10,18 @@ import { Selector } from '../../components/Selector'
 import { useConsulta } from '../../hooks/useConsulta'
 import { servicioCorrecciones } from '../../services/correcciones'
 import {
+  ETIQUETA_ESTADO_CASO,
   ETIQUETA_TIPO_CASO,
   type CasoRevision,
   type EstadoCaso,
   type TipoCaso,
 } from '../../types/correcciones'
-import { DialogoMotivo } from '../organizacion/DialogoMotivo'
 import { fechaLegible, instanteLegible } from '../organizacion/formato'
+import { DialogoResolverCaso } from './DialogoResolverCaso'
 import { describirCaso } from './reglas'
 
 const POR_PAGINA = 20
 
-const ETIQUETA_ESTADO: Record<EstadoCaso, string> = {
-  ABIERTO: 'Abierto',
-  RESUELTO: 'Resuelto',
-  DESCARTADO: 'Descartado',
-}
 const TONO: Record<EstadoCaso, 'aviso' | 'exito' | 'neutro'> = {
   ABIERTO: 'aviso',
   RESUELTO: 'exito',
@@ -42,7 +38,6 @@ export function CasosRevisionPage() {
   const [tipo, setTipo] = useState<TipoCaso | ''>('')
   const [pagina, setPagina] = useState(0)
   const [resolviendo, setResolviendo] = useState<CasoRevision | null>(null)
-  const [decision, setDecision] = useState<'RESUELTO' | 'DESCARTADO' | ''>('')
   const [mensaje, setMensaje] = useState<string | null>(null)
 
   const filtros = {
@@ -68,7 +63,7 @@ export function CasosRevisionPage() {
         </h1>
         <p className="mt-1 text-sm text-texto-suave">
           Situaciones que el sistema no corrige solo para no inventar asistencia. Revisa cada una,
-          corrige lo que haga falta (por ejemplo, en Corrección del día o deshaciendo un cierre) y
+          corrige lo que haga falta (por ejemplo, en Corregir asistencia o deshaciendo un cierre) y
           ciérrala explicando qué se hizo.
         </p>
       </div>
@@ -120,7 +115,7 @@ export function CasosRevisionPage() {
               className="flex flex-col gap-2 rounded-lg border border-borde bg-superficie p-4 text-sm"
             >
               <div className="flex flex-wrap items-center gap-2">
-                <Insignia tono={TONO[c.estado]}>{ETIQUETA_ESTADO[c.estado]}</Insignia>
+                <Insignia tono={TONO[c.estado]}>{ETIQUETA_ESTADO_CASO[c.estado]}</Insignia>
                 <span className="font-semibold text-texto">{ETIQUETA_TIPO_CASO[c.tipo]}</span>
                 <span className="text-xs text-texto-suave">
                   abierto {instanteLegible(c.creado_en)}
@@ -146,19 +141,13 @@ export function CasosRevisionPage() {
               <p className="text-texto">{describirCaso(c, fechaLegible)}</p>
               {c.resuelto_en ? (
                 <p className="text-xs text-texto-suave">
-                  {ETIQUETA_ESTADO[c.estado]} el {instanteLegible(c.resuelto_en)}
+                  {ETIQUETA_ESTADO_CASO[c.estado]} el {instanteLegible(c.resuelto_en)}
                   {c.resuelto_por ? ` por ${c.resuelto_por}` : ''}: {c.resolucion}
                 </p>
               ) : null}
               {c.estado === 'ABIERTO' ? (
                 <div className="flex justify-end">
-                  <Boton
-                    variante="secundario"
-                    onClick={() => {
-                      setDecision('')
-                      setResolviendo(c)
-                    }}
-                  >
+                  <Boton variante="secundario" onClick={() => setResolviendo(c)}>
                     Cerrar caso
                   </Boton>
                 </div>
@@ -191,51 +180,14 @@ export function CasosRevisionPage() {
       ) : null}
 
       {resolviendo ? (
-        <DialogoMotivo
-          abierto
-          titulo="Cerrar el caso"
-          descripcion={`${ETIQUETA_TIPO_CASO[resolviendo.tipo]}. ${describirCaso(resolviendo, fechaLegible)}`}
-          textoBoton="Cerrar caso"
-          etiquetaMotivo="Resolución"
-          validar={() => (decision ? null : 'Elige si quedó resuelto o se descarta.')}
-          ejecutar={(operationId, resolucion) =>
-            servicioCorrecciones.resolverCaso(
-              operationId,
-              resolviendo.id,
-              decision as 'RESUELTO' | 'DESCARTADO',
-              resolucion,
-            )
-          }
+        <DialogoResolverCaso
+          caso={resolviendo}
           alCerrar={() => setResolviendo(null)}
           alCompletar={(c) => {
-            setMensaje(`Caso ${ETIQUETA_ESTADO[c.estado].toLowerCase()}.`)
+            setMensaje(`Caso ${ETIQUETA_ESTADO_CASO[c.estado].toLowerCase()}.`)
             bandeja.recargar()
           }}
-        >
-          <fieldset className="flex flex-col gap-2">
-            <legend className="text-sm font-medium text-texto">El caso queda</legend>
-            <div className="flex flex-wrap gap-2">
-              {(['RESUELTO', 'DESCARTADO'] as const).map((d) => (
-                <label
-                  key={d}
-                  className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm ${
-                    decision === d ? 'border-primario bg-primario-suave' : 'border-borde'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="decision-caso"
-                    value={d}
-                    checked={decision === d}
-                    onChange={() => setDecision(d)}
-                    className="accent-primario"
-                  />
-                  {d === 'RESUELTO' ? 'Resuelto (se corrigió)' : 'Descartado (no requería cambios)'}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-        </DialogoMotivo>
+        />
       ) : null}
     </div>
   )

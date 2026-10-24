@@ -1,4 +1,12 @@
-import { ArrowLeft, ArrowRightLeft, FilePlus2, LogOut, Pencil, UserRoundPlus } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowRightLeft,
+  FilePen,
+  FilePlus2,
+  LogOut,
+  Pencil,
+  UserRoundPlus,
+} from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 
@@ -8,6 +16,7 @@ import { Boton } from '../../components/Boton'
 import { Cargando } from '../../components/Cargando'
 import { Insignia } from '../../components/Insignia'
 import { useConsulta } from '../../hooks/useConsulta'
+import { servicioCorrecciones } from '../../services/correcciones'
 import { servicioEstudiantes } from '../../services/estudiantes'
 import {
   ETIQUETA_ORIGEN,
@@ -27,6 +36,10 @@ import {
   DialogoTerminar,
 } from './DialogosFicha'
 import { SeccionApoderados } from '../apoderados/SeccionApoderados'
+import { CasosDelEstudiante } from '../correcciones/CasosDelEstudiante'
+import { PanelJustificaciones } from '../correcciones/PanelJustificaciones'
+import { PanelSuspensiones } from '../correcciones/PanelSuspensiones'
+import { estadoSuspension } from '../correcciones/reglas'
 import { AsistenciaEstudiante } from './AsistenciaEstudiante'
 import { textoAula } from './aula'
 
@@ -35,7 +48,11 @@ type Accion =
   | { tipo: 'corregir-documento'; documento: Documento }
   | null
 
-/** Ficha del estudiante: datos, documentos y asignaciones con su historial. */
+/**
+ * Ficha del estudiante: datos, documentos y asignaciones con su historial. Desde
+ * ella, el administrador y el auxiliar registran suspensiones y justificaciones,
+ * corrigen un día y cierran sus casos en revisión (N-178).
+ */
 export function FichaEstudiantePage() {
   const { id = '' } = useParams()
   const cuenta = useCuenta()
@@ -45,6 +62,8 @@ export function FichaEstudiantePage() {
   )
   const [accion, setAccion] = useState<Accion>(null)
   const [aviso, setAviso] = useState<{ exito: string; advertencias: Advertencia[] } | null>(null)
+  // Sube cuando cambia una suspensión o un caso, para refrescar el estado de arriba.
+  const [version, setVersion] = useState(0)
   const estudiante = consulta.datos
 
   function completado(exito: string, advertencias: Advertencia[] = []) {
@@ -92,12 +111,22 @@ export function FichaEstudiantePage() {
           </p>
         </div>
         {gestiona ? (
-          <Boton variante="secundario" onClick={() => setAccion({ tipo: 'datos' })}>
-            <Pencil className="size-4" aria-hidden="true" />
-            Corregir datos
-          </Boton>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              to={`/asistencia/correccion?estudiante=${estudiante.id}`}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-borde bg-superficie px-4 text-sm font-medium text-texto hover:bg-fondo"
+            >
+              <FilePen className="size-4" aria-hidden="true" />
+              Corregir asistencia
+            </Link>
+            <Boton variante="secundario" onClick={() => setAccion({ tipo: 'datos' })}>
+              <Pencil className="size-4" aria-hidden="true" />
+              Corregir datos
+            </Boton>
+          </div>
         ) : null}
       </header>
+      {gestiona ? <EstadoSuspension estudianteId={estudiante.id} version={version} /> : null}
 
       {aviso ? (
         <div className="flex flex-col gap-2">
@@ -109,18 +138,24 @@ export function FichaEstudiantePage() {
           ))}
         </div>
       ) : null}
-      {estudiante.casos_abiertos ? (
-        <Aviso tipo="aviso">
-          Tiene {estudiante.casos_abiertos} caso(s) en revisión abiertos. Se atienden desde la
-          bandeja de casos (fase posterior).
-        </Aviso>
+      {gestiona ? (
+        <CasosDelEstudiante
+          estudianteId={estudiante.id}
+          alCambiar={() => setVersion((v) => v + 1)}
+        />
       ) : null}
 
       {vigente ? <AsistenciaEstudiante estudianteId={estudiante.id} asignacion={vigente} /> : null}
 
       {gestiona ? (
         <>
-          <SeccionApoderados estudianteId={estudiante.id} />
+          <PanelSuspensiones
+            estudiante={estudiante}
+            enFicha
+            alCambiar={() => setVersion((v) => v + 1)}
+          />
+          <PanelJustificaciones estudiante={estudiante} enFicha />
+          <SeccionApoderados estudianteId={estudiante.id} estudianteNombres={estudiante.nombres} />
           <Seccion titulo="Datos personales">
             <dl className="grid gap-2 text-sm sm:grid-cols-2">
               <Dato etiqueta="Fecha de nacimiento">
@@ -264,6 +299,34 @@ export function FichaEstudiantePage() {
       ) : null}
     </div>
   )
+}
+
+/** Arriba de la ficha: si está suspendido hoy (o lo estará), y hasta cuándo (N-178). */
+function EstadoSuspension({ estudianteId, version }: { estudianteId: string; version: number }) {
+  const consulta = useConsulta(`suspension-estado:${estudianteId}:${version}`, (senal) =>
+    servicioCorrecciones.suspensiones(estudianteId, senal),
+  )
+  const hoy = hoyIso()
+  const lista = consulta.datos ?? []
+  const vigente = lista.find((s) => estadoSuspension(s, hoy) === 'VIGENTE')
+  const programada = lista.find((s) => estadoSuspension(s, hoy) === 'PROGRAMADA')
+  if (vigente) {
+    return (
+      <Aviso tipo="error">
+        Suspendido hasta el {fechaLegible(vigente.hasta_efectivo)}: el escáner y el registro manual
+        rechazan su ingreso.
+      </Aviso>
+    )
+  }
+  if (programada) {
+    return (
+      <Aviso tipo="aviso">
+        Suspensión programada del {fechaLegible(programada.desde)} al{' '}
+        {fechaLegible(programada.hasta_efectivo)}.
+      </Aviso>
+    )
+  }
+  return null
 }
 
 function HistorialAsignaciones({ estudiante }: { estudiante: EstudianteDetalle }) {
