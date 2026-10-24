@@ -12,14 +12,18 @@ from app.modules.access import service
 from app.modules.access.schemas import (
     ActividadSesion,
     CambioEstadoEntrada,
+    CancelacionEntrada,
     CuentaActual,
     DatosPersonalesEntrada,
     EstadoCuenta,
     InvitacionEntrada,
+    InvitacionGestionada,
+    OperacionEntrada,
     PaginaPersonal,
     Personal,
     ResultadoOperacion,
     RolesEntrada,
+    RolPersonal,
 )
 
 router = APIRouter()
@@ -66,6 +70,7 @@ async def listar_personal(
     request_id: RequestId,
     buscar: Annotated[str | None, Query(max_length=100)] = None,
     estado: EstadoCuenta | None = None,
+    rol: RolPersonal | None = None,
     limite: Annotated[int, Query(ge=1, le=100)] = 50,
     desplazamiento: Annotated[int, Query(ge=0)] = 0,
 ) -> PaginaPersonal:
@@ -74,6 +79,7 @@ async def listar_personal(
         {
             "p_buscar": buscar,
             "p_estado": estado,
+            "p_rol": rol,
             "p_limite": limite,
             "p_desplazamiento": desplazamiento,
         },
@@ -90,6 +96,50 @@ async def invitar_personal(
     redirigir_a = f"{get_settings().frontend_url.rstrip('/')}/activar"
     resultado = await service.invitar_personal(cliente, token, request_id, datos, redirigir_a)
     return Personal.model_validate(resultado)
+
+
+@router.post("/personal/{cuenta_id}/invitacion/reenviar", tags=["personal"])
+async def reenviar_invitacion(
+    cuenta_id: UUID,
+    datos: OperacionEntrada,
+    cliente: Cliente,
+    token: Token,
+    request_id: RequestId,
+) -> InvitacionGestionada:
+    """N-172: la base registra el reenvío (y lo limita a uno por minuto); luego Auth envía el
+    correo. Un reintento con la misma clave vuelve a enviarlo (al menos una vez)."""
+    cliente.exigir_administracion_auth()
+    resultado = await cliente.rpc(
+        "personal_invitacion_reenviar",
+        {"p_operation_id": str(datos.operation_id), "p_cuenta_id": str(cuenta_id)},
+        token,
+        request_id,
+    )
+    redirigir_a = f"{get_settings().frontend_url.rstrip('/')}/activar"
+    await service.reenviar_correo(cliente, str(resultado["correo"]), redirigir_a, request_id)
+    return InvitacionGestionada(cuenta_id=cuenta_id, estado="REENVIADA")
+
+
+@router.post("/personal/{cuenta_id}/invitacion/cancelar", tags=["personal"])
+async def cancelar_invitacion(
+    cuenta_id: UUID,
+    datos: CancelacionEntrada,
+    cliente: Cliente,
+    token: Token,
+    request_id: RequestId,
+) -> InvitacionGestionada:
+    """N-171: la base borra la cuenta pendiente y su usuario de Auth en una sola transacción."""
+    resultado = await cliente.rpc(
+        "personal_invitacion_cancelar",
+        {
+            "p_operation_id": str(datos.operation_id),
+            "p_cuenta_id": str(cuenta_id),
+            "p_motivo": datos.motivo,
+        },
+        token,
+        request_id,
+    )
+    return InvitacionGestionada.model_validate(resultado)
 
 
 @router.patch("/personal/{cuenta_id}/estado", tags=["personal"])

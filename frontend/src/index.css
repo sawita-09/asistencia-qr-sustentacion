@@ -32,6 +32,14 @@
   --color-info: #232a7d;
   --color-info-suave: #eceefa;
 
+  /* Roles del personal (N-174): un color propio por rol, distinto de los estados. */
+  --color-rol-admin: #232a7d;
+  --color-rol-admin-suave: #eceefa;
+  --color-rol-auxiliar: #0e6474;
+  --color-rol-auxiliar-suave: #e0f2f5;
+  --color-rol-docente: #53287a;
+  --color-rol-docente-suave: #f1eafa;
+
   /* Calendario por colores (pedido de la usuaria): fondo suave + texto oscuro del mismo tono. */
   --color-dia-lectivo: #d9f2e3;
   --color-dia-lectivo-texto: #05603a;

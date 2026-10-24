@@ -44,6 +44,8 @@ export type PaginaPersonal = {
   total: number
   limite: number
   desplazamiento: number
+  /** N-174: cuántas personas hay por rol, con los mismos filtros de texto y estado. */
+  por_rol: Record<RolPersonal, number>
   filas: Personal[]
 }
 

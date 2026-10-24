@@ -135,14 +135,14 @@ export function InicioPage() {
             <TarjetaDato
               titulo="Docentes registrados"
               Icono={GraduationCap}
-              ruta="/personal"
+              ruta="/personal?rol=DOCENTE&estado=ACTIVA"
               valor={contar('DOCENTE') ?? sinDato(personal.error)}
               detalle="Cuentas activas con rol docente"
             />
             <TarjetaDato
               titulo="Auxiliares registrados"
               Icono={UserCheck}
-              ruta="/personal"
+              ruta="/personal?rol=AUXILIAR&estado=ACTIVA"
               valor={contar('AUXILIAR') ?? sinDato(personal.error)}
               detalle="Cuentas activas con rol auxiliar"
             />
