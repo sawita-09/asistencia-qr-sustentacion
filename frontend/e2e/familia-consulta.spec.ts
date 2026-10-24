@@ -89,28 +89,37 @@ test.describe('Consulta de la familia (F11c)', () => {
     await expect(hijos).toContainText(`${APELLIDOS}, Lucía`)
     await expect(hijos).toContainText('Aún sin registro')
 
-    // El auxiliar registra el ingreso y una salida temporal con un motivo interno.
+    // El auxiliar registra el ingreso y una salida temporal con un motivo interno. Con la hora
+    // actual (la del servidor): una hora fija como 07:30 sería «futura» si la prueba corre de
+    // madrugada en Lima.
+    // El ingreso manual sin hora se guarda sin hora: se indica la hora actual de Lima.
+    const horaIngreso = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'America/Lima',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).format(new Date())
     await post(auxiliar, '/asistencia/ingresos/manual', {
       estudiante_id: estudianteId,
       clasificacion: 'PUNTUAL',
-      hora_observada: '07:30',
+      hora_observada: horaIngreso,
     })
-    await post(auxiliar, '/movimientos/salidas-temporales', {
+    const salida = (await post(auxiliar, '/movimientos/salidas-temporales', {
       estudiante_id: estudianteId,
       motivo: MOTIVO_INTERNO,
       autoriza: 'Directora E2E',
-      hora_observada: '09:00',
-      hora_prevista_retorno: '09:30',
-    })
+      hora_prevista_retorno: '23:59',
+    })) as { hecho: { hora_observada: string } }
+    const horaSalida = salida.hecho.hora_observada.slice(0, 5)
 
     await page.reload()
-    await expect(hijos).toContainText('Llegó 07:30 · Puntual')
+    await expect(hijos).toContainText(`Llegó ${horaIngreso} · Puntual`)
     await hijos.getByRole('link').click()
     await expect(page.getByRole('heading', { name: `${APELLIDOS}, Lucía` })).toBeVisible()
     const detalle = page.getByRole('region', { name: 'Detalle del día' })
-    await expect(detalle).toContainText('Llegó 07:30 · Puntual')
+    await expect(detalle).toContainText(`Llegó ${horaIngreso} · Puntual`)
     await expect(detalle.getByRole('list', { name: 'Movimientos' })).toContainText(
-      'Salida temporal: 09:00',
+      `Salida temporal: ${horaSalida}`,
     )
     // N-133: ni el motivo, ni quién autorizó, ni quién registró.
     await expect(page.locator('body')).not.toContainText(MOTIVO_INTERNO)
