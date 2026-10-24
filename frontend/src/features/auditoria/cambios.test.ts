@@ -1,12 +1,25 @@
 import { describe, expect, test } from 'vitest'
 
+import { fechaLegible } from '../organizacion/formato'
 import { listarCambios } from './cambios'
 
 describe('lista de cambios «antes → después» (N-176)', () => {
   test('una modificación muestra solo lo que cambió, con nombres y valores legibles', () => {
     const cambios = listarCambios(
-      { id: 'j-1', estudiante_id: 'e-1', clasificacion_final: 'FALTA', motivo: null, fecha: '2026-10-20' },
-      { id: 'j-1', estudiante_id: 'e-1', clasificacion_final: 'JUSTIFICADA', motivo: 'Cita médica', fecha: '2026-10-20' },
+      {
+        id: 'j-1',
+        estudiante_id: 'e-1',
+        clasificacion_final: 'FALTA',
+        motivo: null,
+        fecha: '2026-10-20',
+      },
+      {
+        id: 'j-1',
+        estudiante_id: 'e-1',
+        clasificacion_final: 'JUSTIFICADA',
+        motivo: 'Cita médica',
+        fecha: '2026-10-20',
+      },
     )
     expect(cambios).toEqual([
       { campo: 'Clasificación', antes: 'Falta', despues: 'Falta justificada' },
@@ -29,7 +42,8 @@ describe('lista de cambios «antes → después» (N-176)', () => {
     expect(listarCambios(null, { nombres: 'Ana', vigente: true, inicio: '2026-03-02' })).toEqual([
       { campo: 'Nombres', antes: null, despues: 'Ana' },
       { campo: 'Vigente', antes: null, despues: 'Sí' },
-      { campo: 'Desde', antes: null, despues: '02/03/2026' },
+      // Igual que en el resto del sistema («2 mar. 2026»).
+      { campo: 'Desde', antes: null, despues: fechaLegible('2026-03-02') },
     ])
   })
 

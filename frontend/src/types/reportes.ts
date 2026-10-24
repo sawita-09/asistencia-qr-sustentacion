@@ -96,10 +96,14 @@ export type FilaAuditoria = {
   id: number
   ocurrido_en: string
   tipo_actor: 'USUARIO' | 'SISTEMA'
+  /** Cuenta de quien actuó (null si fue un proceso automático). */
+  actor_id: string | null
   actor: string | null
   accion: string
   entidad: string
   entidad_id: string | null
+  /** «Sobre qué» en palabras (estudiante y aula, persona, aula…); nunca el DNI. */
+  objeto: string | null
   motivo: string | null
   antes: unknown
   despues: unknown

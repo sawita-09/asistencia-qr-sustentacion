@@ -88,7 +88,8 @@ type Opciones = {
   cuerpo?: unknown
   /** Formulario multipart (archivos). El navegador pone el Content-Type con su límite. */
   formulario?: FormData
-  consulta?: Record<string, string | number | undefined | null>
+  /** Una lista se envía como parámetro repetido (`?tema=a&tema=b`); `false` no se envía. */
+  consulta?: Record<string, string | number | boolean | readonly string[] | undefined | null>
   senal?: AbortSignal
   /** Token explícito (justo después de ingresar, antes de que la sesión quede guardada). */
   token?: string
@@ -98,7 +99,11 @@ type Opciones = {
 function construirUrl(ruta: string, consulta?: Opciones['consulta']): string {
   const parametros = new URLSearchParams()
   for (const [clave, valor] of Object.entries(consulta ?? {})) {
-    if (valor !== undefined && valor !== null && valor !== '') {
+    if (Array.isArray(valor)) {
+      for (const elemento of valor) {
+        if (elemento !== '') parametros.append(clave, elemento)
+      }
+    } else if (valor !== undefined && valor !== null && valor !== '' && valor !== false) {
       parametros.set(clave, String(valor))
     }
   }

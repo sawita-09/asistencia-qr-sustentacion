@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi, type MockInstance } from 'vitest'
 
 import { servicioPersonal } from '../../services/personal'
 import { servicioReportes } from '../../services/reportes'
@@ -56,8 +56,8 @@ function persona(id: string, nombres: string, apellidos: string): Personal {
   }
 }
 
-let auditoria: ReturnType<typeof vi.spyOn<typeof servicioReportes, 'auditoria'>>
-let listarPersonal: ReturnType<typeof vi.spyOn<typeof servicioPersonal, 'listar'>>
+let auditoria: MockInstance<typeof servicioReportes.auditoria>
+let listarPersonal: MockInstance<typeof servicioPersonal.listar>
 
 beforeEach(() => {
   auditoria = vi.spyOn(servicioReportes, 'auditoria').mockResolvedValue({
@@ -107,7 +107,9 @@ describe('AuditoriaPage (N-176)', () => {
       }),
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('listitem', { name: /Proceso automático realizó una acción \(«modulo\.algo_nuevo»\)/ }),
+      screen.getByRole('listitem', {
+        name: /Proceso automático realizó una acción \(«modulo\.algo_nuevo»\)/,
+      }),
     ).toBeInTheDocument()
   })
 
@@ -122,12 +124,11 @@ describe('AuditoriaPage (N-176)', () => {
 
     const selectorPersona = screen.getByLabelText('Persona')
     // Ordenadas por apellido, después de «Todas» y «Procesos automáticos».
-    expect(within(selectorPersona).getAllByRole('option').map((o) => o.textContent)).toEqual([
-      'Todas las personas',
-      'Procesos automáticos',
-      'Benites, Luis',
-      'Zapata, Rosa',
-    ])
+    expect(
+      within(selectorPersona)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Todas las personas', 'Procesos automáticos', 'Benites, Luis', 'Zapata, Rosa'])
     await userEvent.selectOptions(selectorPersona, 'Zapata, Rosa')
     expect(auditoria.mock.lastCall![0]).toMatchObject({ actor_id: 'aux-2', sistema: false })
     await userEvent.selectOptions(selectorPersona, 'Procesos automáticos')

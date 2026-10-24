@@ -1,3 +1,4 @@
+// @vitest-environment node
 /// <reference types="node" />
 import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -20,11 +21,15 @@ function codigosAuditados(): { codigos: Set<string>; sinReconocer: string[] } {
     for (const m of sql.matchAll(/app\.auditar\(\s*case([\s\S]*?)\bend\s*,/g)) {
       for (const l of m[1]!.matchAll(/'([a-z_]+\.[a-z_]+)'/g)) codigos.add(l[1]!)
     }
-    for (const m of sql.matchAll(new RegExp(`'((?:${TEMAS_DINAMICOS.join('|')})\\.[a-z_]+)'`, 'g'))) {
+    for (const m of sql.matchAll(
+      new RegExp(`'((?:${TEMAS_DINAMICOS.join('|')})\\.[a-z_]+)'`, 'g'),
+    )) {
       codigos.add(m[1]!)
     }
     // Cualquier otra forma de invocarla (salvo su propia definición) obliga a revisar esta prueba.
-    for (const m of sql.matchAll(/app\.auditar\(\s*(?!'|case\b|p_comando\b|p_accion\b|text\b|\))(\S+)/g)) {
+    for (const m of sql.matchAll(
+      /app\.auditar\(\s*(?!'|case\b|p_comando\b|p_accion\b|text\b|\))(\S+)/g,
+    )) {
       sinReconocer.push(`${archivo}: ${m[1]}`)
     }
   }
