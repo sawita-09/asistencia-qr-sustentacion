@@ -56,6 +56,19 @@ afterEach(() => {
 })
 
 describe('PersonalPage', () => {
+  test('el nombre de cada persona abre su ficha (N-175)', async () => {
+    vi.spyOn(servicioPersonal, 'listar').mockResolvedValue({
+      total: 1,
+      limite: 20,
+      desplazamiento: 0,
+      por_rol: { ADMIN: 0, AUXILIAR: 1, DOCENTE: 0 },
+      filas: [persona({})],
+    })
+    renderizar()
+    const enlaces = await screen.findAllByRole('link', { name: /Ruiz, Ana/ })
+    expect(enlaces[0]).toHaveAttribute('href', '/personal/p-1')
+  })
+
   test('lista el personal con su estado y roles', async () => {
     vi.spyOn(servicioPersonal, 'listar').mockResolvedValue({
       total: 2,
