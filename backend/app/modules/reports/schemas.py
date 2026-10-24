@@ -131,10 +131,12 @@ class FilaAuditoria(BaseModel):
     id: int
     ocurrido_en: datetime
     tipo_actor: Literal["USUARIO", "SISTEMA"]
+    actor_id: UUID | None = None
     actor: str | None
     accion: str
     entidad: str
     entidad_id: str | None
+    objeto: str | None = None
     motivo: str | None
     antes: Any
     despues: Any

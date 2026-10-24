@@ -8,6 +8,18 @@ export type FiltrosReporte = {
   grado?: number
 }
 
+export type FiltrosAuditoria = {
+  desde: string
+  hasta: string
+  temas?: readonly string[]
+  actor_id?: string
+  sistema?: boolean
+  entidad?: string
+  entidad_id?: string
+  limite: number
+  desplazamiento: number
+}
+
 /** Contratos: backend/app/modules/reports/router.py. Pantalla y Excel salen de la misma consulta. */
 export const servicioReportes = {
   mensual: (filtros: FiltrosReporte, senal?: AbortSignal) =>
@@ -30,14 +42,12 @@ export const servicioReportes = {
   ) => solicitar<Estadisticas>('GET', '/reportes/estadisticas', { consulta: filtros, senal }),
   actividad: (desde: string, hasta: string, senal?: AbortSignal) =>
     solicitar<Actividad>('GET', '/reportes/actividad', { consulta: { desde, hasta }, senal }),
-  auditoria: (
-    filtros: {
-      desde: string
-      hasta: string
-      accion?: string
-      limite: number
-      desplazamiento: number
-    },
-    senal?: AbortSignal,
-  ) => solicitar<PaginaAuditoria>('GET', '/reportes/auditoria', { consulta: filtros, senal }),
+  /** N-176: temas, persona o procesos automáticos (el auxiliar solo recibe lo suyo). */
+  auditoria: (filtros: FiltrosAuditoria, senal?: AbortSignal) => {
+    const { temas, ...resto } = filtros
+    return solicitar<PaginaAuditoria>('GET', '/reportes/auditoria', {
+      consulta: { ...resto, tema: temas },
+      senal,
+    })
+  },
 }

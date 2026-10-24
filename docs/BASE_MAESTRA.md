@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.38 — 24 de octubre de 2026**.
+Versión documental: **2.39 — 24 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -172,6 +172,8 @@ Leyenda: **Sí** = permitido en su ámbito · **Hoy** = solo la fecha actual · 
 | Operación | Admin | Auxiliar | Docente | Apoderado |
 |---|---|---|---|---|
 | Gestionar cuentas de personal, roles y asignaciones docentes | Sí | No | No | No |
+| Ver la ficha del personal (datos, aulas, actividad y auditoría; N-175) | Todas | Solo la propia | No | No |
+| Corregir nombres y apellidos de una cuenta del personal (N-175) | Sí | Solo los propios | No | No |
 | Crear, activar, cerrar y reabrir años; crear e inhabilitar aulas | Sí | No | No | No |
 | Editar la información institucional (encabezado de reportes) | Sí | No | No | No |
 | Configurar calendario y horarios | Sí | Sí | No | No |
@@ -1148,6 +1150,9 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-172 | **Reenviar una invitación (decidido el 24-10-2026, F13a, U1):** solo el administrador y solo mientras la cuenta no se haya activado; sin motivo; queda en la auditoría. El botón se desactiva un minuto después de reenviar. Para corregir un correo mal escrito: cancelar e invitar de nuevo (no se edita el correo) |
 | N-173 | **Duración de los enlaces de correo (decidido el 24-10-2026, F13a, U1):** 24 horas. Supabase usa un solo plazo, así que vale también para «olvidé mi contraseña»; cada enlace sigue siendo de un solo uso |
 | N-174 | **Personal por rol (decidido el 24-10-2026, F13a, U3):** filtros Todos, Docentes, Auxiliares y Administradores, con insignias de color por rol; una persona con dos roles aparece en ambos filtros; las cajas de Inicio abren la lista ya filtrada |
+| N-175 | **Ficha del personal (decidido el 24-10-2026, F13b, U2):** el administrador abre la ficha de cualquier persona del personal (datos y roles, aulas si es docente, actividad, cambios que hizo y cambios en su cuenta). El auxiliar abre **solo la suya** («Mi ficha»): sus datos, su actividad y los cambios que **él** hizo; no ve los cambios que otros hicieron en su cuenta. El auxiliar puede corregir sus propios nombres y apellidos (con motivo, igual que el administrador; invariante 10), pero nunca sus roles, su estado ni sus aulas. El docente no tiene ficha. La pantalla «Asignaciones docentes» se mantiene como vista por aula; no se agrega un menú desplegable de «Personal» |
+| N-176 | **Auditoría legible (decidido el 24-10-2026, F13b, U4, precisa RF-AUD-01):** cada acción se muestra como una frase en español agrupada por tema (con ícono y color), con **quién** en primer plano, **sobre qué** (nombre de la persona, del estudiante o del aula, con su aula si corresponde; nunca el DNI) y **cuándo**; «antes → después» como lista de cambios; los datos técnicos (`request_id`, entidad, JSON) plegados bajo «Datos técnicos». Filtros: fechas, tema, persona (solo el administrador) y procesos automáticos. El auxiliar sigue viendo solo su propia actividad: si pide la de otra persona, la consulta se rechaza (no se responde vacía). Un código de acción sin traducir se muestra de forma genérica y una prueba automática impide publicarlo |
+| N-177 | **Varias aulas en una asignación docente (decidido el 24-10-2026, F13b, U5):** el administrador elige varias aulas con casillas (agrupadas por grado) con el **mismo tipo y las mismas fechas**, y se guardan **todas o ninguna**: si alguna no se puede (ya asignada en esas fechas, aula inhabilitada), no se guarda nada y el mensaje nombra **todas** las aulas en conflicto. Las aulas que el docente ya tiene de ese tipo aparecen deshabilitadas como «ya asignada». Queda un registro de auditoría por aula |
 
 **Abiertos**
 
@@ -1159,7 +1164,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-21 | **Silueta por sexo en el carnet:** la Base no guarda el sexo del estudiante (N-02). Para imprimir una silueta de hombre y otra de mujer habría que guardarlo (la nómina lo trae; el registro manual tendría que pedirlo) | El carnet lleva una **silueta neutra** |
 | N-166 | **IA en el proyecto (idea del 23-10-2026, no aprobada):** el proyecto académico pide incorporar IA. Ideas que se mantienen como posibles: (1) asistente de consultas del personal en lenguaje natural, donde el modelo solo traduce la pregunta a una consulta de lectura ya existente y nunca ve los datos; (2) ayuda para familias que responde solo con el manual y el aviso de privacidad; (3) alertas tempranas de patrones de asistencia, comparando a cada estudiante con su propia línea base y la de su aula, para que una persona revise. Ninguna envía datos de menores a servicios externos (§3.1 de AGENTS.md, Ley 29733) | No se implementa. Si se aprueba, se registra con un ADR y se planifica como fase propia después de E3 |
 
-Los pendientes nuevos se registran aquí con el siguiente número (N-175…).
+Los pendientes nuevos se registran aquí con el siguiente número (N-178…).
 
 ## 19. Riesgos vigentes
 
@@ -1178,6 +1183,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-175…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.39 — 24 de octubre de 2026
+
+- Reglas de **F13b — ficha del personal, auditoría legible y asignaciones** (U2, U4, U5 a y b): quién ve la ficha del personal y quién corrige el nombre propio (matriz §5), auditoría en lenguaje claro con filtros por tema y persona, y varias aulas en una asignación (todas o ninguna). F13b se entrega en dos PR: auditoría legible y ficha del personal. Decisiones **N-175** a **N-177**. Siguiente pendiente: **N-178**.
 
 ### v2.38 — 24 de octubre de 2026
 

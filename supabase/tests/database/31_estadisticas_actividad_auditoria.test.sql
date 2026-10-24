@@ -103,16 +103,18 @@ select is(jsonb_array_length(api.actividad_resumen(pg_temp.hoy(), pg_temp.hoy())
 
 -- Auditoría (RF-AUD-01) --------------------------------------------------------------------------------------------------
 select ok((api.auditoria_consultar(pg_temp.hoy(), pg_temp.hoy()) ->> 'total')::int
-          > (select (api.auditoria_consultar(pg_temp.hoy(), pg_temp.hoy(), 'asistencia.') ->> 'total')::int),
-  'el administrador ve toda la auditoría y puede filtrar por acción');
+          > (select (api.auditoria_consultar(pg_temp.hoy(), pg_temp.hoy(), array['asistencia']) ->> 'total')::int),
+  'el administrador ve toda la auditoría y puede filtrar por tema');
 select pg_temp.actuar_como_postgres();
 select count(*)::int as propias from app.auditoria
  where actor_id = :'aux' and ocurrido_en >= (pg_temp.hoy()::timestamp at time zone 'America/Lima') \gset
 select pg_temp.actuar_como(:'aux', :'s_aux');
 select is((api.auditoria_consultar(pg_temp.hoy(), pg_temp.hoy()) ->> 'total')::int, :propias,
   'el auxiliar solo ve su propia actividad');
-select is(api.auditoria_consultar(pg_temp.hoy(), pg_temp.hoy(), 'asistencia.ingreso_manual') -> 'filas' -> 0 ->> 'accion',
-  'asistencia.ingreso_manual', 'cada fila trae acción, actor, entidad, cambios, instante y request_id');
+select ok((select f ?& array['accion', 'actor', 'entidad', 'despues', 'ocurrido_en', 'request_id']
+             from jsonb_array_elements(api.auditoria_consultar(pg_temp.hoy(), pg_temp.hoy(), array['asistencia']) -> 'filas') f
+            where f ->> 'accion' = 'asistencia.ingreso_manual'),
+  'cada fila trae acción, actor, entidad, cambios, instante y request_id');
 
 select * from finish();
 rollback;

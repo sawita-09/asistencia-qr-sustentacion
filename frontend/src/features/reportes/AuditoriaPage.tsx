@@ -1,37 +1,63 @@
-import { ScrollText, Search } from 'lucide-react'
+import { ScrollText } from 'lucide-react'
 import { useState } from 'react'
 
+import { useCuenta } from '../../auth/contexto'
 import { Aviso } from '../../components/Aviso'
 import { Boton } from '../../components/Boton'
 import { Campo } from '../../components/Campo'
 import { Cargando } from '../../components/Cargando'
+import { Selector } from '../../components/Selector'
 import { useConsulta } from '../../hooks/useConsulta'
+import { servicioPersonal } from '../../services/personal'
 import { servicioReportes } from '../../services/reportes'
-import { hoyIso, instanteLegible } from '../organizacion/formato'
+import { TEMAS } from '../auditoria/acciones'
+import { ListaAuditoria } from '../auditoria/ListaAuditoria'
+import { hoyIso } from '../organizacion/formato'
 
 const POR_PAGINA = 25
+/** Valor del selector de persona para «Procesos automáticos». */
+const SISTEMA = 'sistema'
 
 /**
- * Consulta de auditoría (RF-AUD-01): quién hizo qué, cuándo, con qué motivo y
- * qué cambió. El administrador ve toda la institución; el auxiliar, lo suyo.
+ * Consulta de auditoría (RF-AUD-01, N-176): quién hizo qué, sobre qué, cuándo,
+ * con qué motivo y qué cambió, en palabras. El administrador ve toda la
+ * institución y filtra por persona; el auxiliar, solo lo suyo (lo decide el
+ * servidor: la pantalla solo oculta el filtro).
  */
 export function AuditoriaPage() {
+  const cuenta = useCuenta()
+  const esAdmin = cuenta.roles.includes('ADMIN')
   const [desde, setDesde] = useState(hoyIso())
   const [hasta, setHasta] = useState(hoyIso())
-  const [texto, setTexto] = useState('')
-  const [accion, setAccion] = useState('')
+  const [tema, setTema] = useState('')
+  const [persona, setPersona] = useState('')
   const [pagina, setPagina] = useState(0)
   const filtros = {
     desde,
     hasta,
-    accion: accion || undefined,
+    temas: TEMAS.find((t) => t.id === tema)?.prefijos,
+    actor_id: persona && persona !== SISTEMA ? persona : undefined,
+    sistema: persona === SISTEMA,
     limite: POR_PAGINA,
     desplazamiento: pagina * POR_PAGINA,
   }
   const datos = useConsulta(`auditoria:${JSON.stringify(filtros)}`, (senal) =>
     desde && hasta ? servicioReportes.auditoria(filtros, senal) : Promise.resolve(null),
   )
+  // Para el filtro por persona (solo el administrador; la lista del personal es suya).
+  const personal = useConsulta(`auditoria:personal:${esAdmin}`, async (senal) => {
+    if (!esAdmin) return []
+    const pagina = await servicioPersonal.listar({ limite: 100, desplazamiento: 0 }, senal)
+    return [...pagina.filas].sort((a, b) =>
+      `${a.apellidos} ${a.nombres}`.localeCompare(`${b.apellidos} ${b.nombres}`, 'es'),
+    )
+  })
   const total = datos.datos?.total ?? 0
+
+  function filtrar(cambio: () => void) {
+    cambio()
+    setPagina(0)
+  }
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-5">
@@ -41,97 +67,66 @@ export function AuditoriaPage() {
           Auditoría
         </h1>
         <p className="mt-1 text-sm text-texto-suave">
-          Registro de cada cambio: quién, cuándo, con qué motivo y qué valores cambiaron.
+          Cada cambio registrado: quién lo hizo, sobre qué, cuándo, con qué motivo y qué valores
+          cambiaron.
+          {esAdmin ? null : ' Ves solo lo que tú registraste.'}
         </p>
       </div>
-      <form
-        className="grid gap-3 rounded-lg border border-borde bg-superficie p-4 sm:grid-cols-[1fr_1fr_2fr_auto] sm:items-end"
-        onSubmit={(e) => {
-          e.preventDefault()
-          setAccion(texto.trim())
-          setPagina(0)
-        }}
+      <section
+        aria-label="Filtros"
+        className={`grid gap-3 rounded-lg border border-borde bg-superficie p-4 sm:grid-cols-2 ${
+          esAdmin ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
+        }`}
       >
         <Campo
           etiqueta="Desde"
           type="date"
           value={desde}
-          onChange={(e) => setDesde(e.target.value)}
+          onChange={(e) => filtrar(() => setDesde(e.target.value))}
         />
         <Campo
           etiqueta="Hasta"
           type="date"
           min={desde}
           value={hasta}
-          onChange={(e) => setHasta(e.target.value)}
+          onChange={(e) => filtrar(() => setHasta(e.target.value))}
         />
-        <Campo
-          etiqueta="Acción (empieza con)"
-          icono={Search}
-          placeholder="Por ejemplo: asistencia. o cierre_mensual"
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-        />
-        <Boton type="submit" variante="secundario">
-          Filtrar
-        </Boton>
-      </form>
+        <Selector
+          etiqueta="Tema"
+          value={tema}
+          onChange={(e) => filtrar(() => setTema(e.target.value))}
+        >
+          <option value="">Todos los temas</option>
+          {TEMAS.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.etiqueta}
+            </option>
+          ))}
+        </Selector>
+        {esAdmin ? (
+          <Selector
+            etiqueta="Persona"
+            value={persona}
+            onChange={(e) => filtrar(() => setPersona(e.target.value))}
+          >
+            <option value="">Todas las personas</option>
+            <option value={SISTEMA}>Procesos automáticos</option>
+            {(personal.datos ?? []).map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.apellidos}, {p.nombres}
+              </option>
+            ))}
+          </Selector>
+        ) : null}
+      </section>
+      {personal.error ? <Aviso tipo="error">{personal.error}</Aviso> : null}
       {datos.error ? <Aviso tipo="error">{datos.error}</Aviso> : null}
       {datos.cargando && !datos.datos ? <Cargando texto="Cargando…" /> : null}
       {datos.datos && datos.datos.filas.length === 0 ? (
         <p className="text-sm text-texto-suave">No hay registros con esos filtros.</p>
       ) : null}
       {datos.datos && datos.datos.filas.length > 0 ? (
-        <ul className="flex flex-col gap-2">
-          {datos.datos.filas.map((f) => (
-            <li key={f.id} className="rounded-lg border border-borde bg-superficie p-3 text-sm">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="font-mono text-xs text-texto-suave">
-                  {instanteLegible(f.ocurrido_en)}
-                </span>
-                <span className="font-semibold text-texto">{f.accion}</span>
-                <span className="text-texto-suave">
-                  {f.tipo_actor === 'SISTEMA' ? `Sistema (${f.actor})` : f.actor}
-                </span>
-              </div>
-              {f.motivo ? <p className="mt-1 text-texto">Motivo: {f.motivo}</p> : null}
-              <details className="mt-1">
-                <summary className="cursor-pointer text-xs text-primario">Ver detalle</summary>
-                <dl className="mt-2 grid gap-1 text-xs text-texto-suave">
-                  <div>
-                    <dt className="inline font-medium">Entidad: </dt>
-                    <dd className="inline">
-                      {f.entidad}
-                      {f.entidad_id ? ` · ${f.entidad_id}` : ''}
-                    </dd>
-                  </div>
-                  {f.request_id ? (
-                    <div>
-                      <dt className="inline font-medium">Código de seguimiento: </dt>
-                      <dd className="inline font-mono">{f.request_id}</dd>
-                    </div>
-                  ) : null}
-                  <div>
-                    <dt className="font-medium">Antes</dt>
-                    <dd>
-                      <pre className="overflow-x-auto rounded bg-fondo p-2">
-                        {JSON.stringify(f.antes, null, 2) ?? '—'}
-                      </pre>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="font-medium">Después</dt>
-                    <dd>
-                      <pre className="overflow-x-auto rounded bg-fondo p-2">
-                        {JSON.stringify(f.despues, null, 2) ?? '—'}
-                      </pre>
-                    </dd>
-                  </div>
-                </dl>
-              </details>
-            </li>
-          ))}
-        </ul>
+        <ListaAuditoria filas={datos.datos.filas} />
       ) : null}
       {total > POR_PAGINA ? (
         <nav className="flex items-center justify-between text-sm" aria-label="Páginas">

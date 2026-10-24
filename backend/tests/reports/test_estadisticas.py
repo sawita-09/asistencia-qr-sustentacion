@@ -75,9 +75,11 @@ def test_actividad_y_auditoria(cliente: TestClient, supabase: SupabaseFalso) -> 
                 "ocurrido_en": "2026-10-20T15:00:00+00:00",
                 "tipo_actor": "USUARIO",
                 "actor": "Auxiliar Uno",
+                "actor_id": AULA,
                 "accion": "asistencia.regularizar",
                 "entidad": "regularizacion",
                 "entidad_id": "x",
+                "objeto": "Aguilar, Ana",
                 "motivo": "No vino",
                 "antes": None,
                 "despues": {"clasificacion_final": "FALTA"},
@@ -90,12 +92,36 @@ def test_actividad_y_auditoria(cliente: TestClient, supabase: SupabaseFalso) -> 
     )
     assert actividad.json()["personas"][0]["ingresos_qr"] == 120
     auditoria = cliente.get(
-        "/api/v1/reportes/auditoria?desde=2026-10-20&hasta=2026-10-20&accion=asistencia.&limite=20",
+        "/api/v1/reportes/auditoria?desde=2026-10-20&hasta=2026-10-20"
+        f"&tema=asistencia&tema=movimiento&actor_id={AULA}&limite=20",
         headers=CABECERAS,
     )
-    assert auditoria.json()["filas"][0]["request_id"] == "abc"
-    assert supabase.llamadas[1][1]["p_accion"] == "asistencia."
-    assert supabase.llamadas[1][1]["p_limite"] == 20
+    fila = auditoria.json()["filas"][0]
+    assert fila["request_id"] == "abc"
+    assert fila["actor_id"] == AULA
+    assert fila["objeto"] == "Aguilar, Ana"
+    argumentos = supabase.llamadas[1][1]
+    assert argumentos["p_temas"] == ["asistencia", "movimiento"]
+    assert argumentos["p_actor_id"] == AULA
+    assert argumentos["p_solo_sistema"] is False
+    assert argumentos["p_limite"] == 20
+    assert "p_accion" not in argumentos
+
+    sistema = cliente.get(
+        "/api/v1/reportes/auditoria?desde=2026-10-20&hasta=2026-10-20&sistema=true",
+        headers=CABECERAS,
+    )
+    assert sistema.status_code == 200
+    assert supabase.llamadas[2][1]["p_solo_sistema"] is True
+    assert supabase.llamadas[2][1]["p_temas"] is None
+    assert supabase.llamadas[2][1]["p_actor_id"] is None
+
+    for consulta in ("tema=Asistencia;drop", "actor_id=no-es-uuid"):
+        invalida = cliente.get(
+            f"/api/v1/reportes/auditoria?desde=2026-10-20&hasta=2026-10-20&{consulta}",
+            headers=CABECERAS,
+        )
+        assert invalida.status_code == 422, consulta
 
     excesivo = cliente.get(
         "/api/v1/reportes/auditoria?desde=2026-10-20&hasta=2026-10-20&limite=500",
