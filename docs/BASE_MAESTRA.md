@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.37 — 24 de octubre de 2026**.
+Versión documental: **2.38 — 24 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -892,6 +892,8 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | **F10 — E2** | Movimientos, permanencias, salida y cierre automáticos (`pg_cron`), incidencias. Se divide en subfases (N-41): **F10b** salidas y retornos (RF-SAL-01 a 05, §7.10); **F10c** permanencias y pendientes de salida (RF-SAL-06, RF-SAL-08); **F10d** cierre diario y salida automáticos (RF-ASI-14, RF-SAL-07, RF-ORG-09); **F10e** incidencias docentes (§6.12). F10a fue el despliegue seguro | Escenarios de movimientos probados ✅ (`docs/avances/F10b-salidas-y-retornos.md` a `F10e-incidencias-docentes.md`) |
 | **F11 — E3** | Familia, vínculos, Web Push. Se divide en subfases (N-97): **F11a** cuentas de familia con el primer hijo; **F11b** vínculos (aprobación, más hijos, revocar); **F11c** consulta del apoderado; **F11d** outbox; **F11e** Web Push | Prueba con dispositivos reales |
 | **F12 — E4** | Modo sin conexión, limpieza de años cerrados | Según sus decisiones |
+| **F13 — Mejoras de la revisión de la usuaria** | Lo aprobado en `docs/auditoria/2026-10-revision-usuaria.md` (N-171 en adelante), en subfases: **F13a** invitaciones y filtros del personal (U1, U3); **F13b** ficha del personal, auditoría legible y asignaciones (U2, U4, U5); luego la ficha del estudiante como centro, las solicitudes de apoderados y la operación diaria. Se hace antes que F12 (decisión de la usuaria del 24-10-2026) | Cada subfase con su rama, PR y registro en `docs/avances/` |
+| **F14 — IA** | Detector de patrones de asistencia (N-166), si se aprueba con su ADR | Según su ADR |
 
 ## 16. Pruebas y aceptación
 
@@ -1142,6 +1144,10 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-168 | **Cuándo se avisa «aún sin registro» (decidido el 24-10-2026, precisa N-148 y N-149, hallazgo R2):** solo si un aviso de ese día ya se intentó enviar a la familia. Si el día deja de tener aula (retiro o cambio con fecha pasada, lote compensado) no se avisa: la familia lo ve como «Sin aula vigente» (N-142) |
 | N-169 | **Intentos del registro público (decidido el 24-10-2026, precisa N-112, hallazgo R3):** las respuestas «correo del personal» y «correo en uso» cuentan como intento fallido para el límite por conexión; superado el tope, la respuesta es «límite alcanzado» |
 | N-170 | **Resultado de operaciones inciertas (decidido el 24-10-2026, §9.5, hallazgo R4):** cualquier cuenta, del personal o de familia, puede consultar el resultado de sus propias operaciones, nunca las de otra |
+| N-171 | **Cancelar una invitación del personal (decidido el 24-10-2026, F13a, U1):** solo el administrador y solo mientras la cuenta no se haya activado; con motivo. Borra en una sola transacción la cuenta pendiente, su usuario de inicio de sesión, sus roles y sus asignaciones docentes (queda en la auditoría). Si la persona ya activó la cuenta, corresponde desactivarla |
+| N-172 | **Reenviar una invitación (decidido el 24-10-2026, F13a, U1):** solo el administrador y solo mientras la cuenta no se haya activado; sin motivo; queda en la auditoría. El botón se desactiva un minuto después de reenviar. Para corregir un correo mal escrito: cancelar e invitar de nuevo (no se edita el correo) |
+| N-173 | **Duración de los enlaces de correo (decidido el 24-10-2026, F13a, U1):** 24 horas. Supabase usa un solo plazo, así que vale también para «olvidé mi contraseña»; cada enlace sigue siendo de un solo uso |
+| N-174 | **Personal por rol (decidido el 24-10-2026, F13a, U3):** filtros Todos, Docentes, Auxiliares y Administradores, con insignias de color por rol; una persona con dos roles aparece en ambos filtros; las cajas de Inicio abren la lista ya filtrada |
 
 **Abiertos**
 
@@ -1153,7 +1159,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-21 | **Silueta por sexo en el carnet:** la Base no guarda el sexo del estudiante (N-02). Para imprimir una silueta de hombre y otra de mujer habría que guardarlo (la nómina lo trae; el registro manual tendría que pedirlo) | El carnet lleva una **silueta neutra** |
 | N-166 | **IA en el proyecto (idea del 23-10-2026, no aprobada):** el proyecto académico pide incorporar IA. Ideas que se mantienen como posibles: (1) asistente de consultas del personal en lenguaje natural, donde el modelo solo traduce la pregunta a una consulta de lectura ya existente y nunca ve los datos; (2) ayuda para familias que responde solo con el manual y el aviso de privacidad; (3) alertas tempranas de patrones de asistencia, comparando a cada estudiante con su propia línea base y la de su aula, para que una persona revise. Ninguna envía datos de menores a servicios externos (§3.1 de AGENTS.md, Ley 29733) | No se implementa. Si se aprueba, se registra con un ADR y se planifica como fase propia después de E3 |
 
-Los pendientes nuevos se registran aquí con el siguiente número (N-171…).
+Los pendientes nuevos se registran aquí con el siguiente número (N-175…).
 
 ## 19. Riesgos vigentes
 
@@ -1172,6 +1178,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-171…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.38 — 24 de octubre de 2026
+
+- Plan (§15): **F13** reúne las mejoras de la revisión de la usuaria (antes que F12, a pedido de ella) y **F14** la IA (si se aprueba N-166). Reglas de **F13a — invitaciones y filtros del personal**: cancelar y reenviar invitaciones, duración de los enlaces y filtros por rol. Decisiones **N-171** a **N-174**. Siguiente pendiente: **N-175**.
 
 ### v2.37 — 24 de octubre de 2026
 
