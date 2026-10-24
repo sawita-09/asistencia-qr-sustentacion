@@ -35,6 +35,19 @@ describe('solicitar', () => {
     expect(cabeceras.Authorization).toBe('Bearer token-ficticio')
   })
 
+  test('una lista en la consulta se envía como parámetro repetido; los vacíos no se envían', async () => {
+    const fetchFalso = vi.fn<typeof fetch>(async () => respuestaJson(200, { ok: true }))
+    preparar(fetchFalso)
+
+    await solicitar('GET', '/reportes/auditoria', {
+      consulta: { tema: ['asistencia', 'movimiento'], vacia: [], sistema: true, apagado: false },
+    })
+
+    expect(fetchFalso.mock.calls[0]![0]).toBe(
+      '/api/v1/reportes/auditoria?tema=asistencia&tema=movimiento&sistema=true',
+    )
+  })
+
   test('un formulario se envía tal cual, sin Content-Type JSON', async () => {
     const fetchFalso = vi.fn<typeof fetch>(async () => respuestaJson(200, { ok: true }))
     preparar(fetchFalso)
