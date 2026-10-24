@@ -522,3 +522,11 @@ Cada fase, con su rama, sus decisiones registradas en la Base, sus pruebas y su 
 
 No quedan preguntas abiertas de esta revisión.
 
+## Estado de la implementación
+
+| Punto | Estado |
+|---|---|
+| U1 | **Hecho** en F13a (N-171 a N-173): reenviar y cancelar invitaciones pendientes; enlaces de 24 horas |
+| U3 | **Hecho** en F13a (N-174): filtros por rol con conteo y cajas de Inicio filtradas |
+| U5-c | Descartado (fechas con el selector del navegador) |
+| U2, U4, U5 a y b | Siguiente: F13b |

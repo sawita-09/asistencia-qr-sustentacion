@@ -40,7 +40,8 @@ migraciones aplicadas en la nube (confirmado por la usuaria). `fase-09/cierre-me
 | F11c | E3: consulta de la familia (RF-APO-05, N-133 a N-144) | `fase-11c/consulta-apoderado` (desde `main`) | 🔀 Fusionada (PR #17), migración en la nube | [F11c](F11c-consulta-apoderado.md) |
 | F11d | E3: outbox de avisos a la familia (RF-NOT-02, N-145 a N-155), sin envío todavía | `fase-11d/outbox` (desde `main`) | 🔀 Fusionada (PR #18), migraciones en la nube | [F11d](F11d-outbox.md) |
 | F11e | E3: avisos al celular con Web Push (RF-NOT-01, N-08, N-156 a N-165) | `fase-11e/web-push` y `fase-11e/configuracion` | 🔀 Fusionada (PR #19 y #20), migraciones en la nube y configurada; falta la prueba con celulares | [F11e](F11e-web-push.md) |
-| F11f | Arreglos de la revisión integral: R1 (sesión de familia), R2, R3, R4, R7 y R8 (N-167 a N-170) | `fase-11f/correcciones-revision` | ✅ Cerrada; falta `db push` de 4 migraciones y el PR | [F11f](F11f-correcciones-revision.md) |
+| F11f | Arreglos de la revisión integral: R1 (sesión de familia), R2, R3, R4, R7 y R8 (N-167 a N-170) | `fase-11f/correcciones-revision` | 🔀 Fusionada (PR #21), migraciones en la nube | [F11f](F11f-correcciones-revision.md) |
+| F13a | Mejoras de la usuaria: reenviar y cancelar invitaciones, enlaces de 24 h, personal por rol (U1, U3; N-171 a N-174) | `fase-13a/personal` | ✅ Cerrada; falta `db push` de 1 migración, el cambio de Auth en el panel y el PR | [F13a](F13a-invitaciones-y-filtros.md) |
 | F12 | E4: sin conexión y limpieza | — | ⬜ | — |
 
 ## Cómo se actualiza
@@ -54,7 +55,7 @@ migraciones aplicadas en la nube (confirmado por la usuaria). `fase-09/cierre-me
 
 Orden sugerido. Antes de empezar, leer `AGENTS.md` y `ESTADO_ACTUAL.md` (carpeta de trabajo,
 fuera del repositorio) y la [Base Maestra](../BASE_MAESTRA.md). Las decisiones vigentes llegan
-hasta **N-170** (Base §18; N-166 es un pendiente abierto). La rama más reciente es `fase-09b/corte-2` (sobre `main`): las fases
+hasta **N-174** (Base §18; N-166 es un pendiente abierto). La rama más reciente es `fase-09b/corte-2` (sobre `main`): las fases
 nuevas parten de ella o de `main` una vez fusionada.
 
 ### 1. Corte 2: software completo (F9b), falta validarlo
