@@ -4,6 +4,7 @@ import { solicitar } from './api'
 export type FiltrosPersonal = {
   buscar?: string
   estado?: EstadoCuenta
+  rol?: RolPersonal
   limite: number
   desplazamiento: number
 }
@@ -40,6 +41,22 @@ export const servicioPersonal = {
     solicitar<Personal>('PUT', `/personal/${id}/roles`, {
       cuerpo: { operation_id: operationId, ...datos },
     }),
+
+  /** N-172: la base registra el reenvío y la API pide el correo a Auth. */
+  reenviarInvitacion: (operationId: string, id: string) =>
+    solicitar<{ cuenta_id: string; estado: 'REENVIADA' }>(
+      'POST',
+      `/personal/${id}/invitacion/reenviar`,
+      { cuerpo: { operation_id: operationId } },
+    ),
+
+  /** N-171: borra la cuenta pendiente; solo mientras la persona no la activó. */
+  cancelarInvitacion: (operationId: string, id: string, motivo: string) =>
+    solicitar<{ cuenta_id: string; estado: 'CANCELADA' }>(
+      'POST',
+      `/personal/${id}/invitacion/cancelar`,
+      { cuerpo: { operation_id: operationId, motivo } },
+    ),
 
   actualizarDatos: (
     operationId: string,

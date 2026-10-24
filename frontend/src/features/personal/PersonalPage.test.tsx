@@ -34,7 +34,7 @@ function persona(cambios: Partial<Personal>): Personal {
   }
 }
 
-function renderizar() {
+function renderizar(ruta = '/personal') {
   const valor: ValorSesion = {
     sesion: { estado: 'autenticado', cuenta: YO },
     ingresar: vi.fn(),
@@ -44,7 +44,7 @@ function renderizar() {
   }
   render(
     <ContextoSesion.Provider value={valor}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[ruta]}>
         <PersonalPage />
       </MemoryRouter>
     </ContextoSesion.Provider>,
@@ -61,6 +61,7 @@ describe('PersonalPage', () => {
       total: 2,
       limite: 20,
       desplazamiento: 0,
+      por_rol: { ADMIN: 0, AUXILIAR: 0, DOCENTE: 0 },
       filas: [
         persona({ id: 'admin-1', nombres: 'María', apellidos: 'Gómez', roles: ['ADMIN'] }),
         persona({ activacion_pendiente: true }),
@@ -79,6 +80,7 @@ describe('PersonalPage', () => {
       total: 1,
       limite: 20,
       desplazamiento: 0,
+      por_rol: { ADMIN: 0, AUXILIAR: 0, DOCENTE: 0 },
       filas: [persona({ id: 'admin-1', nombres: 'María', apellidos: 'Gómez', roles: ['ADMIN'] })],
     })
     renderizar()
@@ -92,6 +94,7 @@ describe('PersonalPage', () => {
       total: 1,
       limite: 20,
       desplazamiento: 0,
+      por_rol: { ADMIN: 0, AUXILIAR: 0, DOCENTE: 0 },
       filas: [
         persona({
           id: 'admin-1',
@@ -119,6 +122,7 @@ describe('PersonalPage', () => {
       total: 1,
       limite: 20,
       desplazamiento: 0,
+      por_rol: { ADMIN: 0, AUXILIAR: 0, DOCENTE: 0 },
       filas: [persona({})],
     })
     const actualizar = vi
@@ -154,6 +158,7 @@ describe('PersonalPage', () => {
       total: 1,
       limite: 20,
       desplazamiento: 0,
+      por_rol: { ADMIN: 0, AUXILIAR: 0, DOCENTE: 0 },
       filas: [persona({})],
     })
     let resolver: (valor: Personal) => void = () => {}
@@ -190,6 +195,7 @@ describe('PersonalPage', () => {
       total: 0,
       limite: 20,
       desplazamiento: 0,
+      por_rol: { ADMIN: 0, AUXILIAR: 0, DOCENTE: 0 },
       filas: [],
     })
     const invitar = vi
@@ -222,6 +228,7 @@ describe('PersonalPage', () => {
       total: 0,
       limite: 20,
       desplazamiento: 0,
+      por_rol: { ADMIN: 0, AUXILIAR: 0, DOCENTE: 0 },
       filas: [],
     })
     const invitar = vi.spyOn(servicioPersonal, 'invitar')
@@ -236,5 +243,98 @@ describe('PersonalPage', () => {
     expect(within(dialogo).getByText(/Escribe un correo válido/)).toBeInTheDocument()
     expect(within(dialogo).getByText('Elige al menos un rol.')).toBeInTheDocument()
     expect(invitar).not.toHaveBeenCalled()
+  })
+
+  test('filtra por rol desde la dirección y con los botones, con su conteo (N-174)', async () => {
+    const listar = vi.spyOn(servicioPersonal, 'listar').mockResolvedValue({
+      total: 1,
+      limite: 20,
+      desplazamiento: 0,
+      por_rol: { ADMIN: 1, AUXILIAR: 2, DOCENTE: 5 },
+      filas: [persona({ roles: ['DOCENTE'] })],
+    })
+    renderizar('/personal?rol=DOCENTE&estado=ACTIVA')
+    const grupo = await screen.findByRole('group', { name: 'Filtrar por rol' })
+    expect(listar).toHaveBeenCalledWith(
+      expect.objectContaining({ rol: 'DOCENTE', estado: 'ACTIVA' }),
+      expect.anything(),
+    )
+    expect(within(grupo).getByRole('button', { name: /Docentes/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(within(grupo).getByRole('button', { name: /Docentes/ })).toHaveTextContent('5')
+    await userEvent.click(within(grupo).getByRole('button', { name: /Auxiliares/ }))
+    expect(listar).toHaveBeenLastCalledWith(
+      expect.objectContaining({ rol: 'AUXILIAR' }),
+      expect.anything(),
+    )
+    await userEvent.click(within(grupo).getByRole('button', { name: 'Todos' }))
+    expect(listar).toHaveBeenLastCalledWith(
+      expect.objectContaining({ rol: undefined }),
+      expect.anything(),
+    )
+  })
+
+  test('una invitación pendiente se reenvía y el botón descansa un minuto (N-172)', async () => {
+    vi.spyOn(servicioPersonal, 'listar').mockResolvedValue({
+      total: 1,
+      limite: 20,
+      desplazamiento: 0,
+      por_rol: { ADMIN: 0, AUXILIAR: 1, DOCENTE: 0 },
+      filas: [persona({ activacion_pendiente: true })],
+    })
+    const reenviar = vi
+      .spyOn(servicioPersonal, 'reenviarInvitacion')
+      .mockResolvedValue({ cuenta_id: 'p-1', estado: 'REENVIADA' })
+    renderizar()
+    const [boton] = await screen.findAllByRole('button', {
+      name: 'Reenviar la invitación de Ana Ruiz',
+    })
+    await userEvent.click(boton!)
+    expect(reenviar).toHaveBeenCalledWith(expect.any(String), 'p-1')
+    expect(await screen.findByText('Invitación reenviada a ana@prueba.pe.')).toBeInTheDocument()
+    for (const b of screen.getAllByRole('button', { name: 'Reenviar la invitación de Ana Ruiz' })) {
+      expect(b).toBeDisabled()
+    }
+  })
+
+  test('cancelar una invitación pide motivo y avisa que el enlace deja de servir (N-171)', async () => {
+    const listar = vi.spyOn(servicioPersonal, 'listar').mockResolvedValue({
+      total: 1,
+      limite: 20,
+      desplazamiento: 0,
+      por_rol: { ADMIN: 0, AUXILIAR: 1, DOCENTE: 0 },
+      filas: [persona({ activacion_pendiente: true })],
+    })
+    const cancelar = vi
+      .spyOn(servicioPersonal, 'cancelarInvitacion')
+      .mockResolvedValue({ cuenta_id: 'p-1', estado: 'CANCELADA' })
+    renderizar()
+    const [boton] = await screen.findAllByRole('button', {
+      name: 'Cancelar la invitación de Ana Ruiz',
+    })
+    await userEvent.click(boton!)
+    const dialogo = await screen.findByRole('dialog', { name: 'Cancelar invitación' })
+    expect(dialogo).toHaveTextContent('el enlace que recibió dejará de servir')
+    await userEvent.type(within(dialogo).getByLabelText(/Motivo/), 'Correo mal escrito')
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Cancelar invitación' }))
+    expect(cancelar).toHaveBeenCalledWith(expect.any(String), 'p-1', 'Correo mal escrito')
+    expect(await screen.findByText('Invitación de Ana Ruiz cancelada.')).toBeInTheDocument()
+    expect(listar).toHaveBeenCalledTimes(2)
+  })
+
+  test('una cuenta ya activada no muestra reenviar ni cancelar invitación', async () => {
+    vi.spyOn(servicioPersonal, 'listar').mockResolvedValue({
+      total: 1,
+      limite: 20,
+      desplazamiento: 0,
+      por_rol: { ADMIN: 0, AUXILIAR: 1, DOCENTE: 0 },
+      filas: [persona({ activacion_pendiente: false })],
+    })
+    renderizar()
+    await screen.findAllByText('Ruiz, Ana')
+    expect(screen.queryByRole('button', { name: /Reenviar la invitación/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Cancelar la invitación/ })).not.toBeInTheDocument()
   })
 })

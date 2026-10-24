@@ -62,6 +62,7 @@ describe('InicioPage', () => {
       total: 3,
       limite: 100,
       desplazamiento: 0,
+      por_rol: { ADMIN: 0, AUXILIAR: 0, DOCENTE: 0 },
       filas: [persona('a', ['DOCENTE']), persona('b', ['DOCENTE']), persona('c', ['AUXILIAR'])],
     })
     vi.spyOn(servicioReportes, 'estadisticas').mockResolvedValue(ESTADISTICAS)
@@ -86,13 +87,14 @@ describe('InicioPage', () => {
       expect.anything(),
     )
 
+    // N-174: cada caja abre la lista del personal ya filtrada por su rol.
     expect(await screen.findByRole('link', { name: /Docentes registrados\s*2/ })).toHaveAttribute(
       'href',
-      '/personal',
+      '/personal?rol=DOCENTE&estado=ACTIVA',
     )
     expect(screen.getByRole('link', { name: /Auxiliares registrados\s*1/ })).toHaveAttribute(
       'href',
-      '/personal',
+      '/personal?rol=AUXILIAR&estado=ACTIVA',
     )
     expect(servicioPersonal.listar).toHaveBeenCalledWith(
       { estado: 'ACTIVA', limite: 100, desplazamiento: 0 },

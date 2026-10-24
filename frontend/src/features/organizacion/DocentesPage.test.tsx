@@ -46,6 +46,7 @@ describe('DocentesPage', () => {
       total: 2,
       limite: 100,
       desplazamiento: 0,
+      por_rol: { ADMIN: 0, AUXILIAR: 0, DOCENTE: 0 },
       filas: [DOCENTE, { ...DOCENTE, id: 'aux-1', apellidos: 'Solís', roles: ['AUXILIAR'] }],
     })
     const crear = vi
@@ -83,6 +84,7 @@ describe('DocentesPage', () => {
       total: 0,
       limite: 100,
       desplazamiento: 0,
+      por_rol: { ADMIN: 0, AUXILIAR: 0, DOCENTE: 0 },
       filas: [],
     })
     const terminar = vi
