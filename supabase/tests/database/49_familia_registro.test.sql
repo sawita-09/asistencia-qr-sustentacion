@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 \ir ../ayudantes/autenticacion.psql
-select plan(40);
+select plan(42);
 
 select pg_temp.crear_personal('admin@prueba.local', array['ADMIN']) as admin \gset
 select pg_temp.crear_sesion(:'admin') as s_admin \gset
@@ -133,6 +133,13 @@ select is(pg_temp.reservar(gen_random_uuid(), 'ip-4', 'bien@familia.pe', '700000
 select pg_temp.reservar(gen_random_uuid(), 'ip-5' || n, 'repetido@familia.pe', '70000001', '2012-05-01', 1, 'A') from generate_series(1, 3) n;
 select is(pg_temp.reservar(gen_random_uuid(), 'ip-6', 'repetido@familia.pe', '70000001', '2012-05-01', 1, 'A') ->> 'estado', 'LIMITADO',
   'un mismo correo se reserva como máximo 3 veces en 24 horas');
+-- Los correos existentes también cuentan (N-169, hallazgo R3): sin tope se podría averiguar qué correos son del
+-- personal o de familias ya registradas.
+select pg_temp.reservar(gen_random_uuid(), 'ip-8', 'aux@prueba.local', '70000001', '2012-05-01', 1, 'A') from generate_series(1, 5);
+select is((select count(*)::int from app.registro_intento where huella_conexion = pg_temp.huella('ip-8') and resultado = 'FALLIDO'), 5,
+  'cada respuesta «correo del personal» cuenta como intento fallido');
+select is(pg_temp.reservar(gen_random_uuid(), 'ip-8', 'ana@familia.pe', '70000001', '2012-05-01', 1, 'A') ->> 'estado', 'LIMITADO',
+  'tras 5, la conexión queda limitada y ya no revela si el correo existe');
 
 -- Sesión de familia (N-116, ADR-14) ------------------------------------------------------------------------------
 select gen_random_uuid() as op2 \gset
