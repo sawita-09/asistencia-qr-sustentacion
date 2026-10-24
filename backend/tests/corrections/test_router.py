@@ -404,15 +404,28 @@ def test_bandeja_de_casos_filtra_y_pagina(cliente: TestClient, supabase: Supabas
         "p_tipo": None,
         "p_limite": 50,
         "p_desplazamiento": 0,
+        "p_estudiante_id": None,
     }
+
+    del_estudiante = cliente.get(
+        f"/api/v1/asistencia/casos-revision?estudiante_id={E1}", headers=CABECERAS
+    )
+    assert del_estudiante.status_code == 200
+    assert supabase.llamadas[-1][1]["p_estudiante_id"] == E1
+    assert (
+        cliente.get(
+            "/api/v1/asistencia/casos-revision?estudiante_id=no-es-uuid", headers=CABECERAS
+        ).status_code
+        == 422
+    )
 
     todos = cliente.get(
         "/api/v1/asistencia/casos-revision?estado=TODOS&tipo=CAMBIO_CALENDARIO&limite=20",
         headers=CABECERAS,
     )
     assert todos.status_code == 200
-    assert supabase.llamadas[1][1]["p_estado"] is None
-    assert supabase.llamadas[1][1]["p_tipo"] == "CAMBIO_CALENDARIO"
+    assert supabase.llamadas[-1][1]["p_estado"] is None
+    assert supabase.llamadas[-1][1]["p_tipo"] == "CAMBIO_CALENDARIO"
 
     invalido = cliente.get("/api/v1/asistencia/casos-revision?estado=CERRADO", headers=CABECERAS)
     assert invalido.status_code == 422
