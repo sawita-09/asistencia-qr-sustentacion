@@ -63,6 +63,7 @@ Tiempo estimado: una jornada para las fases A a E, más la carga de datos (fase 
       `supabase/templates/invitacion.html` (asunto de [`registro-familias.md`](registro-familias.md) §1)
       y `supabase/templates/recuperacion.html`.
 - [ ] *Authentication → Rate Limits:* correos por hora = **20** (N-112).
+- [ ] *Authentication → Email → Email OTP Expiration:* **86400** segundos (24 horas, N-173).
 - [ ] Verificación de seguridad: `supabase/verificaciones/seguridad.sql` en el SQL Editor,
       **todas las filas `ok = true`** (§4).
 - [ ] Tareas programadas: en el SQL Editor, `select jobname, schedule, active from cron.job order by jobname;`
