@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 \ir ../ayudantes/autenticacion.psql
-select plan(36);
+select plan(41);
 
 select pg_temp.crear_personal('admin@prueba.local', array['ADMIN']) as admin \gset
 select pg_temp.crear_sesion(:'admin') as s_admin \gset
@@ -248,6 +248,45 @@ select api.asistencia_confirmar_presencia(gen_random_uuid(), :'e6', null, 'Estab
 select pg_temp.actuar_como_postgres();
 select is((select (datos ->> 'registro') || ':' || (datos ->> 'clasificacion') from pg_temp.ultimo(:'e6')),
   'PRESENCIA_CONFIRMADA:PENDIENTE', 'la presencia confirmada avisa «Asistió, puntualidad por confirmar»');
+
+-- «Aún sin registro» solo tras un aviso enviado y nunca por quitar el aula (N-168, hallazgo R2) ---------------
+-- Aula propia (1.º C) para no mezclar con los casos anteriores. Rita: familia aprobada SIN suscripción al
+-- cierre; Tito: familia suscrita desde el principio.
+select pg_temp.actuar_como(:'admin', :'s_admin');
+select api.aula_crear(gen_random_uuid(), :'anio', 1, 'C') ->> 'id' as a1c \gset
+select pg_temp.actuar_como(:'aux', :'s_aux');
+select api.estudiante_registrar(gen_random_uuid(), 'Zapata', 'Rita', '2012-11-01', 'DNI', '70000007', :'a1c', :'inicio') -> 'estudiante' ->> 'id' as e7 \gset
+select api.estudiante_registrar(gen_random_uuid(), 'Zevallos', 'Tito', '2012-12-01', 'DNI', '70000008', :'a1c', :'inicio') -> 'estudiante' ->> 'id' as e8 \gset
+select pg_temp.actuar_como_postgres();
+select pg_temp.familia('rita@familia.pe', :'e7', 'APROBADO', false) as f7 \gset
+select pg_temp.familia('tito@familia.pe', :'e8');
+select pg_temp.actuar_como(:'aux', :'s_aux');
+select api.cierre_diario_ejecutar(gen_random_uuid(), 'AULA', :'ayer', :'a1c', null);
+select pg_temp.actuar_como_postgres();
+select is(pg_temp.avisos(:'e7'), '', 'sin suscripción, la F del cierre no genera aviso (N-149)');
+select pg_temp.salio(:'e8');
+-- La familia de Rita activa los avisos DESPUÉS de la F; luego se deshace el cierre.
+insert into app.suscripcion (apoderado_id, destino) values (:'f7', '{"endpoint": "https://fcm.googleapis.com/fcm/send/rita"}');
+select pg_temp.actuar_como(:'admin', :'s_admin');
+select api.cierre_diario_deshacer(gen_random_uuid(), :'a1c', :'ayer', 'Se cerró por error');
+select pg_temp.actuar_como_postgres();
+select is(pg_temp.avisos(:'e7'), '',
+  'deshacer el cierre de una F que la familia nunca recibió no genera «aún sin registro» (N-168)');
+select is((select tipo || '(C):' || (datos ->> 'clasificacion') from pg_temp.ultimo(:'e8') where correccion),
+  'CLASIFICACION(C):SIN_REGISTRO', 'si la F sí salió, deshacer el cierre sigue avisando «aún sin registro» (N-148)');
+-- Retiro con fecha pasada: el día de ayer deja de tener aula.
+select pg_temp.actuar_como(:'aux', :'s_aux');
+select api.cierre_diario_ejecutar(gen_random_uuid(), 'AULA', :'ayer', :'a1c', null);
+select pg_temp.actuar_como_postgres();
+select pg_temp.salio(:'e8');
+select count(*)::int as avisos_tito from app.outbox where estudiante_id = :'e8' \gset
+select pg_temp.actuar_como(:'aux', :'s_aux');
+select api.estudiante_terminar_asignacion(gen_random_uuid(), :'e8', :'ayer', 'RETIRO', 'Retiro informado tarde');
+select pg_temp.actuar_como_postgres();
+select is((select count(*)::int from app.estado_diario where estudiante_id = :'e8' and fecha = :'ayer'), 0,
+  'preparación: el retiro con fecha de ayer quita el estado de ese día');
+select is((select count(*)::int from app.outbox where estudiante_id = :'e8'), :avisos_tito,
+  'un retiro con fecha pasada no genera correcciones «aún sin registro» (N-168, N-142)');
 
 -- Contenido mínimo (N-153) y deduplicación ------------------------------------------------------------------
 select is((select count(*)::int from app.outbox o, jsonb_object_keys(o.datos) k
