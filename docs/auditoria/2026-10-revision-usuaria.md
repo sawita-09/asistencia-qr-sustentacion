@@ -497,8 +497,8 @@ piloto se ajusta.
 ### Orden sugerido (por fases pequeñas, a confirmar)
 
 1. **Arreglos de la revisión integral** aprobados (R1 primero).
-2. **Campo de fecha dd/mm/aaaa** (U5-c): toca todo el sistema; mejor hacerlo antes de
-   rediseñar pantallas.
+2. ~~Campo de fecha dd/mm/aaaa (U5-c)~~: descartado el 24-10-2026 (se queda el selector del
+   navegador).
 3. **Personal:** U1, U3, U2, U4 y U5 (a, b).
 4. **Ficha del estudiante como centro:** U12, U13, U14, U11, U7.
 5. **Solicitudes:** U8 y U6.
@@ -512,6 +512,7 @@ Cada fase, con su rama, sus decisiones registradas en la Base, sus pruebas y su 
 | Punto | Decisión |
 |---|---|
 | U1 | Cancelar y reenviar invitaciones: **solo el administrador** (es quien crea las cuentas del personal). Enlace de **24 horas** en la nube |
+| U5-c | **Las fechas se quedan como están** (24-10-2026): el formato del selector depende del idioma del navegador; en uno en español ya sale dd/mm/aaaa. No se crea un campo propio |
 | U7 | WhatsApp **solo administrador y auxiliar** por ahora (los docentes, quizá más adelante) |
 | U9 | **Se deja como está** (la tardanza cuenta como asistencia, RF-REP-06). Pendiente consultar el reglamento interno; sin cambios hasta entonces |
 | U10 | **Excel en lugar del CSV** (el CSV es texto de una sola tabla; solo el Excel admite varias hojas). Hojas en este orden: **Puntual**, **Falta** (primero todas las F y al final las J), **Tardanza** (primero todas las T y al final las U), **Sin ingreso registrado**. Dentro de cada bloque: grado, sección (1.º A … último aula del 5.º) y apellidos. Los días «asistió, puntualidad por confirmar» van **al final de la hoja Puntual**, marcados |
