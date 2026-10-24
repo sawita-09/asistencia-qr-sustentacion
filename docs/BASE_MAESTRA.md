@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.36 — 23 de octubre de 2026**.
+Versión documental: **2.37 — 24 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -453,7 +453,7 @@ Precisiones de F10e (incidencias docentes): **N-84** a **N-96** (sección 18).
 | RF-NOT-03 | Las incidencias nunca se notifican. Los recordatorios de corte de justificación quedan desactivados hasta definirlos. |
 | RF-NOT-04 | Diseño de canales extensible (adaptador por canal) para incorporar a futuro Telegram, WhatsApp o SMS desde la sesión del apoderado. |
 
-Precisiones de E3: **N-97** a **N-165** (sección 18).
+Precisiones de E3: **N-97** a **N-170** (sección 18).
 
 ### 6.14 Continuidad (E4)
 
@@ -1138,6 +1138,10 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-163 | **Quién activa los avisos (decidido el 23-10-2026, ADR-14):** cualquier apoderado (también el personal que es apoderado), aunque sus vínculos sigan pendientes; los avisos llegan cuando se aprueben (N-149) |
 | N-164 | **Auditoría de los avisos (decidido el 23-10-2026):** se auditan la activación y la desactivación, sin los datos de destino |
 | N-165 | **Contacto VAPID (decidido el 23-10-2026):** el correo de la desarrolladora mientras la institución no tenga uno propio. Se configura como secreto de la Edge Function; nunca va al repositorio |
+| N-167 | **Plazo de la sesión en el navegador (decidido el 24-10-2026, precisa N-143, hallazgo R1):** el servidor informa en la sesión el plazo de inactividad de la cuenta (una hora o 7 días) y el navegador cierra la sesión con ese plazo. Si el dato no llega, el navegador usa una hora |
+| N-168 | **Cuándo se avisa «aún sin registro» (decidido el 24-10-2026, precisa N-148 y N-149, hallazgo R2):** solo si un aviso de ese día ya se intentó enviar a la familia. Si el día deja de tener aula (retiro o cambio con fecha pasada, lote compensado) no se avisa: la familia lo ve como «Sin aula vigente» (N-142) |
+| N-169 | **Intentos del registro público (decidido el 24-10-2026, precisa N-112, hallazgo R3):** las respuestas «correo del personal» y «correo en uso» cuentan como intento fallido para el límite por conexión; superado el tope, la respuesta es «límite alcanzado» |
+| N-170 | **Resultado de operaciones inciertas (decidido el 24-10-2026, §9.5, hallazgo R4):** cualquier cuenta, del personal o de familia, puede consultar el resultado de sus propias operaciones, nunca las de otra |
 
 **Abiertos**
 
@@ -1149,7 +1153,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-21 | **Silueta por sexo en el carnet:** la Base no guarda el sexo del estudiante (N-02). Para imprimir una silueta de hombre y otra de mujer habría que guardarlo (la nómina lo trae; el registro manual tendría que pedirlo) | El carnet lleva una **silueta neutra** |
 | N-166 | **IA en el proyecto (idea del 23-10-2026, no aprobada):** el proyecto académico pide incorporar IA. Ideas que se mantienen como posibles: (1) asistente de consultas del personal en lenguaje natural, donde el modelo solo traduce la pregunta a una consulta de lectura ya existente y nunca ve los datos; (2) ayuda para familias que responde solo con el manual y el aviso de privacidad; (3) alertas tempranas de patrones de asistencia, comparando a cada estudiante con su propia línea base y la de su aula, para que una persona revise. Ninguna envía datos de menores a servicios externos (§3.1 de AGENTS.md, Ley 29733) | No se implementa. Si se aprueba, se registra con un ADR y se planifica como fase propia después de E3 |
 
-Los pendientes nuevos se registran aquí con el siguiente número (N-167…).
+Los pendientes nuevos se registran aquí con el siguiente número (N-171…).
 
 ## 19. Riesgos vigentes
 
@@ -1168,6 +1172,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-167…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.37 — 24 de octubre de 2026
+
+- Precisiones de la **revisión integral** (`docs/auditoria/2026-10-revision-integral.md`) aprobadas por la usuaria para la fase **F11f**: plazo de la sesión en el navegador (precisa N-143), cuándo se avisa «aún sin registro» (precisa N-148 y N-149), intentos del registro público (precisa N-112) y resultado de operaciones inciertas para cualquier cuenta. Decisiones **N-167** a **N-170**. Siguiente pendiente: **N-171**.
 
 ### v2.36 — 23 de octubre de 2026
 
