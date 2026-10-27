@@ -65,6 +65,8 @@ en Cloudflare Pages ni en el repositorio.
   **WhatsApp** al celular registrado (N-179); conviene usar un celular institucional.
 - Avisa al personal: el docente, auxiliar o administrador que también es apoderado entra con
   su cuenta y usa **«Mi familia»**; no debe crear otra cuenta (ADR-14).
+- Desde F13d, cada solicitud nueva deja un aviso en la **campana** del administrador y de cada
+  auxiliar activo (N-181); la bandeja tiene cajas por estado y filtro por aula (N-182).
 - Explica al administrador y a los auxiliares la bandeja **«Solicitudes de apoderados»**: antes
   de aprobar, confirmar que es el apoderado (que se presente, llamar a su celular registrado o
   comparar con la ficha de matrícula) y elegir cómo se verificó (N-120). El motivo de un rechazo
