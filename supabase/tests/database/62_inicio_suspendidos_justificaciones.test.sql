@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 \ir ../ayudantes/autenticacion.psql
-select plan(22);
+select plan(23);
 
 select pg_temp.crear_personal('admin@prueba.local', array['ADMIN']) as admin \gset
 select pg_temp.crear_sesion(:'admin') as s_admin \gset
@@ -47,7 +47,7 @@ select pg_temp.registrar('Cruz', '73000003', :'a2b', :'inicio') as e3 \gset
 select pg_temp.registrar('Díaz', '73000004', :'a2b', :'inicio') as e4 \gset
 -- Suspensiones: vigente hoy (e1), programada (e2), terminada (e3) y levantada entera (e4).
 select pg_temp.suspender(:'e1', pg_temp.hoy(), pg_temp.hoy() + 3) as s1 \gset
-select pg_temp.suspender(:'e2', pg_temp.hoy() + 5, pg_temp.hoy() + 6) as s2 \gset
+select pg_temp.suspender(:'e2', pg_temp.hoy() + 2, pg_temp.hoy() + 6) as s2 \gset
 select pg_temp.suspender(:'e3', :'inicio', :'inicio') as s3 \gset
 select pg_temp.suspender(:'e4', pg_temp.hoy(), pg_temp.hoy() + 1) as s4 \gset
 select pg_temp.actuar_como(:'admin', :'s_admin');
@@ -78,9 +78,9 @@ select is(pg_temp.apellidos(:'hoy'::jsonb), 'Aguilar', 'y es la de Aguilar');
 select is(:'hoy'::jsonb -> 'filas' -> 0 -> 'estudiante' ->> 'aula', '1.º A', 'con el aula del estudiante');
 select is(:'hoy'::jsonb -> 'filas' -> 0 ->> 'hasta_efectivo', (pg_temp.hoy() + 3)::text, 'y hasta cuándo rige');
 select ok(:'hoy'::jsonb -> 'filas' -> 0 ?& array['id', 'desde', 'hasta', 'referencia', 'motivo', 'creada_en'], 'con los datos de la suspensión');
-select is((api.suspensiones_vigentes(pg_temp.hoy() + 5) ->> 'total')::int, 2, 'en otra fecha, las que rijan ese día');
+select is((api.suspensiones_vigentes(pg_temp.hoy() + 3) ->> 'total')::int, 2, 'en otra fecha, las que rijan ese día');
 select is((api.suspensiones_vigentes(null) ->> 'total')::int, 1, 'sin fecha, hoy');
-select is(pg_temp.apellidos(api.suspensiones_vigentes(pg_temp.hoy() + 5)), 'Aguilar,Benites', 'ordenadas por apellido');
+select is(pg_temp.apellidos(api.suspensiones_vigentes(pg_temp.hoy() + 3)), 'Aguilar,Benites', 'ordenadas por apellido');
 
 -- Justificaciones recientes con filtros ------------------------------------------------------------------------------
 select api.justificaciones_listar() as todas \gset
@@ -94,6 +94,8 @@ select is((api.justificaciones_listar('ANULADA') ->> 'total')::int, 1, 'filtro p
 select is((api.justificaciones_listar('TODAS') ->> 'total')::int, 4, 'o todas');
 select is((api.justificaciones_listar('ACTIVA', pg_temp.hoy(), pg_temp.hoy()) ->> 'total')::int, 2,
   'filtro por fecha justificada (no por fecha de registro)');
+select is((api.justificaciones_listar('ACTIVA', pg_temp.hoy() - 1, pg_temp.hoy() - 1) ->> 'total')::int, 1,
+  'y «hasta» también limita (solo la de ayer)');
 select is((api.justificaciones_listar('ACTIVA', null, null, :'a2b') ->> 'total')::int, 2, 'filtro por aula del estudiante');
 select is(jsonb_array_length(api.justificaciones_listar('ACTIVA', null, null, null, 2, 0) -> 'filas'), 2, 'paginada');
 select is((api.justificaciones_listar('ACTIVA', null, null, null, 2, 2) -> 'filas' -> 0 ->> 'id'), :'j1', 'con desplazamiento');
