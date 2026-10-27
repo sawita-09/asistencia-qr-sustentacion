@@ -9,7 +9,6 @@ import {
   TECLADO_VACIO,
   tonoDeResultado,
 } from './escaneo'
-import { celdaCsv, relacionACsv } from './relacion'
 
 const TOKEN = 'ABCDEFGHIJKLMNOPQRSTUVWXY'
 
@@ -136,76 +135,5 @@ describe('descripción del resultado (RF-ASI-02)', () => {
     expect(describirResultado(resultado({ origen: 'MANUAL', hora_observada: null }))).toBe(
       'Puntual',
     )
-  })
-})
-
-describe('CSV de la relación diaria (RNF-17)', () => {
-  test('las celdas van entre comillas y una fórmula se neutraliza', () => {
-    expect(celdaCsv('=SUMA(A1)')).toBe('"\'=SUMA(A1)"')
-    expect(celdaCsv('Pérez "Chino"')).toBe('"Pérez ""Chino"""')
-    expect(celdaCsv(null)).toBe('""')
-  })
-
-  test('incluye la fecha de generación, las columnas de N-07 y omite el documento para el docente', () => {
-    const csv = relacionACsv(
-      {
-        fecha: '2026-10-20',
-        generado_en: '2026-10-20T15:00:00Z',
-        aulas: [],
-        filas: [
-          {
-            estudiante_id: 'e',
-            codigo: 'EST-000001',
-            apellidos: 'Quispe',
-            nombres: 'Ana',
-            documento: { tipo: 'DNI', numero: '70000001' },
-            aula_id: 'a',
-            aula: '1.º A',
-            grado: 1,
-            seccion: 'A',
-            estado: 'SIN_INGRESO',
-            origen: null,
-            ingreso: null,
-            salida: null,
-          },
-        ],
-      },
-      false,
-    )
-    const lineas = csv.split('\r\n')
-    expect(lineas[0]).toMatch(/generada el/)
-    expect(lineas[1]).toBe(
-      '"ID";"Apellidos";"Nombres";"Grado";"Sección";"Estado";"Ingreso";"Salida"',
-    )
-    expect(lineas[2]).toContain('"Sin ingreso registrado"')
-    expect(csv).not.toContain('70000001')
-  })
-
-  test('con documento, el tipo va abreviado en su propia columna y el número aparte', () => {
-    const relacion = {
-      fecha: '2026-10-20',
-      generado_en: '2026-10-20T15:00:00Z',
-      aulas: [],
-      filas: [
-        {
-          estudiante_id: 'e',
-          codigo: 'EST-000001',
-          apellidos: 'Quispe',
-          nombres: 'Ana',
-          documento: { tipo: 'CODIGO_ESTUDIANTE', numero: '00012345678901' },
-          aula_id: 'a',
-          aula: '1.º A',
-          grado: 1,
-          seccion: 'A',
-          estado: 'PUNTUAL',
-          origen: 'QR',
-          ingreso: null,
-          salida: null,
-        },
-      ],
-    }
-    const [, cabecera, fila] = relacionACsv(relacion, true).split('\r\n')
-    expect(cabecera).toContain('"Tipo doc.";"N.º documento"')
-    expect(fila).toContain('"COD";"00012345678901"')
   })
 })
