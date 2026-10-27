@@ -1,3 +1,4 @@
+import { MessageCircle } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
@@ -10,8 +11,25 @@ import { ETIQUETA_PARENTESCO } from '../../types/familia'
 import type { ApoderadoDeEstudiante } from '../../types/vinculos'
 import { DialogoMotivo } from '../organizacion/DialogoMotivo'
 
-/** Apoderados de un estudiante en su ficha (N-129): administrador y auxiliar. */
-export function SeccionApoderados({ estudianteId }: { estudianteId: string }) {
+/** Enlace de WhatsApp al celular del apoderado, con un texto inicial que se edita antes de enviar (N-179). */
+function enlaceWhatsApp(telefono: string, estudianteNombres: string): string {
+  const texto = `Buenos días, le escribimos de la I. E. N.º 88021 «Alfonso Ugarte» sobre ${estudianteNombres}.`
+  return `https://wa.me/51${telefono}?text=${encodeURIComponent(texto)}`
+}
+
+/**
+ * Apoderados de un estudiante en su ficha (N-129): administrador y auxiliar.
+ * Con el vínculo aprobado, «WhatsApp» abre el chat desde el celular de quien lo
+ * toca (mejor uno institucional); el sistema no ve ni guarda el mensaje (N-179).
+ */
+export function SeccionApoderados({
+  estudianteId,
+  estudianteNombres,
+}: {
+  estudianteId: string
+  /** Para el texto inicial de WhatsApp (N-179). */
+  estudianteNombres: string
+}) {
   const lista = useConsulta(`apoderados:${estudianteId}`, (senal) =>
     servicioVinculos.delEstudiante(estudianteId, senal),
   )
@@ -40,18 +58,33 @@ export function SeccionApoderados({ estudianteId }: { estudianteId: string }) {
                   · {a.telefono}
                 </span>
               </span>
-              {a.estado === 'PENDIENTE' ? (
-                <Link
-                  to={`/apoderados/solicitudes/${a.id}`}
-                  className="text-sm font-medium text-primario hover:underline"
-                >
-                  Revisar
-                </Link>
-              ) : a.puede_revocar ? (
-                <Boton variante="texto" onClick={() => setRevocando(a)}>
-                  Revocar
-                </Boton>
-              ) : null}
+              <span className="flex flex-wrap items-center gap-3">
+                {a.estado === 'APROBADO' ? (
+                  <a
+                    href={enlaceWhatsApp(a.telefono, estudianteNombres)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`WhatsApp a ${a.nombre}`}
+                    title="Se abre en tu WhatsApp: el apoderado verá el número desde el que escribes."
+                    className="inline-flex items-center gap-1 text-sm font-medium text-exito hover:underline"
+                  >
+                    <MessageCircle className="size-4" aria-hidden="true" />
+                    WhatsApp
+                  </a>
+                ) : null}
+                {a.estado === 'PENDIENTE' ? (
+                  <Link
+                    to={`/apoderados/solicitudes/${a.id}`}
+                    className="text-sm font-medium text-primario hover:underline"
+                  >
+                    Revisar
+                  </Link>
+                ) : a.puede_revocar ? (
+                  <Boton variante="texto" onClick={() => setRevocando(a)}>
+                    Revocar
+                  </Boton>
+                ) : null}
+              </span>
             </li>
           ))}
         </ul>

@@ -135,6 +135,12 @@ export const ETIQUETA_TIPO_CASO: Record<TipoCaso, string> = {
   CONFLICTO_CIERRE: 'Conflicto de cierre',
 }
 
+export const ETIQUETA_ESTADO_CASO: Record<EstadoCaso, string> = {
+  ABIERTO: 'Abierto',
+  RESUELTO: 'Resuelto',
+  DESCARTADO: 'Descartado',
+}
+
 export type CasoRevision = {
   id: string
   tipo: TipoCaso

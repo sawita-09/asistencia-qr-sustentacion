@@ -203,7 +203,7 @@ export function CierreMensualPage() {
                     <p className="text-xs text-texto-suave">
                       {a.pendientes} presencia(s) sin puntualidad.{' '}
                       <Link to="/asistencia/correccion" className="text-primario underline">
-                        Regularizar en Corrección del día
+                        Regularizar en Corregir asistencia
                       </Link>
                     </p>
                   ) : null}
@@ -213,7 +213,7 @@ export function CierreMensualPage() {
                         Sin clasificación en días ya cerrados (se incorporaron después del cierre).
                         Registra su ingreso o regularízalos:{' '}
                         <Link to="/asistencia/correccion" className="text-primario underline">
-                          Corrección del día
+                          Corregir asistencia
                         </Link>
                       </p>
                       <ul className="mt-1 list-disc pl-5">

@@ -179,7 +179,10 @@ describe('SeccionApoderados', () => {
     const revocar = vi
       .spyOn(servicioVinculos, 'revocar')
       .mockResolvedValue({ ...VINCULO, estado: 'REVOCADO' })
-    renderizarAutenticado(<SeccionApoderados estudianteId="e-1" />, AUXILIAR)
+    renderizarAutenticado(
+      <SeccionApoderados estudianteId="e-1" estudianteNombres="Ana" />,
+      AUXILIAR,
+    )
 
     expect(await screen.findByText('Rosa Prueba')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Revocar' }))

@@ -55,7 +55,7 @@ describe('LayoutAutenticado', () => {
       'Pendientes de salida',
       'Cierre del día',
       'Cierre mensual',
-      'Corrección del día',
+      'Corregir asistencia',
       'Justificaciones',
       'Suspensiones',
       'Casos en revisión',

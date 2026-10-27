@@ -21,13 +21,23 @@ type Props = {
   aviso?: string | null
   alCerrar: () => void
   alCompletar: (resultado: ResultadoAsistencia) => void
+  /** Atajo discreto a «Registrar justificación» con el estudiante y la fecha (N-178). */
+  alJustificar?: () => void
 }
 
 /**
  * «Más…» del registro manual: lo mismo que el botón rápido, con motivo, nota y
  * la hora real anotada (solo para cargar registros en papel; vacía = desconocida).
  */
-export function DialogoMarcacion({ fila, modo, fecha, aviso, alCerrar, alCompletar }: Props) {
+export function DialogoMarcacion({
+  fila,
+  modo,
+  fecha,
+  aviso,
+  alCerrar,
+  alCompletar,
+  alJustificar,
+}: Props) {
   const [clasificacion, setClasificacion] = useState<Clasificacion | ''>('')
   const [hora, setHora] = useState('')
   const [motivoCodigo, setMotivoCodigo] = useState('')
@@ -155,6 +165,19 @@ export function DialogoMarcacion({ fila, modo, fecha, aviso, alCerrar, alComplet
             {comando.pendiente ? 'Reintentar' : 'Guardar'}
           </Boton>
         </div>
+        {alJustificar && modo === 'INGRESO' ? (
+          <p className="border-t border-borde pt-3 text-sm text-texto-suave">
+            ¿Trajo una justificación ya aprobada?{' '}
+            <Boton
+              variante="texto"
+              className="min-h-0 px-0"
+              onClick={alJustificar}
+              disabled={comando.ocupado}
+            >
+              Registrar una justificación…
+            </Boton>
+          </p>
+        ) : null}
       </form>
     </Dialogo>
   )

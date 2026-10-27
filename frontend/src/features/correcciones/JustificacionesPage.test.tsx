@@ -115,3 +115,30 @@ describe('JustificacionesPage', () => {
     expect(await screen.findByText('Justificación anulada.')).toBeInTheDocument()
   })
 })
+
+describe('Justificaciones con el estudiante ya elegido (N-178)', () => {
+  test('llega desde la ficha con «?estudiante=»', async () => {
+    vi.spyOn(servicioEstudiantes, 'obtener').mockResolvedValue({
+      id: 'e-9',
+      codigo: 'EST-000009',
+      apellidos: 'Zapata',
+      nombres: 'Elena',
+      aula: null,
+      proxima_aula: null,
+      fecha_nacimiento: null,
+      documento: null,
+      creado_en: null,
+      documentos: null,
+      asignaciones: null,
+      casos_abiertos: 0,
+    })
+    const lista = vi.spyOn(servicioCorrecciones, 'justificaciones').mockResolvedValue([])
+    renderizarAutenticado(
+      <JustificacionesPage />,
+      undefined,
+      '/asistencia/justificaciones?estudiante=e-9',
+    )
+    expect(await screen.findByText('Zapata, Elena')).toBeInTheDocument()
+    expect(lista.mock.calls[0]![0]).toBe('e-9')
+  })
+})

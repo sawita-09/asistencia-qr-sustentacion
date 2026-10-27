@@ -150,3 +150,14 @@ describe('RegistroManualPage', () => {
     expect(within(dialogo).getByLabelText('Motivo')).toBeInTheDocument()
   })
 })
+
+describe('Justificación desde el registro manual (N-178)', () => {
+  test('«Más…» ofrece registrar una justificación con el estudiante ya puesto', async () => {
+    preparar()
+    renderizarAutenticado(<RegistroManualPage />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Más opciones: Quispe, Ana' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Registrar una justificación…' }))
+    const dialogo = screen.getByRole('dialog', { name: 'Registrar justificación' })
+    expect(dialogo).toHaveTextContent('Quispe, Ana')
+  })
+})

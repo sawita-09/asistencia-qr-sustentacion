@@ -1,5 +1,6 @@
 import { FilePen } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router'
 
 import { Aviso } from '../../components/Aviso'
 import { Boton } from '../../components/Boton'
@@ -15,9 +16,9 @@ import {
   ETIQUETA_TIPO_HECHO,
   type DiaEstudiante,
 } from '../../types/correcciones'
-import type { EstudianteResumen } from '../../types/estudiantes'
 import { textoAula } from '../estudiantes/aula'
 import { BuscadorEstudiante } from '../estudiantes/BuscadorEstudiante'
+import { useEstudianteElegido } from '../estudiantes/useEstudianteElegido'
 import { fechaLegible, horaCorta, hoyIso, instanteLegible } from '../organizacion/formato'
 import { DialogoAnularIngreso, DialogoPresencia, DialogoRegularizar } from './DialogosCorreccion'
 import { accionesDisponibles, resumenFechas, tonoClasificacion } from './reglas'
@@ -25,13 +26,15 @@ import { accionesDisponibles, resumenFechas, tonoClasificacion } from './reglas'
 type Abierto = 'regularizar' | 'presencia' | 'anular' | null
 
 /**
- * Corrección de un día de un estudiante (Base §6.8): ver lo registrado y
+ * «Corregir asistencia» (antes «Corrección del día», N-178): un día de un
+ * estudiante (Base §6.8). Ver lo registrado y
  * regularizar, confirmar presencia sin hora o anular un ingreso por error.
  * ADMIN y AUXILIAR. La precedencia (§7.5) la decide el servidor.
  */
 export function CorreccionPage() {
-  const [elegido, setElegido] = useState<EstudianteResumen | null>(null)
-  const [fecha, setFecha] = useState(hoyIso())
+  const [parametros] = useSearchParams()
+  const { elegido, error, elegir } = useEstudianteElegido()
+  const [fecha, setFecha] = useState(parametros.get('fecha') ?? hoyIso())
   const [abierto, setAbierto] = useState<Abierto>(null)
   const [mensaje, setMensaje] = useState<string | null>(null)
 
@@ -49,7 +52,7 @@ export function CorreccionPage() {
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-semibold text-texto">
           <FilePen className="size-6" aria-hidden="true" />
-          Corrección del día
+          Corregir asistencia
         </h1>
         <p className="mt-1 text-sm text-texto-suave">
           Revisa lo registrado de un estudiante en una fecha y corrígelo con motivo. Todo cambio
@@ -60,10 +63,11 @@ export function CorreccionPage() {
       <BuscadorEstudiante
         elegido={elegido}
         alElegir={(e) => {
-          setElegido(e)
+          elegir(e)
           setMensaje(null)
         }}
       />
+      {error ? <Aviso tipo="error">{error}</Aviso> : null}
 
       {elegido ? (
         <section className="flex flex-col gap-4 rounded-lg border border-borde bg-superficie p-4">
