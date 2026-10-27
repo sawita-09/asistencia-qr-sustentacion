@@ -543,3 +543,5 @@ No quedan preguntas abiertas de esta revisión.
 | U11 a U14 (ficha) | **Hecho** en F13c-1 (N-178): suspender, justificar, corregir un día y cerrar casos desde la ficha; «Corregir asistencia» desde la ficha y la relación diaria; atajo de justificación en el registro manual |
 | U11 a U13 (Inicio) | **Hecho** en F13c-2 (N-180): cajas «Suspendidos hoy», «Casos por revisar» y «Últimas justificaciones» con sus listas; contador de casos en el menú |
 | U6, U8 | **Hecho** en F13d (N-181, N-182): aviso en la campana por cada solicitud nueva, que la abre; cinco cajas de conteo y filtro por aula en la bandeja |
+| U10, U20 | **Hecho** en F13e-1 (N-183, N-184): Excel por hojas en lugar del CSV; «Cambiar cámara» y franja de horarios en el escáner |
+| U16, U18 | Siguiente: F13e-2 (N-185, N-186) |
