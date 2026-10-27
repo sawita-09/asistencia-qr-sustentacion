@@ -196,6 +196,31 @@ describe('LayoutAutenticado', () => {
     expect(campana).toHaveAttribute('aria-expanded', 'false')
   })
 
+  test('un aviso de solicitud nueva abre la solicitud (N-181)', async () => {
+    const usuario = userEvent.setup()
+    vi.spyOn(servicioMensual, 'avisos').mockResolvedValue({
+      no_leidos: 1,
+      avisos: [
+        {
+          id: 'a2',
+          tipo: 'SOLICITUD_APODERADO',
+          titulo: 'Nueva solicitud de apoderado: Quispe, Ana (1.º A)',
+          referencia: { vinculo_id: 'v-9', estudiante_id: 'e-1' },
+          creado_en: '2026-10-27T15:00:00Z',
+          leido_en: null,
+        },
+      ],
+    })
+    como(['AUXILIAR'])
+    await usuario.click(await screen.findByRole('button', { name: 'Avisos, 1 sin leer' }))
+    const panel = screen.getByRole('region', { name: 'Avisos' })
+    expect(
+      within(panel).getByRole('link', {
+        name: 'Nueva solicitud de apoderado: Quispe, Ana (1.º A)',
+      }),
+    ).toHaveAttribute('href', '/apoderados/solicitudes/v-9')
+  })
+
   test('en la computadora el menú se contrae a iconos y lo recuerda', async () => {
     const usuario = userEvent.setup()
     como(['ADMIN'])
