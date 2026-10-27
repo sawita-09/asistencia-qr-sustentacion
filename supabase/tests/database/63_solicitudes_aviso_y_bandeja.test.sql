@@ -42,8 +42,13 @@ begin
   select p_apoderado, p_estudiante, 'MADRE', 'DNI', x.grado, x.seccion, x.id from app.aula x where x.id = p_aula
   returning id into v;
   if p_estado <> 'PENDIENTE' then
-    update app.vinculo_apoderado set estado = p_estado, resuelto_en = now(), motivo = 'Prueba',
-      resuelto_por = (select id from app.cuenta where tipo = 'PERSONAL' order by creada_en limit 1) where id = v;
+    update app.vinculo_apoderado
+       set estado = p_estado, resuelto_en = now(), motivo = case when p_estado = 'APROBADO' then null else 'Prueba' end,
+           resuelto_por = (select id from app.cuenta where tipo = 'PERSONAL' order by creada_en limit 1),
+           aprobado_por = case when p_estado = 'APROBADO' then (select id from app.cuenta where tipo = 'PERSONAL' order by creada_en limit 1) end,
+           aprobado_en = case when p_estado = 'APROBADO' then now() end,
+           verificacion = case when p_estado = 'APROBADO' then 'PRESENCIAL' end
+     where id = v;
   end if;
   return v;
 end; $$;
