@@ -44,8 +44,8 @@ migraciones aplicadas en la nube (confirmado por la usuaria). `fase-09/cierre-me
 | F13a | Mejoras de la usuaria: reenviar y cancelar invitaciones, enlaces de 24 h, personal por rol (U1, U3; N-171 a N-174) | `fase-13a/personal` | 🔀 Fusionada (PR #22), migración en la nube y enlaces de 24 h en el panel | [F13a](F13a-invitaciones-y-filtros.md) |
 | F13b-1 | Mejoras de la usuaria: auditoría legible, con frases, «sobre qué», lista de cambios y filtros por tema y persona (U4; N-175 a N-177 en la Base) | `fase-13b/auditoria-legible` | 🔀 Fusionada (PR #23), migración en la nube | [F13b-1](F13b-auditoria-legible.md) |
 | F13b-2 | Mejoras de la usuaria: ficha del personal y varias aulas por asignación, todas o ninguna (U2, U5 a y b; N-175, N-177) | `fase-13b/ficha-personal` | 🔀 Fusionada (PR #24), migración en la nube | [F13b-2](F13b-ficha-personal.md) |
-| F13c-1 | Mejoras de la usuaria: la ficha del estudiante como centro (suspender, justificar, corregir, casos) y WhatsApp al apoderado (U7, U11 a U14; N-178, N-179) | `fase-13c/ficha-estudiante` | ✅ Cerrada; falta el PR y `db push` de 1 migración | [F13c-1](F13c-ficha-estudiante.md) |
-| F13c-2 | Mejoras de la usuaria: cajas de Inicio y sus listas (N-180) | `fase-13c/inicio` (desde `main` tras F13c-1) | ⬜ | — |
+| F13c-1 | Mejoras de la usuaria: la ficha del estudiante como centro (suspender, justificar, corregir, casos) y WhatsApp al apoderado (U7, U11 a U14; N-178, N-179) | `fase-13c/ficha-estudiante` | 🔀 Fusionada (PR #25), migración en la nube | [F13c-1](F13c-ficha-estudiante.md) |
+| F13c-2 | Mejoras de la usuaria: Inicio muestra suspendidos hoy, casos por revisar y últimas justificaciones, con sus listas y el contador del menú (U11 a U13; N-180) | `fase-13c/inicio` | ✅ Cerrada; falta el PR y `db push` de 1 migración | [F13c-2](F13c-inicio.md) |
 | F12 | E4: sin conexión y limpieza | — | ⬜ | — |
 
 ## Cómo se actualiza
