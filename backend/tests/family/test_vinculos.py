@@ -8,6 +8,7 @@ from app.core.errors import ApiError
 from tests.conftest import CABECERAS, SupabaseFalso
 
 OP = "99999999-0000-0000-0000-000000000b01"
+AULA_ID = "44444444-0000-0000-0000-000000000001"
 VIN = "77777777-0000-0000-0000-000000000001"
 EST = "33333333-0000-0000-0000-000000000001"
 APO = "aaaaaaaa-0000-0000-0000-000000000001"
@@ -37,6 +38,13 @@ def test_bandeja_por_estado_y_busqueda(cliente: TestClient, supabase: SupabaseFa
     supabase.respuestas["vinculos_listar"] = {
         "total": 1,
         "pendientes": 3,
+        "conteos": {
+            "pendientes": 3,
+            "aprobados": 10,
+            "rechazados": 1,
+            "revocados": 0,
+            "retirados": 2,
+        },
         "filas": [
             {
                 "id": VIN,
@@ -58,15 +66,23 @@ def test_bandeja_por_estado_y_busqueda(cliente: TestClient, supabase: SupabaseFa
     todos = cliente.get("/api/v1/vinculos?estado=TODOS", headers=CABECERAS)
     invalido = cliente.get("/api/v1/vinculos?estado=OTRO", headers=CABECERAS)
     assert respuesta.json()["filas"][0]["dias_habiles_espera"] == 8
+    assert respuesta.json()["conteos"]["aprobados"] == 10
     assert supabase.llamadas[0][1] == {
         "p_estado": "PENDIENTE",
         "p_busqueda": "quispe",
         "p_limite": 50,
         "p_desplazamiento": 0,
+        "p_aula_id": None,
     }
     assert todos.status_code == 200
     assert supabase.llamadas[1][1]["p_estado"] is None
     assert invalido.status_code == 422
+
+    # N-182: por el aula con la que coincidió la solicitud.
+    por_aula = cliente.get(f"/api/v1/vinculos?aula_id={AULA_ID}", headers=CABECERAS)
+    assert por_aula.status_code == 200
+    assert supabase.llamadas[-1][1]["p_aula_id"] == AULA_ID
+    assert cliente.get("/api/v1/vinculos?aula_id=no-es-uuid", headers=CABECERAS).status_code == 422
 
 
 def test_aprobar_exige_la_verificacion(cliente: TestClient, supabase: SupabaseFalso) -> None:
