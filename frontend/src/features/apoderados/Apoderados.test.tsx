@@ -136,7 +136,7 @@ describe('SolicitudesApoderadosPage', () => {
     const cajas = await screen.findByRole('group', { name: 'Solicitudes por estado' })
     const textos = within(cajas)
       .getAllByRole('button')
-      .map((b) => b.textContent?.replace(/\s+/g, ' ').trim())
+      .map((b) => Array.from(b.querySelectorAll('span'), (e) => e.textContent).join(' '))
     expect(textos).toEqual([
       'Pendientes 2',
       'Aprobadas 10',

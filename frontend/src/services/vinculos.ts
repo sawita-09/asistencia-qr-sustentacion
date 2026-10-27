@@ -16,6 +16,8 @@ export const servicioVinculos = {
     filtros: {
       estado: EstadoVinculo | 'TODOS'
       buscar?: string
+      /** N-182: el aula con la que coincidió la solicitud. */
+      aula_id?: string
       limite: number
       desplazamiento: number
     },
