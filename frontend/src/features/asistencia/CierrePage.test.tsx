@@ -41,7 +41,14 @@ describe('CierrePage', () => {
       ...VISTA,
       aulas: [
         ...VISTA.aulas,
-        { aula_id: 'aula-1b', aula: '1.º B', estado: 'LISTA', con_ingreso: 10, sin_ingreso: 2, cierre: null },
+        {
+          aula_id: 'aula-1b',
+          aula: '1.º B',
+          estado: 'LISTA',
+          con_ingreso: 10,
+          sin_ingreso: 2,
+          cierre: null,
+        },
       ],
     })
     vi.spyOn(servicioAsistencia, 'pendientes').mockResolvedValue({
@@ -54,7 +61,9 @@ describe('CierrePage', () => {
     })
     renderizarAutenticado(<CierrePage />)
 
-    expect(await screen.findByText(/Aulas con cierre pendiente hoy/)).toHaveTextContent('1.º A (3 sin ingreso)')
+    expect(await screen.findByText(/Aulas con cierre pendiente hoy/)).toHaveTextContent(
+      '1.º A (3 sin ingreso)',
+    )
     // La vista previa es de toda la secundaria: no hay selector de alcance.
     expect(screen.queryByLabelText('Alcance')).toBeNull()
     expect(vistaPrevia.mock.calls[0]![0]).toMatchObject({ alcance: 'SECUNDARIA' })
@@ -90,7 +99,14 @@ describe('CierrePage', () => {
       ...VISTA,
       aulas: [
         ...VISTA.aulas,
-        { aula_id: 'aula-1b', aula: '1.º B', estado: 'LISTA', con_ingreso: 10, sin_ingreso: 2, cierre: null },
+        {
+          aula_id: 'aula-1b',
+          aula: '1.º B',
+          estado: 'LISTA',
+          con_ingreso: 10,
+          sin_ingreso: 2,
+          cierre: null,
+        },
       ],
     })
     vi.spyOn(servicioAsistencia, 'pendientes').mockResolvedValue({ fecha: '2026-10-20', aulas: [] })
@@ -101,6 +117,7 @@ describe('CierrePage', () => {
     expect(within(primero).getByRole('checkbox', { name: /1\.º B/ })).toBeChecked()
     expect(screen.getByRole('button', { name: 'Cerrar 2 aula(s)' })).toBeEnabled()
   })
+})
 
 describe('CierrePage · deshacer (RF-ASI-13)', () => {
   const CERRADA: ResultadoCierre = {

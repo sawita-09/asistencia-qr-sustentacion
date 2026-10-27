@@ -209,6 +209,7 @@ describe('MovimientosPage reorganizada (N-186)', () => {
     vi.spyOn(servicioMovimientos, 'fuera').mockResolvedValue(FUERA)
     vi.spyOn(servicioMovimientos, 'permanencias').mockResolvedValue({
       fecha: HOY,
+      generado_en: '2026-10-27T15:00:00Z',
       permanencias: [],
     })
     renderizarAutenticado(<MovimientosPage />)

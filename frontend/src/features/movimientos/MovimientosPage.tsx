@@ -1,5 +1,5 @@
 import { ArrowLeftRight } from 'lucide-react'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 
 import { Aviso } from '../../components/Aviso'
 import { Boton } from '../../components/Boton'
@@ -8,10 +8,10 @@ import { Cargando } from '../../components/Cargando'
 import { Insignia } from '../../components/Insignia'
 import { useConsulta } from '../../hooks/useConsulta'
 import { servicioCorrecciones } from '../../services/correcciones'
+import { servicioMovimientos } from '../../services/movimientos'
 import { ETIQUETA_PERMANENCIA, type Permanencia } from '../../types/asistencia'
 import { ETIQUETA_TIPO_HECHO, type DiaEstudiante } from '../../types/correcciones'
 import type { EstudianteResumen } from '../../types/estudiantes'
-import { textoAula } from '../estudiantes/aula'
 import { BuscadorEstudiante } from '../estudiantes/BuscadorEstudiante'
 import { horaCorta, hoyIso, instanteLegible } from '../organizacion/formato'
 import {
@@ -45,18 +45,26 @@ const TEXTO_ACCION: Record<AccionMovimiento, string> = {
 
 /**
  * Movimientos (E2, RF-SAL-01 a 05): salidas anticipadas y temporales, retornos,
- * conversiones y reingresos, siempre con motivo y quién autoriza. Arriba, quién
- * está fuera ahora; abajo, el día de un estudiante. ADMIN y AUXILIAR.
+ * conversiones y reingresos, siempre con motivo y quién autoriza. Arriba, el
+ * estudiante y su estado de hoy; abajo, «Fuera ahora» y «Permanencias» (N-186).
+ * ADMIN y AUXILIAR.
  */
 export function MovimientosPage() {
   const [elegido, setElegido] = useState<EstudianteResumen | null>(null)
   const [fecha, setFecha] = useState(hoyIso())
   const [mensaje, setMensaje] = useState<string | null>(null)
   const [version, setVersion] = useState(0)
+  const [pestana, setPestana] = useState<'fuera' | 'permanencias'>('fuera')
+  const idPestanas = useId()
 
   const dia = useConsulta(`movimientos-dia:${elegido?.id ?? ''}|${fecha}|${version}`, (senal) =>
     elegido && fecha ? servicioCorrecciones.dia(elegido.id, fecha, senal) : Promise.resolve(null),
   )
+  // Solo para el contador de la pestaña; el panel hace su propia consulta.
+  const fuera = useConsulta(`movimientos-fuera-contador:${version}`, (senal) =>
+    servicioMovimientos.fuera({}, senal),
+  )
+  const fueraAhora = fuera.datos?.filas.length ?? 0
 
   function completar(texto: string) {
     setMensaje(texto)
@@ -79,10 +87,7 @@ export function MovimientosPage() {
 
       {mensaje ? <Aviso tipo="exito">{mensaje}</Aviso> : null}
 
-      <PanelFuera version={version} alCompletar={completar} />
-
-      <PanelPermanencias version={version} alCompletar={completar} />
-
+      {/* N-186: lo más usado arriba: buscar al estudiante, con la fecha al lado. */}
       <section
         aria-labelledby="titulo-estudiante"
         className="flex flex-col gap-4 rounded-lg border border-borde bg-superficie p-4"
@@ -90,41 +95,33 @@ export function MovimientosPage() {
         <h2 id="titulo-estudiante" className="text-base font-semibold text-texto">
           Registrar un movimiento
         </h2>
-        <BuscadorEstudiante
-          elegido={elegido}
-          alElegir={(e) => {
-            setElegido(e)
-            setMensaje(null)
-          }}
-        />
+        <div className="grid gap-3 sm:grid-cols-[1fr_12rem] sm:items-end">
+          <BuscadorEstudiante
+            elegido={elegido}
+            alElegir={(e) => {
+              setElegido(e)
+              setMensaje(null)
+            }}
+            focoInicial
+          />
+          <Campo
+            etiqueta="Fecha"
+            type="date"
+            max={hoyIso()}
+            value={fecha}
+            onChange={(e) => {
+              setFecha(e.target.value)
+              setMensaje(null)
+            }}
+          />
+        </div>
+        {fecha !== hoyIso() ? (
+          <Aviso tipo="info">
+            Fecha pasada: solo para cargar lo anotado en papel. La hora real es obligatoria.
+          </Aviso>
+        ) : null}
         {elegido ? (
           <>
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <p className="text-sm">
-                <span className="font-semibold text-texto">
-                  {elegido.apellidos}, {elegido.nombres}
-                </span>{' '}
-                <span className="text-texto-suave">
-                  · {elegido.codigo} · {textoAula(elegido)}
-                </span>
-              </p>
-              <Campo
-                etiqueta="Fecha"
-                type="date"
-                max={hoyIso()}
-                value={fecha}
-                onChange={(e) => {
-                  setFecha(e.target.value)
-                  setMensaje(null)
-                }}
-                className="sm:w-48"
-              />
-            </div>
-            {fecha !== hoyIso() ? (
-              <Aviso tipo="info">
-                Fecha pasada: solo para cargar lo anotado en papel. La hora real es obligatoria.
-              </Aviso>
-            ) : null}
             {dia.error ? <Aviso tipo="error">{dia.error}</Aviso> : null}
             {dia.cargando && !dia.datos ? <Cargando texto="Cargando el día…" /> : null}
             {dia.datos ? (
@@ -137,6 +134,50 @@ export function MovimientosPage() {
           </>
         ) : null}
       </section>
+
+      <div className="flex flex-col gap-3">
+        <div
+          role="tablist"
+          aria-label="Listas del día"
+          className="flex gap-1 border-b border-borde"
+        >
+          {(
+            [
+              ['fuera', fueraAhora > 0 ? `Fuera ahora (${fueraAhora})` : 'Fuera ahora'],
+              ['permanencias', 'Permanencias'],
+            ] as const
+          ).map(([clave, texto]) => (
+            <button
+              key={clave}
+              id={`${idPestanas}-${clave}`}
+              type="button"
+              role="tab"
+              aria-selected={pestana === clave}
+              aria-controls={`${idPestanas}-panel`}
+              tabIndex={pestana === clave ? 0 : -1}
+              onClick={() => setPestana(clave)}
+              className={`-mb-px min-h-11 border-b-2 px-3 text-sm font-medium ${
+                pestana === clave
+                  ? 'border-primario text-primario'
+                  : 'border-transparent text-texto-suave hover:text-texto'
+              }`}
+            >
+              {texto}
+            </button>
+          ))}
+        </div>
+        <div
+          id={`${idPestanas}-panel`}
+          role="tabpanel"
+          aria-labelledby={`${idPestanas}-${pestana}`}
+        >
+          {pestana === 'fuera' ? (
+            <PanelFuera version={version} alCompletar={completar} />
+          ) : (
+            <PanelPermanencias version={version} alCompletar={completar} />
+          )}
+        </div>
+      </div>
     </div>
   )
 }
@@ -158,13 +199,28 @@ function DiaMovimientos({
   const cerrar = () => setAbierto(null)
   const prevista = convertible?.autorizacion?.hora_prevista_retorno ?? null
 
+  const vigentes = dia.hechos.filter((h) => !h.anulado_en)
+  const ultimo = vigentes[vigentes.length - 1]
+  const desde = ultimo
+    ? ultimo.tipo === 'SALIDA_AUTOMATICA'
+      ? horaCorta(ultimo.hora_programada)
+      : horaCorta(ultimo.hora_observada)
+    : null
+
   return (
-    <div className="flex flex-col gap-4">
+    <section
+      aria-label="Estado de hoy"
+      className="flex flex-col gap-4 rounded-lg border border-borde bg-fondo p-4"
+    >
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-texto-suave">Ahora:</span>
         <Insignia tono={TONO_PERMANENCIA[permanencia]}>
           {ETIQUETA_PERMANENCIA[permanencia]}
         </Insignia>
+        {desde && permanencia !== 'SIN_INGRESO' ? (
+          <span className="text-texto">
+            {ETIQUETA_PERMANENCIA[permanencia]} desde las {desde}
+          </span>
+        ) : null}
       </div>
       {bloqueo ? <Aviso tipo="info">{bloqueo}</Aviso> : null}
 
@@ -187,12 +243,12 @@ function DiaMovimientos({
         </div>
       ) : null}
 
-      <section className="flex flex-col gap-1">
-        <h3 className="text-sm font-semibold text-texto">Registros del día</h3>
+      <div className="flex flex-col gap-1">
+        <h3 className="text-sm font-semibold text-texto">Línea de tiempo del día</h3>
         {dia.hechos.length === 0 ? (
           <p className="text-sm text-texto-suave">No hay ingresos ni salidas registrados.</p>
         ) : (
-          <ol className="divide-y divide-borde">
+          <ol aria-label="Línea de tiempo" className="divide-y divide-borde">
             {dia.hechos.map((h) => (
               <li key={h.id} className="flex flex-col gap-1 py-2 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
@@ -226,7 +282,7 @@ function DiaMovimientos({
             ))}
           </ol>
         )}
-      </section>
+      </div>
 
       {abierto === 'TEMPORAL' || abierto === 'ANTICIPADA' || abierto === 'REINGRESO' ? (
         <DialogoSalidaAutorizada
@@ -264,6 +320,6 @@ function DiaMovimientos({
           alCompletar={alCompletar}
         />
       ) : null}
-    </div>
+    </section>
   )
 }

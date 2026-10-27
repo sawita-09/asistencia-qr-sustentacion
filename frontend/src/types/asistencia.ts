@@ -113,6 +113,8 @@ export type AulaCierre = {
   cierre: { id: string; hora_efectiva: string; faltas: number; presentes: number } | null
 }
 
+export type ResultadoCierreAulas = { fecha: string; aulas: AulaCierre[] }
+
 export type ResultadoDeshacerCierre = AulaCierre & { revertidos: number }
 
 export type ResultadoCierre = { fecha: string; alcance: AlcanceCierre; aulas: AulaCierre[] }

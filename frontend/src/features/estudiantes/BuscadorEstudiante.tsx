@@ -11,10 +11,12 @@ import { textoAula } from './aula'
 type Props = {
   elegido: EstudianteResumen | null
   alElegir: (estudiante: EstudianteResumen) => void
+  /** La pantalla empieza en el buscador (N-186: Movimientos). */
+  focoInicial?: boolean
 }
 
 /** Búsqueda rápida de un estudiante (nombres, ID o documento) para elegirlo en un formulario. */
-export function BuscadorEstudiante({ elegido, alElegir }: Props) {
+export function BuscadorEstudiante({ elegido, alElegir, focoInicial = false }: Props) {
   const [texto, setTexto] = useState('')
   const [buscar, setBuscar] = useState('')
 
@@ -36,6 +38,7 @@ export function BuscadorEstudiante({ elegido, alElegir }: Props) {
         type="search"
         icono={Search}
         placeholder="Apellidos, nombres, ID o documento"
+        autoFocus={focoInicial}
         value={texto}
         onChange={(e) => setTexto(e.target.value)}
       />
