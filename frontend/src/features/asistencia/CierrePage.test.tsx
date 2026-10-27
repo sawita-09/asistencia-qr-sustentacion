@@ -34,37 +34,73 @@ const VISTA: ResultadoCierre = {
 afterEach(() => vi.restoreAllMocks())
 
 describe('CierrePage', () => {
-  test('muestra la vista previa, los pendientes y cierra solo las aulas listas', async () => {
+  test('casillas por grado: «Todas» marca solo las cerrables y se cierran las marcadas (N-185)', async () => {
     vi.spyOn(servicioOrganizacion, 'listarAnios').mockResolvedValue([ANIO_2026])
     vi.spyOn(servicioOrganizacion, 'listarAulas').mockResolvedValue([AULA_1A])
-    vi.spyOn(servicioAsistencia, 'vistaPreviaCierre').mockResolvedValue(VISTA)
+    const vistaPrevia = vi.spyOn(servicioAsistencia, 'vistaPreviaCierre').mockResolvedValue({
+      ...VISTA,
+      aulas: [
+        ...VISTA.aulas,
+        { aula_id: 'aula-1b', aula: '1.º B', estado: 'LISTA', con_ingreso: 10, sin_ingreso: 2, cierre: null },
+      ],
+    })
     vi.spyOn(servicioAsistencia, 'pendientes').mockResolvedValue({
       fecha: '2026-10-20',
       aulas: [{ aula_id: AULA_1A.id, aula: '1.º A', sin_ingreso: 3 }],
     })
-    const cerrar = vi.spyOn(servicioAsistencia, 'cerrar').mockResolvedValue({
-      ...VISTA,
-      aulas: [{ ...VISTA.aulas[0]!, estado: 'CERRADA' }, VISTA.aulas[1]!],
+    const cerrar = vi.spyOn(servicioAsistencia, 'cerrarAulas').mockResolvedValue({
+      fecha: '2026-10-20',
+      aulas: [{ ...VISTA.aulas[0]!, estado: 'CERRADA' }],
     })
     renderizarAutenticado(<CierrePage />)
 
-    expect(await screen.findByText(/Aulas con cierre pendiente hoy/)).toHaveTextContent(
-      '1.º A (3 sin ingreso)',
-    )
-    expect(await screen.findByText('Lista para cerrar')).toBeInTheDocument()
-    expect(screen.getByText(/Todavía no/)).toBeInTheDocument()
+    expect(await screen.findByText(/Aulas con cierre pendiente hoy/)).toHaveTextContent('1.º A (3 sin ingreso)')
+    // La vista previa es de toda la secundaria: no hay selector de alcance.
+    expect(screen.queryByLabelText('Alcance')).toBeNull()
+    expect(vistaPrevia.mock.calls[0]![0]).toMatchObject({ alcance: 'SECUNDARIA' })
+
+    const primero = await screen.findByRole('group', { name: '1.º grado' })
+    const segundo = screen.getByRole('group', { name: '2.º grado' })
+    // La que no se puede cerrar hoy se muestra con su motivo y no se marca.
+    const antes = within(segundo).getByRole('checkbox', { name: /2\.º A/ })
+    expect(antes).toBeDisabled()
+    expect(segundo).toHaveTextContent('Todavía no')
+    expect(screen.getByRole('button', { name: /^Cerrar/ })).toBeDisabled()
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Todas las aulas' }))
+    expect(within(primero).getByRole('checkbox', { name: /1\.º A/ })).toBeChecked()
+    expect(within(primero).getByRole('checkbox', { name: /1\.º B/ })).toBeChecked()
+    expect(antes).not.toBeChecked()
+    await userEvent.click(within(primero).getByRole('checkbox', { name: /1\.º B/ }))
+    expect(screen.getByRole('checkbox', { name: 'Todas las aulas' })).not.toBeChecked()
 
     await userEvent.click(screen.getByRole('button', { name: 'Cerrar 1 aula(s)' }))
     const dialogo = screen.getByRole('dialog')
     expect(dialogo).toHaveTextContent('3 estudiante(s) quedarán con falta')
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Cerrar ahora' }))
 
-    expect(await screen.findByText(/1 aula\(s\) cerrada\(s\), 1 sin cambios/)).toBeInTheDocument()
-    const [operationId, datos] = cerrar.mock.calls[0]!
-    expect(operationId).toMatch(/^[0-9a-f-]{36}$/)
-    expect(datos.alcance).toBe('SECUNDARIA')
+    expect(await screen.findByText(/1 aula\(s\) cerrada\(s\)/)).toBeInTheDocument()
+    expect(cerrar.mock.calls[0]![1]).toEqual({ fecha: expect.any(String), aula_ids: [AULA_1A.id] })
   })
-})
+
+  test('«Todo el grado» marca las cerrables de ese grado', async () => {
+    vi.spyOn(servicioOrganizacion, 'listarAnios').mockResolvedValue([ANIO_2026])
+    vi.spyOn(servicioOrganizacion, 'listarAulas').mockResolvedValue([AULA_1A])
+    vi.spyOn(servicioAsistencia, 'vistaPreviaCierre').mockResolvedValue({
+      ...VISTA,
+      aulas: [
+        ...VISTA.aulas,
+        { aula_id: 'aula-1b', aula: '1.º B', estado: 'LISTA', con_ingreso: 10, sin_ingreso: 2, cierre: null },
+      ],
+    })
+    vi.spyOn(servicioAsistencia, 'pendientes').mockResolvedValue({ fecha: '2026-10-20', aulas: [] })
+    renderizarAutenticado(<CierrePage />)
+    const primero = await screen.findByRole('group', { name: '1.º grado' })
+    await userEvent.click(within(primero).getByRole('checkbox', { name: 'Todo el grado' }))
+    expect(within(primero).getByRole('checkbox', { name: /1\.º A/ })).toBeChecked()
+    expect(within(primero).getByRole('checkbox', { name: /1\.º B/ })).toBeChecked()
+    expect(screen.getByRole('button', { name: 'Cerrar 2 aula(s)' })).toBeEnabled()
+  })
 
 describe('CierrePage · deshacer (RF-ASI-13)', () => {
   const CERRADA: ResultadoCierre = {

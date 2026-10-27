@@ -203,3 +203,44 @@ describe('MovimientosPage', () => {
     expect(await screen.findByText('Movimiento anulado.')).toBeInTheDocument()
   })
 })
+
+describe('MovimientosPage reorganizada (N-186)', () => {
+  test('el buscador va arriba con foco; «Fuera ahora» y «Permanencias» son pestañas', async () => {
+    vi.spyOn(servicioMovimientos, 'fuera').mockResolvedValue(FUERA)
+    vi.spyOn(servicioMovimientos, 'permanencias').mockResolvedValue({
+      fecha: HOY,
+      permanencias: [],
+    })
+    renderizarAutenticado(<MovimientosPage />)
+
+    expect(screen.getByLabelText('Estudiante')).toHaveFocus()
+    expect(await screen.findByRole('tab', { name: 'Fuera ahora (1)' })).toBeInTheDocument()
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([
+      'Fuera ahora (1)',
+      'Permanencias',
+    ])
+    expect(await screen.findByRole('region', { name: 'Fuera ahora' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Permanencias autorizadas' })).toBeNull()
+    await userEvent.click(screen.getByRole('tab', { name: 'Permanencias' }))
+    expect(
+      await screen.findByRole('region', { name: 'Permanencias autorizadas' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Fuera ahora' })).toBeNull()
+  })
+
+  test('al elegir, la tarjeta muestra el estado, la línea de tiempo y solo lo que aplica', async () => {
+    vi.spyOn(servicioMovimientos, 'fuera').mockResolvedValue({ ...FUERA, filas: [] })
+    vi.spyOn(servicioCorrecciones, 'dia').mockResolvedValue(
+      dia({ permanencia: 'DENTRO', hechos: [hecho('h-ingreso', 'INGRESO', '07:42:00')] }),
+    )
+    renderizarAutenticado(<MovimientosPage />)
+    await elegirEstudiante()
+    const tarjeta = await screen.findByRole('region', { name: 'Estado de hoy' })
+    expect(tarjeta).toHaveTextContent('Dentro desde las 07:42')
+    expect(within(tarjeta).getByRole('button', { name: 'Salida temporal' })).toBeInTheDocument()
+    expect(within(tarjeta).queryByRole('button', { name: 'Registrar retorno' })).toBeNull()
+    expect(within(tarjeta).getByRole('list', { name: 'Línea de tiempo' })).toHaveTextContent(
+      'Ingreso · 07:42',
+    )
+  })
+})
