@@ -3,9 +3,10 @@ import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
+import { servicioOrganizacion } from '../../services/organizacion'
 import { servicioVinculos } from '../../services/vinculos'
 import type { DetalleVinculo, FilaVinculo, Vinculo } from '../../types/vinculos'
-import { ADMIN, renderizarAutenticado } from '../organizacion/pruebas'
+import { ADMIN, ANIO_2026, AULA_1A, renderizarAutenticado } from '../organizacion/pruebas'
 import { DetalleSolicitudPage } from './DetalleSolicitudPage'
 import { SeccionApoderados } from './SeccionApoderados'
 import { SolicitudesApoderadosPage } from './SolicitudesApoderadosPage'
@@ -25,6 +26,13 @@ const FILA: FilaVinculo = {
   solicitante: 'Rosa Prueba',
   estudiante: { codigo: 'EST-000001', apellidos: 'Quispe', nombres: 'Ana' },
   propia: false,
+}
+
+const CONTEOS = { pendientes: 2, aprobados: 10, rechazados: 1, revocados: 0, retirados: 3 }
+
+function organizacion() {
+  vi.spyOn(servicioOrganizacion, 'listarAnios').mockResolvedValue([ANIO_2026])
+  vi.spyOn(servicioOrganizacion, 'listarAulas').mockResolvedValue([AULA_1A])
 }
 
 const VINCULO: Vinculo = {
@@ -91,8 +99,10 @@ describe('SolicitudesApoderadosPage', () => {
     const listar = vi.spyOn(servicioVinculos, 'listar').mockResolvedValue({
       total: 2,
       pendientes: 2,
+      conteos: CONTEOS,
       filas: [FILA, { ...FILA, id: 'v-2', dias_habiles_espera: 1, propia: true }],
     })
+    organizacion()
     renderizarAutenticado(<SolicitudesApoderadosPage />, AUXILIAR)
 
     expect(await screen.findByText('2 pendiente(s)')).toBeInTheDocument()
@@ -104,7 +114,54 @@ describe('SolicitudesApoderadosPage', () => {
 
     await userEvent.selectOptions(screen.getByLabelText('Estado'), 'APROBADO')
     expect(listar).toHaveBeenLastCalledWith(
-      { estado: 'APROBADO', buscar: undefined, limite: 30, desplazamiento: 0 },
+      expect.objectContaining({
+        estado: 'APROBADO',
+        buscar: undefined,
+        limite: 30,
+        desplazamiento: 0,
+      }),
+      expect.anything(),
+    )
+  })
+
+  test('las cajas cuentan toda la institución y al tocarlas filtran; el aula también filtra (N-182)', async () => {
+    const listar = vi.spyOn(servicioVinculos, 'listar').mockResolvedValue({
+      total: 1,
+      pendientes: 2,
+      conteos: CONTEOS,
+      filas: [FILA],
+    })
+    organizacion()
+    renderizarAutenticado(<SolicitudesApoderadosPage />, AUXILIAR)
+    const cajas = await screen.findByRole('group', { name: 'Solicitudes por estado' })
+    const textos = within(cajas)
+      .getAllByRole('button')
+      .map((b) => Array.from(b.querySelectorAll('span'), (e) => e.textContent).join(' '))
+    expect(textos).toEqual([
+      'Pendientes 2',
+      'Aprobadas 10',
+      'Rechazadas 1',
+      'Revocadas 0',
+      'Retiradas 3',
+    ])
+    expect(within(cajas).getByRole('button', { name: /Pendientes/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    await userEvent.type(screen.getByLabelText('Buscar'), 'quispe')
+    await userEvent.click(within(cajas).getByRole('button', { name: /Aprobadas/ }))
+    expect(screen.getByLabelText('Estado')).toHaveValue('APROBADO')
+    // Tocar una caja limpia la búsqueda y vuelve a la primera página.
+    expect(screen.getByLabelText('Buscar')).toHaveValue('')
+    expect(listar).toHaveBeenLastCalledWith(
+      expect.objectContaining({ estado: 'APROBADO', buscar: undefined, desplazamiento: 0 }),
+      expect.anything(),
+    )
+
+    await userEvent.selectOptions(await screen.findByLabelText('Aula'), AULA_1A.id)
+    expect(listar).toHaveBeenLastCalledWith(
+      expect.objectContaining({ aula_id: AULA_1A.id, desplazamiento: 0 }),
       expect.anything(),
     )
   })

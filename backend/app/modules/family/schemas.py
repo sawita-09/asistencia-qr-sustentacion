@@ -142,9 +142,20 @@ class FilaVinculo(BaseModel):
     propia: bool
 
 
+class ConteosVinculos(BaseModel):
+    """N-182: por estado, de toda la institución (no dependen de los filtros)."""
+
+    pendientes: int
+    aprobados: int
+    rechazados: int
+    revocados: int
+    retirados: int
+
+
 class BandejaVinculos(BaseModel):
     total: int
     pendientes: int
+    conteos: ConteosVinculos
     filas: list[FilaVinculo]
 
 

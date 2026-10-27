@@ -11,10 +11,20 @@ import { Selector } from '../../components/Selector'
 import { useConsulta } from '../../hooks/useConsulta'
 import { servicioVinculos } from '../../services/vinculos'
 import { ETIQUETA_PARENTESCO, type EstadoVinculo } from '../../types/familia'
-import { ETIQUETA_ESTADO_SOLICITUD } from '../../types/vinculos'
+import { ETIQUETA_ESTADO_SOLICITUD, type ConteosVinculos } from '../../types/vinculos'
+import { useAulas } from '../estudiantes/useAulas'
+import { useAnioElegido } from '../organizacion/useAnioElegido'
 import { instanteLegible } from '../organizacion/formato'
 
 const POR_PAGINA = 30
+/** N-182: una caja por estado, en este orden. */
+const CAJAS: [EstadoVinculo, keyof ConteosVinculos, string][] = [
+  ['PENDIENTE', 'pendientes', 'Pendientes'],
+  ['APROBADO', 'aprobados', 'Aprobadas'],
+  ['RECHAZADO', 'rechazados', 'Rechazadas'],
+  ['REVOCADO', 'revocados', 'Revocadas'],
+  ['RETIRADO', 'retirados', 'Retiradas'],
+]
 /** N-124: orientación de cinco días hábiles. */
 const DIAS_ORIENTACION = 5
 
@@ -25,10 +35,14 @@ const DIAS_ORIENTACION = 5
 export function SolicitudesApoderadosPage() {
   const [estado, setEstado] = useState<EstadoVinculo | 'TODOS'>('PENDIENTE')
   const [buscar, setBuscar] = useState('')
+  const [aulaId, setAulaId] = useState('')
   const [pagina, setPagina] = useState(0)
+  const anios = useAnioElegido()
+  const aulas = useAulas(anios.elegido?.id ?? null)
   const filtros = {
     estado,
     buscar: buscar.trim() || undefined,
+    aula_id: aulaId || undefined,
     limite: POR_PAGINA,
     desplazamiento: pagina * POR_PAGINA,
   }
@@ -53,7 +67,39 @@ export function SolicitudesApoderadosPage() {
         </p>
       </div>
 
-      <div className="grid gap-4 rounded-lg border border-borde bg-superficie p-4 sm:grid-cols-2">
+      {bandeja.datos ? (
+        <div
+          role="group"
+          aria-label="Solicitudes por estado"
+          className="grid grid-cols-2 gap-3 sm:grid-cols-5"
+        >
+          {CAJAS.map(([valor, clave, texto]) => (
+            <button
+              key={valor}
+              type="button"
+              aria-pressed={estado === valor}
+              onClick={() => {
+                // Tocar una caja filtra por ese estado y limpia la búsqueda (N-182).
+                setEstado(valor)
+                setBuscar('')
+                setPagina(0)
+              }}
+              className={`flex flex-col gap-1 rounded-lg border p-3 text-left ${
+                estado === valor
+                  ? 'border-primario bg-primario-suave'
+                  : 'border-borde bg-superficie hover:bg-fondo'
+              }`}
+            >
+              <span className="text-xs font-medium text-texto-suave">{texto}</span>
+              <span className="text-2xl font-semibold text-texto">
+                {bandeja.datos?.conteos[clave] ?? 0}
+              </span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      <div className="grid gap-4 rounded-lg border border-borde bg-superficie p-4 sm:grid-cols-3">
         <Selector
           etiqueta="Estado"
           value={estado}
@@ -79,6 +125,22 @@ export function SolicitudesApoderadosPage() {
           placeholder="Apoderado, estudiante o ID"
           maxLength={100}
         />
+        <Selector
+          etiqueta="Aula"
+          value={aulaId}
+          onChange={(e) => {
+            setAulaId(e.target.value)
+            setPagina(0)
+          }}
+          ayuda="El aula con la que coincidió la solicitud."
+        >
+          <option value="">Todas las aulas</option>
+          {aulas.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.nombre}
+            </option>
+          ))}
+        </Selector>
       </div>
 
       {bandeja.error ? <Aviso tipo="error">{bandeja.error}</Aviso> : null}

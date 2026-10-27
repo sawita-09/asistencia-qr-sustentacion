@@ -34,8 +34,10 @@ async def listar(
     buscar: Annotated[str | None, Query(max_length=100)] = None,
     limite: Annotated[int, Query(ge=1, le=100)] = 50,
     desplazamiento: Annotated[int, Query(ge=0)] = 0,
+    aula_id: UUID | None = None,
 ) -> BandejaVinculos:
-    """Bandeja: pendientes de la más antigua a la más reciente (N-124)."""
+    """Bandeja: pendientes de la más antigua a la más reciente (N-124). Con `aula_id`, las que
+    coincidieron con esa aula (N-182)."""
     resultado = await cliente.rpc(
         "vinculos_listar",
         {
@@ -43,6 +45,7 @@ async def listar(
             "p_busqueda": buscar,
             "p_limite": limite,
             "p_desplazamiento": desplazamiento,
+            "p_aula_id": str(aula_id) if aula_id else None,
         },
         token,
         request_id,

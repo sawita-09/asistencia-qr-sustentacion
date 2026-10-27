@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.40 — 24 de octubre de 2026**.
+Versión documental: **2.41 — 27 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -1156,6 +1156,8 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-178 | **La ficha del estudiante como centro (decidido el 24-10-2026, F13c, U11 a U14):** el administrador y el auxiliar registran desde la ficha una **suspensión**, una **justificación** y la **corrección de un día**, y resuelven sus **casos en revisión abiertos**; arriba se ve si está suspendido y hasta cuándo. **Levantar** una suspensión y **autorizar una excepción** siguen siendo solo del administrador (§5). «Corrección del día» pasa a llamarse **«Corregir asistencia»** (mismas reglas) y se abre también desde cada fila de la relación diaria y, como atajo discreto («Más…»), la justificación desde el registro manual, con el estudiante y la fecha ya puestos. El docente no ve estas acciones |
 | N-179 | **WhatsApp al apoderado (decidido el 24-10-2026, F13c, U7, precisa §12.2):** botón junto a cada apoderado con vínculo **aprobado**, solo para el administrador y el auxiliar. Abre WhatsApp (`wa.me`) con un texto inicial editable («Buenos días, le escribimos de la I. E. N.º 88021 «Alfonso Ugarte» sobre {nombres del estudiante}.»); escribe una persona, no un bot. El sistema no ve ni guarda el mensaje y **no se audita** (no sabe si se envió). Se recomienda usar un celular institucional. El borrador del aviso de privacidad (N-115) informa que la institución puede escribir por WhatsApp al celular registrado |
 | N-180 | **Lo que hay que mirar hoy, en Inicio (decidido el 24-10-2026, F13c, U11 a U13):** cajas **Suspendidos hoy** (suspensiones vigentes hoy, con su lista), **Casos por revisar** (solo si hay alguno) y **Últimas justificaciones** (las cinco vigentes más recientes, con «Ver todas»: lista con filtros por estado, fecha y aula). Un contador de casos abiertos en el menú. Los casos **no** generan avisos en la campana (una incorporación retroactiva puede abrir muchos a la vez). Solo el administrador y el auxiliar |
+| N-181 | **Aviso de solicitud nueva (decidido el 27-10-2026, F13d, U6, precisa N-125):** al registrarse una solicitud de apoderado, un aviso interno en la campana del administrador y de cada auxiliar activo («Nueva solicitud de apoderado: *estudiante* (aula)»), que abre la solicitud; cada uno lo marca leído. Uno por solicitud, también si el solicitante es del personal; sin correo; las solicitudes anteriores al cambio no generan avisos. Sin IA |
+| N-182 | **Bandeja por aula y con conteos (decidido el 27-10-2026, F13d, U6 y U8):** la bandeja filtra por el aula con la que coincidió la solicitud y muestra cinco cajas con el conteo de toda la institución (pendientes, aprobadas, rechazadas, revocadas y retiradas); tocar una caja filtra por ese estado |
 
 **Abiertos**
 
@@ -1167,7 +1169,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-21 | **Silueta por sexo en el carnet:** la Base no guarda el sexo del estudiante (N-02). Para imprimir una silueta de hombre y otra de mujer habría que guardarlo (la nómina lo trae; el registro manual tendría que pedirlo) | El carnet lleva una **silueta neutra** |
 | N-166 | **IA en el proyecto (idea del 23-10-2026, no aprobada):** el proyecto académico pide incorporar IA. Ideas que se mantienen como posibles: (1) asistente de consultas del personal en lenguaje natural, donde el modelo solo traduce la pregunta a una consulta de lectura ya existente y nunca ve los datos; (2) ayuda para familias que responde solo con el manual y el aviso de privacidad; (3) alertas tempranas de patrones de asistencia, comparando a cada estudiante con su propia línea base y la de su aula, para que una persona revise. Ninguna envía datos de menores a servicios externos (§3.1 de AGENTS.md, Ley 29733) | No se implementa. Si se aprueba, se registra con un ADR y se planifica como fase propia después de E3 |
 
-Los pendientes nuevos se registran aquí con el siguiente número (N-181…).
+Los pendientes nuevos se registran aquí con el siguiente número (N-183…).
 
 ## 19. Riesgos vigentes
 
@@ -1186,6 +1188,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-181…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.41 — 27 de octubre de 2026
+
+- Reglas de **F13d — solicitudes de apoderados** (U6, U8): aviso en la campana al llegar una solicitud y bandeja con filtro por aula y cajas de conteo. Decisiones **N-181** y **N-182**. Siguiente pendiente: **N-183**.
 
 ### v2.40 — 24 de octubre de 2026
 

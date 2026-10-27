@@ -36,7 +36,21 @@ export type FilaVinculo = {
   propia: boolean
 }
 
-export type BandejaVinculos = { total: number; pendientes: number; filas: FilaVinculo[] }
+/** N-182: por estado, de toda la institución (no dependen de los filtros). */
+export type ConteosVinculos = {
+  pendientes: number
+  aprobados: number
+  rechazados: number
+  revocados: number
+  retirados: number
+}
+
+export type BandejaVinculos = {
+  total: number
+  pendientes: number
+  conteos: ConteosVinculos
+  filas: FilaVinculo[]
+}
 
 export type Vinculo = {
   id: string

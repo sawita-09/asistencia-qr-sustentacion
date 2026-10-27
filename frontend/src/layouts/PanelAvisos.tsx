@@ -6,6 +6,7 @@ import { tieneAlgunRol, useCuenta } from '../auth/contexto'
 import { useConsulta } from '../hooks/useConsulta'
 import { ErrorApi } from '../services/api'
 import { servicioMensual } from '../services/mensual'
+import type { Aviso } from '../types/mensual'
 import { servicioMovimientos } from '../services/movimientos'
 import { instanteLegible } from '../features/organizacion/formato'
 
@@ -18,6 +19,14 @@ const MAXIMO_VISIBLE = 5
  * también les avisa quién no volvió a la hora prevista de una salida temporal
  * (N-52); ese aviso se calcula al consultar y no se marca como leído.
  */
+/** Adónde lleva un aviso, según su tipo (N-181: la solicitud de apoderado). */
+function destinoAviso(a: Aviso): string | null {
+  if (a.tipo === 'SOLICITUD_APODERADO' && typeof a.referencia.vinculo_id === 'string') {
+    return `/apoderados/solicitudes/${a.referencia.vinculo_id}`
+  }
+  return null
+}
+
 export function PanelAvisos() {
   const ubicacion = useLocation()
   const [abierto, setAbierto] = useState(false)
@@ -181,9 +190,18 @@ export function PanelAvisos() {
                       a.leido_en ? '' : 'bg-primario-suave'
                     }`}
                   >
-                    <p className={a.leido_en ? 'text-texto' : 'font-semibold text-texto'}>
-                      {a.titulo}
-                    </p>
+                    {destinoAviso(a) ? (
+                      <Link
+                        to={destinoAviso(a)!}
+                        className={`hover:underline ${a.leido_en ? 'text-texto' : 'font-semibold text-texto'}`}
+                      >
+                        {a.titulo}
+                      </Link>
+                    ) : (
+                      <p className={a.leido_en ? 'text-texto' : 'font-semibold text-texto'}>
+                        {a.titulo}
+                      </p>
+                    )}
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs text-texto-suave">
                         {instanteLegible(a.creado_en)}
