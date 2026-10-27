@@ -6,6 +6,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import { ContextoSesion, type ValorSesion } from '../auth/contexto'
 import type { RolPersonal } from '../types/acceso'
 import { ADMIN } from '../features/organizacion/pruebas'
+import { servicioCorrecciones } from '../services/correcciones'
 import { servicioIncidencias } from '../services/incidencias'
 import { servicioMensual } from '../services/mensual'
 import { servicioVinculos } from '../services/vinculos'
@@ -109,6 +110,21 @@ describe('LayoutAutenticado', () => {
     const enlace = screen.getByRole('link', { name: /Solicitudes de apoderados/ })
     expect(await within(enlace).findByText('3')).toBeInTheDocument()
     expect(enlace).toHaveTextContent('3 pendientes')
+  })
+
+  test('el administrador y el auxiliar ven los casos abiertos en el menú (N-180)', async () => {
+    vi.spyOn(servicioCorrecciones, 'casos').mockResolvedValue({
+      total: 0,
+      abiertos: 4,
+      limite: 1,
+      desplazamiento: 0,
+      filas: [],
+    })
+    como(['AUXILIAR'])
+
+    const enlace = screen.getByRole('link', { name: /Casos en revisión/ })
+    expect(await within(enlace).findByText('4')).toBeInTheDocument()
+    expect(enlace).toHaveTextContent('4 abiertos')
   })
 
   test('al docente no se le consulta el contador', () => {
