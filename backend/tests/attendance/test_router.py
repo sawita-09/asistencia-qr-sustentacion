@@ -219,6 +219,60 @@ def test_cierre_vista_previa_y_ejecucion(cliente: TestClient, supabase: Supabase
     assert invalido.status_code == 422
 
 
+def test_cierre_por_lista_de_aulas(cliente: TestClient, supabase: SupabaseFalso) -> None:
+    """N-185: las aulas marcadas con casillas, cada una con su informe."""
+    otra = "44444444-0000-0000-0000-000000000002"
+    supabase.respuestas["cierre_diario_ejecutar_aulas"] = {
+        "fecha": "2026-10-20",
+        "aulas": [
+            {
+                "aula_id": AULA,
+                "aula": "1.º A",
+                "estado": "CERRADA",
+                "con_ingreso": 20,
+                "sin_ingreso": 3,
+                "cierre": None,
+            },
+            {
+                "aula_id": otra,
+                "aula": "1.º B",
+                "estado": "YA_CERRADA",
+                "con_ingreso": 1,
+                "sin_ingreso": 0,
+                "cierre": None,
+            },
+        ],
+    }
+    ejecucion = cliente.post(
+        "/api/v1/asistencia/cierres/aulas",
+        headers=CABECERAS,
+        json={"operation_id": OP, "fecha": "2026-10-20", "aula_ids": [AULA, otra]},
+    )
+    assert ejecucion.status_code == 201
+    assert [a["estado"] for a in ejecucion.json()["aulas"]] == ["CERRADA", "YA_CERRADA"]
+    assert supabase.llamadas[0][:2] == (
+        "cierre_diario_ejecutar_aulas",
+        {"p_operation_id": OP, "p_fecha": "2026-10-20", "p_aula_ids": [AULA, otra]},
+    )
+
+    for cuerpo in (
+        {"operation_id": OP, "fecha": "2026-10-20", "aula_ids": []},
+        {
+            "operation_id": OP,
+            "fecha": "2026-10-20",
+            "aula_ids": [f"44444444-0000-0000-0000-{n:012d}" for n in range(61)],
+        },
+        {"operation_id": OP, "fecha": "2026-10-20", "aula_ids": ["no-es-uuid"]},
+    ):
+        assert (
+            cliente.post(
+                "/api/v1/asistencia/cierres/aulas", headers=CABECERAS, json=cuerpo
+            ).status_code
+            == 422
+        )
+    assert len(supabase.llamadas) == 1
+
+
 def test_pendientes_relacion_y_motivos(cliente: TestClient, supabase: SupabaseFalso) -> None:
     supabase.respuestas["cierres_pendientes"] = {
         "fecha": "2026-10-20",
