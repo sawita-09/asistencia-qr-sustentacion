@@ -8,7 +8,7 @@ import type {
   ResultadoCierre,
   ResultadoDeshacerCierre,
 } from '../types/asistencia'
-import { solicitar } from './api'
+import { descargar, solicitar } from './api'
 
 export type DatosIngresoManual = {
   estudiante_id: string
@@ -85,4 +85,11 @@ export const servicioAsistencia = {
     }),
   relacion: (filtros: { fecha: string; aula_id?: string; grado?: number }, senal?: AbortSignal) =>
     solicitar<RelacionDiaria>('GET', '/asistencia/relacion', { consulta: filtros, senal }),
+  /** N-183: la misma relación en Excel por hojas (reemplaza al CSV). */
+  relacionExcel: async (filtros: { fecha: string; aula_id?: string; grado?: number }) => {
+    const { blob, nombre } = await descargar('GET', '/asistencia/relacion/excel', {
+      consulta: filtros,
+    })
+    return { blob, nombre: nombre ?? `relacion-diaria-${filtros.fecha}.xlsx` }
+  },
 }

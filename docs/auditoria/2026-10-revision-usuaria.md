@@ -520,6 +520,7 @@ Cada fase, con su rama, sus decisiones registradas en la Base, sus pruebas y su 
 | U11 a U14 | Todo nace del estudiante: suspender, justificar, corregir un día y resolver casos desde la ficha; «Corregir asistencia»; cajas en Inicio; los casos sin avisos en la campana (N-178, N-180) |
 | U7 (detalle) | Texto inicial editable, sin auditoría, solo con vínculo aprobado; el aviso de privacidad lo menciona (N-179) |
 | U6, U8 | Aviso por solicitud al llegar (sin resumen diario, sin avisos hacia atrás); filtro por el aula con la que coincidió; cinco cajas de conteo (N-181, N-182) |
+| U10, U16, U18, U20 | Excel reemplaza al CSV (docente, lo suyo); «Cambiar cámara» solo con más de una; casillas con aulas no cerrables deshabilitadas, cada aula por separado; Movimientos con la fecha junto al buscador (N-183 a N-186) |
 | U9 | **Se deja como está** (la tardanza cuenta como asistencia, RF-REP-06). Pendiente consultar el reglamento interno; sin cambios hasta entonces |
 | U10 | **Excel en lugar del CSV** (el CSV es texto de una sola tabla; solo el Excel admite varias hojas). Hojas en este orden: **Puntual**, **Falta** (primero todas las F y al final las J), **Tardanza** (primero todas las T y al final las U), **Sin ingreso registrado**. Dentro de cada bloque: grado, sección (1.º A … último aula del 5.º) y apellidos. Los días «asistió, puntualidad por confirmar» van **al final de la hoja Puntual**, marcados |
 | U20 | Corregir la causa probable (lista de cámaras antes del permiso) con el botón «Cambiar cámara»; horarios a la vista |
@@ -542,3 +543,5 @@ No quedan preguntas abiertas de esta revisión.
 | U11 a U14 (ficha) | **Hecho** en F13c-1 (N-178): suspender, justificar, corregir un día y cerrar casos desde la ficha; «Corregir asistencia» desde la ficha y la relación diaria; atajo de justificación en el registro manual |
 | U11 a U13 (Inicio) | **Hecho** en F13c-2 (N-180): cajas «Suspendidos hoy», «Casos por revisar» y «Últimas justificaciones» con sus listas; contador de casos en el menú |
 | U6, U8 | **Hecho** en F13d (N-181, N-182): aviso en la campana por cada solicitud nueva, que la abre; cinco cajas de conteo y filtro por aula en la bandeja |
+| U10, U20 | **Hecho** en F13e-1 (N-183, N-184): Excel por hojas en lugar del CSV; «Cambiar cámara» y franja de horarios en el escáner |
+| U16, U18 | Siguiente: F13e-2 (N-185, N-186) |

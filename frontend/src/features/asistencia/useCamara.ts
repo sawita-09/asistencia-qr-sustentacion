@@ -3,8 +3,14 @@ import { BrowserCodeReader, BrowserQRCodeReader, type IScannerControls } from '@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 
 export type Camara = { deviceId: string; label: string }
+/** Trasera (`environment`) o frontal (`user`), sin elegir lentes (N-184). */
+export type LadoCamara = 'environment' | 'user'
 
-export function useCamarasDisponibles(): Camara[] {
+/**
+ * Cámaras del equipo. Se vuelve a leer cuando `permiso` cambia: antes del permiso
+ * los navegadores de celular no dan nombres ni, a veces, identificadores (N-184).
+ */
+export function useCamarasDisponibles(permiso = false): Camara[] {
   const [camaras, setCamaras] = useState<Camara[]>([])
   useEffect(() => {
     let vigente = true
@@ -20,23 +26,25 @@ export function useCamarasDisponibles(): Camara[] {
     return () => {
       vigente = false
     }
-  }, [])
+  }, [permiso])
   return camaras
 }
 
 type Opciones = {
   activa: boolean
-  deviceId: string | null
+  facingMode: LadoCamara
   video: RefObject<HTMLVideoElement | null>
   alLeer: (texto: string) => void
   alFallar: (mensaje: string) => void
+  /** La cámara ya está encendida: el navegador concedió el permiso. */
+  alEncender?: () => void
 }
 
 /** Decodifica QR del vídeo mientras `activa`; al desactivar o desmontar detiene la cámara. */
-export function useCamara({ activa, deviceId, video, alLeer, alFallar }: Opciones) {
-  const callbacks = useRef({ alLeer, alFallar })
+export function useCamara({ activa, facingMode, video, alLeer, alFallar, alEncender }: Opciones) {
+  const callbacks = useRef({ alLeer, alFallar, alEncender })
   useEffect(() => {
-    callbacks.current = { alLeer, alFallar }
+    callbacks.current = { alLeer, alFallar, alEncender }
   })
 
   useEffect(() => {
@@ -45,12 +53,15 @@ export function useCamara({ activa, deviceId, video, alLeer, alFallar }: Opcione
     let cancelado = false
     const lector = new BrowserQRCodeReader(undefined, { delayBetweenScanAttempts: 250 })
     lector
-      .decodeFromVideoDevice(deviceId ?? undefined, video.current, (resultado) => {
+      .decodeFromConstraints({ video: { facingMode } }, video.current, (resultado) => {
         if (resultado) callbacks.current.alLeer(resultado.getText())
       })
       .then((c) => {
         if (cancelado) c.stop()
-        else controles = c
+        else {
+          controles = c
+          callbacks.current.alEncender?.()
+        }
       })
       .catch(() => {
         callbacks.current.alFallar(
@@ -61,5 +72,5 @@ export function useCamara({ activa, deviceId, video, alLeer, alFallar }: Opcione
       cancelado = true
       controles?.stop()
     }
-  }, [activa, deviceId, video])
+  }, [activa, facingMode, video])
 }

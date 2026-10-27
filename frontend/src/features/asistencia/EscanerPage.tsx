@@ -1,12 +1,14 @@
-import { Camera, CameraOff, LogIn, LogOut, ScanLine } from 'lucide-react'
+import { Camera, CameraOff, Clock, LogIn, LogOut, ScanLine, SwitchCamera } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { Aviso } from '../../components/Aviso'
 import { Boton } from '../../components/Boton'
 import { Insignia } from '../../components/Insignia'
-import { Selector } from '../../components/Selector'
+import { useConsulta } from '../../hooks/useConsulta'
+import { servicioOrganizacion } from '../../services/organizacion'
 import { ETIQUETA_RESULTADO, type ModoEscaner } from '../../types/asistencia'
 import { textoAula } from '../estudiantes/aula'
+import { horaCorta } from '../organizacion/formato'
 import {
   describirResultado,
   normalizarToken,
@@ -14,10 +16,25 @@ import {
   TECLADO_VACIO,
   tonoDeResultado,
 } from './escaneo'
-import { useCamara, useCamarasDisponibles } from './useCamara'
+import { useCamara, useCamarasDisponibles, type LadoCamara } from './useCamara'
 import { useEscaneo, type Escaneo } from './useEscaneo'
 
 const HORA = new Intl.DateTimeFormat('es-PE', { timeStyle: 'medium', timeZone: 'America/Lima' })
+/** N-184: la cámara elegida se recuerda en este equipo. */
+const CLAVE_CAMARA = 'escaner.camara'
+function leerLado(): LadoCamara {
+  try {
+    return localStorage.getItem(CLAVE_CAMARA) === 'user' ? 'user' : 'environment'
+  } catch {
+    return 'environment'
+  }
+}
+/** «07:30:00» más minutos → «07:40». */
+function sumarMinutos(hora: string, minutos: number): string {
+  const [h, m] = hora.split(':').map(Number)
+  const total = (h ?? 0) * 60 + (m ?? 0) + minutos
+  return `${String(Math.floor(total / 60) % 24).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
+}
 export const MENSAJE_CODIGO_AJENO = 'El código leído no es un carnet del sistema.'
 
 /**
@@ -29,8 +46,14 @@ export function EscanerPage() {
   const [modo, setModo] = useState<ModoEscaner | null>(null)
   const [camaraActiva, setCamaraActiva] = useState(false)
   const [errorCamara, setErrorCamara] = useState<string | null>(null)
-  const camaras = useCamarasDisponibles()
-  const [camaraId, setCamaraId] = useState<string | null>(null)
+  const [permiso, setPermiso] = useState(false)
+  const camaras = useCamarasDisponibles(permiso)
+  const [lado, setLado] = useState<LadoCamara>(leerLado)
+  // Horario general vigente (la franja de arriba, N-184).
+  const horario = useConsulta(
+    'escaner:horario',
+    async (senal) => (await servicioOrganizacion.listarVersionesHorario(senal))[0] ?? null,
+  )
   const video = useRef<HTMLVideoElement>(null)
   const { escaneos, escanear, reintentar, limpiar } = useEscaneo(modo)
   const [ignorado, setIgnorado] = useState<string | null>(null)
@@ -51,8 +74,9 @@ export function EscanerPage() {
 
   useCamara({
     activa: camaraActiva && modo !== null,
-    deviceId: camaraId,
+    facingMode: lado,
     video,
+    alEncender: () => setPermiso(true),
     alLeer: (texto) => recibirRef.current(texto),
     alFallar: (mensaje) => {
       setErrorCamara(mensaje)
@@ -92,6 +116,36 @@ export function EscanerPage() {
         </p>
       </div>
 
+      {horario.datos ? (
+        <section
+          aria-label="Horario de hoy"
+          className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-borde bg-superficie px-4 py-2 text-sm"
+        >
+          <Clock className="size-4 text-primario" aria-hidden="true" />
+          <span>
+            <span className="text-texto-suave">Apertura</span> {horaCorta(horario.datos.apertura)}
+          </span>
+          <span>
+            <span className="text-texto-suave">Entrada</span> {horaCorta(horario.datos.entrada)}
+          </span>
+          <span className="font-medium text-texto">
+            <span className="font-normal text-texto-suave">Puntual hasta</span>{' '}
+            {sumarMinutos(horario.datos.entrada, horario.datos.tolerancia_minutos)}
+          </span>
+          <span>
+            <span className="text-texto-suave">Límite del QR</span>{' '}
+            {horaCorta(horario.datos.limite_qr)}
+          </span>
+          <span>
+            <span className="text-texto-suave">Salida</span>{' '}
+            {horaCorta(horario.datos.salida_regular)}
+          </span>
+          <span className="text-xs text-texto-suave">
+            Horario general; un aula con horario especial puede diferir.
+          </span>
+        </section>
+      ) : null}
+
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Modo">
         <Boton
           variante={modo === 'INGRESO' ? 'primario' : 'secundario'}
@@ -117,21 +171,33 @@ export function EscanerPage() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,22rem)_1fr]">
-        <section className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie p-4">
+        <section
+          aria-label="Cámara"
+          className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie p-4"
+        >
           <h2 className="text-base font-semibold text-texto">Cámara</h2>
           {camaras.length > 1 ? (
-            <Selector
-              etiqueta="Dispositivo"
-              value={camaraId ?? ''}
-              onChange={(e) => setCamaraId(e.target.value || null)}
-            >
-              <option value="">Predeterminada</option>
-              {camaras.map((c) => (
-                <option key={c.deviceId} value={c.deviceId}>
-                  {c.label}
-                </option>
-              ))}
-            </Selector>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <span className="text-texto-suave">
+                {lado === 'environment' ? 'Cámara trasera' : 'Cámara frontal'}
+              </span>
+              <Boton
+                variante="secundario"
+                className="min-h-9"
+                onClick={() => {
+                  const nuevo: LadoCamara = lado === 'environment' ? 'user' : 'environment'
+                  setLado(nuevo)
+                  try {
+                    localStorage.setItem(CLAVE_CAMARA, nuevo)
+                  } catch {
+                    // Sin almacenamiento local: no se recuerda, nada más.
+                  }
+                }}
+              >
+                <SwitchCamera className="size-4" aria-hidden="true" />
+                Cambiar cámara
+              </Boton>
+            </div>
           ) : null}
           <video
             ref={video}

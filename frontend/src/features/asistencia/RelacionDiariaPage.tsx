@@ -11,12 +11,13 @@ import { Insignia } from '../../components/Insignia'
 import { Selector } from '../../components/Selector'
 import { useConsulta } from '../../hooks/useConsulta'
 import { guardarArchivo } from '../../lib/archivos'
+import { ErrorApi } from '../../services/api'
 import { servicioAsistencia } from '../../services/asistencia'
 import { ETIQUETA_CLASIFICACION, type FilaRelacion } from '../../types/asistencia'
 import { useAulas } from '../estudiantes/useAulas'
 import { hoyIso, instanteLegible } from '../organizacion/formato'
 import { useAnioElegido } from '../organizacion/useAnioElegido'
-import { relacionACsv, textoIngreso, textoSalida } from './relacion'
+import { textoIngreso, textoSalida } from './relacion'
 
 const TONO: Record<string, 'exito' | 'aviso' | 'peligro' | 'neutro'> = {
   PUNTUAL: 'exito',
@@ -45,13 +46,21 @@ export function RelacionDiariaPage() {
   )
   const datos = relacion.datos
 
-  function exportar() {
-    if (!datos) return
-    const csv = '﻿' + relacionACsv(datos, gestiona)
-    guardarArchivo(
-      new Blob([csv], { type: 'text/csv;charset=utf-8' }),
-      `relacion-diaria-${datos.fecha}.csv`,
-    )
+  const [descargando, setDescargando] = useState(false)
+  const [errorDescarga, setErrorDescarga] = useState<string | null>(null)
+
+  // N-183: el servidor arma el Excel por hojas con los mismos filtros de la pantalla.
+  async function exportar() {
+    setDescargando(true)
+    setErrorDescarga(null)
+    try {
+      const { blob, nombre } = await servicioAsistencia.relacionExcel(consulta)
+      guardarArchivo(blob, nombre)
+    } catch (e) {
+      setErrorDescarga(e instanceof ErrorApi ? e.message : 'No se pudo descargar el Excel.')
+    } finally {
+      setDescargando(false)
+    }
   }
 
   return (
@@ -70,9 +79,10 @@ export function RelacionDiariaPage() {
           variante="secundario"
           onClick={exportar}
           disabled={!datos || datos.filas.length === 0}
+          cargando={descargando}
         >
           <Download className="size-4" aria-hidden="true" />
-          Exportar CSV
+          Descargar Excel
         </Boton>
       </div>
 
@@ -105,6 +115,7 @@ export function RelacionDiariaPage() {
         </Selector>
       </div>
 
+      {errorDescarga ? <Aviso tipo="error">{errorDescarga}</Aviso> : null}
       {relacion.error ? (
         <Aviso tipo="error">{relacion.error}</Aviso>
       ) : relacion.cargando && !datos ? (

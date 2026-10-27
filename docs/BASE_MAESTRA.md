@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.41 — 27 de octubre de 2026**.
+Versión documental: **2.42 — 27 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -1158,6 +1158,10 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-180 | **Lo que hay que mirar hoy, en Inicio (decidido el 24-10-2026, F13c, U11 a U13):** cajas **Suspendidos hoy** (suspensiones vigentes hoy, con su lista), **Casos por revisar** (solo si hay alguno) y **Últimas justificaciones** (las cinco vigentes más recientes, con «Ver todas»: lista con filtros por estado, fecha y aula). Un contador de casos abiertos en el menú. Los casos **no** generan avisos en la campana (una incorporación retroactiva puede abrir muchos a la vez). Solo el administrador y el auxiliar |
 | N-181 | **Aviso de solicitud nueva (decidido el 27-10-2026, F13d, U6, precisa N-125):** al registrarse una solicitud de apoderado, un aviso interno en la campana del administrador y de cada auxiliar activo («Nueva solicitud de apoderado: *estudiante* (aula)»), que abre la solicitud; cada uno lo marca leído. Uno por solicitud, también si el solicitante es del personal; sin correo; las solicitudes anteriores al cambio no generan avisos. Sin IA |
 | N-182 | **Bandeja por aula y con conteos (decidido el 27-10-2026, F13d, U6 y U8):** la bandeja filtra por el aula con la que coincidió la solicitud y muestra cinco cajas con el conteo de toda la institución (pendientes, aprobadas, rechazadas, revocadas y retiradas); tocar una caja filtra por ese estado |
+| N-183 | **Relación diaria en Excel (decidido el 24 y 27-10-2026, F13e, U10, precisa RF-ASI-11):** reemplaza al CSV. Hojas en este orden: **Puntual** (al final, marcados, los «asistió, puntualidad por confirmar»), **Falta** (primero todas las F y al final las J), **Tardanza** (primero todas las T y al final las U) y **Sin ingreso registrado**; dentro de cada bloque, grado, sección (1.º A … última aula del 5.º) y apellidos. Mismas columnas que la relación (documento solo para el administrador y el auxiliar; el docente, lo suyo) y la fecha y hora de generación. Sin fórmulas, `no-store` |
+| N-184 | **Escáner: cámara y horarios (decidido el 24 y 27-10-2026, F13e, U20):** un botón «Cambiar cámara» (trasera ↔ frontal, trasera por defecto, elección recordada en el equipo) en lugar del selector de dispositivos, que aparece solo si hay más de una cámara; la lista se lee después del permiso. Una franja arriba muestra apertura, entrada, tolerancia, límite del QR y salida del horario efectivo del día y resalta el tramo actual |
+| N-185 | **Cierre del día con casillas (decidido el 27-10-2026, F13e, U16, precisa RF-ASI-10):** aulas agrupadas por grado con casillas, «Todas» y «Todo el grado»; se cierran en una operación, **cada aula por separado** (una que falle no impide las demás) y con el mismo informe por aula; las que no se pueden cerrar ese día se muestran con su motivo y no se marcan. El cierre automático sigue por alcance |
+| N-186 | **Movimientos reorganizado (decidido el 27-10-2026, F13e, U18):** arriba el buscador (con foco inicial y la fecha al lado); al elegir, una tarjeta con el estado de hoy, su línea de tiempo y solo los botones que aplican; debajo, pestañas «Fuera ahora (N)» y «Permanencias». Solo interfaz: las reglas no cambian |
 
 **Abiertos**
 
@@ -1169,7 +1173,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-21 | **Silueta por sexo en el carnet:** la Base no guarda el sexo del estudiante (N-02). Para imprimir una silueta de hombre y otra de mujer habría que guardarlo (la nómina lo trae; el registro manual tendría que pedirlo) | El carnet lleva una **silueta neutra** |
 | N-166 | **IA en el proyecto (idea del 23-10-2026, no aprobada):** el proyecto académico pide incorporar IA. Ideas que se mantienen como posibles: (1) asistente de consultas del personal en lenguaje natural, donde el modelo solo traduce la pregunta a una consulta de lectura ya existente y nunca ve los datos; (2) ayuda para familias que responde solo con el manual y el aviso de privacidad; (3) alertas tempranas de patrones de asistencia, comparando a cada estudiante con su propia línea base y la de su aula, para que una persona revise. Ninguna envía datos de menores a servicios externos (§3.1 de AGENTS.md, Ley 29733) | No se implementa. Si se aprueba, se registra con un ADR y se planifica como fase propia después de E3 |
 
-Los pendientes nuevos se registran aquí con el siguiente número (N-183…).
+Los pendientes nuevos se registran aquí con el siguiente número (N-187…).
 
 ## 19. Riesgos vigentes
 
@@ -1188,6 +1192,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-183…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.42 — 27 de octubre de 2026
+
+- Reglas de **F13e — operación diaria** (U10, U16, U18, U20): relación diaria en Excel por hojas, cámara y horarios en el escáner, cierre del día con casillas y Movimientos reorganizado. F13e se entrega en dos PR: Excel y escáner; cierre y Movimientos. Decisiones **N-183** a **N-186**. Siguiente pendiente: **N-187**.
 
 ### v2.41 — 27 de octubre de 2026
 

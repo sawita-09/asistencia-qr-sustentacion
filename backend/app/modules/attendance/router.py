@@ -6,11 +6,12 @@ from datetime import date
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from pydantic import TypeAdapter
 
 from app.core.security import RequestId, Token
 from app.core.supabase import SupabaseClient, get_supabase
+from app.modules.attendance.excel import construir_excel_relacion, nombre_archivo_relacion
 from app.modules.attendance.schemas import (
     AlcanceCierre,
     CierreEntrada,
@@ -183,6 +184,36 @@ async def cierres_pendientes(
         "cierres_pendientes", _parametros(p_fecha=fecha), token, request_id
     )
     return CierresPendientes.model_validate(resultado)
+
+
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+@router.get("/relacion/excel")
+async def relacion_diaria_excel(
+    cliente: Cliente,
+    token: Token,
+    request_id: RequestId,
+    fecha: date,
+    aula_id: UUID | None = None,
+    grado: Annotated[int | None, Query(ge=1, le=5)] = None,
+) -> Response:
+    """La misma relación, en Excel por hojas (N-183). Lo que ve cada rol lo decide SQL."""
+    resultado = await cliente.rpc(
+        "relacion_diaria",
+        _parametros(p_fecha=fecha, p_aula_id=aula_id, p_grado=grado),
+        token,
+        request_id,
+    )
+    datos = RelacionDiaria.model_validate(resultado)
+    return Response(
+        content=construir_excel_relacion(datos),
+        media_type=XLSX,
+        headers={
+            "Content-Disposition": f'attachment; filename="{nombre_archivo_relacion(datos)}"',
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 @router.get("/relacion")
