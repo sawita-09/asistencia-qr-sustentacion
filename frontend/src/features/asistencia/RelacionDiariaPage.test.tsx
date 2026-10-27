@@ -1,6 +1,8 @@
 import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
+import * as archivos from '../../lib/archivos'
 import { servicioAsistencia } from '../../services/asistencia'
 import { servicioOrganizacion } from '../../services/organizacion'
 import type { CuentaActual } from '../../types/acceso'
@@ -53,5 +55,20 @@ describe('RelacionDiariaPage: corregir desde la fila (N-178)', () => {
     renderizarAutenticado(<RelacionDiariaPage />, docente)
     await screen.findByRole('row', { name: /Quispe, Ana/ })
     expect(screen.queryByRole('link', { name: /Corregir/ })).toBeNull()
+  })
+})
+
+describe('RelacionDiariaPage: Excel por hojas (N-183)', () => {
+  test('«Descargar Excel» pide el archivo al servidor con los mismos filtros y lo guarda', async () => {
+    const excel = vi
+      .spyOn(servicioAsistencia, 'relacionExcel')
+      .mockResolvedValue({ blob: new Blob(['x']), nombre: 'relacion-diaria-2026-10-20.xlsx' })
+    const guardar = vi.spyOn(archivos, 'guardarArchivo').mockImplementation(() => {})
+    renderizarAutenticado(<RelacionDiariaPage />, { ...ADMIN, roles: ['AUXILIAR'] })
+    await screen.findByRole('row', { name: /Quispe, Ana/ })
+    expect(screen.queryByRole('button', { name: /CSV/ })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Descargar Excel' }))
+    expect(excel).toHaveBeenCalledWith(expect.objectContaining({ fecha: expect.any(String) }))
+    expect(guardar).toHaveBeenCalledWith(expect.any(Blob), 'relacion-diaria-2026-10-20.xlsx')
   })
 })
