@@ -457,3 +457,76 @@ def test_resolver_caso_exige_estado_y_resolucion(
     assert resuelto.status_code == 200
     assert resuelto.json()["estado"] == "RESUELTO"
     assert supabase.llamadas[0][1]["p_caso_id"] == CASO["id"]
+
+
+ESTUDIANTE_CON_AULA = {
+    "id": E1,
+    "codigo": "EST-000001",
+    "apellidos": "Quispe",
+    "nombres": "Ana",
+    "aula": "1.º A",
+}
+
+
+def test_suspendidos_hoy(cliente: TestClient, supabase: SupabaseFalso) -> None:
+    """N-180: las suspensiones que rigen un día, con el estudiante y su aula."""
+    supabase.respuestas["suspensiones_vigentes"] = {
+        "fecha": "2026-10-20",
+        "total": 1,
+        "filas": [{**SUSPENSION, "estudiante": ESTUDIANTE_CON_AULA}],
+    }
+    hoy = cliente.get("/api/v1/asistencia/suspensiones/vigentes", headers=CABECERAS)
+    assert hoy.status_code == 200
+    assert hoy.json()["filas"][0]["estudiante"]["aula"] == "1.º A"
+    assert supabase.llamadas[0][:2] == ("suspensiones_vigentes", {"p_fecha": None})
+
+    otra = cliente.get(
+        "/api/v1/asistencia/suspensiones/vigentes?fecha=2026-10-21", headers=CABECERAS
+    )
+    assert otra.status_code == 200
+    assert supabase.llamadas[1][1] == {"p_fecha": "2026-10-21"}
+
+
+def test_justificaciones_recientes_con_filtros(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    """N-180: lista de la institución con filtros por estado, fechas y aula, paginada."""
+    supabase.respuestas["justificaciones_listar"] = {
+        "total": 1,
+        "limite": 5,
+        "desplazamiento": 0,
+        "filas": [{**JUSTIFICACION, "estudiante": ESTUDIANTE_CON_AULA}],
+    }
+    por_defecto = cliente.get("/api/v1/asistencia/justificaciones/lista", headers=CABECERAS)
+    assert por_defecto.status_code == 200
+    assert por_defecto.json()["filas"][0]["estudiante"]["codigo"] == "EST-000001"
+    assert supabase.llamadas[0][1] == {
+        "p_estado": "ACTIVA",
+        "p_desde": None,
+        "p_hasta": None,
+        "p_aula_id": None,
+        "p_limite": 20,
+        "p_desplazamiento": 0,
+    }
+
+    filtrada = cliente.get(
+        "/api/v1/asistencia/justificaciones/lista"
+        f"?estado=TODAS&desde=2026-10-01&hasta=2026-10-20&aula_id={AULA}&limite=5",
+        headers=CABECERAS,
+    )
+    assert filtrada.status_code == 200
+    assert supabase.llamadas[1][1] == {
+        "p_estado": "TODAS",
+        "p_desde": "2026-10-01",
+        "p_hasta": "2026-10-20",
+        "p_aula_id": AULA,
+        "p_limite": 5,
+        "p_desplazamiento": 0,
+    }
+
+    for consulta in ("estado=VIGENTE", "limite=500", "aula_id=no-es-uuid"):
+        invalida = cliente.get(
+            f"/api/v1/asistencia/justificaciones/lista?{consulta}", headers=CABECERAS
+        )
+        assert invalida.status_code == 422, consulta
+    assert len(supabase.llamadas) == 2
