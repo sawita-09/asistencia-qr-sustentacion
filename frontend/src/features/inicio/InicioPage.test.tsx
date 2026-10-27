@@ -165,9 +165,8 @@ describe('InicioPage', () => {
     expect(servicioPersonal.listar).not.toHaveBeenCalled()
     expect(servicioReportes.estadisticas).not.toHaveBeenCalled()
   })
-})
 
-describe('Lo que hay que mirar hoy (N-180)', () => {
+  // Lo que hay que mirar hoy (N-180).
   test('el auxiliar ve suspendidos hoy, casos por revisar y las últimas justificaciones', async () => {
     renderizarAutenticado(<InicioPage />, { ...ADMIN, roles: ['AUXILIAR'] })
     expect(await screen.findByRole('link', { name: /Suspendidos hoy\s*2/ })).toHaveAttribute(
@@ -210,6 +209,7 @@ describe('Lo que hay que mirar hoy (N-180)', () => {
     await screen.findByRole('link', { name: /Suspendidos hoy/ })
     expect(screen.queryByRole('link', { name: /Casos por revisar/ })).toBeNull()
     unmount()
+    vi.mocked(servicioCorrecciones.suspensionesVigentes).mockClear()
 
     renderizarAutenticado(<InicioPage />, { ...ADMIN, roles: ['DOCENTE'] })
     await screen.findByRole('heading', { name: 'Octubre 2026' })

@@ -1,4 +1,6 @@
 import type {
+  PaginaJustificaciones,
+  SuspensionesVigentes,
   AlcanceJustificacion,
   BandejaCasos,
   CasoRevision,
@@ -40,6 +42,15 @@ const conOperacion = (operationId: string, datos: object) => ({
 })
 
 /** Contratos: backend/app/modules/corrections/router.py. */
+export type FiltrosJustificaciones = {
+  estado: 'ACTIVA' | 'ANULADA' | 'TODAS'
+  desde?: string
+  hasta?: string
+  aula_id?: string
+  limite: number
+  desplazamiento: number
+}
+
 export const servicioCorrecciones = {
   dia: (estudianteId: string, fecha: string, senal?: AbortSignal) =>
     solicitar<DiaEstudiante>('GET', '/asistencia/dia', {
@@ -77,6 +88,18 @@ export const servicioCorrecciones = {
       `/asistencia/justificaciones/${encodeURIComponent(justificacionId)}/anular`,
       conOperacion(operationId, { motivo }),
     ),
+  /** N-180: las suspensiones que rigen un día (por defecto, hoy) en toda la institución. */
+  suspensionesVigentes: (fecha: string | null, senal?: AbortSignal) =>
+    solicitar<SuspensionesVigentes>('GET', '/asistencia/suspensiones/vigentes', {
+      consulta: { fecha },
+      senal,
+    }),
+  /** N-180: justificaciones de la institución, vigentes por defecto, la más reciente primero. */
+  justificacionesRecientes: (filtros: FiltrosJustificaciones, senal?: AbortSignal) =>
+    solicitar<PaginaJustificaciones>('GET', '/asistencia/justificaciones/lista', {
+      consulta: filtros,
+      senal,
+    }),
   suspensiones: (estudianteId: string, senal?: AbortSignal) =>
     solicitar<Suspension[]>('GET', '/asistencia/suspensiones', {
       consulta: { estudiante_id: estudianteId },

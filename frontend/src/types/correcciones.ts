@@ -119,6 +119,30 @@ export type Suspension = {
 
 export type ResultadoSuspension = { suspension: Suspension; caso_revision_id?: string | null }
 
+/** Estudiante con el aula que tiene en la fecha consultada (N-180). */
+export type EstudianteConAula = {
+  id: string
+  codigo: string
+  apellidos: string
+  nombres: string
+  aula: string | null
+}
+
+export type SuspensionConEstudiante = Suspension & { estudiante: EstudianteConAula }
+export type SuspensionesVigentes = {
+  fecha: string
+  total: number
+  filas: SuspensionConEstudiante[]
+}
+
+export type JustificacionConEstudiante = Justificacion & { estudiante: EstudianteConAula }
+export type PaginaJustificaciones = {
+  total: number
+  limite: number
+  desplazamiento: number
+  filas: JustificacionConEstudiante[]
+}
+
 export type EstadoCaso = 'ABIERTO' | 'RESUELTO' | 'DESCARTADO'
 export type TipoCaso =
   | 'INCORPORACION_RETROACTIVA'

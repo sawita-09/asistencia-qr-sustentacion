@@ -5,6 +5,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { tieneAlgunRol, useCuenta, useSesion } from '../auth/contexto'
 import { Escudo } from '../components/Escudo'
 import { useConsulta } from '../hooks/useConsulta'
+import { servicioCorrecciones } from '../services/correcciones'
 import { servicioIncidencias } from '../services/incidencias'
 import { servicioVinculos } from '../services/vinculos'
 import { ETIQUETA_ROL } from '../types/acceso'
@@ -49,11 +50,22 @@ export function LayoutAutenticado() {
   const solicitudes = useConsulta(`vinculos-contador:${ubicacion.pathname}:${gestiona}`, (senal) =>
     gestiona ? servicioVinculos.contador(senal) : Promise.resolve(null),
   )
+  // N-180: casos en revisión abiertos (la bandeja ya los cuenta; se pide una sola fila).
+  const casos = useConsulta(`casos-contador:${ubicacion.pathname}:${gestiona}`, (senal) =>
+    gestiona
+      ? servicioCorrecciones.casos({ estado: 'ABIERTO', limite: 1, desplazamiento: 0 }, senal)
+      : Promise.resolve(null),
+  )
   const contadores = {
     incidencias: porAsumir.datos?.por_asumir ?? 0,
     vinculos: solicitudes.datos?.pendientes ?? 0,
+    casos: casos.datos?.abiertos ?? 0,
   }
-  const SENTIDO_CONTADOR = { incidencias: 'por asumir', vinculos: 'pendientes' } as const
+  const SENTIDO_CONTADOR = {
+    incidencias: 'por asumir',
+    vinculos: 'pendientes',
+    casos: 'abiertos',
+  } as const
 
   // En el celular, el menú se cierra al navegar y con la tecla Esc.
   const [rutaAnterior, setRutaAnterior] = useState(ubicacion.pathname)
