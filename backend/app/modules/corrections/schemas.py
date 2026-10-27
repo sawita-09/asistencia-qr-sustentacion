@@ -124,6 +124,27 @@ class ResultadoJustificacion(BaseModel):
     omitidas: list[FechaOmitida] = []
 
 
+class EstudianteConAula(BaseModel):
+    """Estudiante con el aula que tiene en la fecha consultada (N-180)."""
+
+    id: UUID
+    codigo: str
+    apellidos: str
+    nombres: str
+    aula: str | None
+
+
+class JustificacionConEstudiante(Justificacion):
+    estudiante: EstudianteConAula
+
+
+class PaginaJustificaciones(BaseModel):
+    total: int
+    limite: int
+    desplazamiento: int
+    filas: list[JustificacionConEstudiante]
+
+
 class HechoDia(HechoResumen):
     anulado_en: datetime | None
     motivo_anulacion: str | None
@@ -186,6 +207,16 @@ class Suspension(BaseModel):
     levantada_en: datetime | None
     motivo_levantamiento: str | None
     excepciones: list[ExcepcionSuspension]
+
+
+class SuspensionConEstudiante(Suspension):
+    estudiante: EstudianteConAula
+
+
+class SuspensionesVigentes(BaseModel):
+    fecha: date
+    total: int
+    filas: list[SuspensionConEstudiante]
 
 
 class ResultadoSuspension(BaseModel):

@@ -1,19 +1,32 @@
-import { Bell, CalendarDays, ChartColumn, GraduationCap, UserCheck, Users } from 'lucide-react'
+import {
+  Ban,
+  Bell,
+  CalendarDays,
+  ChartColumn,
+  FileCheck,
+  GraduationCap,
+  Inbox,
+  UserCheck,
+  Users,
+} from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
 import { tieneAlgunRol, useCuenta } from '../../auth/contexto'
 import { TarjetaDato } from '../../components/TarjetaDato'
 import { useConsulta } from '../../hooks/useConsulta'
+import { servicioCorrecciones } from '../../services/correcciones'
 import { servicioMensual } from '../../services/mensual'
 import { servicioOrganizacion } from '../../services/organizacion'
 import { servicioPersonal } from '../../services/personal'
 import { servicioReportes } from '../../services/reportes'
 import type { Personal } from '../../types/acceso'
-import { hoyIso, instanteLegible } from '../organizacion/formato'
+import { fechaLegible, hoyIso, instanteLegible } from '../organizacion/formato'
 import { porcentajeLegible } from '../reportes/formato'
 import { anioPorDefecto } from '../organizacion/useAnioElegido'
 import { useMatriculados } from '../estudiantes/useMatriculados'
+import { ETIQUETA_ALCANCE } from '../../types/correcciones'
+import { resumenFechas } from '../correcciones/reglas'
 import { CalendarioResumen } from './CalendarioResumen'
 
 const ZONA = 'America/Lima'
@@ -87,6 +100,23 @@ export function InicioPage() {
     anio ? servicioOrganizacion.listarCalendario(anio.id, senal) : Promise.resolve([]),
   )
   const avisos = useConsulta('inicio:avisos', (senal) => servicioMensual.avisos(false, senal))
+  // N-180: lo que hay que mirar hoy (administrador y auxiliar).
+  const suspendidos = useConsulta(`inicio:suspendidos:${operaAsistencia}:${hoy}`, (senal) =>
+    operaAsistencia ? servicioCorrecciones.suspensionesVigentes(hoy, senal) : Promise.resolve(null),
+  )
+  const casos = useConsulta(`inicio:casos:${operaAsistencia}`, (senal) =>
+    operaAsistencia
+      ? servicioCorrecciones.casos({ estado: 'ABIERTO', limite: 1, desplazamiento: 0 }, senal)
+      : Promise.resolve(null),
+  )
+  const justificaciones = useConsulta(`inicio:justificaciones:${operaAsistencia}`, (senal) =>
+    operaAsistencia
+      ? servicioCorrecciones.justificacionesRecientes(
+          { estado: 'ACTIVA', limite: 5, desplazamiento: 0 },
+          senal,
+        )
+      : Promise.resolve(null),
+  )
 
   const sinDato = (error: string | null) => (error ? '—' : null)
   const porcentaje = asistencia.datos?.total.porcentaje
@@ -173,6 +203,27 @@ export function InicioPage() {
         ) : null}
       </section>
 
+      {operaAsistencia ? (
+        <section aria-label="Para revisar hoy" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <TarjetaDato
+            titulo="Suspendidos hoy"
+            Icono={Ban}
+            ruta="/asistencia/suspendidos"
+            valor={suspendidos.datos ? cifra(suspendidos.datos.total) : sinDato(suspendidos.error)}
+            detalle="Suspensiones que rigen hoy"
+          />
+          {casos.datos && casos.datos.abiertos > 0 ? (
+            <TarjetaDato
+              titulo="Casos por revisar"
+              Icono={Inbox}
+              ruta="/asistencia/casos"
+              valor={cifra(casos.datos.abiertos)}
+              detalle="Situaciones que el sistema no corrige solo"
+            />
+          ) : null}
+        </section>
+      ) : null}
+
       <div className="grid gap-4 lg:grid-cols-[1fr_minmax(0,22rem)]">
         <section
           aria-labelledby="titulo-avisos-inicio"
@@ -227,6 +278,61 @@ export function InicioPage() {
             </ul>
           ) : null}
         </section>
+
+        {operaAsistencia ? (
+          <section
+            aria-labelledby="titulo-justificaciones-inicio"
+            className="flex flex-col gap-3 rounded-xl border border-borde bg-superficie p-4 lg:col-span-2"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2
+                id="titulo-justificaciones-inicio"
+                className="flex items-center gap-2 text-base font-semibold text-texto"
+              >
+                <FileCheck className="size-4 text-primario" aria-hidden="true" />
+                Últimas justificaciones
+              </h2>
+              <Link
+                to="/asistencia/justificaciones/lista"
+                className="rounded text-sm font-semibold text-primario hover:underline"
+              >
+                Ver todas
+              </Link>
+            </div>
+            {justificaciones.error ? (
+              <p className="text-sm text-peligro">{justificaciones.error}</p>
+            ) : null}
+            {!justificaciones.datos && !justificaciones.error ? (
+              <p className="text-sm text-texto-suave">Cargando justificaciones…</p>
+            ) : null}
+            {justificaciones.datos && justificaciones.datos.filas.length === 0 ? (
+              <p className="rounded-lg bg-fondo p-4 text-sm text-texto-suave">
+                No hay justificaciones vigentes registradas.
+              </p>
+            ) : null}
+            {justificaciones.datos && justificaciones.datos.filas.length > 0 ? (
+              <ul className="divide-y divide-borde text-sm">
+                {justificaciones.datos.filas.map((j) => (
+                  <li key={j.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                    <span>
+                      <Link
+                        to={`/estudiantes/${j.estudiante.id}`}
+                        className="font-medium text-primario hover:underline"
+                      >
+                        {j.estudiante.apellidos}, {j.estudiante.nombres}
+                      </Link>
+                      <span className="text-texto-suave">
+                        {j.estudiante.aula ? ` · ${j.estudiante.aula}` : ''} ·{' '}
+                        {ETIQUETA_ALCANCE[j.alcance]} · {resumenFechas(j.fechas, fechaLegible)}
+                      </span>
+                    </span>
+                    <span className="text-xs text-texto-suave">{instanteLegible(j.creada_en)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </section>
+        ) : null}
 
         {anio && calendario.datos ? (
           <CalendarioResumen

@@ -1,6 +1,7 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
+import { servicioCorrecciones } from '../../services/correcciones'
 import { servicioEstudiantes } from '../../services/estudiantes'
 import { servicioMensual } from '../../services/mensual'
 import { servicioOrganizacion } from '../../services/organizacion'
@@ -67,6 +68,44 @@ describe('InicioPage', () => {
     })
     vi.spyOn(servicioReportes, 'estadisticas').mockResolvedValue(ESTADISTICAS)
     vi.spyOn(servicioMensual, 'avisos').mockResolvedValue({ no_leidos: 0, avisos: [] })
+    vi.spyOn(servicioCorrecciones, 'suspensionesVigentes').mockResolvedValue({
+      fecha: '2026-10-21',
+      total: 2,
+      filas: [],
+    })
+    vi.spyOn(servicioCorrecciones, 'casos').mockResolvedValue({
+      total: 0,
+      abiertos: 3,
+      limite: 1,
+      desplazamiento: 0,
+      filas: [],
+    })
+    vi.spyOn(servicioCorrecciones, 'justificacionesRecientes').mockResolvedValue({
+      total: 7,
+      limite: 5,
+      desplazamiento: 0,
+      filas: [
+        {
+          id: 'j-1',
+          estudiante_id: 'e-1',
+          alcance: 'FALTA',
+          referencia: 'Certificado 12',
+          estado: 'ACTIVA',
+          creada_en: '2026-10-21T14:00:00Z',
+          creada_por: 'Luis Benites',
+          anulada_en: null,
+          motivo_anulacion: null,
+          fechas: ['2026-10-20'],
+          estudiante: {
+            id: 'e-1',
+            codigo: 'EST-000001',
+            apellidos: 'Quispe',
+            nombres: 'Ana',
+            aula: '1.º A',
+          },
+        },
+      ],
+    })
   })
   afterEach(() => {
     vi.useRealTimers()
@@ -125,5 +164,57 @@ describe('InicioPage', () => {
     expect(screen.queryByRole('link', { name: /Ver calendario/ })).toBeNull()
     expect(servicioPersonal.listar).not.toHaveBeenCalled()
     expect(servicioReportes.estadisticas).not.toHaveBeenCalled()
+  })
+
+  // Lo que hay que mirar hoy (N-180).
+  test('el auxiliar ve suspendidos hoy, casos por revisar y las últimas justificaciones', async () => {
+    renderizarAutenticado(<InicioPage />, { ...ADMIN, roles: ['AUXILIAR'] })
+    expect(await screen.findByRole('link', { name: /Suspendidos hoy\s*2/ })).toHaveAttribute(
+      'href',
+      '/asistencia/suspendidos',
+    )
+    expect(await screen.findByRole('link', { name: /Casos por revisar\s*3/ })).toHaveAttribute(
+      'href',
+      '/asistencia/casos',
+    )
+    expect(servicioCorrecciones.casos).toHaveBeenCalledWith(
+      expect.objectContaining({ estado: 'ABIERTO', limite: 1 }),
+      expect.anything(),
+    )
+    const recientes = await screen.findByRole('region', { name: 'Últimas justificaciones' })
+    expect(within(recientes).getByText(/Quispe, Ana/)).toBeInTheDocument()
+    expect(within(recientes).getByRole('link', { name: /Quispe, Ana/ })).toHaveAttribute(
+      'href',
+      '/estudiantes/e-1',
+    )
+    expect(within(recientes).getByRole('link', { name: 'Ver todas' })).toHaveAttribute(
+      'href',
+      '/asistencia/justificaciones/lista',
+    )
+    expect(servicioCorrecciones.justificacionesRecientes).toHaveBeenCalledWith(
+      expect.objectContaining({ estado: 'ACTIVA', limite: 5 }),
+      expect.anything(),
+    )
+  })
+
+  test('sin casos abiertos, la caja no aparece; el docente no ve ninguna de las tres', async () => {
+    vi.mocked(servicioCorrecciones.casos).mockResolvedValue({
+      total: 0,
+      abiertos: 0,
+      limite: 1,
+      desplazamiento: 0,
+      filas: [],
+    })
+    const { unmount } = renderizarAutenticado(<InicioPage />)
+    await screen.findByRole('link', { name: /Suspendidos hoy/ })
+    expect(screen.queryByRole('link', { name: /Casos por revisar/ })).toBeNull()
+    unmount()
+    vi.mocked(servicioCorrecciones.suspensionesVigentes).mockClear()
+
+    renderizarAutenticado(<InicioPage />, { ...ADMIN, roles: ['DOCENTE'] })
+    await screen.findByRole('heading', { name: 'Octubre 2026' })
+    expect(screen.queryByText(/Suspendidos hoy/)).toBeNull()
+    expect(screen.queryByText(/Últimas justificaciones/)).toBeNull()
+    expect(servicioCorrecciones.suspensionesVigentes).not.toHaveBeenCalled()
   })
 })

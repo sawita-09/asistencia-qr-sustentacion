@@ -36,7 +36,7 @@ export type ElementoMenu = {
   /** Otras direcciones en las que esta entrada se marca como actual. */
   activoEn?: readonly string[]
   /** Número que se muestra junto al texto (N-93 incidencias por asumir, N-125 solicitudes). */
-  contador?: 'incidencias' | 'vinculos'
+  contador?: 'incidencias' | 'vinculos' | 'casos'
 }
 
 export type GrupoMenu = { titulo: string | null; elementos: ElementoMenu[] }
@@ -121,6 +121,7 @@ export const GRUPOS_MENU: GrupoMenu[] = [
         texto: 'Casos en revisión',
         Icono: Inbox,
         roles: ['ADMIN', 'AUXILIAR'],
+        contador: 'casos',
       },
       {
         ruta: '/asistencia/relacion',

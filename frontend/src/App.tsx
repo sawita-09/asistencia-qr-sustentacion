@@ -19,6 +19,8 @@ import { CarnetsPage } from './features/carnets/CarnetsPage'
 import { CasosRevisionPage } from './features/correcciones/CasosRevisionPage'
 import { CorreccionPage } from './features/correcciones/CorreccionPage'
 import { JustificacionesPage } from './features/correcciones/JustificacionesPage'
+import { ListaJustificacionesPage } from './features/correcciones/ListaJustificacionesPage'
+import { SuspendidosPage } from './features/correcciones/SuspendidosPage'
 import { SuspensionesPage } from './features/correcciones/SuspensionesPage'
 import { EstudiantesPage } from './features/estudiantes/EstudiantesPage'
 import { ImportarNominaPage } from './features/estudiantes/ImportarNominaPage'
@@ -121,6 +123,12 @@ export default function App() {
                 <Route path="/asistencia/correccion" element={<CorreccionPage />} />
                 <Route path="/asistencia/justificaciones" element={<JustificacionesPage />} />
                 <Route path="/asistencia/suspensiones" element={<SuspensionesPage />} />
+                {/* N-180: listas de toda la institución, desde las cajas de Inicio. */}
+                <Route path="/asistencia/suspendidos" element={<SuspendidosPage />} />
+                <Route
+                  path="/asistencia/justificaciones/lista"
+                  element={<ListaJustificacionesPage />}
+                />
                 <Route path="/asistencia/casos" element={<CasosRevisionPage />} />
                 <Route path="/apoderados/solicitudes" element={<SolicitudesApoderadosPage />} />
                 <Route path="/apoderados/solicitudes/:id" element={<DetalleSolicitudPage />} />

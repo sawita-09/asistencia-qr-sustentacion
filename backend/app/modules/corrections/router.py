@@ -21,6 +21,7 @@ from app.modules.corrections.schemas import (
     Justificacion,
     JustificacionEntrada,
     LevantamientoEntrada,
+    PaginaJustificaciones,
     PresenciaEntrada,
     RegularizacionEntrada,
     ResolucionEntrada,
@@ -28,6 +29,7 @@ from app.modules.corrections.schemas import (
     ResultadoSuspension,
     Suspension,
     SuspensionEntrada,
+    SuspensionesVigentes,
     TipoCaso,
 )
 
@@ -132,6 +134,36 @@ async def justificaciones_del_estudiante(
     )
 
 
+@router.get("/justificaciones/lista")
+async def justificaciones_recientes(
+    cliente: Cliente,
+    token: Token,
+    request_id: RequestId,
+    estado: Literal["ACTIVA", "ANULADA", "TODAS"] = "ACTIVA",
+    desde: date | None = None,
+    hasta: date | None = None,
+    aula_id: UUID | None = None,
+    limite: Annotated[int, Query(ge=1, le=100)] = 20,
+    desplazamiento: Annotated[int, Query(ge=0)] = 0,
+) -> PaginaJustificaciones:
+    """Justificaciones de toda la institución (N-180): vigentes por defecto; por fecha
+    justificada y aula; la registrada más recientemente primero."""
+    resultado = await cliente.rpc(
+        "justificaciones_listar",
+        _parametros(
+            p_estado=estado,
+            p_desde=desde,
+            p_hasta=hasta,
+            p_aula_id=aula_id,
+            p_limite=limite,
+            p_desplazamiento=desplazamiento,
+        ),
+        token,
+        request_id,
+    )
+    return PaginaJustificaciones.model_validate(resultado)
+
+
 @router.post("/justificaciones", status_code=status.HTTP_201_CREATED)
 async def registrar_justificacion(
     datos: JustificacionEntrada, cliente: Cliente, token: Token, request_id: RequestId
@@ -184,6 +216,17 @@ async def suspensiones_del_estudiante(
             request_id,
         )
     )
+
+
+@router.get("/suspensiones/vigentes")
+async def suspensiones_vigentes(
+    cliente: Cliente, token: Token, request_id: RequestId, fecha: date | None = None
+) -> SuspensionesVigentes:
+    """Las suspensiones que rigen un día (por defecto, hoy) en toda la institución (N-180)."""
+    resultado = await cliente.rpc(
+        "suspensiones_vigentes", _parametros(p_fecha=fecha), token, request_id
+    )
+    return SuspensionesVigentes.model_validate(resultado)
 
 
 @router.post("/suspensiones", status_code=status.HTTP_201_CREATED)
