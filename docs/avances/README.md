@@ -48,7 +48,7 @@ migraciones aplicadas en la nube (confirmado por la usuaria). `fase-09/cierre-me
 | F13c-2 | Mejoras de la usuaria: Inicio muestra suspendidos hoy, casos por revisar y últimas justificaciones, con sus listas y el contador del menú (U11 a U13; N-180) | `fase-13c/inicio` | 🔀 Fusionada (PR #26), migración en la nube | [F13c-2](F13c-inicio.md) |
 | F13d | Mejoras de la usuaria: aviso en la campana al llegar una solicitud de apoderado, cajas de conteo y filtro por aula en la bandeja (U6, U8; N-181, N-182) | `fase-13d/solicitudes` | 🔀 Fusionada (PR #27), migración en la nube | [F13d](F13d-solicitudes.md) |
 | F13e-1 | Mejoras de la usuaria: relación diaria en Excel por hojas; cámara y horarios en el escáner (U10, U20; N-183, N-184) | `fase-13e/operacion-diaria` | 🔀 Fusionada (PR #28) | [F13e-1](F13e-operacion-diaria.md) |
-| F13e-2 | Mejoras de la usuaria: cierre del día con casillas (cada aula por separado) y Movimientos reorganizado (U16, U18; N-185, N-186) | `fase-13e/cierre-y-movimientos` | ✅ Cerrada; falta el PR y `db push` de 1 migración | [F13e-2](F13e-cierre-y-movimientos.md) |
+| F13e-2 | Mejoras de la usuaria: cierre del día con casillas (cada aula por separado) y Movimientos reorganizado (U16, U18; N-185, N-186) | `fase-13e/cierre-y-movimientos` | 🔀 Fusionada (PR #29), migración en la nube | [F13e-2](F13e-cierre-y-movimientos.md) |
 | F12 | E4: sin conexión y limpieza | — | ⬜ | — |
 
 ## Cómo se actualiza
