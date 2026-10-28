@@ -23,7 +23,7 @@ describe('BotonAyuda («?» de cada pantalla, RF-AYU-01)', () => {
 
     const dialogo = screen.getByRole('dialog')
     expect(within(dialogo).getByRole('heading', { name: 'Horarios' })).toBeInTheDocument()
-    expect(within(dialogo).getByText(/tolerancia/i)).toBeInTheDocument()
+    expect(within(dialogo).getAllByText(/tolerancia/i).length).toBeGreaterThan(0)
     expect(within(dialogo).getByRole('link', { name: /página de ayuda/i })).toHaveAttribute(
       'href',
       '/ayuda/horarios',

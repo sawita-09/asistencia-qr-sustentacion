@@ -36,7 +36,7 @@ describe('AyudaFamiliasPage (RF-AYU-02, sin sesión)', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Crear la cuenta de familia' }),
     ).toBeInTheDocument()
-    expect(screen.getByText(/Agregar estudiante/)).toBeInTheDocument()
+    expect(screen.getByText('Crear cuenta nueva')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /volver/i })).toHaveAttribute('href', '/ayuda/familias')
   })
 

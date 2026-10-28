@@ -1,14 +1,36 @@
 # Crear la cuenta de familia
 
-**Quién:** madres, padres y apoderados.
+## Para qué sirve
 
-1. En «Ingresar», toca **«Crear cuenta nueva»** y crea tu cuenta con tu correo y una contraseña.
-   Llega un correo para **confirmar** la cuenta.
-2. Al entrar, toca **«Agregar estudiante»** e indica los datos de tu hijo o hija (documento o
-   ID de estudiante, fecha de nacimiento, grado y sección) y los tuyos.
-3. El colegio **revisa la solicitud** y la aprueba o rechaza (orientación: cinco días hábiles).
-   Mientras tanto aparece como pendiente y todavía no ves su asistencia.
-4. Aprobada la solicitud, ves su asistencia del año y puedes **activar los avisos** en el
-   celular.
+Las madres, padres y apoderados crean **su propia cuenta** para ver la asistencia de sus hijos
+y recibir avisos en el celular. El colegio revisa cada solicitud antes de dar acceso. Si trabajas
+en el colegio, no crees una cuenta de familia: ingresa con tu cuenta y usa **Mi familia**.
 
-Puedes agregar a más de un hijo; cada vínculo es independiente.
+## Quién puede usarla
+
+Madres, padres y apoderados.
+
+## Paso a paso
+
+1. En **Ingresar**, toca **Crear cuenta nueva**.
+2. Completa tus datos: **Nombres**, **Apellidos**, **Correo electrónico**, **Tu documento**
+   (tipo y **Número**) y **Celular**.
+3. Completa los datos del estudiante: **DNI, carné de extranjería, código o ID del carnet**,
+   **Fecha de nacimiento**, **Grado**, **Sección** y tu **Parentesco** (si es «otro», **¿Cuál?**).
+4. Acepta el aviso de privacidad, pasa la verificación «No soy un robot» y toca **Crear
+   cuenta**.
+5. **Revisa tu correo**: ábrelo y crea tu contraseña (el enlace vence en un día). Entras a **Mi
+   familia** con tu hijo o hija como **solicitud pendiente**.
+6. El colegio revisa la solicitud; puede tardar hasta **cinco días hábiles**. Mientras tanto no
+   verás su asistencia. Si tienes más hijos, los agregas después desde **Mi familia**.
+
+## Qué significa cada mensaje
+
+- **Datos que no coinciden**: el documento, la fecha de nacimiento, el grado o la sección no
+  corresponden a un estudiante matriculado; revísalos con el colegio.
+- **Solicitud rechazada**: el colegio no pudo confirmar que eres el apoderado; acércate al
+  colegio.
+
+## Preguntas frecuentes
+
+- **¿Puedo usar el mismo correo que otro familiar?** No: cada persona tiene su propia cuenta.

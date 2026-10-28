@@ -48,7 +48,7 @@ test.describe('Ayuda en la aplicación (F15a, RF-AYU-01, RF-AYU-02)', () => {
     await expect(
       page.getByRole('heading', { level: 1, name: 'Crear la cuenta de familia' }),
     ).toBeVisible()
-    await expect(page.getByText('Agregar estudiante', { exact: false }).first()).toBeVisible()
+    await expect(page.getByText('Crear cuenta nueva').first()).toBeVisible()
 
     await page.goto('/ayuda/escaner')
     await expect(page).toHaveURL(/\/ingresar$/)
