@@ -2,6 +2,8 @@
 
 ![Movimientos con el buscador, la tarjeta de estado de hoy y las pestañas](/capturas/movimientos.png)
 
+Pantalla de ejemplo con datos ficticios.
+
 ## Para qué sirve
 
 Todo lo que pasa **entre el ingreso y la salida regular**: salidas antes de hora (definitivas

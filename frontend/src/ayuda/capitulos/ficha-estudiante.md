@@ -2,6 +2,8 @@
 
 ![Ficha del estudiante con sus datos, aulas, apoderados y acciones](/capturas/ficha-estudiante.png)
 
+Pantalla de ejemplo con datos ficticios.
+
 ## Para qué sirve
 
 Reúne **todo lo de un estudiante** en un solo lugar: datos y documentos, aula vigente e

@@ -2,6 +2,8 @@
 
 ![Cierre del día con las aulas por grado y sus casillas](/capturas/cierre-dia.png)
 
+Pantalla de ejemplo con datos ficticios.
+
 ## Para qué sirve
 
 Al terminar la jornada, **cierra** las aulas: quien **no tiene ingreso** queda con **falta (F)**,

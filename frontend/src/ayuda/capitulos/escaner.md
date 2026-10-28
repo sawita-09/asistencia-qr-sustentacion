@@ -2,6 +2,8 @@
 
 ![Escáner en modo Ingreso con el horario de hoy y las últimas lecturas](/capturas/escaner.png)
 
+Pantalla de ejemplo con datos ficticios.
+
 ## Para qué sirve
 
 Registra el **ingreso** o la **salida** de cada estudiante leyendo el QR de su carnet, con la

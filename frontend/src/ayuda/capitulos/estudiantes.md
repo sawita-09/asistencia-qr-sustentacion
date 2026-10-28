@@ -2,6 +2,8 @@
 
 ![Lista de estudiantes con búsqueda, filtros y acceso a la ficha](/capturas/estudiantes.png)
 
+Pantalla de ejemplo con datos ficticios.
+
 ## Para qué sirve
 
 Es el **padrón** de la secundaria: busca a cualquier estudiante, revisa su aula a una fecha y

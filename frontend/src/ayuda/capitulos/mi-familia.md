@@ -2,6 +2,8 @@
 
 ![Mi familia con los hijos vinculados y los avisos del celular](/capturas/mi-familia.png)
 
+Pantalla de ejemplo con datos ficticios.
+
 ## Para qué sirve
 
 Es la pantalla de las familias: tus **hijas e hijos** en el colegio, el estado de cada
@@ -17,7 +19,8 @@ menú como **Mi familia**).
 1. En **Mis hijos** aparece cada estudiante vinculado con su aula; toca **Ver asistencia**.
 2. **Agregar estudiante**: completa los datos del estudiante y, la primera vez, **Tus datos de
    apoderado**; el colegio revisa la solicitud (hasta cinco días hábiles).
-3. En **Solicitudes** ves las pendientes, rechazadas o revocadas.
+3. En **Solicitudes** ves las pendientes, rechazadas o revocadas. Una pendiente se puede
+   **Retirar** si te equivocaste de datos; después la vuelves a enviar.
 4. **Avisos en este celular**: **Activar avisos** para recibir un aviso cuando tu hija o hijo
    ingresa, falta, sale o se corrige su registro; **Desactivar** cuando quieras.
 5. **Cerrar sesión** al terminar: en ese momento este celular deja de recibir avisos.

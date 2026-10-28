@@ -2,6 +2,8 @@
 
 ![Bandeja de solicitudes de apoderados con sus cajas de conteo y filtros](/capturas/solicitudes-apoderados.png)
 
+Pantalla de ejemplo con datos ficticios.
+
 ## Para qué sirve
 
 Las madres, padres y apoderados piden desde su cuenta **ver la asistencia** de un estudiante.

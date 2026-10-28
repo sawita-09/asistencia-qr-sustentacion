@@ -2,6 +2,8 @@
 
 ![Inicio del auxiliar con el resumen del día y las cajas para revisar](/capturas/inicio.png)
 
+Pantalla de ejemplo con datos ficticios.
+
 ## Para qué sirve
 
 Es el **resumen del día** y el punto de partida: de un vistazo ves cuánto se registró hoy, qué

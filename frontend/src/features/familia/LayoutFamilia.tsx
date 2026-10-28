@@ -39,7 +39,7 @@ export function LayoutFamilia() {
           type="button"
           onClick={salir}
           disabled={cerrando}
-          className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-borde px-3 text-sm font-medium text-texto hover:bg-fondo disabled:opacity-60"
+          className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-borde px-3 text-sm font-medium whitespace-nowrap text-texto hover:bg-fondo disabled:opacity-60"
         >
           <LogOut className="size-4" aria-hidden="true" />
           {cerrando ? 'Cerrando…' : 'Cerrar sesión'}

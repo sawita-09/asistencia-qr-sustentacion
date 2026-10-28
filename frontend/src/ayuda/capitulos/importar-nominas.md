@@ -2,6 +2,8 @@
 
 ![Vista previa de una nómina importada, con el estado de cada fila](/capturas/importar-nominas.png)
 
+Pantalla de ejemplo con datos ficticios.
+
 ## Para qué sirve
 
 Carga un aula completa desde la **Nómina de Matrícula en PDF descargada de SIAGIE**. El sistema

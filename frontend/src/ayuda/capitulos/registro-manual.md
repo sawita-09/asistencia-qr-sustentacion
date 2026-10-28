@@ -2,6 +2,8 @@
 
 ![Registro manual con la lista de estudiantes sin ingreso y sus filtros](/capturas/registro-manual.png)
 
+Pantalla de ejemplo con datos ficticios.
+
 ## Para qué sirve
 
 Registra ingresos y salidas **sin carnet**: cuando el estudiante no lo trajo, el lector falla,
