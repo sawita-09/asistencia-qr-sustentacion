@@ -1,7 +1,28 @@
 # Actividad del personal
 
-**Quién:** administrador (todos) y auxiliar (la propia).
+## Para qué sirve
 
-- Resumen de lo que hizo cada auxiliar: ingresos, salidas, correcciones y cierres confirmados.
-- Los reintentos no suman y lo automático aparece aparte. No califica el desempeño: sirve para
-  saber quién registró qué.
+Resume **cuánto registró cada persona** en un periodo: ingresos, salidas, correcciones y
+cierres confirmados. Es informativo, para saber quién registró qué; **no mide ni califica** el
+trabajo.
+
+## Quién puede usarla
+
+Administrador (todas las personas) y auxiliar (solo lo propio; también desde «Mi ficha»).
+
+## Paso a paso
+
+1. Elige **Desde** y **Hasta**.
+2. Revisa la tabla por **Persona**. Los **procesos automáticos** (cierre y salida automáticos)
+   aparecen en su propia fila.
+3. Para el detalle de una persona, abre su **ficha** desde Personal.
+
+## Qué significa cada cifra
+
+- Los **reintentos** no suman: una operación repetida por fallo de red cuenta una vez.
+- Las correcciones incluyen regularizaciones, anulaciones y justificaciones registradas.
+
+## Preguntas frecuentes
+
+- **¿Sirve para evaluar al personal?** No está diseñado para eso: las cifras dependen del turno,
+  del aula y de la puerta que atiende cada persona.

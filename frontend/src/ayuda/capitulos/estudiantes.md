@@ -1,9 +1,38 @@
 # Estudiantes
 
-**Quién:** administrador, auxiliar y docente (el docente, sus aulas).
+![Lista de estudiantes con búsqueda, filtros y acceso a la ficha](/capturas/estudiantes.png)
 
-- Busca por nombres, apellidos, ID de estudiante, documento (administrador y auxiliar) o aula.
-  Los homónimos aparecen como personas distintas.
-- Toca un estudiante para abrir su **ficha**: ahí está todo lo suyo y las acciones.
-- Desde aquí se llega a **Importar nómina** (cargar un aula desde el PDF de SIAGIE) y a
-  **Estudiantes sin aula**.
+## Para qué sirve
+
+Es el **padrón** de la secundaria: busca a cualquier estudiante, revisa su aula a una fecha y
+abre su ficha, desde donde nacen todas las acciones sobre él. También es la puerta a
+**Importar nómina** y a **Estudiantes sin aula**.
+
+## Quién puede usarla
+
+Administrador, auxiliar y docente (el docente ve solo sus aulas; la búsqueda por documento es
+solo para administrador y auxiliar).
+
+## Paso a paso
+
+1. Elige el **Año escolar** y, si quieres, el **Grado** y la **Sección / aula**. **Aula a la
+   fecha** muestra la asignación vigente en ese día.
+2. **Buscar** por apellidos, nombres, ID de estudiante o documento. Los homónimos aparecen como
+   personas distintas: fíjate en el ID.
+3. Toca **Ver ficha** (o la fila) para abrir al estudiante.
+4. **Registrar estudiante**: alta individual (apellidos, nombres, documento, fecha de
+   nacimiento, aula y **fecha efectiva de incorporación**), con los mismos controles que la
+   importación.
+5. **Importar nómina**: carga toda un aula desde el PDF de SIAGIE. **Pendientes de aula** avisa
+   cuántos están sin aula.
+
+## Qué significa cada dato
+
+- **ID de estudiante**: número del sistema, visible en el carnet; nunca se reutiliza.
+- **Documento**: DNI, código de estudiante, CE o pasaporte vigente.
+- **Sin aula**: no tiene asignación vigente a la fecha elegida.
+
+## Preguntas frecuentes
+
+- **Un estudiante no aparece**: revisa el año y la fecha; si viene del año anterior, estará en
+  **Estudiantes sin aula** hasta que se le asigne.
