@@ -81,7 +81,12 @@ test('personal: Inicio, Escáner, Registro manual, Movimientos, Cierre, Estudian
   await capturar(page, 'ficha-estudiante')
 
   await page.goto('/apoderados/solicitudes')
-  await expect(page.getByRole('main').getByText(/Captura/i).first()).toBeVisible()
+  await expect(
+    page
+      .getByRole('main')
+      .getByText(/Captura/i)
+      .first(),
+  ).toBeVisible()
   await capturar(page, 'solicitudes-apoderados')
 })
 

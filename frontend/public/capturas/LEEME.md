@@ -4,18 +4,18 @@ Imágenes **públicas** que ilustran los capítulos clave de la ayuda (`src/ayud
 RF-AYU-01, N-187). Todas salen de la **pila efímera de pruebas** con **datos ficticios**
 (Ana Aguilar Prueba, 1.º A…): nunca de la nube ni con datos reales.
 
-| Archivo | Capítulo |
-|---|---|
-| `inicio.png` | Inicio (auxiliar, pantalla completa) |
-| `escaner.png` | Escáner QR |
-| `registro-manual.png` | Registro manual |
-| `movimientos.png` | Movimientos |
-| `cierre-dia.png` | Cierre del día |
-| `estudiantes.png` | Estudiantes |
-| `ficha-estudiante.png` | Ficha del estudiante |
-| `importar-nominas.png` | Importar nóminas (vista previa) |
-| `solicitudes-apoderados.png` | Solicitudes de apoderados |
-| `mi-familia.png`, `mi-familia-celular.png` | Mi familia (computadora y celular) |
+| Archivo                                    | Capítulo                             |
+| ------------------------------------------ | ------------------------------------ |
+| `inicio.png`                               | Inicio (auxiliar, pantalla completa) |
+| `escaner.png`                              | Escáner QR                           |
+| `registro-manual.png`                      | Registro manual                      |
+| `movimientos.png`                          | Movimientos                          |
+| `cierre-dia.png`                           | Cierre del día                       |
+| `estudiantes.png`                          | Estudiantes                          |
+| `ficha-estudiante.png`                     | Ficha del estudiante                 |
+| `importar-nominas.png`                     | Importar nóminas (vista previa)      |
+| `solicitudes-apoderados.png`               | Solicitudes de apoderados            |
+| `mi-familia.png`, `mi-familia-celular.png` | Mi familia (computadora y celular)   |
 
 ## Regenerarlas
 
