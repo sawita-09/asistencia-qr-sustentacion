@@ -18,6 +18,8 @@ try {
 
 export default defineConfig({
   testDir: './e2e',
+  // Las capturas de la ayuda (e2e/capturas/) tienen su propia configuración y no son pruebas.
+  testIgnore: ['capturas/**'],
   fullyParallel: false,
   workers: 1,
   retries: 0,

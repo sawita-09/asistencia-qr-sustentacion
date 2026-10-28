@@ -48,7 +48,7 @@ test.describe('Ayuda en la aplicación (F15a, RF-AYU-01, RF-AYU-02)', () => {
     await expect(
       page.getByRole('heading', { level: 1, name: 'Crear la cuenta de familia' }),
     ).toBeVisible()
-    await expect(page.getByText('Agregar estudiante', { exact: false }).first()).toBeVisible()
+    await expect(page.getByText('Crear cuenta nueva').first()).toBeVisible()
 
     await page.goto('/ayuda/escaner')
     await expect(page).toHaveURL(/\/ingresar$/)
@@ -75,6 +75,26 @@ test.describe('Ayuda en la aplicación (F15a, RF-AYU-01, RF-AYU-02)', () => {
     // La cuenta de familia no entra a la ayuda del personal (ADR-14).
     await page.goto('/ayuda')
     await expect(page).toHaveURL(/\/familia$/)
+  })
+
+  test('las capturas de los capítulos clave cargan de verdad (F15b)', async ({ page }) => {
+    await ingresar(page, 'auxiliar')
+    for (const capitulo of ['escaner', 'ficha-estudiante']) {
+      await page.goto(`/ayuda/${capitulo}`)
+      const imagen = page.getByRole('main').getByRole('img').first()
+      await expect(imagen).toBeVisible()
+      await expect
+        .poll(() => imagen.evaluate((e) => (e as HTMLImageElement).naturalWidth))
+        .toBeGreaterThan(0)
+    }
+    // También sin sesión, en la guía de familias.
+    await page.getByRole('button', { name: 'Cerrar sesión / cambiar operador' }).click()
+    await page.goto('/ayuda/familias/mi-familia')
+    const publica = page.getByRole('main').getByRole('img').first()
+    await expect(publica).toBeVisible()
+    await expect
+      .poll(() => publica.evaluate((e) => (e as HTMLImageElement).naturalWidth))
+      .toBeGreaterThan(0)
   })
 
   test('cada rol del personal ve en Ayuda solo lo que su menú permite', async ({ page }) => {

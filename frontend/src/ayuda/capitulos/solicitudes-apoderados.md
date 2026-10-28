@@ -1,10 +1,40 @@
 # Solicitudes de apoderados
 
-**Quién:** administrador y auxiliar.
+![Bandeja de solicitudes de apoderados con sus cajas de conteo y filtros](/capturas/solicitudes-apoderados.png)
 
-- Bandeja de las solicitudes que hacen las familias para **vincularse** a un estudiante. Saber el
-  ID no da acceso: alguien del colegio debe **aprobar o rechazar** cada una, comprobando que sea
-  el apoderado real.
-- Las cajas de conteo y el filtro por aula ayudan a atenderlas; cada solicitud nueva avisa en la
-  campana. Orientación: responder en cinco días hábiles.
-- Un vínculo aprobado se puede **revocar** después desde la ficha del estudiante.
+Pantalla de ejemplo con datos ficticios.
+
+## Para qué sirve
+
+Las madres, padres y apoderados piden desde su cuenta **ver la asistencia** de un estudiante.
+Saber el ID no da acceso: alguien del colegio debe comprobar que es el apoderado real y
+**aprobar** o **rechazar** cada solicitud. Orientación: responder en cinco días hábiles.
+
+## Quién puede usarla
+
+Administrador y auxiliar. Cada solicitud nueva avisa en la **campana**.
+
+## Paso a paso
+
+1. Las **cajas** de arriba cuentan las solicitudes por estado; filtra por **Estado**, **Aula** o
+   **Buscar** (apoderado, estudiante o ID).
+2. Abre una solicitud: verás al **Solicitante** (nombre, documento, celular, correo,
+   parentesco), al **Estudiante** y su aula actual, **Antecedentes y otras solicitudes** y los
+   **Otros apoderados del estudiante**.
+3. Si no reconoces al solicitante, llama a su celular registrado o pide que se acerque al
+   colegio.
+4. **Aprobar**: indica **¿Cómo confirmaste que es el apoderado?** y, si quieres, una nota.
+   **Rechazar**: con un motivo interno (el solicitante solo ve que fue rechazada).
+5. Un vínculo aprobado se puede **Revocar** después (aquí o en la ficha del estudiante).
+
+## Qué significa cada estado
+
+- **Pendiente**: sin revisar; el apoderado no ve nada todavía.
+- **Todavía no confirmó su correo**: no se puede aprobar hasta que lo haga.
+- **El estudiante ya no tiene un aula vigente**: no se puede aprobar.
+- **Aprobada**, **Rechazada**, **Revocada**.
+
+## Preguntas frecuentes
+
+- **¿Un estudiante puede tener varios apoderados?** Sí, y un apoderado varios estudiantes; cada
+  vínculo es independiente.

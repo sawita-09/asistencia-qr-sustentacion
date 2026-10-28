@@ -68,7 +68,7 @@ describe('AyudaPage (RF-AYU-01)', () => {
     mostrar('/ayuda/horarios', { roles: ['AUXILIAR'] })
 
     expect(screen.getByRole('heading', { level: 1, name: 'Horarios' })).toBeInTheDocument()
-    expect(screen.getByText(/tolerancia/i)).toBeInTheDocument()
+    expect(screen.getAllByText(/tolerancia/i).length).toBeGreaterThan(0)
     expect(screen.getByRole('link', { name: /volver al índice/i })).toHaveAttribute(
       'href',
       '/ayuda',

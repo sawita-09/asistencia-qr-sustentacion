@@ -1,11 +1,35 @@
 # Personal
 
-**Quién:** administrador.
+## Para qué sirve
 
-- Cuentas del personal con sus **roles** (administrador, auxiliar, docente; una cuenta puede
-  tener varios). Filtra por rol.
-- **Invitar** envía al correo un enlace de activación válido por 24 horas; mientras no se
-  active, puedes **reenviar** o **cancelar** la invitación (si el correo estaba mal, cancela y
-  vuelve a invitar).
-- Desactivar una cuenta bloquea su siguiente acción. Siempre queda al menos un administrador
-  activo y nadie se desactiva a sí mismo.
+Las **cuentas del personal** que usa el sistema, con sus **roles**: administrador (gobierna
+cuentas y configuración), auxiliar (registra la asistencia) y docente (consulta sus aulas e
+informa incidencias). Una cuenta puede tener varios roles. Cada cambio queda en la auditoría.
+
+## Quién puede usarla
+
+Administrador.
+
+## Paso a paso
+
+1. **Invitar personal**: nombres, apellidos, correo y roles. Llega al correo un enlace de
+   activación válido por **24 horas**; mientras no se active, la fila dice **Invitación
+   pendiente**.
+2. Si no llegó o venció, **Reenviar**; si el correo estaba mal o era otra persona, **Cancelar
+   invitación** y volver a invitar con el correo correcto. (No se edita el correo de una
+   invitación.)
+3. Filtra por rol con las cajas de arriba o **Buscar** por nombre, apellido o correo. **Último
+   ingreso** indica cuándo entró por última vez.
+4. Toca la fila para abrir la **ficha** (datos, roles, aulas, actividad y auditoría). Desde ahí
+   se cambian roles, **Desactivar** o **Activar**.
+
+## Qué significa cada estado
+
+- **Activa**: puede entrar.
+- **Inactiva**: su siguiente operación queda bloqueada; su historial se conserva.
+- **Invitación pendiente**: la cuenta existe, pero nadie la activó.
+
+## Preguntas frecuentes
+
+- **¿Puedo quitarme el rol de administrador?** No: nadie se desactiva ni se quita su propio rol,
+  y siempre queda al menos un administrador activo.
