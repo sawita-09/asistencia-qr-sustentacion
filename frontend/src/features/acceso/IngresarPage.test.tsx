@@ -29,6 +29,15 @@ function renderizar(cambios: Partial<ValorSesion> = {}) {
 }
 
 describe('IngresarPage', () => {
+  test('enlaza la guía pública para familias (RF-AYU-02)', () => {
+    renderizar()
+
+    expect(screen.getByRole('link', { name: /cómo funciona para las familias/i })).toHaveAttribute(
+      'href',
+      '/ayuda/familias',
+    )
+  })
+
   test('pide correo y contraseña antes de enviar', async () => {
     const valor = renderizar()
 
