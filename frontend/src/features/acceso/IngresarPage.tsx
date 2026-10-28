@@ -93,6 +93,11 @@ export function IngresarPage() {
           Crear cuenta nueva
         </Link>
       </p>
+      <p className="mt-2 text-center text-sm">
+        <Link to="/ayuda/familias" className="font-medium text-primario hover:underline">
+          ¿Cómo funciona para las familias?
+        </Link>
+      </p>
     </PantallaAcceso>
   )
 }

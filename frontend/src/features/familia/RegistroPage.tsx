@@ -196,9 +196,17 @@ export function RegistroPage() {
         ) : null}
 
         <div className="flex flex-col-reverse items-center gap-3 sm:flex-row sm:justify-between">
-          <Link to="/ingresar" className="text-sm font-medium text-primario hover:underline">
-            Ya tengo cuenta
-          </Link>
+          <span className="flex flex-col items-center gap-1 sm:items-start">
+            <Link to="/ingresar" className="text-sm font-medium text-primario hover:underline">
+              Ya tengo cuenta
+            </Link>
+            <Link
+              to="/ayuda/familias"
+              className="text-sm font-medium text-primario hover:underline"
+            >
+              ¿Cómo funciona para las familias?
+            </Link>
+          </span>
           <Boton type="submit" cargando={enviando}>
             {enviando ? null : <UserPlus className="size-4" aria-hidden="true" />}
             {rechazo?.incierto ? 'Reintentar' : 'Crear cuenta'}

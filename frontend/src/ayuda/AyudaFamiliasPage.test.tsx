@@ -27,7 +27,7 @@ describe('AyudaFamiliasPage (RF-AYU-02, sin sesión)', () => {
     expect(screen.getByRole('link', { name: 'Avisos en el celular' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Escáner QR' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Inicio' })).toBeNull()
-    expect(screen.getByRole('link', { name: /ingresar/i })).toHaveAttribute('href', '/ingresar')
+    expect(screen.getByRole('link', { name: 'Ingresar' })).toHaveAttribute('href', '/ingresar')
   })
 
   test('muestra un capítulo público y vuelve a la lista', () => {

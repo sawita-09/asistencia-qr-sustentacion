@@ -3,6 +3,7 @@ import {
   ArrowLeftRight,
   Backpack,
   ChartColumn,
+  CircleHelp,
   ScrollText,
   Ban,
   ClipboardPen,
@@ -204,6 +205,8 @@ export const GRUPOS_MENU: GrupoMenu[] = [
       },
       // Para el personal que también es madre, padre o apoderado (ADR-14, N-117).
       { ruta: '/mi-familia', texto: 'Mi familia', Icono: UsersRound, roles: null },
+      // Manual de uso dentro del sistema (RF-AYU-01, N-187).
+      { ruta: '/ayuda', texto: 'Ayuda', Icono: CircleHelp, roles: null },
     ],
   },
 ]

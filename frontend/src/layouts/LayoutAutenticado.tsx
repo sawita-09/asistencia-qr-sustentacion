@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 
 import { tieneAlgunRol, useCuenta, useSesion } from '../auth/contexto'
+import { BotonAyuda } from '../ayuda/BotonAyuda'
 import { Escudo } from '../components/Escudo'
 import { useConsulta } from '../hooks/useConsulta'
 import { servicioCorrecciones } from '../services/correcciones'
@@ -283,6 +284,7 @@ export function LayoutAutenticado() {
           </Link>
 
           <div className="ml-auto flex items-center gap-3">
+            <BotonAyuda base="/ayuda" />
             <PanelAvisos />
 
             <div className="flex items-center gap-3">
