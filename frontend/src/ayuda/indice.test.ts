@@ -13,7 +13,10 @@ const CARPETA = fileURLToPath(new URL('./capitulos/', import.meta.url))
 
 /** Rutas declaradas en `App.tsx`, salvo la comodín y las de la propia ayuda. */
 function rutasDeLaAplicacion(): string[] {
-  const rutas = [...readFileSync(APP, 'utf8').matchAll(/path="([^"]+)"/g)].map((m) => m[1]!)
+  const app = readFileSync(APP, 'utf8')
+  const rutas = [...app.matchAll(/path="([^"]+)"/g)].map((m) => m[1]!)
+  // Inicio se declara como `<Route index>`.
+  if (/<Route index /.test(app)) rutas.push('/')
   return rutas.filter((r) => r !== '*' && !/^\/(familia\/)?ayuda/.test(r))
 }
 
