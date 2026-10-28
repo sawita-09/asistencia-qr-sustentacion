@@ -253,5 +253,6 @@ No quedan preguntas abiertas de esta revisión.
 
 | Punto | Estado |
 |---|---|
-| V1 a V3 | Sin empezar |
+| V1 | **Estructura hecha** en F15a (N-187): `/ayuda` por rol, 39 capítulos cortos, «?» en cada pantalla y `/ayuda/familias` sin sesión. Falta F15b (redacción completa y capturas) |
+| V2, V3 | Sin empezar |
 | V4 | Explicado; sin cambios en el código |
