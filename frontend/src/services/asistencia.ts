@@ -6,6 +6,7 @@ import type {
   RelacionDiaria,
   ResultadoAsistencia,
   ResultadoCierre,
+  ResultadoCierreAulas,
   ResultadoDeshacerCierre,
 } from '../types/asistencia'
 import { descargar, solicitar } from './api'
@@ -68,6 +69,13 @@ export const servicioAsistencia = {
     }),
   cerrar: (operationId: string, datos: DatosCierre) =>
     solicitar<ResultadoCierre>('POST', '/asistencia/cierres', conOperacion(operationId, datos)),
+  /** N-185: las aulas marcadas con casillas, cada una por separado. */
+  cerrarAulas: (operationId: string, datos: { fecha: string; aula_ids: string[] }) =>
+    solicitar<ResultadoCierreAulas>(
+      'POST',
+      '/asistencia/cierres/aulas',
+      conOperacion(operationId, datos),
+    ),
   /** Solo el administrador, con motivo (RF-ASI-13). */
   deshacerCierre: (
     operationId: string,

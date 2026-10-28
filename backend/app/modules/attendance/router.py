@@ -14,6 +14,7 @@ from app.core.supabase import SupabaseClient, get_supabase
 from app.modules.attendance.excel import construir_excel_relacion, nombre_archivo_relacion
 from app.modules.attendance.schemas import (
     AlcanceCierre,
+    CierreAulasEntrada,
     CierreEntrada,
     CierresPendientes,
     DeshacerCierreEntrada,
@@ -23,6 +24,7 @@ from app.modules.attendance.schemas import (
     RelacionDiaria,
     ResultadoAsistencia,
     ResultadoCierre,
+    ResultadoCierreAulas,
     ResultadoDeshacerCierre,
     SalidaManualEntrada,
     SalidaQrEntrada,
@@ -155,6 +157,24 @@ async def ejecutar_cierre(
         request_id,
     )
     return ResultadoCierre.model_validate(resultado)
+
+
+@router.post("/cierres/aulas", status_code=status.HTTP_201_CREATED)
+async def ejecutar_cierre_por_aulas(
+    datos: CierreAulasEntrada, cliente: Cliente, token: Token, request_id: RequestId
+) -> ResultadoCierreAulas:
+    """Las aulas marcadas con casillas (N-185): cada una por separado, con su informe."""
+    resultado = await cliente.rpc(
+        "cierre_diario_ejecutar_aulas",
+        _parametros(
+            p_operation_id=datos.operation_id,
+            p_fecha=datos.fecha,
+            p_aula_ids=[str(a) for a in datos.aula_ids],
+        ),
+        token,
+        request_id,
+    )
+    return ResultadoCierreAulas.model_validate(resultado)
 
 
 @router.post("/cierres/deshacer")

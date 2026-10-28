@@ -7,19 +7,15 @@ import { Boton } from '../../components/Boton'
 import { Campo } from '../../components/Campo'
 import { Cargando } from '../../components/Cargando'
 import { Insignia } from '../../components/Insignia'
-import { Selector } from '../../components/Selector'
 import { useConsulta } from '../../hooks/useConsulta'
 import { servicioAsistencia, type DatosCierre } from '../../services/asistencia'
 import {
   ETIQUETA_ESTADO_CIERRE,
-  type AlcanceCierre,
   type AulaCierre,
-  type ResultadoCierre,
+  type ResultadoCierreAulas,
 } from '../../types/asistencia'
-import { useAulas } from '../estudiantes/useAulas'
 import { DialogoMotivo } from '../organizacion/DialogoMotivo'
 import { fechaLegible, hoyIso } from '../organizacion/formato'
-import { useAnioElegido } from '../organizacion/useAnioElegido'
 
 const TONO: Record<AulaCierre['estado'], 'exito' | 'aviso' | 'neutro' | 'primario'> = {
   LISTA: 'primario',
@@ -30,34 +26,50 @@ const TONO: Record<AulaCierre['estado'], 'exito' | 'aviso' | 'neutro' | 'primari
   SIN_HORARIO: 'aviso',
 }
 
-/** Cierre del ingreso del día (RF-ASI-08, RF-ASI-09, RF-ASI-12). ADMIN y AUXILIAR. */
+/** «1.º A» → 1. */
+function gradoDe(aula: string): number {
+  return Number.parseInt(aula, 10) || 0
+}
+
+/**
+ * Cierre del ingreso del día (RF-ASI-08, RF-ASI-09, RF-ASI-12). ADMIN y AUXILIAR.
+ * Las aulas se marcan con casillas por grado (N-185); cada una se cierra por separado.
+ */
 export function CierrePage() {
-  const anios = useAnioElegido()
-  const aulas = useAulas(anios.elegido?.id ?? null)
   const [fecha, setFecha] = useState(hoyIso())
-  const [alcance, setAlcance] = useState<AlcanceCierre>('SECUNDARIA')
-  const [aulaId, setAulaId] = useState('')
-  const [grado, setGrado] = useState('1')
+  // N-185: aulas marcadas con casillas; se cierran en una operación, cada una por separado.
+  const [marcadas, setMarcadas] = useState<ReadonlySet<string>>(new Set())
   const [confirmando, setConfirmando] = useState(false)
-  const [resultado, setResultado] = useState<ResultadoCierre | null>(null)
+  const [resultado, setResultado] = useState<ResultadoCierreAulas | null>(null)
   const [deshaciendo, setDeshaciendo] = useState<AulaCierre | null>(null)
   const [deshecho, setDeshecho] = useState<string | null>(null)
   const esAdmin = tieneAlgunRol(useCuenta().roles, ['ADMIN'])
 
-  const datos: DatosCierre = {
-    alcance,
-    fecha,
-    aula_id: alcance === 'AULA' ? aulaId || undefined : undefined,
-    grado: alcance === 'GRADO' ? Number(grado) : undefined,
-  }
-  const listo = Boolean(fecha) && (alcance !== 'AULA' || Boolean(aulaId))
+  // La vista previa de toda la secundaria ya informa cada aula (lista, ya cerrada, antes de hora…).
+  const datos: DatosCierre = { alcance: 'SECUNDARIA', fecha }
+  const listo = Boolean(fecha)
   const vista = useConsulta(`cierre:${JSON.stringify(datos)}`, (senal) =>
     listo ? servicioAsistencia.vistaPreviaCierre(datos, senal) : Promise.resolve(null),
   )
   const pendientes = useConsulta('cierres-pendientes', (senal) =>
     servicioAsistencia.pendientes(undefined, senal),
   )
-  const listas = (vista.datos?.aulas ?? []).filter((a) => a.estado === 'LISTA')
+  const todas = vista.datos?.aulas ?? []
+  const cerrables = todas.filter((a) => a.estado === 'LISTA')
+  const listas = cerrables.filter((a) => marcadas.has(a.aula_id))
+  const grados = [...new Set(todas.map((a) => gradoDe(a.aula)))].sort((x, y) => x - y)
+
+  function marcar(ids: string[], valor: boolean) {
+    setMarcadas((previas) => {
+      const nuevas = new Set(previas)
+      for (const id of ids) {
+        if (valor) nuevas.add(id)
+        else nuevas.delete(id)
+      }
+      return nuevas
+    })
+  }
+  const todasMarcadas = cerrables.length > 0 && cerrables.every((a) => marcadas.has(a.aula_id))
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-5">
@@ -97,37 +109,11 @@ export function CierrePage() {
           type="date"
           max={hoyIso()}
           value={fecha}
-          onChange={(e) => setFecha(e.target.value)}
+          onChange={(e) => {
+            setFecha(e.target.value)
+            setMarcadas(new Set())
+          }}
         />
-        <Selector
-          etiqueta="Alcance"
-          value={alcance}
-          onChange={(e) => setAlcance(e.target.value as AlcanceCierre)}
-        >
-          <option value="SECUNDARIA">Toda la secundaria</option>
-          <option value="GRADO">Un grado</option>
-          <option value="AULA">Un aula</option>
-        </Selector>
-        {alcance === 'GRADO' ? (
-          <Selector etiqueta="Grado" value={grado} onChange={(e) => setGrado(e.target.value)}>
-            {[1, 2, 3, 4, 5].map((g) => (
-              <option key={g} value={g}>
-                {g}.º
-              </option>
-            ))}
-          </Selector>
-        ) : alcance === 'AULA' ? (
-          <Selector etiqueta="Aula" value={aulaId} onChange={(e) => setAulaId(e.target.value)}>
-            <option value="">Elige un aula</option>
-            {aulas.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.nombre}
-              </option>
-            ))}
-          </Selector>
-        ) : (
-          <div />
-        )}
       </div>
 
       {vista.error ? (
@@ -136,54 +122,85 @@ export function CierrePage() {
         <Cargando texto="Preparando la vista previa…" />
       ) : vista.datos ? (
         <section aria-label="Vista previa del cierre" className="flex flex-col gap-3">
-          <table className="w-full overflow-hidden rounded-lg border border-borde bg-superficie text-sm">
-            <thead className="bg-fondo text-left text-xs text-texto-suave uppercase">
-              <tr>
-                <th scope="col" className="px-3 py-3 font-medium">
-                  Aula
-                </th>
-                <th scope="col" className="px-3 py-3 font-medium">
-                  Con ingreso
-                </th>
-                <th scope="col" className="px-3 py-3 font-medium">
-                  Sin ingreso (quedarán con F)
-                </th>
-                <th scope="col" className="px-3 py-3 font-medium">
-                  Estado
-                </th>
-                {esAdmin ? (
-                  <th scope="col" className="px-3 py-3 font-medium">
-                    <span className="sr-only">Acciones</span>
-                  </th>
-                ) : null}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-borde">
-              {vista.datos.aulas.map((a) => (
-                <tr key={a.aula_id}>
-                  <td className="px-3 py-2 font-medium text-texto">{a.aula}</td>
-                  <td className="px-3 py-2">{a.con_ingreso}</td>
-                  <td className="px-3 py-2">{a.sin_ingreso}</td>
-                  <td className="px-3 py-2">
-                    <Insignia tono={TONO[a.estado]}>{ETIQUETA_ESTADO_CIERRE[a.estado]}</Insignia>
-                  </td>
-                  {esAdmin ? (
-                    <td className="px-3 py-2 text-right">
-                      {a.estado === 'YA_CERRADA' ? (
-                        <Boton
-                          variante="texto"
-                          className="min-h-8 px-2 text-xs"
-                          onClick={() => setDeshaciendo(a)}
-                        >
-                          Deshacer cierre
-                        </Boton>
-                      ) : null}
-                    </td>
-                  ) : null}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <label className="inline-flex items-center gap-2 text-sm font-medium text-texto">
+            <input
+              type="checkbox"
+              className="size-4"
+              checked={todasMarcadas}
+              disabled={cerrables.length === 0}
+              onChange={(e) =>
+                marcar(
+                  cerrables.map((a) => a.aula_id),
+                  e.target.checked,
+                )
+              }
+            />
+            Todas las aulas
+          </label>
+          {grados.map((g) => {
+            const delGrado = todas.filter((a) => gradoDe(a.aula) === g)
+            const cerrablesDelGrado = delGrado.filter((a) => a.estado === 'LISTA')
+            return (
+              <fieldset key={g} className="rounded-lg border border-borde bg-superficie p-3">
+                <legend className="px-1 text-sm font-semibold text-texto">{g}.º grado</legend>
+                <label className="mb-2 inline-flex items-center gap-2 text-xs font-medium text-texto-suave">
+                  <input
+                    type="checkbox"
+                    className="size-4"
+                    checked={
+                      cerrablesDelGrado.length > 0 &&
+                      cerrablesDelGrado.every((a) => marcadas.has(a.aula_id))
+                    }
+                    disabled={cerrablesDelGrado.length === 0}
+                    onChange={(e) =>
+                      marcar(
+                        cerrablesDelGrado.map((a) => a.aula_id),
+                        e.target.checked,
+                      )
+                    }
+                  />
+                  Todo el grado
+                </label>
+                <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  {delGrado.map((a) => (
+                    <li
+                      key={a.aula_id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-borde px-3 py-2 text-sm"
+                    >
+                      <label className="inline-flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          className="size-4"
+                          checked={a.estado === 'LISTA' && marcadas.has(a.aula_id)}
+                          disabled={a.estado !== 'LISTA'}
+                          onChange={(e) => marcar([a.aula_id], e.target.checked)}
+                          aria-label={`${a.aula}: ${a.con_ingreso} con ingreso, ${a.sin_ingreso} sin ingreso`}
+                        />
+                        <span className="font-medium text-texto">{a.aula}</span>
+                        <span className="text-xs text-texto-suave">
+                          {a.con_ingreso} con ingreso · {a.sin_ingreso} sin
+                        </span>
+                      </label>
+                      <span className="flex items-center gap-2">
+                        <Insignia tono={TONO[a.estado]}>
+                          {ETIQUETA_ESTADO_CIERRE[a.estado]}
+                        </Insignia>
+                        {esAdmin && a.estado === 'YA_CERRADA' ? (
+                          <Boton
+                            variante="texto"
+                            className="min-h-8 px-2 text-xs"
+                            onClick={() => setDeshaciendo(a)}
+                          >
+                            Deshacer cierre
+                          </Boton>
+                        ) : null}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </fieldset>
+            )
+          })}
           <div className="flex justify-end">
             <Boton onClick={() => setConfirmando(true)} disabled={listas.length === 0}>
               <Lock className="size-4" aria-hidden="true" />
@@ -225,11 +242,17 @@ export function CierrePage() {
         descripcion={`Se cerrarán ${listas.length} aula(s): ${listas.map((a) => a.aula).join(', ')}. ${listas.reduce((n, a) => n + a.sin_ingreso, 0)} estudiante(s) quedarán con falta.`}
         textoBoton="Cerrar ahora"
         requiereMotivo={false}
-        ejecutar={(operationId) => servicioAsistencia.cerrar(operationId, datos)}
+        ejecutar={(operationId) =>
+          servicioAsistencia.cerrarAulas(operationId, {
+            fecha,
+            aula_ids: listas.map((a) => a.aula_id),
+          })
+        }
         alCerrar={() => setConfirmando(false)}
         alCompletar={(r) => {
           setResultado(r)
           setDeshecho(null)
+          setMarcadas(new Set())
           vista.recargar()
           pendientes.recargar()
         }}

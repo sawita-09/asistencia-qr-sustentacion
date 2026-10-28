@@ -76,6 +76,14 @@ class CierreEntrada(_Entrada):
     grado: Annotated[int, Field(ge=1, le=5)] | None = None
 
 
+class CierreAulasEntrada(_Entrada):
+    """N-185: las aulas marcadas con casillas; cada una se cierra por separado."""
+
+    operation_id: UUID
+    fecha: date
+    aula_ids: Annotated[list[UUID], Field(min_length=1, max_length=60)]
+
+
 # --- Salidas ---------------------------------------------------------------------------------
 
 
@@ -159,6 +167,11 @@ class ResultadoDeshacerCierre(AulaCierre):
 class ResultadoCierre(BaseModel):
     fecha: date
     alcance: AlcanceCierre
+    aulas: list[AulaCierre]
+
+
+class ResultadoCierreAulas(BaseModel):
+    fecha: date
     aulas: list[AulaCierre]
 
 
