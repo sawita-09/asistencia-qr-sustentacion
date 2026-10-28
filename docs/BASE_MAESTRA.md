@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.42 — 27 de octubre de 2026**.
+Versión documental: **2.43 — 28 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -464,6 +464,15 @@ Precisiones de E3: **N-97** a **N-170** (sección 18).
 | RF-OFF-01 | Cola local explícita; lo pendiente nunca se muestra como confirmado. El servidor revalida todo al sincronizar. La hora del dispositivo no es evidencia suficiente. |
 | RF-DAT-01 | Limpieza de años cerrados según la política de conservación (sección 11.4): vista previa, exportación verificada, autorización del administrador. Nunca automática. Conserva lo necesario de los estudiantes que continúan. |
 
+### 6.15 Ayuda en la aplicación (F15)
+
+| ID | Requisito y criterio mínimo |
+|---|---|
+| RF-AYU-01 | **Ayuda por capítulos** dentro de la aplicación (`/ayuda`): un capítulo por pantalla o grupo de pantallas afines, con índice agrupado como el menú y filtrado por el rol de quien entra. Cada pantalla tiene un botón «?» que abre su capítulo sin salir de ella. Los capítulos viven en el repositorio (Markdown) y una prueba comprueba que toda ruta tiene capítulo. Texto corto; capturas solo en las pantallas clave, tomadas con datos ficticios. |
+| RF-AYU-02 | **Ayuda pública para las familias**, sin sesión, desde `/ingresar` y `/registro`: cómo registrarse, agregar un hijo, qué pasa mientras el colegio revisa y cómo activar los avisos. Coincide con el aviso de privacidad (N-115). |
+| RF-AYU-03 | **Recorrido guiado** en dos niveles: uno general por rol al primer ingreso (dónde está cada cosa y por dónde empezar; «ya lo vi» se guarda en el equipo) y uno por pantalla desde el «?» solo en las pantallas clave. Los pasos señalan y explican (Siguiente, Atrás, Cerrar), nunca esperan un clic real ni encadenan pantallas. Se puede volver a ver desde Ayuda. Usable con teclado (RNF-12). |
+| RF-AYU-04 | **Manual en PDF** generado desde los mismos capítulos (página de impresión `/ayuda/manual`), general y por rol, con portada tomada de Configuración → Institución. No se guarda en el repositorio. |
+
 ## 7. Reglas temporales, clasificación y estados
 
 ### 7.1 Tiempo
@@ -842,7 +851,7 @@ asistencia-qr-alfonso-ugarte/
 │   ├── BASE_MAESTRA.md           # esta base (copia vigente)
 │   ├── adr/                      # ADR-01 … una por archivo
 │   ├── operacion/                # respaldo, restauración, contingencia, límites gratuitos
-│   └── manuales/                 # usuario y técnico
+│   └── auditoria/, avances/, guias/   # revisiones, registros de fase y guías técnicas (el manual de uso vive en la aplicación, RF-AYU-01)
 ├── supabase/
 │   ├── config.toml
 │   ├── migrations/               # NNNN_descripcion.sql (Supabase CLI)
@@ -873,6 +882,7 @@ asistencia-qr-alfonso-ugarte/
 - Idioma: interfaz, mensajes y documentación en español. Nombres de tablas y conceptos del dominio en español; código técnico (infraestructura, utilidades) en inglés (N-10).
 - Nada de datos reales en el repositorio, en `seed.sql` ni en los fixtures. Los `.env` nunca se versionan; existe un `.env.example`.
 - Cada migración incluye: comprobación previa si toca datos, transformación, `REVOKE`/`GRANT`, pruebas pgTAP y una nota de reversión o compensación.
+- Desde F15: **todo PR que cambie una pantalla actualiza su capítulo de ayuda** (y su recorrido, si es una pantalla clave). Las capturas se toman de la pila e2e con datos ficticios (N-187).
 
 ## 15. Plan por fases
 
@@ -896,6 +906,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | **F12 — E4** | Modo sin conexión, limpieza de años cerrados | Según sus decisiones |
 | **F13 — Mejoras de la revisión de la usuaria** | Lo aprobado en `docs/auditoria/2026-10-revision-usuaria.md` (N-171 en adelante), en subfases: **F13a** invitaciones y filtros del personal (U1, U3); **F13b** ficha del personal, auditoría legible y asignaciones (U2, U4, U5); luego la ficha del estudiante como centro, las solicitudes de apoderados y la operación diaria. Se hace antes que F12 (decisión de la usuaria del 24-10-2026) | Cada subfase con su rama, PR y registro en `docs/avances/` |
 | **F14 — IA** | Detector de patrones de asistencia (N-166), si se aprueba con su ADR | Según su ADR |
+| **F15 — Ayuda en la aplicación y manual** | Lo aprobado en `docs/auditoria/2026-10-revision-usuaria-2.md` (N-187 a N-190), en subfases: **F15a** estructura de la ayuda, capítulos en Markdown, botón «?» y ayuda pública de familia; **F15b** redacción de todos los capítulos con capturas de las pantallas clave; **F15c** recorrido general por rol; **F15d** recorridos por pantalla en las clave; **F15e** manual PDF. Solo frontend y contenido. Se hace antes que F12 y F14 (decisión de la usuaria del 28-10-2026) | Cada subfase con su rama, PR y registro en `docs/avances/` |
 
 ## 16. Pruebas y aceptación
 
@@ -1162,6 +1173,10 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-184 | **Escáner: cámara y horarios (decidido el 24 y 27-10-2026, F13e, U20):** un botón «Cambiar cámara» (trasera ↔ frontal, trasera por defecto, elección recordada en el equipo) en lugar del selector de dispositivos, que aparece solo si hay más de una cámara; la lista se lee después del permiso. Una franja arriba muestra apertura, entrada, tolerancia, límite del QR y salida del horario efectivo del día y resalta el tramo actual |
 | N-185 | **Cierre del día con casillas (decidido el 27-10-2026, F13e, U16, precisa RF-ASI-10):** aulas agrupadas por grado con casillas, «Todas» y «Todo el grado»; se cierran en una operación, **cada aula por separado** (una que falle no impide las demás) y con el mismo informe por aula; las que no se pueden cerrar ese día se muestran con su motivo y no se marcan. El cierre automático sigue por alcance |
 | N-186 | **Movimientos reorganizado (decidido el 27-10-2026, F13e, U18):** arriba el buscador (con foco inicial y la fecha al lado); al elegir, una tarjeta con el estado de hoy, su línea de tiempo y solo los botones que aplican; debajo, pestañas «Fuera ahora (N)» y «Permanencias». Solo interfaz: las reglas no cambian |
+| N-187 | **Ayuda por capítulos y «?» por pantalla (decidido el 28-10-2026, F15a y F15b, V1, RF-AYU-01 y 02):** `/ayuda` con índice por rol, un capítulo por pantalla en Markdown dentro del repositorio, botón «?» que abre el capítulo en un panel, entrada «Ayuda» al final del menú y ayuda pública de familia en `/ingresar` y `/registro`. Texto corto; captura solo en las **pantallas clave**: Inicio, Escáner, Registro manual, Movimientos, Cierre del día, Estudiantes, Ficha del estudiante, Importar nóminas, Solicitudes de apoderados y Mi familia. Cada PR que cambie una pantalla actualiza su capítulo (§14) |
+| N-188 | **Recorrido guiado (decidido el 28-10-2026, F15c y F15d, V2, RF-AYU-03):** general por rol al primer ingreso (auxiliar 7 pasos, administrador 7 como lista de puesta en marcha, docente 4, apoderado 5; quien tiene dos roles ve los dos) y por pantalla solo en las clave, desde el «?». Límites: sin encadenar pantallas, pasos pasivos (señalan y explican), textos de 2–3 líneas, «ya lo vi» en el equipo (`localStorage`, por rol; guardarlo por usuario queda como mejora posible). Cada paso apunta a un elemento con `data-ayuda`, y Playwright comprueba que existen por rol y tamaño de pantalla |
+| N-189 | **Manual en PDF (decidido el 28-10-2026, F15e, V3, RF-AYU-04):** se genera desde los capítulos con la página `/ayuda/manual` y el Chromium de Playwright (sin instalar herramientas); uno general y uno por rol; portada con el logo y los datos de Configuración → Institución. El PDF no se versiona. Word solo si lo piden (desde el mismo Markdown con `pandoc`) |
+| N-190 | **Entrega a la institución (decidido el 28-10-2026, V4):** instalación limpia **una sola vez** siguiendo `docs/operacion/puesta-en-marcha.md`, cuando la institución o el CIST entreguen el correo institucional; no se transfiere el proyecto de prueba ni se hace una instalación intermedia en otra cuenta personal. El código pasa con *Transfer ownership* de GitHub. Sin cambios en el código |
 
 **Abiertos**
 
@@ -1192,6 +1207,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-187…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.43 — 28 de octubre de 2026
+
+- Segunda revisión de la usuaria (`docs/auditoria/2026-10-revision-usuaria-2.md`, V1 a V4): **ayuda en la aplicación** por capítulos y «?» por pantalla, recorrido guiado por rol, manual en PDF desde los mismos capítulos y la forma de entrega a la institución. Nueva sección §6.15 (**RF-AYU-01** a **04**), convención de mantenimiento en §14, fase **F15** en §15 (antes que F12 y F14). Decisiones **N-187** a **N-190**. Siguiente pendiente: **N-191**.
 
 ### v2.42 — 27 de octubre de 2026
 

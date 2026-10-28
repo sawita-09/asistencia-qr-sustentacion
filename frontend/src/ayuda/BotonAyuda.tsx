@@ -1,0 +1,55 @@
+import { CircleHelp } from 'lucide-react'
+import { useState } from 'react'
+import { Link, useLocation } from 'react-router'
+
+import { Dialogo } from '../components/Dialogo'
+import { contenidoDeCapitulo } from './contenido'
+import { capituloDeRuta } from './indice'
+import { Markdown } from './Markdown'
+
+const CLASE =
+  'inline-flex size-11 items-center justify-center rounded-full bg-primario-suave text-primario hover:bg-borde'
+
+/**
+ * Botón «?» de la barra superior (RF-AYU-01): abre el capítulo de la pantalla actual sin
+ * salir de ella. Si la pantalla no tiene capítulo (la propia ayuda), lleva al índice.
+ */
+export function BotonAyuda({ base }: { base: '/ayuda' | '/familia/ayuda' }) {
+  const { pathname } = useLocation()
+  const [abierto, setAbierto] = useState(false)
+  const capitulo = capituloDeRuta(pathname)
+
+  if (!capitulo) {
+    return (
+      <Link to={base} aria-label="Ayuda" title="Ayuda" className={CLASE}>
+        <CircleHelp className="size-5" aria-hidden="true" />
+      </Link>
+    )
+  }
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setAbierto(true)}
+        aria-label="Ayuda de esta pantalla"
+        title="Ayuda de esta pantalla"
+        className={CLASE}
+      >
+        <CircleHelp className="size-5" aria-hidden="true" />
+      </button>
+      <Dialogo abierto={abierto} titulo="Ayuda" alCerrar={() => setAbierto(false)} amplio>
+        {/* El título del capítulo lo pone el Markdown (su primera línea). */}
+        <div className="max-h-[70vh] overflow-y-auto">
+          <Markdown texto={contenidoDeCapitulo(capitulo.id)} />
+        </div>
+        <Link
+          to={`${base}/${capitulo.id}`}
+          onClick={() => setAbierto(false)}
+          className="self-start text-sm font-medium text-primario hover:underline"
+        >
+          Ver en la página de ayuda
+        </Link>
+      </Dialogo>
+    </>
+  )
+}

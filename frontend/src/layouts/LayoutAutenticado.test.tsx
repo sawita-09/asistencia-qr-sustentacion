@@ -72,6 +72,7 @@ describe('LayoutAutenticado', () => {
       'Asignación docente',
       'Configuración',
       'Mi familia',
+      'Ayuda',
     ])
     // Organización escolar e institución van dentro de Configuración (submenú propio).
     expect(screen.queryByText('Organización escolar')).toBeNull()
@@ -89,6 +90,7 @@ describe('LayoutAutenticado', () => {
       'Estudiantes',
       'Carnets QR',
       'Mi familia',
+      'Ayuda',
     ])
     expect(screen.queryByText('Organización escolar')).toBeNull()
     expect(screen.queryByText('Configuración')).toBeNull()
@@ -246,6 +248,16 @@ describe('LayoutAutenticado', () => {
       within(screen.getByRole('contentinfo')).getByText(/una hora sin actividad/),
     ).toBeVisible()
     expect(within(screen.getByRole('complementary')).queryByText(/sin actividad/)).toBeNull()
+  })
+
+  test('la barra superior tiene el «?» de la pantalla actual (RF-AYU-01)', async () => {
+    como(['AUXILIAR'])
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ayuda de esta pantalla' }))
+
+    expect(
+      within(screen.getByRole('dialog')).getByRole('heading', { name: 'Estudiantes' }),
+    ).toBeInTheDocument()
   })
 
   test('el escudo lleva al inicio', () => {

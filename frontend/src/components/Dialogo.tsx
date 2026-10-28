@@ -8,6 +8,8 @@ type Props = {
   alCerrar: () => void
   /** Mientras se guarda, no se puede cerrar (evita perder el resultado). */
   bloqueado?: boolean
+  /** Contenido largo (la ayuda): más ancho en pantallas grandes. */
+  amplio?: boolean
   children: ReactNode
 }
 
@@ -23,6 +25,7 @@ export function Dialogo({
   descripcion,
   alCerrar,
   bloqueado = false,
+  amplio = false,
   children,
 }: Props) {
   const referencia = useRef<HTMLDialogElement>(null)
@@ -65,7 +68,7 @@ export function Dialogo({
           alCerrar()
         }
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl bg-superficie p-0 text-texto shadow-2xl backdrop:bg-primario/50"
+      className={`m-auto w-[calc(100%-2rem)] ${amplio ? 'max-w-2xl' : 'max-w-lg'} rounded-xl bg-superficie p-0 text-texto shadow-2xl backdrop:bg-primario/50`}
     >
       {abierto ? (
         <div className="flex flex-col gap-4 p-6">

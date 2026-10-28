@@ -3,6 +3,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 
 import { ProveedorSesion } from './auth/ProveedorSesion'
 import { RutaProtegida, RutaSoloPublica } from './auth/Rutas'
+import { AyudaFamiliasPage } from './ayuda/AyudaFamiliasPage'
+import { AyudaPage } from './ayuda/AyudaPage'
 import { IngresarPage } from './features/acceso/IngresarPage'
 import { NuevaContrasenaPage } from './features/acceso/NuevaContrasenaPage'
 import { RecuperarPage } from './features/acceso/RecuperarPage'
@@ -69,12 +71,17 @@ export default function App() {
           {/* Los enlaces de correo crean una sesión: estas rutas no redirigen. */}
           <Route path="/activar" element={<NuevaContrasenaPage variante="activar" />} />
           <Route path="/restablecer" element={<NuevaContrasenaPage variante="restablecer" />} />
+          {/* Guía pública para las familias (RF-AYU-02): con o sin sesión. */}
+          <Route path="/ayuda/familias" element={<AyudaFamiliasPage />} />
+          <Route path="/ayuda/familias/:id" element={<AyudaFamiliasPage />} />
 
           {/* Cuenta de familia: solo su pantalla (ADR-14). */}
           <Route element={<RutaProtegida tipo="FAMILIA" />}>
             <Route element={<LayoutFamilia />}>
               <Route path="/familia" element={<MiFamiliaPage />} />
               <Route path="/familia/estudiantes/:id" element={<AsistenciaHijoPage />} />
+              <Route path="/familia/ayuda" element={<AyudaPage base="/familia/ayuda" />} />
+              <Route path="/familia/ayuda/:id" element={<AyudaPage base="/familia/ayuda" />} />
             </Route>
           </Route>
 
@@ -85,6 +92,9 @@ export default function App() {
               {/* El personal que también es apoderado (N-117). */}
               <Route path="/mi-familia" element={<MiFamiliaPage />} />
               <Route path="/mi-familia/estudiantes/:id" element={<AsistenciaHijoPage />} />
+              {/* Manual de uso dentro del sistema (RF-AYU-01). */}
+              <Route path="/ayuda" element={<AyudaPage base="/ayuda" />} />
+              <Route path="/ayuda/:id" element={<AyudaPage base="/ayuda" />} />
               <Route element={<RutaProtegida roles={['ADMIN']} />}>
                 <Route path="/personal" element={<PersonalPage />} />
                 <Route path="/organizacion/docentes" element={<DocentesPage />} />

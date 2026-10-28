@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Outlet, useNavigate } from 'react-router'
 
 import { useCuenta, useSesion } from '../../auth/contexto'
+import { BotonAyuda } from '../../ayuda/BotonAyuda'
 import { Escudo } from '../../components/Escudo'
 
 /**
@@ -31,11 +32,14 @@ export function LayoutFamilia() {
             {cuenta.nombres} {cuenta.apellidos} · Apoderado
           </p>
         </div>
+        <div className="ml-auto">
+          <BotonAyuda base="/familia/ayuda" />
+        </div>
         <button
           type="button"
           onClick={salir}
           disabled={cerrando}
-          className="ml-auto inline-flex min-h-10 items-center gap-2 rounded-lg border border-borde px-3 text-sm font-medium text-texto hover:bg-fondo disabled:opacity-60"
+          className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-borde px-3 text-sm font-medium text-texto hover:bg-fondo disabled:opacity-60"
         >
           <LogOut className="size-4" aria-hidden="true" />
           {cerrando ? 'Cerrando…' : 'Cerrar sesión'}
