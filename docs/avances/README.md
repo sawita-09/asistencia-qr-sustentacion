@@ -49,7 +49,8 @@ migraciones aplicadas en la nube (confirmado por la usuaria). `fase-09/cierre-me
 | F13d | Mejoras de la usuaria: aviso en la campana al llegar una solicitud de apoderado, cajas de conteo y filtro por aula en la bandeja (U6, U8; N-181, N-182) | `fase-13d/solicitudes` | 🔀 Fusionada (PR #27), migración en la nube | [F13d](F13d-solicitudes.md) |
 | F13e-1 | Mejoras de la usuaria: relación diaria en Excel por hojas; cámara y horarios en el escáner (U10, U20; N-183, N-184) | `fase-13e/operacion-diaria` | 🔀 Fusionada (PR #28) | [F13e-1](F13e-operacion-diaria.md) |
 | F13e-2 | Mejoras de la usuaria: cierre del día con casillas (cada aula por separado) y Movimientos reorganizado (U16, U18; N-185, N-186) | `fase-13e/cierre-y-movimientos` | 🔀 Fusionada (PR #29), migración en la nube | [F13e-2](F13e-cierre-y-movimientos.md) |
-| F15a | Ayuda en la aplicación: índice por rol, 39 capítulos cortos, «?» por pantalla y guía pública de familias (V1; N-187) | `fase-15a/ayuda` | ✅ Cerrada; falta el PR | [F15a](F15a-ayuda.md) |
+| F15a | Ayuda en la aplicación: índice por rol, 39 capítulos cortos, «?» por pantalla y guía pública de familias (V1; N-187) | `fase-15a/ayuda` | 🔀 Fusionada (PR #30) | [F15a](F15a-ayuda.md) |
+| F15b | Ayuda en la aplicación: 39 capítulos completos y capturas de las 10 pantallas clave (V1; N-187) | `fase-15b/capitulos` | ✅ Cerrada; falta el PR | [F15b](F15b-capitulos.md) |
 | F12 | E4: sin conexión y limpieza | — | ⬜ | — |
 
 ## Cómo se actualiza
