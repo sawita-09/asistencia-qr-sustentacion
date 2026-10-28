@@ -1,9 +1,33 @@
 # Relación diaria
 
-**Quién:** administrador, auxiliar y docente (el docente, sus aulas).
+## Para qué sirve
 
-- Lista de un día, por aula o grado, con el estado de cada estudiante: antes del cierre, «sin
-  ingreso registrado»; después, F o J.
-- Se descarga en **Excel** con una hoja por clasificación (Puntual, Falta, Tardanza, Sin ingreso),
-  con fecha y hora de generación.
-- Desde cada fila se puede abrir la ficha del estudiante o corregir ese día.
+La lista de **un día** con el estado de cada estudiante: ingreso, salida y clasificación. Es lo
+que se imprime o se envía al final de la jornada y lo que el docente consulta de sus aulas.
+
+## Quién puede usarla
+
+Administrador, auxiliar y docente (el docente, solo sus aulas y solo el día de hoy).
+
+## Paso a paso
+
+1. Elige la **Fecha** y **Aula o grado** (o **toda la secundaria**).
+2. Revisa las columnas: **Apellidos y nombres**, **Documento**, **Aula**, **Ingreso**,
+   **Salida** y **Estado**.
+3. **Descargar Excel**: un archivo con una hoja por clasificación, en este orden: **Puntual**,
+   **Falta** (primero las F y al final las J), **Tardanza** (primero las T y al final las U) y
+   **Sin ingreso registrado**; dentro de cada hoja, por grado, sección y apellidos. Lleva fecha y
+   hora de generación.
+4. **Corregir** en una fila abre **Corregir asistencia** con ese estudiante y esa fecha
+   (administrador y auxiliar).
+
+## Qué significa cada estado
+
+- **Puntual**, **Tardanza**, **Falta**, **Justificada**, **Tardanza justificada**.
+- **Sin ingreso registrado**: el día todavía no se cerró; al cerrar pasa a falta o justificada.
+- **No lectivo**: ese día no se exige asistencia a esa aula.
+
+## Preguntas frecuentes
+
+- **¿Por qué el docente no ve días anteriores?** Por diseño: la consulta histórica y las
+  correcciones son del auxiliar y el administrador. Las estadísticas sí muestran el periodo.

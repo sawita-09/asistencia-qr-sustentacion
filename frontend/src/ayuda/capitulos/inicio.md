@@ -1,11 +1,38 @@
 # Inicio
 
-**Quién:** todo el personal (cada rol ve sus cajas).
+![Inicio del auxiliar con el resumen del día y las cajas para revisar](/capturas/inicio.png)
 
-- Es el **resumen del día**: las cajas muestran cuántos ingresos hay, qué aulas faltan cerrar,
-  suspendidos hoy, casos por revisar, últimas justificaciones y solicitudes de apoderados
-  pendientes. Cada caja abre su lista.
-- Los **avisos** recientes (cierres pendientes, solicitudes, cierre mensual) aparecen aquí y en
-  la campana.
-- Los números salen de los registros reales: si algo está en cero, es que todavía no se
-  registró nada hoy.
+## Para qué sirve
+
+Es el **resumen del día** y el punto de partida: de un vistazo ves cuánto se registró hoy, qué
+quedó pendiente y los últimos avisos. Cada rol ve lo suyo: el docente, sus aulas; el auxiliar y
+el administrador, toda la secundaria.
+
+## Quién puede usarla
+
+Todo el personal. Las cajas con acciones (cerrar, casos, solicitudes) solo salen para el
+administrador y el auxiliar.
+
+## Paso a paso
+
+1. Arriba, el **saludo** y la fecha escolar de hoy. Si hoy no hay clases, lo dice.
+2. **Resumen**: estudiantes matriculados (o «de tus aulas» si eres docente), docentes y
+   auxiliares registrados y la **asistencia de hoy** (ingresos registrados frente a los que
+   faltan).
+3. **Para revisar hoy**: cajas de **Suspendidos hoy**, **Casos por revisar** y solicitudes de
+   apoderados pendientes. Toca una caja para abrir su lista.
+4. **Últimas justificaciones** y **Últimos avisos** (por ejemplo, aulas con cierre pendiente o
+   un mes cerrado), con **Ver todas** y **Ver todos**.
+5. El **calendario** del mes marca los días lectivos, feriados y vacaciones; **Ver calendario**
+   abre la configuración completa.
+
+## Qué significa cada estado
+
+- Un número en **cero** no es un error: todavía no se registró nada hoy.
+- **«Hoy no hay clases que evaluar»**: es un día no lectivo según el calendario; el cierre no
+  aplica.
+
+## Preguntas frecuentes
+
+- **¿Dónde empiezo el día?** Menú **Asistencia → Escáner** para registrar los ingresos; al
+  terminar la jornada, **Cierre del día**.
