@@ -10,6 +10,19 @@ import { CAPITULOS, GRUPOS_AYUDA, capituloDeRuta, capitulosVisibles } from './in
 
 const APP = fileURLToPath(new URL('../App.tsx', import.meta.url))
 const CARPETA = fileURLToPath(new URL('./capitulos/', import.meta.url))
+const CAPTURAS = fileURLToPath(new URL('../../public/capturas/', import.meta.url))
+
+/** Archivos PNG de `public/capturas/` (ninguno si la carpeta aún no existe). */
+function capturasExistentes(): string[] {
+  try {
+    return readdirSync(CAPTURAS).filter((a) => a.endsWith('.png'))
+  } catch {
+    return []
+  }
+}
+
+/** Secciones fijas de todo capítulo (F15b, N-187). */
+const SECCIONES = ['## Para qué sirve', '## Quién puede usarla', '## Paso a paso']
 
 /** Rutas declaradas en `App.tsx`, salvo la comodín y las de la propia ayuda. */
 function rutasDeLaAplicacion(): string[] {
@@ -62,6 +75,47 @@ describe('índice de la ayuda (RF-AYU-01)', () => {
         true,
       )
       expect(texto.trim().split('\n').length, `${c.id}.md tiene contenido`).toBeGreaterThan(3)
+    }
+  })
+
+  test('todo capítulo tiene las secciones fijas, en orden, y un mínimo de contenido (F15b)', () => {
+    for (const c of CAPITULOS) {
+      const texto = readFileSync(`${CARPETA}${c.id}.md`, 'utf8')
+      let posicion = -1
+      for (const seccion of SECCIONES) {
+        const donde = texto.indexOf(`\n${seccion}\n`)
+        expect(donde, `${c.id}.md tiene «${seccion}» después de la anterior`).toBeGreaterThan(
+          posicion,
+        )
+        posicion = donde
+      }
+      const palabras = texto.split(/\s+/).filter((p) => p.length > 0).length
+      expect(palabras, `${c.id}.md tiene al menos 120 palabras`).toBeGreaterThanOrEqual(120)
+    }
+  })
+
+  test('las pantallas clave llevan su captura (y existe); las demás, ninguna (F15b)', () => {
+    const existentes = new Set(capturasExistentes())
+    for (const c of CAPITULOS) {
+      const texto = readFileSync(`${CARPETA}${c.id}.md`, 'utf8')
+      const imagenes = [...texto.matchAll(/!\[([^\]]*)\]\(([^)\s]+)\)/g)]
+      if (!c.clave) {
+        expect(imagenes, `${c.id}.md no lleva imágenes`).toEqual([])
+        continue
+      }
+      expect(imagenes.length, `${c.id}.md lleva al menos una captura`).toBeGreaterThan(0)
+      for (const imagen of imagenes) {
+        const alt = imagen[1]!
+        const src = imagen[2]!
+        expect(alt, `${c.id}.md: texto alternativo`).not.toBe('')
+        expect(src, `${c.id}.md: captura propia`).toMatch(
+          new RegExp(`^/capturas/${c.id}(-[a-z]+)?\\.png$`),
+        )
+        expect(
+          existentes.has(src.slice('/capturas/'.length)),
+          `${src} existe en public/capturas`,
+        ).toBe(true)
+      }
     }
   })
 
