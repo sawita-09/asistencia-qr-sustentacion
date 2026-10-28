@@ -138,6 +138,7 @@ test.describe('Permanencias y pendientes de salida (F10c)', () => {
   }) => {
     await ingresar(page, 'auxiliar')
     await page.goto('/asistencia/movimientos')
+    await page.getByRole('tab', { name: 'Permanencias' }).click()
     await page.getByRole('button', { name: 'Nueva permanencia' }).click()
     const dialogo = page.getByRole('dialog', { name: 'Nueva permanencia autorizada' })
     await dialogo.getByLabel('Aula').selectOption({ label: AULA })
@@ -179,6 +180,7 @@ test.describe('Permanencias y pendientes de salida (F10c)', () => {
 
     // En Movimientos, el estudiante figura como «Salió».
     await page.goto('/asistencia/movimientos')
+    await page.getByRole('tab', { name: 'Permanencias' }).click()
     await expect(
       page
         .getByRole('region', { name: 'Permanencias autorizadas' })
