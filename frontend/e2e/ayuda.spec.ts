@@ -27,10 +27,13 @@ test.describe('Ayuda en la aplicación (F15a, RF-AYU-01, RF-AYU-02)', () => {
       .getByRole('link', { name: 'Ayuda' })
       .click()
     await expect(page).toHaveURL(/\/ayuda$/)
-    await expect(page.getByRole('link', { name: 'Relación diaria' })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Escáner QR' })).toHaveCount(0)
-    await expect(page.getByRole('link', { name: 'Personal' })).toHaveCount(0)
-    await expect(page.getByRole('heading', { name: 'Configuración' })).toHaveCount(0)
+    // Dentro del contenido: el menú tiene sus propios enlaces con el mismo nombre.
+    const contenido = page.getByRole('main')
+    await expect(contenido.getByRole('heading', { level: 1, name: 'Ayuda' })).toBeVisible()
+    await expect(contenido.getByRole('link', { name: 'Relación diaria' })).toBeVisible()
+    await expect(contenido.getByRole('link', { name: 'Escáner QR' })).toHaveCount(0)
+    await expect(contenido.getByRole('link', { name: 'Personal' })).toHaveCount(0)
+    await expect(contenido.getByRole('heading', { name: 'Configuración' })).toHaveCount(0)
   })
 
   test('sin sesión se ve la guía de familias; la ayuda del personal pide ingresar', async ({
@@ -66,8 +69,9 @@ test.describe('Ayuda en la aplicación (F15a, RF-AYU-01, RF-AYU-02)', () => {
     await dialogo.getByRole('link', { name: 'Ver en la página de ayuda' }).click()
     await expect(page).toHaveURL(/\/familia\/ayuda\/mi-familia$/)
     await page.getByRole('link', { name: 'Volver al índice de la ayuda' }).click()
-    await expect(page.getByRole('link', { name: 'Avisos en el celular' })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Inicio' })).toHaveCount(0)
+    const indice = page.getByRole('main')
+    await expect(indice.getByRole('link', { name: 'Avisos en el celular' })).toBeVisible()
+    await expect(indice.getByRole('link', { name: 'Inicio' })).toHaveCount(0)
     // La cuenta de familia no entra a la ayuda del personal (ADR-14).
     await page.goto('/ayuda')
     await expect(page).toHaveURL(/\/familia$/)

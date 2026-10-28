@@ -38,9 +38,11 @@
   (eso está en «Carnets QR») y el enlace de registro se llama «Crear cuenta nueva».
 - El aviso de tamaño del paquete principal de Vite (> 500 kB) ya existía; los 39 Markdown suman
   unos 30 kB sin comprimir.
-- Con la mutación e2e activa también falló la prueba del docente (que no usa el enlace mutado);
-  con el código restaurado, `ayuda.spec.ts` pasó tres veces seguidas y la batería completa
-  61/61. Si vuelve a fallar sin mutación, revisarla como intermitente.
+- La CI del PR #30 falló en «el docente llega a Ayuda»: `getByRole('link', { name: 'Relación
+  diaria' })` coincidía con el enlace del menú **y** el del índice (violación del modo estricto).
+  Localmente pasaba por una carrera (la primera comprobación ocurría antes de pintarse el índice).
+  Corregido acotando las comprobaciones a `main`; después pasó 3 veces seguidas en una pila nueva.
+  Lección: en las e2e, los enlaces de la ayuda se buscan dentro del contenido, nunca en toda la página.
 - `/ayuda/familias` convive con `/ayuda/:id` porque el enrutador prefiere la ruta fija; y queda
   fuera de `RutaSoloPublica` para que también se pueda leer con sesión.
 
