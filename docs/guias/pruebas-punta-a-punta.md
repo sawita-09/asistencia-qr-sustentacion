@@ -49,6 +49,7 @@ bash supabase/e2e/entorno_e2e.sh apagar   # solo apagar
 | `movimientos` | Crea sus propios estudiantes en 2.º A (DNI y apellido aleatorios). Salida temporal vencida: «Fuera ahora» y la campana la avisan y el retorno guarda el retraso; «No volverá» la convierte en definitiva y conserva la temporal; salida anticipada (exige quién autoriza) y reingreso sin segundo ingreso ni cambio de clasificación; un bloqueo `RETORNO` del aula rechaza el retorno con su motivo (se termina al final). Se salta entre las 23:50 y las 00:05 de Lima |
 | `permanencias` | Crea un aula de 5.º con sección aleatoria y, solo para ella, excepciones de horario (hoy con la salida ya pasada; el día lectivo anterior con su ventana). Permanencia grupal desde Movimientos: con ella la salida del registro manual va sin motivo y sin ella lo pide (N-65); permanencia con hora límite en el minuto siguiente: tras esperar, figura vencida en Pendientes de salida y en la campana, y se registra su salida (N-66, **tarda unos 2 minutos**); pendientes de un día pasado con salida registrada con la hora real. Se salta entre las 23:50 y las 00:10 de Lima |
 | `tareas` | Crea un aula de 4.º con sección aleatoria y, solo para ella y hoy, un horario cuyo límite QR y fin de salida son dos minutos después de registrar los ingresos. El administrador activa ambas tareas con 0 minutos, espera a la hora prevista y usa «Ejecutar ahora»: cierre automático (F a quien no ingresó), salida automática (no a quien tiene permanencia), relación diaria que la distingue y confirmación desde Pendientes que conserva ambos hechos. El auxiliar configura pero no ejecuta (403). Las tareas se desactivan al final aunque la prueba falle. **Tarda unos 2 minutos**; se salta cerca de la medianoche |
+| `ayuda` | Ayuda en la aplicación (F15): el «?» del escáner y la página de ayuda; Ayuda desde el menú sin capítulos ajenos (docente); guía de familias sin sesión; «?» y página propia de la familia; grupos del administrador; las capturas de los capítulos clave cargan |
 
 Lo que estas pruebas **no** acreditan: cámara real, lector USB físico, impresión, varios
 puestos a la vez ni la red del colegio (pruebas de campo, Base §16). Un token tecleado
@@ -58,6 +59,21 @@ Límites conocidos: los archivos dependen del orden en que corren (por ejemplo,
 `correcciones` usa la F que deja el cierre de `asistencia`), así que se ejecutan
 completos y en serie (`workers: 1`). `mensual` se omite en enero, porque el mes anterior
 no pertenece al año escolar de la semilla.
+
+## Capturas de la ayuda (no son pruebas)
+
+Las imágenes de los capítulos clave de la ayuda (`frontend/public/capturas/`, N-187) se
+regeneran con la misma pila, cuando cambia una de esas pantallas:
+
+```bash
+cd frontend && npx playwright test --config e2e/capturas/playwright.config.ts
+```
+
+`e2e/capturas/tomar.ts` prepara el estado (un ingreso, una solicitud de apoderado pendiente,
+una nómina leída) y captura a 1280 × 800 (Mi familia también a 390 × 844). La batería normal
+las ignora (`testIgnore`). Usa una pila **recién creada**: el script cambia el estado (registra
+un ingreso) y repetirlo sobre la misma pila captura un «duplicado». Revisa el `git diff` de
+los PNG antes de confirmarlos.
 
 ## Escribir pruebas nuevas
 
