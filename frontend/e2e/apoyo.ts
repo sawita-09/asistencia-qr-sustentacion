@@ -9,7 +9,26 @@ import { test as base, expect, request, type APIRequestContext, type Page } from
  * (Base §11.2, D03) y la prueba falla si hubo alguna. Así todos los flujos corren con la
  * política activa que sirve `vite preview` (las mismas cabeceras que el sitio publicado).
  */
-export const test = base.extend<{ sinViolacionesCsp: void }>({
+export const test = base.extend<{
+  sinViolacionesCsp: void
+  conRecorrido: boolean
+  sinRecorrido: void
+}>({
+  /** Solo las pruebas del recorrido guiado lo dejan aparecer (N-188). */
+  conRecorrido: [false, { option: true }],
+  sinRecorrido: [
+    async ({ page, conRecorrido }, usar) => {
+      if (!conRecorrido) {
+        await page.addInitScript(() => {
+          for (const id of ['ADMIN', 'AUXILIAR', 'DOCENTE', 'FAMILIA']) {
+            localStorage.setItem(`ayuda-recorrido-${id}`, '1')
+          }
+        })
+      }
+      await usar()
+    },
+    { auto: true },
+  ],
   sinViolacionesCsp: [
     async ({ page }, usar) => {
       const violaciones: string[] = []
@@ -224,5 +243,6 @@ export async function activarFamilia(page: Page, correo: string) {
   await page.getByLabel('Contraseña nueva').fill('FamiliaE2E2026')
   await page.getByLabel('Repite la contraseña').fill('FamiliaE2E2026')
   await page.getByRole('button', { name: 'Activar cuenta' }).click()
-  await expect(page.getByRole('heading', { name: 'Mi familia' })).toBeVisible()
+  // Nivel 1: el recorrido guiado también tiene un título «Mi familia» (N-188).
+  await expect(page.getByRole('heading', { name: 'Mi familia', level: 1 })).toBeVisible()
 }
