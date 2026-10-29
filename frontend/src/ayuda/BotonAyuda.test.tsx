@@ -33,6 +33,32 @@ describe('BotonAyuda («?» de cada pantalla, RF-AYU-01)', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  test('en una pantalla clave ofrece recorrerla; «Recorrer» lanza el recorrido y no el capítulo', async () => {
+    mostrar('/asistencia/escaner')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ayuda de esta pantalla' }))
+    const dialogo = screen.getByRole('dialog')
+    expect(within(dialogo).getByRole('heading', { name: 'Escáner QR' })).toBeInTheDocument()
+
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Recorrer esta pantalla' }))
+
+    const recorrido = screen.getByRole('dialog', { name: 'Recorrido guiado' })
+    expect(recorrido).toHaveTextContent(/1 de [4-6]/)
+    expect(screen.queryByRole('heading', { name: 'Escáner QR' })).toBeNull()
+    await userEvent.click(within(recorrido).getByRole('button', { name: 'Cerrar el recorrido' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    // Es a demanda: no deja marca de «visto».
+    expect(Object.keys(localStorage).filter((k) => k.startsWith('ayuda-recorrido'))).toEqual([])
+  })
+
+  test('en una pantalla sin recorrido propio el «?» solo muestra el capítulo', async () => {
+    mostrar('/organizacion/horarios')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ayuda de esta pantalla' }))
+
+    expect(screen.queryByRole('button', { name: 'Recorrer esta pantalla' })).toBeNull()
+  })
+
   test('resuelve rutas con parámetros', async () => {
     mostrar('/estudiantes/abc-123')
 

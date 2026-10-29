@@ -126,7 +126,7 @@ export function InicioPage() {
     <div className="mx-auto flex max-w-6xl flex-col gap-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-texto">
+          <h1 className="text-2xl font-semibold text-texto" data-ayuda="pantalla:inicio:saludo">
             {saludo(ahora)}, {cuenta.nombres}
           </h1>
           <p className="mt-1 text-sm text-texto-suave">
@@ -139,7 +139,11 @@ export function InicioPage() {
         </p>
       </div>
 
-      <section aria-label="Resumen" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section
+        aria-label="Resumen"
+        data-ayuda="pantalla:inicio:resumen"
+        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+      >
         <TarjetaDato
           titulo={operaAsistencia ? 'Estudiantes matriculados' : 'Estudiantes de tus aulas'}
           Icono={Users}
@@ -204,7 +208,11 @@ export function InicioPage() {
       </section>
 
       {operaAsistencia ? (
-        <section aria-label="Para revisar hoy" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <section
+          aria-label="Para revisar hoy"
+          data-ayuda="pantalla:inicio:revisar"
+          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+        >
           <TarjetaDato
             titulo="Suspendidos hoy"
             Icono={Ban}
@@ -227,6 +235,7 @@ export function InicioPage() {
       <div className="grid gap-4 lg:grid-cols-[1fr_minmax(0,22rem)]">
         <section
           aria-labelledby="titulo-avisos-inicio"
+          data-ayuda="pantalla:inicio:avisos"
           className="flex flex-col gap-3 rounded-xl border border-borde bg-superficie p-4"
         >
           <div className="flex items-center justify-between gap-2">

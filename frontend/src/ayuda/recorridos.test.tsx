@@ -46,7 +46,9 @@ describe('pasos de los recorridos (N-188)', () => {
     expect(RECORRIDOS.FAMILIA).toHaveLength(5)
     for (const [id, pasos] of Object.entries(RECORRIDOS)) {
       for (const p of pasos) {
-        expect(p.ancla, `${id}: ancla`).toMatch(/^[a-z]+(:[a-z/-]+)?$/)
+        expect(p.ancla, `${id}: ancla`).toMatch(
+          /^(ayuda|campana|menu:[a-z/-]+|pantalla:[a-z-]+:[a-z-]+)$/,
+        )
         expect(p.titulo.length, `${id}: título`).toBeGreaterThan(0)
         expect(p.texto.length, `${id}: texto corto`).toBeLessThanOrEqual(230)
         expect(p.texto.length, `${id}: texto`).toBeGreaterThan(40)

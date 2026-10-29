@@ -117,25 +117,25 @@ export const RECORRIDOS: Record<RecorridoId, readonly PasoRecorrido[]> = {
   ],
   FAMILIA: [
     {
-      ancla: 'familia:titulo',
+      ancla: 'pantalla:mi-familia:titulo',
       titulo: 'Mi familia',
       texto:
         'Aquí verás la asistencia de tus hijas e hijos en el colegio, día por día, y recibirás avisos en el celular.',
     },
     {
-      ancla: 'familia:agregar',
+      ancla: 'pantalla:mi-familia:agregar',
       titulo: 'Agregar estudiante',
       texto:
         'Indica los datos de tu hijo o hija (documento o ID del carnet, fecha de nacimiento, grado y sección) y envía la solicitud. Puedes agregar a más de uno.',
     },
     {
-      ancla: 'familia:titulo',
+      ancla: 'pantalla:mi-familia:titulo',
       titulo: 'Mientras el colegio revisa',
       texto:
         'La solicitud aparece como pendiente y todavía no ves la asistencia. El colegio la aprueba o rechaza; puede tardar hasta cinco días hábiles.',
     },
     {
-      ancla: 'familia:avisos',
+      ancla: 'pantalla:mi-familia:avisos',
       titulo: 'Avisos en este celular',
       texto:
         'Activa los avisos para enterarte al instante cuando ingresa, falta o sale. Es por celular; en Brave vienen apagados y en iPhone hay que agregar la página a inicio.',

@@ -164,14 +164,73 @@ test.describe('Ayuda en la aplicación (F15a, RF-AYU-01, RF-AYU-02)', () => {
       await expect(recorrido).toContainText('1 de 5')
       await expect(page.locator('[data-ayuda-actual]')).toHaveAttribute(
         'data-ayuda',
-        'familia:titulo',
+        'pantalla:mi-familia:titulo',
       )
       await recorrido.getByRole('button', { name: 'Siguiente' }).click()
       await expect(page.locator('[data-ayuda-actual]')).toHaveAttribute(
         'data-ayuda',
-        'familia:agregar',
+        'pantalla:mi-familia:agregar',
       )
       await recorrido.getByRole('button', { name: 'Cerrar el recorrido' }).click()
+      await expect(recorrido).toHaveCount(0)
+    })
+  })
+
+  test.describe('recorridos por pantalla desde el «?» (F15d, N-188)', () => {
+    test('el auxiliar recorre el escáner: cada paso señala su zona; Horarios no tiene recorrido', async ({
+      page,
+    }) => {
+      await ingresar(page, 'auxiliar')
+      await page.goto('/asistencia/escaner')
+      await page.getByRole('button', { name: 'Ayuda de esta pantalla' }).click()
+      await page.getByRole('button', { name: 'Recorrer esta pantalla' }).click()
+
+      const recorrido = page.getByRole('dialog', { name: 'Recorrido guiado' })
+      await expect(recorrido).toContainText('1 de 4')
+      const actual = page.locator('[data-ayuda-actual]')
+      await expect(actual).toHaveAttribute('data-ayuda', 'pantalla:escaner:modo')
+      await recorrido.getByRole('button', { name: 'Siguiente' }).click()
+      await expect(actual).toHaveAttribute('data-ayuda', 'pantalla:escaner:horario')
+      await recorrido.getByRole('button', { name: 'Siguiente' }).click()
+      await expect(actual).toHaveAttribute('data-ayuda', 'pantalla:escaner:camara')
+      await recorrido.getByRole('button', { name: 'Siguiente' }).click()
+      await expect(actual).toHaveAttribute('data-ayuda', 'pantalla:escaner:lecturas')
+      await recorrido.getByRole('button', { name: 'Terminar' }).click()
+      await expect(recorrido).toHaveCount(0)
+      // Se puede repetir: no deja marca de «visto».
+      await page.getByRole('button', { name: 'Ayuda de esta pantalla' }).click()
+      await expect(page.getByRole('button', { name: 'Recorrer esta pantalla' })).toBeVisible()
+      await page.keyboard.press('Escape')
+
+      await page.goto('/organizacion/horarios')
+      await page.getByRole('button', { name: 'Ayuda de esta pantalla' }).click()
+      await expect(
+        page.getByRole('dialog').getByRole('heading', { name: 'Horarios' }),
+      ).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Recorrer esta pantalla' })).toHaveCount(0)
+    })
+
+    test('la familia recorre Mi familia desde su «?»', async ({ page }) => {
+      const correo = await registrarFamilia(`Pantalla${MARCA}`, {
+        estudiante: '90000004',
+        fecha_nacimiento: '2012-05-01',
+        grado: 1,
+        seccion: 'B',
+      })
+      await activarFamilia(page, correo)
+      await page.getByRole('button', { name: 'Ayuda de esta pantalla' }).click()
+      await page.getByRole('button', { name: 'Recorrer esta pantalla' }).click()
+      const recorrido = page.getByRole('dialog', { name: 'Recorrido guiado' })
+      await expect(recorrido).toContainText('1 de 4')
+      const actual = page.locator('[data-ayuda-actual]')
+      await expect(actual).toHaveAttribute('data-ayuda', 'pantalla:mi-familia:titulo')
+      await recorrido.getByRole('button', { name: 'Siguiente' }).click()
+      await recorrido.getByRole('button', { name: 'Siguiente' }).click()
+      // Con una solicitud pendiente, la lista existe y se señala.
+      await expect(actual).toHaveAttribute('data-ayuda', 'pantalla:mi-familia:solicitudes')
+      await recorrido.getByRole('button', { name: 'Siguiente' }).click()
+      await expect(actual).toHaveAttribute('data-ayuda', 'pantalla:mi-familia:avisos')
+      await recorrido.getByRole('button', { name: 'Terminar' }).click()
       await expect(recorrido).toHaveCount(0)
     })
   })

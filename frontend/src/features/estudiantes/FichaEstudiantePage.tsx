@@ -98,7 +98,10 @@ export function FichaEstudiantePage() {
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-5">
       <Volver />
-      <header className="flex flex-wrap items-start justify-between gap-3">
+      <header
+        className="flex flex-wrap items-start justify-between gap-3"
+        data-ayuda="pantalla:ficha-estudiante:cabecera"
+      >
         <div>
           <p className="font-mono text-sm text-texto-suave">{estudiante.codigo}</p>
           <h1 className="text-2xl font-semibold text-texto">
@@ -156,7 +159,7 @@ export function FichaEstudiantePage() {
           />
           <PanelJustificaciones estudiante={estudiante} enFicha />
           <SeccionApoderados estudianteId={estudiante.id} estudianteNombres={estudiante.nombres} />
-          <Seccion titulo="Datos personales">
+          <Seccion titulo="Datos personales" ancla="pantalla:ficha-estudiante:datos">
             <dl className="grid gap-2 text-sm sm:grid-cols-2">
               <Dato etiqueta="Fecha de nacimiento">
                 {estudiante.fecha_nacimiento ? fechaLegible(estudiante.fecha_nacimiento) : '—'}
@@ -229,6 +232,7 @@ export function FichaEstudiantePage() {
           </Seccion>
 
           <Seccion
+            ancla="pantalla:ficha-estudiante:aulas"
             titulo="Aulas asignadas"
             accion={
               <div className="flex flex-wrap gap-1">
@@ -404,13 +408,20 @@ function Seccion({
   titulo,
   accion,
   children,
+  ancla,
 }: {
   titulo: string
   accion?: React.ReactNode
   children: React.ReactNode
+  /** Ancla del recorrido de la pantalla (N-188). */
+  ancla?: string
 }) {
   return (
-    <section className="rounded-lg border border-borde bg-superficie p-4" aria-label={titulo}>
+    <section
+      className="rounded-lg border border-borde bg-superficie p-4"
+      aria-label={titulo}
+      data-ayuda={ancla}
+    >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold text-texto">{titulo}</h2>
         {accion}

@@ -74,7 +74,10 @@ export function CierrePage() {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-5">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-semibold text-texto">
+        <h1
+          className="flex items-center gap-2 text-2xl font-semibold text-texto"
+          data-ayuda="pantalla:cierre-dia:titulo"
+        >
           <Lock className="size-6" aria-hidden="true" />
           Cierre del día
         </h1>
@@ -121,7 +124,11 @@ export function CierrePage() {
       ) : listo && vista.cargando && !vista.datos ? (
         <Cargando texto="Preparando la vista previa…" />
       ) : vista.datos ? (
-        <section aria-label="Vista previa del cierre" className="flex flex-col gap-3">
+        <section
+          aria-label="Vista previa del cierre"
+          data-ayuda="pantalla:cierre-dia:aulas"
+          className="flex flex-col gap-3"
+        >
           <label className="inline-flex items-center gap-2 text-sm font-medium text-texto">
             <input
               type="checkbox"
@@ -187,6 +194,7 @@ export function CierrePage() {
                         </Insignia>
                         {esAdmin && a.estado === 'YA_CERRADA' ? (
                           <Boton
+                            data-ayuda="pantalla:cierre-dia:deshacer"
                             variante="texto"
                             className="min-h-8 px-2 text-xs"
                             onClick={() => setDeshaciendo(a)}
@@ -202,7 +210,11 @@ export function CierrePage() {
             )
           })}
           <div className="flex justify-end">
-            <Boton onClick={() => setConfirmando(true)} disabled={listas.length === 0}>
+            <Boton
+              onClick={() => setConfirmando(true)}
+              disabled={listas.length === 0}
+              data-ayuda="pantalla:cierre-dia:cerrar"
+            >
               <Lock className="size-4" aria-hidden="true" />
               Cerrar {listas.length} aula(s)
             </Boton>

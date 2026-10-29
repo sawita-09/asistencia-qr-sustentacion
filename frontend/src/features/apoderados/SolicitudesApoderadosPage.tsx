@@ -54,7 +54,10 @@ export function SolicitudesApoderadosPage() {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-5">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-semibold text-texto">
+        <h1
+          className="flex items-center gap-2 text-2xl font-semibold text-texto"
+          data-ayuda="pantalla:solicitudes-apoderados:titulo"
+        >
           <UserCheck className="size-6" aria-hidden="true" />
           Solicitudes de apoderados
           {bandeja.datos && bandeja.datos.pendientes > 0 ? (
@@ -71,6 +74,7 @@ export function SolicitudesApoderadosPage() {
         <div
           role="group"
           aria-label="Solicitudes por estado"
+          data-ayuda="pantalla:solicitudes-apoderados:cajas"
           className="grid grid-cols-2 gap-3 sm:grid-cols-5"
         >
           {CAJAS.map(([valor, clave, texto]) => (
@@ -99,7 +103,10 @@ export function SolicitudesApoderadosPage() {
         </div>
       ) : null}
 
-      <div className="grid gap-4 rounded-lg border border-borde bg-superficie p-4 sm:grid-cols-3">
+      <div
+        className="grid gap-4 rounded-lg border border-borde bg-superficie p-4 sm:grid-cols-3"
+        data-ayuda="pantalla:solicitudes-apoderados:filtros"
+      >
         <Selector
           etiqueta="Estado"
           value={estado}
@@ -152,7 +159,11 @@ export function SolicitudesApoderadosPage() {
       ) : null}
 
       {bandeja.datos && bandeja.datos.filas.length > 0 ? (
-        <ul className="flex flex-col gap-3" aria-label="Solicitudes">
+        <ul
+          className="flex flex-col gap-3"
+          aria-label="Solicitudes"
+          data-ayuda="pantalla:solicitudes-apoderados:lista"
+        >
           {bandeja.datos.filas.map((f) => (
             <li
               key={f.id}

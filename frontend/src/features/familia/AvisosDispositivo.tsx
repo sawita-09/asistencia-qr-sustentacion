@@ -144,7 +144,7 @@ export function AvisosDispositivo() {
 
   return (
     <section
-      data-ayuda="familia:avisos"
+      data-ayuda="pantalla:mi-familia:avisos"
       aria-labelledby="titulo-avisos"
       className="flex flex-col gap-2 rounded-lg border border-borde bg-superficie p-4"
     >

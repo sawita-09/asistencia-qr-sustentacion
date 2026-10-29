@@ -97,7 +97,7 @@ export function EstudiantesPage() {
           </p>
         </div>
         {gestiona ? (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2" data-ayuda="pantalla:estudiantes:acciones">
             <Link
               to="/estudiantes/sin-aula"
               className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-borde bg-superficie px-4 text-sm font-medium text-texto hover:bg-fondo"
@@ -123,6 +123,7 @@ export function EstudiantesPage() {
       {anio ? (
         <section
           aria-label="Resumen del año"
+          data-ayuda="pantalla:estudiantes:resumen"
           className={`grid gap-4 sm:grid-cols-2 ${gestiona ? 'lg:grid-cols-3' : ''}`}
         >
           <TarjetaDato
@@ -169,6 +170,7 @@ export function EstudiantesPage() {
 
       <section
         aria-labelledby="titulo-listado"
+        data-ayuda="pantalla:estudiantes:filtros"
         className="overflow-hidden rounded-xl border border-borde bg-superficie"
       >
         <div className="flex flex-wrap items-center gap-2 px-4 pt-4 md:px-5">
@@ -277,7 +279,12 @@ export function EstudiantesPage() {
                 : 'No tienes estudiantes en aulas asignadas hoy.'}
           </p>
         ) : datos ? (
-          <div aria-label="Lista de estudiantes" role="region" aria-busy={consulta.cargando}>
+          <div
+            aria-label="Lista de estudiantes"
+            role="region"
+            aria-busy={consulta.cargando}
+            data-ayuda="pantalla:estudiantes:lista"
+          >
             <ul className="divide-y divide-borde md:hidden">
               {datos.filas.map((estudiante) => (
                 <li key={estudiante.id} className="p-4">

@@ -52,7 +52,7 @@ export function MiFamiliaPage() {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div data-ayuda="familia:titulo">
+        <div data-ayuda="pantalla:mi-familia:titulo">
           <h1 className="flex items-center gap-2 text-2xl font-semibold text-texto">
             <Users className="size-6" aria-hidden="true" />
             Mi familia
@@ -66,7 +66,7 @@ export function MiFamiliaPage() {
           onClick={() => setAgregando(true)}
           className="shrink-0"
           disabled={!resumen.datos}
-          data-ayuda="familia:agregar"
+          data-ayuda="pantalla:mi-familia:agregar"
         >
           <Plus className="size-4" aria-hidden="true" />
           Agregar estudiante
@@ -119,7 +119,11 @@ export function MiFamiliaPage() {
       ) : null}
 
       {solicitudes.length > 0 ? (
-        <ul className="flex flex-col gap-3" aria-label="Solicitudes">
+        <ul
+          className="flex flex-col gap-3"
+          aria-label="Solicitudes"
+          data-ayuda="pantalla:mi-familia:solicitudes"
+        >
           {solicitudes.map((s) => (
             <li
               key={s.id}

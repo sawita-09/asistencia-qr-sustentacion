@@ -119,6 +119,7 @@ export function EscanerPage() {
       {horario.datos ? (
         <section
           aria-label="Horario de hoy"
+          data-ayuda="pantalla:escaner:horario"
           className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-borde bg-superficie px-4 py-2 text-sm"
         >
           <Clock className="size-4 text-primario" aria-hidden="true" />
@@ -146,7 +147,12 @@ export function EscanerPage() {
         </section>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Modo">
+      <div
+        className="flex flex-wrap items-center gap-2"
+        role="group"
+        aria-label="Modo"
+        data-ayuda="pantalla:escaner:modo"
+      >
         <Boton
           variante={modo === 'INGRESO' ? 'primario' : 'secundario'}
           onClick={() => setModo('INGRESO')}
@@ -173,6 +179,7 @@ export function EscanerPage() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,22rem)_1fr]">
         <section
           aria-label="Cámara"
+          data-ayuda="pantalla:escaner:camara"
           className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie p-4"
         >
           <h2 className="text-base font-semibold text-texto">Cámara</h2>
@@ -227,7 +234,11 @@ export function EscanerPage() {
           </p>
         </section>
 
-        <section className="flex flex-col gap-3" aria-live="polite">
+        <section
+          className="flex flex-col gap-3"
+          aria-live="polite"
+          data-ayuda="pantalla:escaner:lecturas"
+        >
           {ignorado ? <Aviso tipo="aviso">{ignorado}</Aviso> : null}
           {ultimo ? (
             <TarjetaEscaneo escaneo={ultimo} grande alReintentar={reintentar} />
