@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.43 — 28 de octubre de 2026**.
+Versión documental: **2.44 — 28 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -906,7 +906,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | **F12 — E4** | Modo sin conexión, limpieza de años cerrados | Según sus decisiones |
 | **F13 — Mejoras de la revisión de la usuaria** | Lo aprobado en `docs/auditoria/2026-10-revision-usuaria.md` (N-171 en adelante), en subfases: **F13a** invitaciones y filtros del personal (U1, U3); **F13b** ficha del personal, auditoría legible y asignaciones (U2, U4, U5); luego la ficha del estudiante como centro, las solicitudes de apoderados y la operación diaria. Se hace antes que F12 (decisión de la usuaria del 24-10-2026) | Cada subfase con su rama, PR y registro en `docs/avances/` |
 | **F14 — IA** | Detector de patrones de asistencia (N-166), si se aprueba con su ADR | Según su ADR |
-| **F15 — Ayuda en la aplicación y manual** | Lo aprobado en `docs/auditoria/2026-10-revision-usuaria-2.md` (N-187 a N-190), en subfases: **F15a** estructura de la ayuda, capítulos en Markdown, botón «?» y ayuda pública de familia; **F15b** redacción de todos los capítulos con capturas de las pantallas clave; **F15c** recorrido general por rol; **F15d** recorridos por pantalla en las clave; **F15e** manual PDF. Solo frontend y contenido. Se hace antes que F12 y F14 (decisión de la usuaria del 28-10-2026) | Cada subfase con su rama, PR y registro en `docs/avances/` |
+| **F15 — Ayuda en la aplicación y manual** | Lo aprobado en `docs/auditoria/2026-10-revision-usuaria-2.md` (N-187 a N-190), en subfases: **F15a** estructura de la ayuda, capítulos en Markdown, botón «?» y ayuda pública de familia; **F15b** redacción de todos los capítulos con capturas de las pantallas clave; **F15c** recorrido general por rol; **F15d** recorridos por pantalla en las clave; **F15e** manual PDF. Solo frontend y contenido. Se hace antes que F12 y F14 (decisión de la usuaria del 28-10-2026) | ✅ F15a–F15d fusionadas (PR #30 a #33); F15e cerrada (`docs/avances/F15e-manual.md`). La segunda revisión queda completa |
 
 ## 16. Pruebas y aceptación
 
@@ -1207,6 +1207,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-187…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.44 — 28 de octubre de 2026
+
+- **F15 terminada** (§15): ayuda por capítulos con capturas (F15a, F15b), recorridos guiados general y por pantalla (F15c, F15d) y manual en PDF (F15e). Las decisiones N-187 a N-190 quedan implementadas; sin reglas nuevas. Siguiente pendiente: **N-191**.
 
 ### v2.43 — 28 de octubre de 2026
 
