@@ -64,10 +64,10 @@ describe('ManualPage (RF-AYU-04, N-189)', () => {
     expect(secciones).toContain('Escáner QR')
     expect(secciones).not.toContain('Personal')
     expect(secciones).not.toContain('Mi familia')
-    expect(screen.getByRole('img', { name: /escáner/i })).toHaveAttribute(
-      'src',
-      '/capturas/escaner.png',
-    )
+    const captura = screen.getByRole('img', { name: /escáner/i })
+    expect(captura).toHaveAttribute('src', '/capturas/escaner.png')
+    // En el manual las imágenes no son perezosas: al imprimir saldrían en blanco.
+    expect(captura).toHaveAttribute('loading', 'eager')
   })
 
   test('el administrador elige el perfil con ?rol= y por defecto tiene el completo con Familia', async () => {

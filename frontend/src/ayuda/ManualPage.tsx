@@ -157,7 +157,7 @@ function Capitulo({ capitulo }: { capitulo: Capitulo }) {
       className="capitulo flex flex-col gap-3 rounded-xl border border-borde bg-superficie p-5"
     >
       <h2 className="text-xl font-semibold text-texto">{capitulo.titulo}</h2>
-      <Markdown texto={texto} />
+      <Markdown texto={texto} imagenesInmediatas />
     </article>
   )
 }
