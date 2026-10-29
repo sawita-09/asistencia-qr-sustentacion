@@ -254,5 +254,6 @@ No quedan preguntas abiertas de esta revisión.
 | Punto | Estado |
 |---|---|
 | V1 | **Hecho** en F15a y F15b (N-187): `/ayuda` por rol, «?» en cada pantalla, `/ayuda/familias` sin sesión, 39 capítulos completos y capturas de las 10 pantallas clave |
-| V2, V3 | Sin empezar |
+| V2 | **Nivel 1 hecho** en F15c (N-188): recorrido general por rol al primer ingreso, «ya lo vi» en el equipo, «Ver el recorrido otra vez». Falta F15d (recorridos por pantalla en las clave) |
+| V3 | Sin empezar |
 | V4 | Explicado; sin cambios en el código |

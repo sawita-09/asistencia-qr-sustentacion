@@ -52,7 +52,7 @@ export function MiFamiliaPage() {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
+        <div data-ayuda="familia:titulo">
           <h1 className="flex items-center gap-2 text-2xl font-semibold text-texto">
             <Users className="size-6" aria-hidden="true" />
             Mi familia
@@ -62,7 +62,12 @@ export function MiFamiliaPage() {
             hasta cinco días hábiles.
           </p>
         </div>
-        <Boton onClick={() => setAgregando(true)} className="shrink-0" disabled={!resumen.datos}>
+        <Boton
+          onClick={() => setAgregando(true)}
+          className="shrink-0"
+          disabled={!resumen.datos}
+          data-ayuda="familia:agregar"
+        >
           <Plus className="size-4" aria-hidden="true" />
           Agregar estudiante
         </Boton>

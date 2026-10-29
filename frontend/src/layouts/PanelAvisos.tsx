@@ -108,6 +108,7 @@ export function PanelAvisos() {
         onClick={alternar}
         aria-expanded={abierto}
         aria-controls="panel-avisos"
+        data-ayuda="campana"
         aria-label={sinLeer > 0 ? `Avisos, ${sinLeer} sin leer` : 'Avisos'}
         className={`relative inline-flex size-11 items-center justify-center rounded-full ${
           abierto

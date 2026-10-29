@@ -97,6 +97,85 @@ test.describe('Ayuda en la aplicación (F15a, RF-AYU-01, RF-AYU-02)', () => {
       .toBeGreaterThan(0)
   })
 
+  test.describe('recorrido guiado al primer ingreso (F15c, N-188)', () => {
+    test.use({ conRecorrido: true })
+
+    test('el auxiliar lo ve al entrar, lo termina y no vuelve; desde Ayuda lo relanza', async ({
+      page,
+    }) => {
+      await ingresar(page, 'auxiliar')
+      const recorrido = page.getByRole('dialog', { name: 'Recorrido guiado' })
+      await expect(recorrido).toContainText('1 de 7')
+      await expect(recorrido).toContainText('Tu Inicio')
+      // El menú señalado queda marcado como actual.
+      await expect(page.locator('[data-ayuda-actual]')).toHaveAttribute('data-ayuda', 'menu:/')
+      for (let i = 0; i < 6; i++) await recorrido.getByRole('button', { name: 'Siguiente' }).click()
+      await expect(recorrido).toContainText('7 de 7')
+      await expect(page.locator('[data-ayuda-actual]')).toHaveAttribute('data-ayuda', 'ayuda')
+      await recorrido.getByRole('button', { name: 'Terminar' }).click()
+      await expect(recorrido).toHaveCount(0)
+
+      await page.reload()
+      await expect(page.getByRole('region', { name: 'Resumen' })).toBeVisible()
+      await expect(recorrido).toHaveCount(0)
+
+      await page.goto('/ayuda')
+      await page.getByRole('button', { name: 'Ver el recorrido otra vez' }).click()
+      await expect(page).toHaveURL(/\/$/)
+      await expect(recorrido).toContainText('1 de 7')
+      await recorrido.getByRole('button', { name: 'Cerrar el recorrido' }).click()
+      await expect(recorrido).toHaveCount(0)
+    })
+
+    test('en el celular, el paso del menú lo abre solo y al cerrar el recorrido lo cierra', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 844 })
+      await ingresar(page, 'docente')
+      const recorrido = page.getByRole('dialog', { name: 'Recorrido guiado' })
+      await expect(recorrido).toContainText('1 de 4')
+      const abrirMenu = page.getByRole('button', { name: 'Abrir menú' })
+      await expect(abrirMenu).toHaveAttribute('aria-expanded', 'true')
+      await expect(
+        page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Inicio' }),
+      ).toBeVisible()
+      await recorrido.getByRole('button', { name: 'Cerrar el recorrido' }).click()
+      await expect(abrirMenu).toHaveAttribute('aria-expanded', 'false')
+    })
+
+    test('el administrador que también es auxiliar ve primero el suyo; la familia tiene el suyo', async ({
+      page,
+    }) => {
+      await ingresar(page, 'admin')
+      const recorrido = page.getByRole('dialog', { name: 'Recorrido guiado' })
+      await expect(recorrido).toContainText('Primero, la institución')
+      await recorrido.getByRole('button', { name: 'Cerrar el recorrido' }).click()
+      // La cuenta de prueba solo es administradora: no sigue otro recorrido.
+      await expect(recorrido).toHaveCount(0)
+      await page.getByRole('button', { name: 'Cerrar sesión / cambiar operador' }).click()
+
+      const correo = await registrarFamilia(`Recorrido${MARCA}`, {
+        estudiante: '90000004',
+        fecha_nacimiento: '2012-05-01',
+        grado: 1,
+        seccion: 'B',
+      })
+      await activarFamilia(page, correo)
+      await expect(recorrido).toContainText('1 de 5')
+      await expect(page.locator('[data-ayuda-actual]')).toHaveAttribute(
+        'data-ayuda',
+        'familia:titulo',
+      )
+      await recorrido.getByRole('button', { name: 'Siguiente' }).click()
+      await expect(page.locator('[data-ayuda-actual]')).toHaveAttribute(
+        'data-ayuda',
+        'familia:agregar',
+      )
+      await recorrido.getByRole('button', { name: 'Cerrar el recorrido' }).click()
+      await expect(recorrido).toHaveCount(0)
+    })
+  })
+
   test('cada rol del personal ve en Ayuda solo lo que su menú permite', async ({ page }) => {
     await ingresar(page, 'admin')
     await page.goto('/ayuda')

@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 
 import { tieneAlgunRol, useCuenta, useSesion } from '../auth/contexto'
 import { BotonAyuda } from '../ayuda/BotonAyuda'
+import { RecorridosDeCuenta } from '../ayuda/RecorridosDeCuenta'
 import { Escudo } from '../components/Escudo'
 import { useConsulta } from '../hooks/useConsulta'
 import { servicioCorrecciones } from '../services/correcciones'
@@ -165,6 +166,7 @@ export function LayoutAutenticado() {
                       <NavLink
                         to={ruta}
                         end={ruta === '/'}
+                        data-ayuda={`menu:${ruta}`}
                         title={
                           contraido ? (numero > 0 ? `${texto} (${numero})` : texto) : undefined
                         }
@@ -310,6 +312,8 @@ export function LayoutAutenticado() {
         <main className="min-w-0 flex-1 p-4 md:p-8">
           <Outlet />
         </main>
+        {/* Recorrido guiado al primer ingreso (N-188); en el celular abre el menú para señalarlo. */}
+        <RecorridosDeCuenta cuenta={cuenta} rutaInicio="/" alNecesitarMenu={setMenuAbierto} />
 
         {/* Pie común: siempre al fondo, aunque el contenido sea corto. */}
         <footer className="flex flex-col gap-1 border-t border-borde px-4 py-3 text-xs text-texto-suave sm:flex-row sm:items-center sm:justify-between md:px-8">

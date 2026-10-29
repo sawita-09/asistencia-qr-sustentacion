@@ -1,0 +1,95 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, test, vi } from 'vitest'
+
+import { RecorridoGuiado } from './RecorridoGuiado'
+import type { PasoRecorrido } from './recorridos'
+
+const PASOS: PasoRecorrido[] = [
+  { ancla: 'uno', titulo: 'Primero', texto: 'Texto del primer paso.' },
+  { ancla: 'dos', titulo: 'Segundo', texto: 'Texto del segundo paso.', menu: true },
+  { ancla: 'no-existe', titulo: 'Tercero', texto: 'Sin elemento en pantalla.' },
+]
+
+function mostrar(props: Partial<Parameters<typeof RecorridoGuiado>[0]> = {}) {
+  const alTerminar = vi.fn()
+  const alCerrar = vi.fn()
+  const alNecesitarMenu = vi.fn()
+  render(
+    <>
+      <button type="button" data-ayuda="uno">
+        Uno
+      </button>
+      <a href="/dos" data-ayuda="dos">
+        Dos
+      </a>
+      <RecorridoGuiado
+        pasos={PASOS}
+        alTerminar={alTerminar}
+        alCerrar={alCerrar}
+        alNecesitarMenu={alNecesitarMenu}
+        {...props}
+      />
+    </>,
+  )
+  return { alTerminar, alCerrar, alNecesitarMenu }
+}
+
+describe('RecorridoGuiado (RF-AYU-03)', () => {
+  test('muestra el paso con su contador y avanza y retrocede', async () => {
+    mostrar()
+    const dialogo = screen.getByRole('dialog', { name: 'Recorrido guiado' })
+    expect(dialogo).toHaveTextContent('1 de 3')
+    expect(dialogo).toHaveTextContent('Primero')
+    expect(screen.queryByRole('button', { name: 'Atrás' })).toBeNull()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(dialogo).toHaveTextContent('2 de 3')
+    expect(dialogo).toHaveTextContent('Segundo')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Atrás' }))
+    expect(dialogo).toHaveTextContent('1 de 3')
+  })
+
+  test('el último paso termina; Cerrar y Esc cierran sin terminar', async () => {
+    const { alTerminar, alCerrar } = mostrar()
+    await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(screen.queryByRole('button', { name: 'Siguiente' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Terminar' }))
+    expect(alTerminar).toHaveBeenCalledTimes(1)
+    expect(alCerrar).not.toHaveBeenCalled()
+  })
+
+  test('Cerrar y la tecla Esc cierran sin terminar', async () => {
+    const { alTerminar, alCerrar } = mostrar()
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar el recorrido' }))
+    expect(alCerrar).toHaveBeenCalledTimes(1)
+    await userEvent.keyboard('{Escape}')
+    expect(alCerrar).toHaveBeenCalledTimes(2)
+    expect(alTerminar).not.toHaveBeenCalled()
+  })
+
+  test('el foco entra en la cajita y el texto se anuncia', () => {
+    mostrar()
+    const dialogo = screen.getByRole('dialog', { name: 'Recorrido guiado' })
+    expect(dialogo.contains(document.activeElement)).toBe(true)
+    expect(dialogo.querySelector('[aria-live]')).not.toBeNull()
+  })
+
+  test('señala el elemento del paso y pide el menú cuando el paso es del menú', async () => {
+    const { alNecesitarMenu } = mostrar()
+    expect(screen.getByRole('button', { name: 'Uno' })).toHaveAttribute('data-ayuda-actual', '')
+    expect(alNecesitarMenu).not.toHaveBeenCalled()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(alNecesitarMenu).toHaveBeenLastCalledWith(true)
+    expect(screen.getByRole('link', { name: 'Dos' })).toHaveAttribute('data-ayuda-actual', '')
+    expect(screen.getByRole('button', { name: 'Uno' })).not.toHaveAttribute('data-ayuda-actual')
+
+    // Sin elemento en pantalla: el paso se muestra igual, centrado, y se cierra el menú.
+    await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(alNecesitarMenu).toHaveBeenLastCalledWith(false)
+    expect(screen.getByRole('dialog', { name: 'Recorrido guiado' })).toHaveTextContent('Tercero')
+  })
+})
