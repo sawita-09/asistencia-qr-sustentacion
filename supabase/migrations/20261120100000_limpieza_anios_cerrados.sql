@@ -13,7 +13,8 @@
 --   · `app.tamano_base`, `app.avisar_almacenamiento` (pg_cron diario) y
 --     `api.almacenamiento`: aviso interno a los administradores al superar el 70 %.
 -- Reversión:  cron.unschedule('asistencia-qr-almacenamiento'); recrear api.anio_reabrir
---             de 20261028100100; eliminar las funciones, las columnas y las tablas nuevas.
+--             de 20261028100100 y app.resumen_anio de 20261020100000; eliminar las
+--             funciones, las columnas y las tablas nuevas.
 --             Los datos borrados por una limpieza no se recuperan: para eso está la
 --             exportación verificada y archivada fuera del sistema.
 -- =============================================================================
@@ -76,14 +77,22 @@ alter table app.almacenamiento_estado enable row level security;
 insert into app.almacenamiento_estado default values;
 
 -- 2. Funciones internas ----------------------------------------------------------
--- Resumen del año con los datos de limpieza (amplía app.resumen_anio sin tocarlo).
-create function app.resumen_anio_limpieza(p_anio_id uuid)
+-- El resumen del año (lista de años, activar, cerrar, reabrir…) incluye la limpieza: así la
+-- pantalla de años sabe qué año ya se limpió. Misma firma que 20261020100000.
+create or replace function app.resumen_anio(p_anio_id uuid)
 returns jsonb
 language sql
 stable
 set search_path = ''
 as $$
-  select app.resumen_anio(p_anio_id) || jsonb_build_object(
+  select jsonb_build_object(
+    'id', a.id,
+    'anio', a.anio,
+    'inicio', a.inicio,
+    'fin', a.fin,
+    'estado', a.estado,
+    'aulas', (select count(*) from app.aula x where x.anio_id = a.id and x.estado = 'ACTIVA'),
+    'creado_en', a.creado_en,
     'limpiado_en', a.limpiado_en,
     'limpiado_por', a.limpiado_por,
     'exportacion_id', a.exportacion_id)
@@ -171,7 +180,7 @@ declare
 begin
   perform app.exigir_personal(array['ADMIN'], false);
   v_anio := app.anio_o_error(p_anio_id);
-  return jsonb_build_object('anio', app.resumen_anio_limpieza(p_anio_id))
+  return jsonb_build_object('anio', app.resumen_anio(p_anio_id))
       || app.anio_limpieza_elegibilidad(v_anio)
       || app.anio_limpieza_conteos(v_anio)
       || jsonb_build_object('exportaciones', app.exportaciones_del_anio(p_anio_id));
@@ -371,7 +380,7 @@ begin
    where id = p_anio_id;
 
   v_resultado := jsonb_build_object(
-    'anio', app.resumen_anio_limpieza(p_anio_id),
+    'anio', app.resumen_anio(p_anio_id),
     'borrado', v_borrado,
     'seudonimizadas', v_seudonimizadas,
     'resumen_filas', v_resumen,
@@ -487,7 +496,6 @@ select cron.schedule('asistencia-qr-almacenamiento', '45 8 * * *', 'select app.a
 -- 5. Privilegios -------------------------------------------------------------------------
 revoke all on table app.exportacion_anio, app.resumen_anio_aula_mes, app.almacenamiento_estado
   from public, anon, authenticated, service_role;
-revoke all on function app.resumen_anio_limpieza(uuid) from public, anon, authenticated, service_role;
 revoke all on function app.anio_limpieza_elegibilidad(app.anio_escolar) from public, anon, authenticated, service_role;
 revoke all on function app.anio_limpieza_conteos(app.anio_escolar) from public, anon, authenticated, service_role;
 revoke all on function app.exportaciones_del_anio(uuid) from public, anon, authenticated, service_role;

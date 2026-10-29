@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 \ir ../ayudantes/autenticacion.psql
-select plan(53);
+select plan(54);
 
 select pg_temp.crear_personal('admin@prueba.local', array['ADMIN']) as admin \gset
 select pg_temp.crear_sesion(:'admin') as s_admin \gset
@@ -132,6 +132,8 @@ select throws_ok(format($$ select api.anio_limpiar(gen_random_uuid(), %L, %L, 'O
   'Este año ya fue limpiado.', 'no se limpia dos veces');
 select throws_ok(format($$ select api.anio_reabrir(gen_random_uuid(), %L, 'Corrección') $$, :'anio'), 'PT409',
   'Un año limpiado no se puede reabrir.', 'un año limpiado no se reabre');
+select isnt((select e ->> 'limpiado_en' from jsonb_array_elements(api.anios_listar()) e where e ->> 'id' = :'anio'), null,
+  'la lista de años informa la limpieza (para ocultar «Reabrir»)');
 
 select pg_temp.actuar_como_postgres();
 select is(pg_temp.n(format('select count(*) from app.hecho_asistencia where aula_id = %L', :'a1a')), 0, 'sin hechos de asistencia del año');
