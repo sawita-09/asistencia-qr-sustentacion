@@ -86,8 +86,9 @@ export function ManualPage({ modo }: Props) {
               <p>
                 Código modular <span>{datos.codigo_modular}</span> · {datos.nivel} · {datos.gestion}
               </p>
+              {/* Los nombres ya traen «UGEL …» y «DRE …» tal como están en Configuración. */}
               <p>
-                UGEL {datos.ugel_nombre} · DRE {datos.dre_nombre}
+                {datos.ugel_nombre} · {datos.dre_nombre}
               </p>
               <p>
                 {datos.distrito}, {datos.provincia}, {datos.departamento}

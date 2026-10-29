@@ -51,6 +51,10 @@ describe('ManualPage (RF-AYU-04, N-189)', () => {
     expect(screen.getByRole('heading', { level: 1, name: /Manual de uso/ })).toBeInTheDocument()
     expect(await screen.findByText(INSTITUCION.nombre_ie)).toBeInTheDocument()
     expect(screen.getByText(INSTITUCION.codigo_modular)).toBeInTheDocument()
+    // UGEL y DRE tal como están guardadas, sin prefijo repetido.
+    expect(
+      screen.getByText(`${INSTITUCION.ugel_nombre} · ${INSTITUCION.dre_nombre}`),
+    ).toBeInTheDocument()
     expect(screen.getByText('Manual del auxiliar', { selector: 'p' })).toBeInTheDocument()
     expect(consulta).toHaveBeenCalledTimes(1)
 
