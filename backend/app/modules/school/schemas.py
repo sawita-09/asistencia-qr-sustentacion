@@ -45,6 +45,10 @@ class Anio(BaseModel):
     estado: EstadoAnio
     aulas: int
     creado_en: datetime
+    # Limpieza (N-191): el año sigue CERRADO; estas columnas dicen si ya se limpió.
+    limpiado_en: datetime | None = None
+    limpiado_por: UUID | None = None
+    exportacion_id: UUID | None = None
 
 
 class AnioEntrada(_Entrada):
@@ -329,3 +333,54 @@ class TerminarAsignacionEntrada(_Entrada):
     operation_id: UUID
     fin: date
     motivo: Motivo
+
+
+# --- Limpieza de años cerrados (RF-DAT-01, §11.4, N-191) y almacenamiento (N-192) -------
+
+
+class Exportacion(BaseModel):
+    """Exportación verificada: huella SHA-256 del ZIP con los reportes definitivos."""
+
+    id: UUID
+    huella: str
+    bytes: int
+    archivos: int
+    generada_por: UUID | None = None
+    generada_en: datetime
+
+
+class LimpiezaVistaPrevia(BaseModel):
+    anio: Anio
+    elegible: bool
+    motivo_no_elegible: Literal["ya_limpiado", "no_cerrado", "conservacion"] | None
+    cerrados_posteriores: int
+    requeridos: int
+    por_borrar: dict[str, int]
+    por_seudonimizar: int
+    se_conservan: dict[str, int]
+    exportaciones: list[Exportacion]
+
+
+class LimpiarEntrada(_Entrada):
+    operation_id: UUID
+    exportacion_id: UUID
+    motivo: Motivo
+    # Declaración del administrador de que archivó la exportación fuera del sistema (N-191).
+    archivada: Literal[True]
+
+
+class ResultadoLimpieza(BaseModel):
+    anio: Anio
+    borrado: dict[str, int]
+    seudonimizadas: int
+    resumen_filas: int
+    exportacion_id: UUID
+
+
+class Almacenamiento(BaseModel):
+    bytes: int
+    limite_bytes: int
+    porcentaje: float
+    umbral_porcentaje: int
+    encima: bool
+    medido_en: datetime | None

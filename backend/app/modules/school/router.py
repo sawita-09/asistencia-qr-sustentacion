@@ -5,12 +5,16 @@ from datetime import date
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from pydantic import TypeAdapter
 
+from app.core.errors import ApiError
 from app.core.security import RequestId, Token
 from app.core.supabase import SupabaseClient, get_supabase
+from app.modules.reports.schemas import ReporteMensual
+from app.modules.school.exportacion import armar_zip, meses_del_anio
 from app.modules.school.schemas import (
+    Almacenamiento,
     Anio,
     AnioEntrada,
     AsignacionDocente,
@@ -32,7 +36,10 @@ from app.modules.school.schemas import (
     HorarioVersionEntrada,
     Institucion,
     InstitucionEntrada,
+    LimpiarEntrada,
+    LimpiezaVistaPrevia,
     MesAbierto,
+    ResultadoLimpieza,
     SoloOperacion,
     TerminarAsignacionEntrada,
 )
@@ -126,6 +133,93 @@ async def reabrir_anio(
         request_id,
     )
     return Anio.model_validate(resultado)
+
+
+# --- Limpieza de años cerrados (RF-DAT-01, §11.4, N-191) ----------------------------------
+
+
+@router.get("/anios/{anio_id}/limpieza", tags=["organización"])
+async def limpieza_vista_previa(
+    anio_id: UUID, cliente: Cliente, token: Token, request_id: RequestId
+) -> LimpiezaVistaPrevia:
+    """Elegibilidad (N-09), qué se borra, qué se seudonimiza, qué se conserva y exportaciones."""
+    resultado = await cliente.rpc(
+        "anio_limpieza_vista_previa", _parametros(p_anio_id=anio_id), token, request_id
+    )
+    return LimpiezaVistaPrevia.model_validate(resultado)
+
+
+@router.post("/anios/{anio_id}/exportacion", tags=["organización"])
+async def exportar_anio(
+    anio_id: UUID, datos: SoloOperacion, cliente: Cliente, token: Token, request_id: RequestId
+) -> Response:
+    """ZIP con el Excel definitivo de cada aula y mes del año más resumen.json. La base
+    registra la huella SHA-256, el tamaño y la lista de archivos; el ZIP no se guarda."""
+    anios = _anios.validate_python(await cliente.rpc("anios_listar", {}, token, request_id))
+    anio = next((a for a in anios if a.id == anio_id), None)
+    if anio is None:
+        raise ApiError(404, "anio_inexistente", "El año escolar no existe.")
+    aulas = _aulas.validate_python(
+        await cliente.rpc("aulas_listar", _parametros(p_anio_id=anio_id), token, request_id)
+    )
+    reportes: list[ReporteMensual] = []
+    for aula in aulas:
+        for mes in meses_del_anio(anio.inicio, anio.fin):
+            reporte = ReporteMensual.model_validate(
+                await cliente.rpc(
+                    "reporte_mensual",
+                    _parametros(p_mes=mes, p_alcance="AULA", p_aula_id=aula.id, p_grado=None),
+                    token,
+                    request_id,
+                )
+            )
+            if reporte.aulas:
+                reportes.append(reporte)
+    exportado = armar_zip(anio.anio, reportes)
+    registro = await cliente.rpc(
+        "exportacion_anio_registrar",
+        _parametros(
+            p_operation_id=datos.operation_id,
+            p_anio_id=anio_id,
+            p_huella=exportado.huella,
+            p_bytes=len(exportado.contenido),
+            p_archivos=[a.__dict__ for a in exportado.archivos],
+        ),
+        token,
+        request_id,
+    )
+    return Response(
+        content=exportado.contenido,
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": (
+                f'attachment; filename="exportacion-anio-{anio.anio}-{exportado.huella[:8]}.zip"'
+            ),
+            "Cache-Control": "no-store",
+            "X-Huella-SHA256": exportado.huella,
+            "X-Exportacion-Id": str(registro["id"]),
+        },
+    )
+
+
+@router.post("/anios/{anio_id}/limpiar", tags=["organización"])
+async def limpiar_anio(
+    anio_id: UUID, datos: LimpiarEntrada, cliente: Cliente, token: Token, request_id: RequestId
+) -> ResultadoLimpieza:
+    """Solo el administrador, con una exportación del año archivada y motivo; las reglas
+    (elegibilidad, qué se borra y qué se conserva) viven en la RPC."""
+    resultado = await cliente.rpc(
+        "anio_limpiar",
+        _parametros(
+            p_operation_id=datos.operation_id,
+            p_anio_id=anio_id,
+            p_exportacion_id=datos.exportacion_id,
+            p_motivo=datos.motivo,
+        ),
+        token,
+        request_id,
+    )
+    return ResultadoLimpieza.model_validate(resultado)
 
 
 @router.get("/anios/{anio_id}/meses-abiertos", tags=["organización"])
@@ -420,6 +514,12 @@ async def consultar_institucion(
 ) -> Institucion:
     resultado = await cliente.rpc("institucion_consultar", {}, token, request_id)
     return Institucion.model_validate(resultado)
+
+
+@router.get("/institucion/almacenamiento", tags=["institución"])
+async def almacenamiento(cliente: Cliente, token: Token, request_id: RequestId) -> Almacenamiento:
+    """Uso de la base frente al límite del plan gratuito y si rige el aviso del 70 % (N-192)."""
+    return Almacenamiento.model_validate(await cliente.rpc("almacenamiento", {}, token, request_id))
 
 
 @router.patch("/institucion", tags=["institución"])
