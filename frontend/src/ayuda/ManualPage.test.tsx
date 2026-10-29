@@ -32,7 +32,12 @@ function mostrar(ruta: string, cuenta: CuentaActual | null) {
   )
 }
 
-const titulos = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent?.trim())
+/** Títulos de los capítulos (secciones del manual), sin el del índice. */
+const titulos = () =>
+  screen
+    .getAllByRole('heading', { level: 2 })
+    .filter((h) => h.closest('article') !== null)
+    .map((h) => h.textContent?.trim())
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -46,7 +51,7 @@ describe('ManualPage (RF-AYU-04, N-189)', () => {
     expect(screen.getByRole('heading', { level: 1, name: /Manual de uso/ })).toBeInTheDocument()
     expect(await screen.findByText(INSTITUCION.nombre_ie)).toBeInTheDocument()
     expect(screen.getByText(INSTITUCION.codigo_modular)).toBeInTheDocument()
-    expect(screen.getByText('Manual del auxiliar')).toBeInTheDocument()
+    expect(screen.getByText('Manual del auxiliar', { selector: 'p' })).toBeInTheDocument()
     expect(consulta).toHaveBeenCalledTimes(1)
 
     const indice = screen.getByRole('navigation', { name: 'Índice' })
@@ -68,14 +73,14 @@ describe('ManualPage (RF-AYU-04, N-189)', () => {
   test('el administrador elige el perfil con ?rol= y por defecto tiene el completo con Familia', async () => {
     vi.spyOn(servicioOrganizacion, 'consultarInstitucion').mockResolvedValue(INSTITUCION)
     const { unmount } = mostrar('/ayuda/manual?rol=docente', ADMIN)
-    expect(await screen.findByText('Manual del docente')).toBeInTheDocument()
+    expect(await screen.findByText('Manual del docente', { selector: 'p' })).toBeInTheDocument()
     expect(titulos()).toContain('Relación diaria')
     expect(titulos()).not.toContain('Escáner QR')
     expect(screen.getByRole('combobox', { name: 'Perfil del manual' })).toHaveValue('docente')
     unmount()
 
     mostrar('/ayuda/manual', ADMIN)
-    expect(await screen.findByText('Manual completo')).toBeInTheDocument()
+    expect(await screen.findByText('Manual completo', { selector: 'p' })).toBeInTheDocument()
     expect(titulos()).toContain('Mi familia')
     expect(titulos()).toContain('Horarios')
   })
@@ -83,7 +88,7 @@ describe('ManualPage (RF-AYU-04, N-189)', () => {
   test('el auxiliar no puede pedir otro perfil ni ve el selector', async () => {
     vi.spyOn(servicioOrganizacion, 'consultarInstitucion').mockResolvedValue(INSTITUCION)
     mostrar('/ayuda/manual?rol=admin', { ...ADMIN, roles: ['AUXILIAR'] })
-    expect(await screen.findByText('Manual del auxiliar')).toBeInTheDocument()
+    expect(await screen.findByText('Manual del auxiliar', { selector: 'p' })).toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Perfil del manual' })).toBeNull()
     expect(titulos()).not.toContain('Personal')
   })
