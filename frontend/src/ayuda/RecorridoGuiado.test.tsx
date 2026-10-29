@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, test, vi } from 'vitest'
 
@@ -79,25 +79,31 @@ describe('RecorridoGuiado (RF-AYU-03)', () => {
 
   test('si el elemento aparece o se vuelve a crear después, lo señala igual', async () => {
     const alTerminar = vi.fn()
+    const pasos = [PASOS[0]!]
+    const alCerrar = vi.fn()
+    // El recorrido conserva su posición en el árbol: no se vuelve a montar al cambiar la pantalla.
     const { rerender } = render(
       <>
-        <RecorridoGuiado pasos={[PASOS[0]!]} alTerminar={alTerminar} alCerrar={vi.fn()} />
+        <p>Cargando…</p>
+        <RecorridoGuiado pasos={pasos} alTerminar={alTerminar} alCerrar={alCerrar} />
       </>,
     )
     expect(document.querySelector('[data-ayuda-actual]')).toBeNull()
 
-    // La pantalla termina de cargar (o se vuelve a montar) con el recorrido ya abierto.
+    // La pantalla termina de cargar con el recorrido ya abierto.
     rerender(
       <>
         <button type="button" data-ayuda="uno">
           Uno
         </button>
-        <RecorridoGuiado pasos={[PASOS[0]!]} alTerminar={alTerminar} alCerrar={vi.fn()} />
+        <RecorridoGuiado pasos={pasos} alTerminar={alTerminar} alCerrar={alCerrar} />
       </>,
     )
-    await vi.waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Uno' })).toHaveAttribute('data-ayuda-actual', ''),
-    )
+    // Lo detecta el observador de mutaciones (microtarea), no el temporizador de 250 ms.
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(screen.getByRole('button', { name: 'Uno' })).toHaveAttribute('data-ayuda-actual', '')
   })
 
   test('señala el elemento del paso y pide el menú cuando el paso es del menú', async () => {
