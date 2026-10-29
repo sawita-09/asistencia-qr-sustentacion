@@ -25,6 +25,11 @@ export function AyudaFamiliasPage() {
             Cómo crear tu cuenta, agregar a tus hijos y recibir avisos en el celular.
           </p>
           <IndiceAyuda capitulos={publicos} base={BASE} />
+          <p className="text-sm">
+            <Link to={`${BASE}/manual`} className="font-medium text-primario hover:underline">
+              Manual completo para imprimir o guardar como PDF
+            </Link>
+          </p>
         </div>
       )}
       <p className="mt-6 border-t border-borde pt-4 text-center text-sm text-texto-suave">

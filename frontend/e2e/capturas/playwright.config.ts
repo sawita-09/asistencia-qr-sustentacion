@@ -18,7 +18,8 @@ try {
 
 export default defineConfig({
   testDir: '.',
-  testMatch: 'tomar.ts',
+  // `tomar.ts` captura las pantallas clave; `manual.ts` genera los PDF del manual (F15e).
+  testMatch: ['tomar.ts', 'manual.ts'],
   fullyParallel: false,
   workers: 1,
   retries: 0,

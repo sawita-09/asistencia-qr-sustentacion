@@ -235,6 +235,46 @@ test.describe('Ayuda en la aplicación (F15a, RF-AYU-01, RF-AYU-02)', () => {
     })
   })
 
+  test.describe('manual para imprimir (F15e, N-189)', () => {
+    test('el auxiliar abre el manual con la institución y sus capítulos; el docente no ve Personal', async ({
+      page,
+    }) => {
+      await ingresar(page, 'auxiliar')
+      await page.goto('/ayuda')
+      await page.getByRole('link', { name: /manual completo/i }).click()
+      await expect(page).toHaveURL(/\/ayuda\/manual$/)
+      await expect(page.getByRole('heading', { level: 1, name: 'Manual de uso' })).toBeVisible()
+      await expect(page.getByText('Manual del auxiliar')).toBeVisible()
+      // En la portada (el capítulo «Institución» también habla del código modular).
+      await expect(page.locator('header.portada').getByText(/Código modular/)).toBeVisible()
+      await expect(page.getByRole('combobox', { name: 'Perfil del manual' })).toHaveCount(0)
+      const escaner = page.locator('#capitulo-escaner')
+      await expect(escaner.getByRole('heading', { name: 'Escáner QR' })).toBeVisible()
+      const imagen = escaner.getByRole('img').first()
+      await expect
+        .poll(() => imagen.evaluate((e) => (e as HTMLImageElement).naturalWidth))
+        .toBeGreaterThan(0)
+      await expect(page.locator('#capitulo-personal')).toHaveCount(0)
+      await expect(page.locator('#capitulo-mi-familia')).toHaveCount(0)
+
+      await page.getByRole('button', { name: 'Cerrar sesión / cambiar operador' }).click()
+      await ingresar(page, 'admin')
+      await page.goto('/ayuda/manual?rol=docente')
+      await expect(page.getByRole('combobox', { name: 'Perfil del manual' })).toHaveValue('docente')
+      await expect(page.locator('#capitulo-relacion-diaria')).toBeVisible()
+      await expect(page.locator('#capitulo-personal')).toHaveCount(0)
+    })
+
+    test('sin sesión, el manual de las familias trae solo lo público', async ({ page }) => {
+      await page.goto('/ayuda/familias')
+      await page.getByRole('link', { name: /manual completo/i }).click()
+      await expect(page).toHaveURL(/\/ayuda\/familias\/manual$/)
+      await expect(page.getByText('Manual para las familias')).toBeVisible()
+      await expect(page.locator('#capitulo-registro-familia')).toBeVisible()
+      await expect(page.locator('#capitulo-escaner')).toHaveCount(0)
+    })
+  })
+
   test('cada rol del personal ve en Ayuda solo lo que su menú permite', async ({ page }) => {
     await ingresar(page, 'admin')
     await page.goto('/ayuda')

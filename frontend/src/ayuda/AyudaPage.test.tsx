@@ -76,6 +76,14 @@ describe('AyudaPage (RF-AYU-01)', () => {
     expect(screen.getByText('Inicio de prueba')).toBeInTheDocument()
   })
 
+  test('enlaza el manual completo para imprimir (N-189)', () => {
+    mostrar('/ayuda', { roles: ['AUXILIAR'] })
+    expect(screen.getByRole('link', { name: /manual completo/i })).toHaveAttribute(
+      'href',
+      '/ayuda/manual',
+    )
+  })
+
   test('un capítulo muestra su contenido y vuelve al índice', () => {
     mostrar('/ayuda/horarios', { roles: ['AUXILIAR'] })
 

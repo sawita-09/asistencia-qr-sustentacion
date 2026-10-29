@@ -4,7 +4,7 @@
   implementar toda la primera revisión (U1 a U21, F13). Nace de la indicación del monitor:
   «el sistema está bien; ahora hace falta un manual de uso», más una duda sobre cómo entregar
   el código y la base de datos a la institución.
-- **Estado:** aprobado por la usuaria el 28-10-2026 (sección «Decisiones», al final) y registrado en la Base v2.43 (N-187 a N-190, RF-AYU-01 a 04, F15). **Nada está implementado.** Cada decisión se registrará
+- **Estado:** aprobado por la usuaria el 28-10-2026 (sección «Decisiones», al final), registrado en la Base v2.43 (N-187 a N-190, RF-AYU-01 a 04, F15) e **implementado por completo** en F15a–F15e (Base v2.44). Estado punto por punto al final. Cada decisión se registrará
   en la Base (N-187 en adelante, v2.43) en un commit y se implementará en subfases pequeñas
   (F15a, F15b…), cada una con su rama `fase-15x/tema`, su PR y su registro en `docs/avances/`.
 - **Relación:** independiente de F12 (sin conexión) y F14 (IA), que siguen en espera. No
@@ -255,5 +255,5 @@ No quedan preguntas abiertas de esta revisión.
 |---|---|
 | V1 | **Hecho** en F15a y F15b (N-187): `/ayuda` por rol, «?» en cada pantalla, `/ayuda/familias` sin sesión, 39 capítulos completos y capturas de las 10 pantallas clave |
 | V2 | **Hecho** en F15c y F15d (N-188): recorrido general por rol al primer ingreso («ya lo vi» en el equipo, «Ver el recorrido otra vez») y recorridos por pantalla en las 10 clave desde el «?» |
-| V3 | Sin empezar |
+| V3 | **Hecho** en F15e (N-189): `/ayuda/manual` por perfil con portada de Configuración → Institución, «Imprimir o guardar como PDF» y script que genera los cinco PDF con el Chromium de Playwright |
 | V4 | Explicado; sin cambios en el código |

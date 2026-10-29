@@ -1,7 +1,11 @@
 import { Fragment, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
-type Props = { texto: string }
+type Props = {
+  texto: string
+  /** Cargar las imágenes de inmediato (el manual para imprimir): las perezosas salen en blanco. */
+  imagenesInmediatas?: boolean
+}
 
 type Bloque =
   | { tipo: 'titulo'; nivel: 1 | 2 | 3; texto: string }
@@ -111,7 +115,7 @@ function enLinea(texto: string): ReactNode[] {
 }
 
 /** Muestra un capítulo de la ayuda escrito en Markdown, sin HTML embebido. */
-export function Markdown({ texto }: Props) {
+export function Markdown({ texto, imagenesInmediatas = false }: Props) {
   return (
     <div className="flex flex-col gap-3 text-sm leading-relaxed text-texto">
       {bloques(texto).map((b, i) => {
@@ -163,7 +167,7 @@ export function Markdown({ texto }: Props) {
                 key={i}
                 src={b.src}
                 alt={b.alt}
-                loading="lazy"
+                loading={imagenesInmediatas ? 'eager' : 'lazy'}
                 className="max-w-full rounded-lg border border-borde"
               />
             )

@@ -1,4 +1,4 @@
-import { ArrowLeft, BookOpen, Footprints } from 'lucide-react'
+import { ArrowLeft, BookOpen, Footprints, Printer } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 
 import { useCuenta } from '../auth/contexto'
@@ -122,6 +122,15 @@ export function AyudaPage({ base }: { base: Base }) {
         </Boton>
       </div>
       <IndiceAyuda capitulos={capitulos} base={base} />
+      <p className="text-sm text-texto-suave">
+        <Link
+          to={`${base}/manual`}
+          className="inline-flex items-center gap-1 font-medium text-primario hover:underline"
+        >
+          <Printer className="size-4" aria-hidden="true" />
+          Manual completo para imprimir o guardar como PDF
+        </Link>
+      </p>
     </div>
   )
 }
