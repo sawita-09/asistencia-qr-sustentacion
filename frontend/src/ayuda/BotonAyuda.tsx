@@ -21,7 +21,7 @@ export function BotonAyuda({ base }: { base: '/ayuda' | '/familia/ayuda' }) {
 
   if (!capitulo) {
     return (
-      <Link to={base} aria-label="Ayuda" title="Ayuda" className={CLASE}>
+      <Link to={base} aria-label="Ayuda" title="Ayuda" className={CLASE} data-ayuda="ayuda">
         <CircleHelp className="size-5" aria-hidden="true" />
       </Link>
     )
@@ -34,6 +34,7 @@ export function BotonAyuda({ base }: { base: '/ayuda' | '/familia/ayuda' }) {
         aria-label="Ayuda de esta pantalla"
         title="Ayuda de esta pantalla"
         className={CLASE}
+        data-ayuda="ayuda"
       >
         <CircleHelp className="size-5" aria-hidden="true" />
       </button>

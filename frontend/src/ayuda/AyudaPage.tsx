@@ -1,11 +1,13 @@
-import { ArrowLeft, BookOpen } from 'lucide-react'
-import { Link, useParams } from 'react-router'
+import { ArrowLeft, BookOpen, Footprints } from 'lucide-react'
+import { Link, useNavigate, useParams } from 'react-router'
 
 import { useCuenta } from '../auth/contexto'
 import { Aviso } from '../components/Aviso'
+import { Boton } from '../components/Boton'
 import { contenidoDeCapitulo } from './contenido'
 import { GRUPOS_AYUDA, capitulosVisibles, type Capitulo } from './indice'
 import { Markdown } from './Markdown'
+import { relanzarRecorridos } from './recorridos'
 
 type Base = '/ayuda' | '/familia/ayuda'
 
@@ -81,6 +83,7 @@ export function LecturaCapitulo({
 export function AyudaPage({ base }: { base: Base }) {
   const cuenta = useCuenta()
   const { id } = useParams()
+  const navegar = useNavigate()
   const capitulos = capitulosVisibles(cuenta)
 
   if (id !== undefined) {
@@ -103,6 +106,21 @@ export function AyudaPage({ base }: { base: Base }) {
           suyo.
         </p>
       </header>
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-borde bg-superficie p-4 text-sm">
+        <Footprints className="size-5 shrink-0 text-primario" aria-hidden="true" />
+        <p className="flex-1 text-texto-suave">
+          ¿Recién empiezas? El recorrido señala dónde está cada cosa y por dónde empezar.
+        </p>
+        <Boton
+          variante="secundario"
+          onClick={() => {
+            relanzarRecorridos(cuenta)
+            navegar(base === '/ayuda' ? '/' : '/familia')
+          }}
+        >
+          Ver el recorrido otra vez
+        </Boton>
+      </div>
       <IndiceAyuda capitulos={capitulos} base={base} />
     </div>
   )

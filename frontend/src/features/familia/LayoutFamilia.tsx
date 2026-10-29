@@ -4,6 +4,7 @@ import { Outlet, useNavigate } from 'react-router'
 
 import { useCuenta, useSesion } from '../../auth/contexto'
 import { BotonAyuda } from '../../ayuda/BotonAyuda'
+import { RecorridosDeCuenta } from '../../ayuda/RecorridosDeCuenta'
 import { Escudo } from '../../components/Escudo'
 
 /**
@@ -48,6 +49,7 @@ export function LayoutFamilia() {
       <main className="min-w-0 flex-1 p-4 md:p-8">
         <Outlet />
       </main>
+      <RecorridosDeCuenta cuenta={cuenta} rutaInicio="/familia" />
       <footer className="border-t border-borde px-4 py-3 text-xs text-texto-suave md:px-8">
         I. E. N.º 88021 «Alfonso Ugarte» · Por seguridad, la sesión se cierra tras una hora sin
         actividad.
