@@ -75,6 +75,22 @@ las ignora (`testIgnore`). Usa una pila **recién creada**: el script cambia el 
 un ingreso) y repetirlo sobre la misma pila captura un «duplicado». Revisa el `git diff` de
 los PNG antes de confirmarlos.
 
+## Manual en PDF (no son pruebas)
+
+Los PDF del manual de uso (RF-AYU-04, N-189) salen de la página `/ayuda/manual` de la misma
+pila, con el Chromium de Playwright:
+
+```bash
+cd frontend && npx playwright test --config e2e/capturas/playwright.config.ts manual.ts
+```
+
+Deja en `/tmp/asistencia-qr-e2e/manual/` cinco archivos: `manual-completo.pdf`,
+`manual-administrador.pdf`, `manual-auxiliar.pdf`, `manual-docente.pdf` y
+`manual-familias.pdf`, con portada (datos de la institución de la pila, ficticios), índice,
+capítulos, capturas y «Página N de M». **No se versionan.** Para la entrega con los datos
+reales del colegio basta abrir `/ayuda/manual` en el sistema instalado y usar «Imprimir o
+guardar como PDF» (sin numeración de páginas).
+
 ## Escribir pruebas nuevas
 
 - Selectores por rol y etiqueta (`getByRole`, `getByLabel`), nunca por clases.

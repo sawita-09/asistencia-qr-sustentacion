@@ -29,3 +29,9 @@ bash ../supabase/e2e/entorno_e2e.sh apagar
 
 El script `e2e/capturas/tomar.ts` prepara el estado (un ingreso, una solicitud pendiente…) y
 guarda los PNG aquí. Revisa el `git diff` de las imágenes antes de confirmarlas.
+
+## Manual en PDF
+
+Las mismas capturas ilustran el manual (`/ayuda/manual`). Los PDF por perfil se generan con
+`npx playwright test --config e2e/capturas/playwright.config.ts manual.ts` en
+`/tmp/asistencia-qr-e2e/manual/` (ver `docs/guias/pruebas-punta-a-punta.md`); no se versionan.
