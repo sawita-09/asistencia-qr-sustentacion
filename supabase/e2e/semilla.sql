@@ -103,4 +103,49 @@ begin
   end loop;
 end $$;
 
+-- Año antiguo CERRADO y elegible para la limpieza (N-191, F12a): 2023 con un aula, dos
+-- estudiantes ya retirados, dos meses con días cerrados (un ingreso puntual y uno con
+-- tardanza) y sus cierres mensuales; más 2024 y 2025 cerrados sin aulas (N-09: dos
+-- cerrados posteriores). Todo ficticio.
+do $$
+declare
+  v_admin uuid := current_setting('e2e.admin')::uuid;
+  v_anio uuid; v_aula uuid; v_est uuid; v_asig uuid; d date; n int := 0; v_mes date;
+begin
+  insert into app.anio_escolar (anio, inicio, fin, estado) values (2023, '2023-03-01', '2023-04-28', 'EN_CIERRE')
+  returning id into v_anio;
+  insert into app.anio_escolar (anio, inicio, fin, estado) values
+    (2024, '2024-03-01', '2024-12-13', 'CERRADO'), (2025, '2025-03-03', '2025-12-12', 'CERRADO');
+  insert into app.aula (anio_id, grado, seccion) values (v_anio, 5, 'Z') returning id into v_aula;
+  for v_est in
+    insert into app.estudiante (apellidos, nombres, fecha_nacimiento, creado_por)
+    values ('Antiguo Prueba', 'Carla', '2007-02-02', v_admin), ('Antiguo Prueba', 'Diego', '2007-03-03', v_admin)
+    returning id
+  loop
+    insert into app.documento_estudiante (estudiante_id, tipo, numero, registrado_por)
+    values (v_est, 'DNI', '9100000' || (n + 1), v_admin);
+    insert into app.asignacion_estudiante (estudiante_id, aula_id, anio_id, vigencia, origen, causa_termino, terminada_en)
+    values (v_est, v_aula, v_anio, daterange('2023-03-01', '2023-04-29'), 'REGISTRO', 'FIN_DE_AÑO', '2023-04-29')
+    returning id into v_asig;
+    n := n + 1;
+    insert into app.hecho_asistencia (estudiante_id, fecha, tipo, origen, clasificacion, actor_id, operation_id, asignacion_id, aula_id)
+    values (v_est, '2023-03-01', 'INGRESO', 'MANUAL', case when n = 1 then 'PUNTUAL' else 'TARDANZA' end, v_admin, gen_random_uuid(), v_asig, v_aula);
+  end loop;
+  -- La RPC del cierre mensual exige una sesión vigente: se crea una para la semilla.
+  insert into auth.sessions (id, user_id, created_at, updated_at) values ('5e3e0000-0000-4000-8000-000000002023', v_admin, now(), now());
+  insert into app.sesion_actividad (session_id, cuenta_id) values ('5e3e0000-0000-4000-8000-000000002023', v_admin);
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', v_admin, 'role', 'authenticated', 'session_id', '5e3e0000-0000-4000-8000-000000002023')::text, true);
+  for d in select g::date from generate_series('2023-03-01'::date, '2023-04-28'::date, interval '1 day') g where extract(isodow from g) <= 5 loop
+    insert into app.cierre_diario (aula_id, fecha, modalidad, responsable_id) values (v_aula, d, 'MANUAL', v_admin);
+    for v_est in select s.estudiante_id from app.asignacion_estudiante s where s.aula_id = v_aula loop
+      perform app.recalcular_estado_diario(v_est, d);
+    end loop;
+  end loop;
+  foreach v_mes in array array['2023-03-01'::date, '2023-04-01'::date] loop
+    perform api.cierre_mensual_ejecutar(gen_random_uuid(), v_mes, 'AULA', v_aula);
+  end loop;
+  update app.anio_escolar set estado = 'CERRADO' where id = v_anio;
+end $$;
+
 commit;
