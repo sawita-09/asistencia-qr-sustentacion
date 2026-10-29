@@ -245,7 +245,8 @@ test.describe('Ayuda en la aplicación (F15a, RF-AYU-01, RF-AYU-02)', () => {
       await expect(page).toHaveURL(/\/ayuda\/manual$/)
       await expect(page.getByRole('heading', { level: 1, name: 'Manual de uso' })).toBeVisible()
       await expect(page.getByText('Manual del auxiliar')).toBeVisible()
-      await expect(page.getByText(/Código modular/)).toBeVisible()
+      // En la portada (el capítulo «Institución» también habla del código modular).
+      await expect(page.locator('header.portada').getByText(/Código modular/)).toBeVisible()
       await expect(page.getByRole('combobox', { name: 'Perfil del manual' })).toHaveCount(0)
       const escaner = page.locator('#capitulo-escaner')
       await expect(escaner.getByRole('heading', { name: 'Escáner QR' })).toBeVisible()

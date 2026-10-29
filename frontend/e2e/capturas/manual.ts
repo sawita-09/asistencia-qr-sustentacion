@@ -48,7 +48,7 @@ test('manuales del personal (administrador, con cada perfil)', async ({ page }) 
     await page.goto(`/ayuda/manual?rol=${perfil}`)
     await expect(page.getByRole('heading', { level: 1, name: 'Manual de uso' })).toBeVisible()
     // La portada con los datos de la institución de la pila (ficticios).
-    await expect(page.getByText(/Código modular/)).toBeVisible()
+    await expect(page.locator('header.portada').getByText(/Código modular/)).toBeVisible()
     await guardarPdf(page, archivo)
   }
 })
