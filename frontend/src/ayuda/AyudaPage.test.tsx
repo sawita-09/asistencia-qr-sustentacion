@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { describe, expect, test, vi } from 'vitest'
 
@@ -19,6 +20,7 @@ function mostrar(ruta: string, cuenta: Partial<CuentaActual>) {
     <ContextoSesion.Provider value={valor}>
       <MemoryRouter initialEntries={[ruta]}>
         <Routes>
+          <Route path="/" element={<p>Inicio de prueba</p>} />
           <Route path="/ayuda" element={<AyudaPage base="/ayuda" />} />
           <Route path="/ayuda/:id" element={<AyudaPage base="/ayuda" />} />
           <Route path="/familia/ayuda" element={<AyudaPage base="/familia/ayuda" />} />
@@ -62,6 +64,16 @@ describe('AyudaPage (RF-AYU-01)', () => {
       'href',
       '/ayuda/mi-familia',
     )
+  })
+
+  test('«Ver el recorrido otra vez» olvida los vistos y vuelve a Inicio (N-188)', async () => {
+    localStorage.setItem('ayuda-recorrido-AUXILIAR', '1')
+    mostrar('/ayuda', { roles: ['AUXILIAR'] })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ver el recorrido otra vez' }))
+
+    expect(localStorage.getItem('ayuda-recorrido-AUXILIAR')).toBeNull()
+    expect(screen.getByText('Inicio de prueba')).toBeInTheDocument()
   })
 
   test('un capítulo muestra su contenido y vuelve al índice', () => {
