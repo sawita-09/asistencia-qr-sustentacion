@@ -51,6 +51,7 @@ migraciones aplicadas en la nube (confirmado por la usuaria). `fase-09/cierre-me
 | F13e-2 | Mejoras de la usuaria: cierre del día con casillas (cada aula por separado) y Movimientos reorganizado (U16, U18; N-185, N-186) | `fase-13e/cierre-y-movimientos` | 🔀 Fusionada (PR #29), migración en la nube | [F13e-2](F13e-cierre-y-movimientos.md) |
 | F15a | Ayuda en la aplicación: índice por rol, 39 capítulos cortos, «?» por pantalla y guía pública de familias (V1; N-187) | `fase-15a/ayuda` | 🔀 Fusionada (PR #30) | [F15a](F15a-ayuda.md) |
 | F15b | Ayuda en la aplicación: 39 capítulos completos y capturas de las 10 pantallas clave (V1; N-187) | `fase-15b/capitulos` | 🔀 Fusionada (PR #31) | [F15b](F15b-capitulos.md) |
+| F15c | Ayuda en la aplicación: recorrido guiado por rol al primer ingreso, con «Ver el recorrido otra vez» (V2 nivel 1; N-188) | `fase-15c/recorrido` | ✅ Cerrada; falta el PR | [F15c](F15c-recorrido.md) |
 | F12 | E4: sin conexión y limpieza | — | ⬜ | — |
 
 ## Cómo se actualiza
