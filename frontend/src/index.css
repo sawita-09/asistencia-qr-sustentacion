@@ -114,9 +114,15 @@
   .manual .salto-antes {
     break-before: page;
   }
-  .manual .capitulo,
-  .manual img {
+  /* Un capítulo largo puede partirse; lo que no se corta es una captura ni un título de su texto. */
+  .manual img,
+  .manual h2,
+  .manual h3 {
     break-inside: avoid;
+    break-after: avoid;
+  }
+  .manual .grupo {
+    break-after: avoid;
   }
   .manual .capitulo {
     border: none;

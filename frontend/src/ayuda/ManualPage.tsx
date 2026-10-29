@@ -135,7 +135,7 @@ export function ManualPage({ modo }: Props) {
         if (del.length === 0) return null
         return (
           <section key={grupo} aria-label={grupo} className="salto-antes flex flex-col gap-6">
-            <p className="border-b-2 border-primario pb-1 text-sm font-semibold tracking-wide text-primario uppercase">
+            <p className="grupo border-b-2 border-primario pb-1 text-sm font-semibold tracking-wide text-primario uppercase">
               {grupo}
             </p>
             {del.map((c) => (
