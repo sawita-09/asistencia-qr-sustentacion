@@ -112,11 +112,15 @@ export function RegistroManualPage() {
         </p>
       </div>
 
-      <section className="flex flex-col gap-4 rounded-lg border border-borde bg-superficie p-4">
+      <section
+        className="flex flex-col gap-4 rounded-lg border border-borde bg-superficie p-4"
+        data-ayuda="pantalla:registro-manual:filtros"
+      >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div
             role="radiogroup"
             aria-label="Qué registras"
+            data-ayuda="pantalla:registro-manual:que"
             className="inline-flex rounded-lg border border-borde p-1"
           >
             {(['INGRESO', 'SALIDA'] as const).map((m) => (
@@ -176,7 +180,12 @@ export function RegistroManualPage() {
             onChange={(e) => setTexto(e.target.value)}
           />
         </div>
-        <div role="radiogroup" aria-label="Mostrar" className="flex flex-wrap gap-2">
+        <div
+          role="radiogroup"
+          aria-label="Mostrar"
+          data-ayuda="pantalla:registro-manual:mostrar"
+          className="flex flex-wrap gap-2"
+        >
           {(['PENDIENTES', 'REGISTRADOS', 'TODOS'] as const).map((m) => (
             <button
               key={m}
@@ -219,6 +228,7 @@ export function RegistroManualPage() {
         <section
           key={g.aula_id}
           aria-label={g.aula}
+          data-ayuda="pantalla:registro-manual:lista"
           className="overflow-hidden rounded-lg border border-borde bg-superficie"
         >
           <h2 className="border-b border-borde bg-fondo px-4 py-2 text-sm font-semibold text-texto">

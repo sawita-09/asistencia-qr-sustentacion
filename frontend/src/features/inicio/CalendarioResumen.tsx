@@ -55,6 +55,7 @@ export function CalendarioResumen({ anio, excepciones, ruta }: Props) {
 
   return (
     <section
+      data-ayuda="pantalla:inicio:calendario"
       aria-labelledby="titulo-calendario-resumen"
       className="flex flex-col gap-3 rounded-xl border border-borde bg-superficie p-4"
     >

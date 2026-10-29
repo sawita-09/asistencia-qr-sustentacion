@@ -19,7 +19,7 @@ function anclasEnPantallas(): Map<string, number> {
       const ruta = join(carpeta, nombre)
       if (statSync(ruta).isDirectory()) recorrer(ruta)
       else if (nombre.endsWith('.tsx') && !nombre.includes('.test.')) {
-        for (const m of readFileSync(ruta, 'utf8').matchAll(/data-ayuda="([^"]+)"/g)) {
+        for (const m of readFileSync(ruta, 'utf8').matchAll(/(?:data-ayuda|ancla)="([^"]+)"/g)) {
           conteo.set(m[1]!, (conteo.get(m[1]!) ?? 0) + 1)
         }
       }

@@ -90,6 +90,7 @@ export function MovimientosPage() {
       {/* N-186: lo más usado arriba: buscar al estudiante, con la fecha al lado. */}
       <section
         aria-labelledby="titulo-estudiante"
+        data-ayuda="pantalla:movimientos:buscador"
         className="flex flex-col gap-4 rounded-lg border border-borde bg-superficie p-4"
       >
         <h2 id="titulo-estudiante" className="text-base font-semibold text-texto">
@@ -139,6 +140,7 @@ export function MovimientosPage() {
         <div
           role="tablist"
           aria-label="Listas del día"
+          data-ayuda="pantalla:movimientos:listas"
           className="flex gap-1 border-b border-borde"
         >
           {(
@@ -210,6 +212,7 @@ function DiaMovimientos({
   return (
     <section
       aria-label="Estado de hoy"
+      data-ayuda="pantalla:movimientos:estado"
       className="flex flex-col gap-4 rounded-lg border border-borde bg-fondo p-4"
     >
       <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -248,7 +251,11 @@ function DiaMovimientos({
         {dia.hechos.length === 0 ? (
           <p className="text-sm text-texto-suave">No hay ingresos ni salidas registrados.</p>
         ) : (
-          <ol aria-label="Línea de tiempo" className="divide-y divide-borde">
+          <ol
+            aria-label="Línea de tiempo"
+            data-ayuda="pantalla:movimientos:linea"
+            className="divide-y divide-borde"
+          >
             {dia.hechos.map((h) => (
               <li key={h.id} className="flex flex-col gap-1 py-2 text-sm">
                 <div className="flex flex-wrap items-center gap-2">

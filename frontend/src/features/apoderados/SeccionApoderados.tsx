@@ -37,7 +37,11 @@ export function SeccionApoderados({
   const [mensaje, setMensaje] = useState<string | null>(null)
 
   return (
-    <section className="rounded-lg border border-borde bg-superficie p-4" aria-label="Apoderados">
+    <section
+      className="rounded-lg border border-borde bg-superficie p-4"
+      aria-label="Apoderados"
+      data-ayuda="pantalla:ficha-estudiante:apoderados"
+    >
       <h2 className="mb-3 text-base font-semibold text-texto">Apoderados</h2>
       {mensaje ? <Aviso tipo="exito">{mensaje}</Aviso> : null}
       {lista.error ? <Aviso tipo="error">{lista.error}</Aviso> : null}

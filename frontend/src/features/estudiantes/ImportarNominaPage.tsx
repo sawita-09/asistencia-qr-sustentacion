@@ -98,6 +98,7 @@ export function ImportarNominaPage() {
         {esAdmin ? (
           <Link
             to="/estudiantes/importar/lotes"
+            data-ayuda="pantalla:importar-nominas:lotes"
             className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-borde bg-superficie px-4 text-sm font-medium text-texto hover:bg-fondo"
           >
             Lotes importados
@@ -117,6 +118,7 @@ export function ImportarNominaPage() {
         <>
           <form
             onSubmit={leer}
+            data-ayuda="pantalla:importar-nominas:formulario"
             className="grid gap-3 rounded-lg border border-borde bg-superficie p-4 sm:grid-cols-3 sm:items-end"
             noValidate
           >
@@ -229,7 +231,11 @@ function Previsualizacion({
   }
 
   return (
-    <section aria-label="Vista previa de la nómina" className="flex flex-col gap-4">
+    <section
+      aria-label="Vista previa de la nómina"
+      data-ayuda="pantalla:importar-nominas:vista"
+      className="flex flex-col gap-4"
+    >
       <div className="grid gap-3 rounded-lg border border-borde bg-superficie p-4 text-sm sm:grid-cols-3">
         <p>
           <span className="block text-xs text-texto-suave">Nómina</span>
@@ -395,7 +401,11 @@ function Previsualizacion({
         Revisé las filas elegidas y su fecha efectiva. Se aplicarán todas o ninguna.
       </label>
       <div>
-        <Boton onClick={confirmar} cargando={comando.ocupado}>
+        <Boton
+          onClick={confirmar}
+          cargando={comando.ocupado}
+          data-ayuda="pantalla:importar-nominas:confirmar"
+        >
           {comando.pendiente ? 'Reintentar' : `Importar ${elegidas.size} fila(s)`}
         </Boton>
       </div>
