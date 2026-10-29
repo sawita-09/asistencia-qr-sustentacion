@@ -9,6 +9,13 @@ import { test as base, expect, request, type APIRequestContext, type Page } from
  * (Base §11.2, D03) y la prueba falla si hubo alguna. Así todos los flujos corren con la
  * política activa que sirve `vite preview` (las mismas cabeceras que el sitio publicado).
  */
+/** Marca los recorridos guiados como vistos antes de cargar la aplicación (N-188). */
+function marcarRecorridosVistos() {
+  for (const id of ['ADMIN', 'AUXILIAR', 'DOCENTE', 'FAMILIA']) {
+    localStorage.setItem(`ayuda-recorrido-${id}`, '1')
+  }
+}
+
 export const test = base.extend<{
   sinViolacionesCsp: void
   conRecorrido: boolean
@@ -17,15 +24,24 @@ export const test = base.extend<{
   /** Solo las pruebas del recorrido guiado lo dejan aparecer (N-188). */
   conRecorrido: [false, { option: true }],
   sinRecorrido: [
-    async ({ page, conRecorrido }, usar) => {
-      if (!conRecorrido) {
-        await page.addInitScript(() => {
-          for (const id of ['ADMIN', 'AUXILIAR', 'DOCENTE', 'FAMILIA']) {
-            localStorage.setItem(`ayuda-recorrido-${id}`, '1')
-          }
-        })
+    async ({ page, browser, conRecorrido }, usar) => {
+      if (conRecorrido) {
+        await usar()
+        return
       }
-      await usar()
+      await page.addInitScript(marcarRecorridosVistos)
+      // Las pruebas con dos personas abren páginas con `browser.newPage()`: también sin recorrido.
+      const original = browser.newPage.bind(browser)
+      browser.newPage = async (opciones) => {
+        const nueva = await original(opciones)
+        await nueva.addInitScript(marcarRecorridosVistos)
+        return nueva
+      }
+      try {
+        await usar()
+      } finally {
+        browser.newPage = original
+      }
     },
     { auto: true },
   ],
