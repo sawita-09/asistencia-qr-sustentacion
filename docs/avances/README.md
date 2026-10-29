@@ -52,7 +52,7 @@ migraciones aplicadas en la nube (confirmado por la usuaria). `fase-09/cierre-me
 | F15a | Ayuda en la aplicación: índice por rol, 39 capítulos cortos, «?» por pantalla y guía pública de familias (V1; N-187) | `fase-15a/ayuda` | 🔀 Fusionada (PR #30) | [F15a](F15a-ayuda.md) |
 | F15b | Ayuda en la aplicación: 39 capítulos completos y capturas de las 10 pantallas clave (V1; N-187) | `fase-15b/capitulos` | 🔀 Fusionada (PR #31) | [F15b](F15b-capitulos.md) |
 | F15c | Ayuda en la aplicación: recorrido guiado por rol al primer ingreso, con «Ver el recorrido otra vez» (V2 nivel 1; N-188) | `fase-15c/recorrido` | 🔀 Fusionada (PR #32) | [F15c](F15c-recorrido.md) |
-| F15d | Ayuda en la aplicación: recorridos por pantalla en las 10 clave desde el «?» (V2 nivel 2; N-188) | `fase-15d/recorridos-pantalla` | ✅ Cerrada; falta el PR | [F15d](F15d-recorridos-pantalla.md) |
+| F15d | Ayuda en la aplicación: recorridos por pantalla en las 10 clave desde el «?» (V2 nivel 2; N-188) | `fase-15d/recorridos-pantalla` | 🔀 Fusionada (PR #33) | [F15d](F15d-recorridos-pantalla.md) |
 | F12 | E4: sin conexión y limpieza | — | ⬜ | — |
 
 ## Cómo se actualiza
