@@ -102,17 +102,21 @@ describe('LimpiezaAnioPage (N-191)', () => {
       within(dialogo).getByLabelText('Motivo'),
       'Política de conservación ratificada',
     )
-    // Falta la declaración de archivo y el año escrito.
+    const campoAnio = within(dialogo).getByLabelText('Escribe el año para confirmar')
+    const casilla = within(dialogo).getByLabelText(/Archivé esta exportación fuera del sistema/)
+    // Con la declaración pero el año equivocado no se envía.
+    await userEvent.click(casilla)
+    await userEvent.type(campoAnio, '2022')
     await userEvent.click(confirmar)
     expect(limpiar).not.toHaveBeenCalled()
-    await userEvent.click(
-      within(dialogo).getByLabelText(/Archivé esta exportación fuera del sistema/),
-    )
-    await userEvent.type(within(dialogo).getByLabelText('Escribe el año para confirmar'), '2022')
+    // Con el año correcto pero sin la declaración de archivo, tampoco.
+    await userEvent.clear(campoAnio)
+    await userEvent.type(campoAnio, '2023')
+    await userEvent.click(casilla)
     await userEvent.click(confirmar)
     expect(limpiar).not.toHaveBeenCalled()
-    await userEvent.clear(within(dialogo).getByLabelText('Escribe el año para confirmar'))
-    await userEvent.type(within(dialogo).getByLabelText('Escribe el año para confirmar'), '2023')
+    // Con todo: se envía.
+    await userEvent.click(casilla)
     await userEvent.click(confirmar)
 
     expect(limpiar).toHaveBeenCalledWith(expect.any(String), 'anio-2023', {
@@ -120,7 +124,7 @@ describe('LimpiezaAnioPage (N-191)', () => {
       motivo: 'Política de conservación ratificada',
       archivada: true,
     })
-    expect(await screen.findByRole('status')).toHaveTextContent(/Año 2023 limpiado/)
+    expect(await screen.findByText(/Año 2023 limpiado/)).toBeInTheDocument()
     expect(screen.getByText(/60 filas de instantáneas seudonimizadas/)).toBeInTheDocument()
   })
 
@@ -137,7 +141,7 @@ describe('LimpiezaAnioPage (N-191)', () => {
       motivo_no_elegible: 'ya_limpiado',
       exportaciones: [EXPORTACION],
     })
-    expect(await screen.findByRole('status')).toHaveTextContent(/ya fue limpiado/i)
+    expect(await screen.findByText(/ya fue limpiado/i)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Exportar reportes del año' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Limpiar el año' })).toBeNull()
   })

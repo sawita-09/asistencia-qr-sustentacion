@@ -1,4 +1,4 @@
-import { Building2, Globe, Landmark, MapPin, type LucideIcon } from 'lucide-react'
+import { Building2, Database, Globe, Landmark, MapPin, type LucideIcon } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 
 import { AreaTexto } from '../../components/AreaTexto'
@@ -9,6 +9,7 @@ import { Cargando } from '../../components/Cargando'
 import { EstadoComandoAviso } from '../../components/EstadoComandoAviso'
 import { useComando } from '../../hooks/useComando'
 import { useConsulta } from '../../hooks/useConsulta'
+import { fechaLegible } from './formato'
 import { servicioOrganizacion } from '../../services/organizacion'
 import {
   CAMPOS_INSTITUCION,
@@ -163,6 +164,8 @@ function Formulario({ guardada, alGuardar }: { guardada: Institucion; alGuardar:
         </fieldset>
       ))}
 
+      <SeccionAlmacenamiento />
+
       <section aria-label="Preferencias regionales" className="border-b border-borde p-5">
         <div className="flex items-start gap-3">
           <Globe className="mt-0.5 size-5 shrink-0 text-primario" aria-hidden="true" />
@@ -200,5 +203,58 @@ function Formulario({ guardada, alGuardar }: { guardada: Institucion; alGuardar:
         </div>
       </div>
     </form>
+  )
+}
+
+/** Uso de la base frente al límite del plan gratuito (N-192, §11.4). */
+function SeccionAlmacenamiento() {
+  const uso = useConsulta('almacenamiento', (senal) => servicioOrganizacion.almacenamiento(senal))
+  const datos = uso.datos
+  const mb = (bytes: number) => `${Math.round(bytes / (1024 * 1024))} MB`
+  return (
+    <section aria-label="Almacenamiento" className="border-b border-borde p-5">
+      <div className="flex items-start gap-3">
+        <Database className="mt-0.5 size-5 shrink-0 text-primario" aria-hidden="true" />
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold text-texto">Almacenamiento</p>
+          {datos ? (
+            <>
+              <p className="text-sm text-texto">
+                La base de datos usa el{' '}
+                <span className="font-medium">
+                  {Math.round(datos.porcentaje)} % del límite del plan
+                </span>{' '}
+                ({mb(datos.bytes)} de {mb(datos.limite_bytes)}).
+              </p>
+              <div
+                role="progressbar"
+                aria-label="Uso del almacenamiento"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(datos.porcentaje)}
+                className="mt-2 h-2 w-full max-w-md overflow-hidden rounded-full bg-fondo"
+              >
+                <div
+                  className={`h-full ${datos.encima ? 'bg-aviso' : 'bg-primario'}`}
+                  style={{ width: `${Math.min(100, Math.max(0, datos.porcentaje))}%` }}
+                />
+              </div>
+              <p className="mt-1 text-xs text-texto-suave">
+                {datos.encima
+                  ? 'Supera el 70 %: planifica la exportación y limpieza de años cerrados (Años y aulas → Exportar y limpiar).'
+                  : 'Al superar el 70 % se avisa a los administradores para planificar la exportación y limpieza de años cerrados.'}
+                {datos.medido_en
+                  ? ` Última medición: ${fechaLegible(datos.medido_en.slice(0, 10))}.`
+                  : ''}
+              </p>
+            </>
+          ) : uso.error ? (
+            <p className="text-sm text-peligro">{uso.error}</p>
+          ) : (
+            <p className="text-sm text-texto-suave">Midiendo…</p>
+          )}
+        </div>
+      </div>
+    </section>
   )
 }

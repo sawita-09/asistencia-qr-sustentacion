@@ -54,8 +54,9 @@ describe('InstitucionPage', () => {
     })
     renderizarAutenticado(<InstitucionPage />)
 
-    const seccion = await screen.findByRole('region', { name: 'Almacenamiento' })
-    expect(seccion).toHaveTextContent('70 % del límite del plan')
+    // La sección existe desde el inicio («Midiendo…»): se espera al dato.
+    await screen.findByText(/70 % del límite del plan/)
+    const seccion = screen.getByRole('region', { name: 'Almacenamiento' })
     expect(seccion).toHaveTextContent(/350 MB de 500 MB/)
     expect(within(seccion).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '70')
     expect(seccion).toHaveTextContent(/exportación y limpieza de años cerrados/)

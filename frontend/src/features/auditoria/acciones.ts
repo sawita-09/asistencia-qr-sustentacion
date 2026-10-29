@@ -114,6 +114,10 @@ export const ACCIONES: Record<string, Accion> = {
   'anio.en_cierre': { frase: 'pasó a «en cierre» el año escolar' },
   'anio.cerrar': { frase: 'cerró el año escolar' },
   'anio.reabrir': { frase: 'reabrió el año escolar' },
+  'anio.exportar': { frase: 'exportó los reportes definitivos del año escolar' },
+  'anio.limpiar': {
+    frase: 'limpió el año escolar (registros borrados e instantáneas sin nombres)',
+  },
   // Aulas, calendario, horarios, bloqueos, institución y tareas
   'aula.crear': { frase: 'creó el aula', sobre: '' },
   'aula.cambiar_estado': { frase: 'cambió el estado del aula', sobre: '' },
