@@ -77,6 +77,29 @@ describe('RecorridoGuiado (RF-AYU-03)', () => {
     expect(dialogo.querySelector('[aria-live]')).not.toBeNull()
   })
 
+  test('si el elemento aparece o se vuelve a crear después, lo señala igual', async () => {
+    const alTerminar = vi.fn()
+    const { rerender } = render(
+      <>
+        <RecorridoGuiado pasos={[PASOS[0]!]} alTerminar={alTerminar} alCerrar={vi.fn()} />
+      </>,
+    )
+    expect(document.querySelector('[data-ayuda-actual]')).toBeNull()
+
+    // La pantalla termina de cargar (o se vuelve a montar) con el recorrido ya abierto.
+    rerender(
+      <>
+        <button type="button" data-ayuda="uno">
+          Uno
+        </button>
+        <RecorridoGuiado pasos={[PASOS[0]!]} alTerminar={alTerminar} alCerrar={vi.fn()} />
+      </>,
+    )
+    await vi.waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Uno' })).toHaveAttribute('data-ayuda-actual', ''),
+    )
+  })
+
   test('señala el elemento del paso y pide el menú cuando el paso es del menú', async () => {
     const { alNecesitarMenu } = mostrar()
     expect(screen.getByRole('button', { name: 'Uno' })).toHaveAttribute('data-ayuda-actual', '')

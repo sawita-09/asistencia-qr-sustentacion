@@ -42,14 +42,17 @@ export function RecorridoGuiado({ pasos, alTerminar, alCerrar, alNecesitarMenu }
       menuAbierto.current = necesita
       alNecesitarMenu?.(necesita)
     }
-    const elemento = elementoDe(paso.ancla)
-    elemento?.setAttribute('data-ayuda-actual', '')
-    elemento?.scrollIntoView?.({ block: 'nearest' })
+    // Señala el elemento y lo mide; si la pantalla termina de cargar o se vuelve a montar con
+    // el recorrido abierto, el observador lo vuelve a encontrar y a marcar.
     const medir = () => {
       const e = elementoDe(paso.ancla)
       if (!e) {
         setMarco(null)
         return
+      }
+      if (!e.hasAttribute('data-ayuda-actual')) {
+        e.setAttribute('data-ayuda-actual', '')
+        e.scrollIntoView?.({ block: 'nearest' })
       }
       const r = e.getBoundingClientRect()
       setMarco({
@@ -63,10 +66,13 @@ export function RecorridoGuiado({ pasos, alTerminar, alCerrar, alNecesitarMenu }
     // El menú se abre con una transición: se vuelve a medir cuando termina.
     const tardio = window.setTimeout(medir, 250)
     window.addEventListener('resize', medir)
+    const observador = new MutationObserver(medir)
+    observador.observe(document.body, { childList: true, subtree: true })
     return () => {
       window.clearTimeout(tardio)
       window.removeEventListener('resize', medir)
-      elemento?.removeAttribute('data-ayuda-actual')
+      observador.disconnect()
+      document.querySelector('[data-ayuda-actual]')?.removeAttribute('data-ayuda-actual')
     }
   }, [paso, alNecesitarMenu])
 
