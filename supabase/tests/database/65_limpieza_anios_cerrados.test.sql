@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 \ir ../ayudantes/autenticacion.psql
-select plan(44);
+select plan(53);
 
 select pg_temp.crear_personal('admin@prueba.local', array['ADMIN']) as admin \gset
 select pg_temp.crear_sesion(:'admin') as s_admin \gset
@@ -49,8 +49,8 @@ select (api.estudiante_registrar(gen_random_uuid(), 'Benites', 'Prueba', '2012-0
         -> 'estudiante' ->> 'id') as e2 \gset
 select api.asistencia_ingreso_manual(gen_random_uuid(), :'e1', :'d1', 'PUNTUAL');
 select pg_temp.cerrar_dias(:'a1a', :'mes1', :'fin');
-select api.justificacion_registrar(gen_random_uuid(), :'e2', array[:'d1'::date], 'FALTA', 'Oficio 001') ->> 'id' as j1 \gset
-select api.suspension_registrar(gen_random_uuid(), :'e2', :'d2', :'d2', 'Acta 7', 'Prueba de suspensión') ->> 'id' as s1 \gset
+select api.justificacion_registrar(gen_random_uuid(), :'e2', array[:'d1'::date], 'FALTA', 'Oficio 001') -> 'justificacion' ->> 'id' as j1 \gset
+select api.suspension_registrar(gen_random_uuid(), :'e2', :'d2', :'d2', 'Acta 7', 'Prueba de suspensión') -> 'suspension' ->> 'id' as s1 \gset
 select pg_temp.actuar_como_postgres();
 insert into app.autorizacion_movimiento (id, tipo, fecha, motivo, autoriza, registrada_por)
 values ('cccccccc-0000-0000-0000-000000000001', 'SALIDA_ANTICIPADA', :'d1', 'Cita médica', 'Madre', :'aux');
@@ -89,8 +89,14 @@ select throws_ok(format($$ select api.anio_limpiar(gen_random_uuid(), %L, gen_ra
 
 select pg_temp.actuar_como_postgres();
 insert into app.anio_escolar (id, anio, inicio, fin, estado)
-values ('dddddddd-0000-0000-0000-000000000001', :y + 1, make_date(:y + 1, 3, 1), make_date(:y + 1, 12, 15), 'CERRADO'),
-       ('dddddddd-0000-0000-0000-000000000002', :y + 2, make_date(:y + 2, 3, 1), make_date(:y + 2, 12, 15), 'CERRADO');
+values ('dddddddd-0000-0000-0000-000000000001', :y + 1, make_date(:y + 1, 3, 1), make_date(:y + 1, 12, 15), 'CERRADO');
+select pg_temp.actuar_como(:'admin', :'s_admin');
+select api.anio_limpieza_vista_previa(:'anio') as vp_uno \gset
+select is((:'vp_uno'::jsonb) ->> 'cerrados_posteriores', '1', 'con un cerrado posterior se cuenta uno');
+select is((:'vp_uno'::jsonb) ->> 'elegible', 'false', 'con un solo cerrado posterior sigue sin ser elegible (N-09: dos)');
+select pg_temp.actuar_como_postgres();
+insert into app.anio_escolar (id, anio, inicio, fin, estado)
+values ('dddddddd-0000-0000-0000-000000000002', :y + 2, make_date(:y + 2, 3, 1), make_date(:y + 2, 12, 15), 'CERRADO');
 select pg_temp.actuar_como(:'admin', :'s_admin');
 select api.anio_limpieza_vista_previa(:'anio') as vp1 \gset
 select is((:'vp1'::jsonb) ->> 'elegible', 'true', 'con dos años cerrados posteriores es elegible');
@@ -147,14 +153,14 @@ select is(pg_temp.n(format('select sum(puntuales) from app.resumen_anio_aula_mes
 select is((select count(*)::int from app.auditoria where accion = 'anio.limpiar' and entidad_id = :'anio' and motivo is not null), 1, 'la limpieza queda auditada con motivo');
 
 -- Aviso del límite (N-192) -------------------------------------------------------------------------
-select cmp_ok((app.tamano_base() ->> 'porcentaje')::numeric, '>=', 0, 'se mide el tamaño de la base');
+select cmp_ok((app.tamano_base() ->> 'porcentaje')::numeric, '>=', 0::numeric, 'se mide el tamaño de la base');
 select is(app.avisar_almacenamiento(1) ->> 'avisados', '2', 'al superar el 70 % se avisa a los administradores activos');
 select is(app.avisar_almacenamiento(1) ->> 'avisados', '0', 'mientras siga encima no se repite el aviso');
 select is(app.avisar_almacenamiento(9223372036854775807) ->> 'encima', 'false', 'por debajo del 70 % se limpia la marca');
 select is(app.avisar_almacenamiento(1) ->> 'avisados', '2', 'si vuelve a superarlo, avisa otra vez');
 select is((select count(*)::int from app.aviso_interno where tipo = 'ALMACENAMIENTO' and destinatario_id = :'admin'), 2, 'cada cruce deja un aviso por administrador');
 select pg_temp.actuar_como(:'admin', :'s_admin');
-select cmp_ok((api.almacenamiento() ->> 'limite_bytes')::bigint, '=', 524288000, 'el administrador consulta el uso frente al límite del plan');
+select cmp_ok((api.almacenamiento() ->> 'limite_bytes')::bigint, '=', 524288000::bigint, 'el administrador consulta el uso frente al límite del plan');
 
 select * from finish();
 rollback;
