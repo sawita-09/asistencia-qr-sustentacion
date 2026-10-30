@@ -22,6 +22,10 @@ Administrador.
    después, **Reabrir año** con motivo.
 5. Para el **año siguiente**, crea el año nuevo y sus aulas y carga cada aula con su nómina: no
    hay promoción automática de grado.
+6. Un año **cerrado** tiene **Exportar y limpiar**: primero se exportan sus reportes definitivos
+   (un ZIP con huella que la institución archiva fuera del sistema) y, solo si ya hay dos años
+   cerrados posteriores, se limpia: se borran sus registros del día a día y las instantáneas
+   quedan sin nombres; los estudiantes, carnets y vínculos se conservan. No se puede deshacer.
 
 ## Qué significa cada estado
 

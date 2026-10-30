@@ -42,6 +42,7 @@ import { AuditoriaPage } from './features/reportes/AuditoriaPage'
 import { EstadisticasPage } from './features/reportes/EstadisticasPage'
 import { ReporteMensualPage } from './features/reportes/ReporteMensualPage'
 import { AniosPage } from './features/organizacion/AniosPage'
+import { LimpiezaAnioPage } from './features/organizacion/LimpiezaAnioPage'
 import { BloqueosPage } from './features/organizacion/BloqueosPage'
 import { CalendarioPage } from './features/organizacion/CalendarioPage'
 import { DocentesPage } from './features/organizacion/DocentesPage'
@@ -152,6 +153,7 @@ export default function App() {
                 <Route element={<RutaProtegida roles={['ADMIN']} />}>
                   <Route path="/organizacion/institucion" element={<InstitucionPage />} />
                   <Route path="/organizacion/anios" element={<AniosPage />} />
+                  <Route path="/organizacion/anios/:id/limpieza" element={<LimpiezaAnioPage />} />
                 </Route>
                 <Route element={<RutaProtegida roles={['ADMIN', 'AUXILIAR']} />}>
                   <Route path="/configuracion" element={<InicioConfiguracion />} />

@@ -69,6 +69,19 @@ describe('AniosPage', () => {
     expect(reabrir).toHaveBeenCalledWith(expect.any(String), ANIO_2026.id, 'Pedido de la UGEL')
   })
 
+  test('un año cerrado ofrece «Exportar y limpiar» (N-191)', async () => {
+    vi.spyOn(servicioOrganizacion, 'listarAnios').mockResolvedValue([
+      { ...ANIO_2026, estado: 'CERRADO' },
+      ANIO_2027,
+    ])
+    vi.spyOn(servicioOrganizacion, 'listarAulas').mockResolvedValue([AULA_1A])
+    renderizarAutenticado(<AniosPage />)
+
+    const enlaces = await screen.findAllByRole('link', { name: 'Exportar y limpiar' })
+    expect(enlaces).toHaveLength(1)
+    expect(enlaces[0]).toHaveAttribute('href', `/organizacion/anios/${ANIO_2026.id}/limpieza`)
+  })
+
   test('crea un año nuevo con operation_id y fechas', async () => {
     vi.spyOn(servicioOrganizacion, 'listarAnios').mockResolvedValue([])
     const crear = vi.spyOn(servicioOrganizacion, 'crearAnio').mockResolvedValue(ANIO_2027)

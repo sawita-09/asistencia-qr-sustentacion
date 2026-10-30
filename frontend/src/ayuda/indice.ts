@@ -267,7 +267,7 @@ export const CAPITULOS: readonly Capitulo[] = [
     titulo: 'Años escolares y aulas',
     grupo: 'Configuración',
     roles: ADMIN,
-    rutas: ['/organizacion/anios'],
+    rutas: ['/organizacion/anios', '/organizacion/anios/:id/limpieza'],
   },
   {
     id: 'calendario',

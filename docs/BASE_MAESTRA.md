@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.44 — 28 de octubre de 2026**.
+Versión documental: **2.45 — 29 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -578,6 +578,8 @@ Precisiones de E3: **N-97** a **N-170** (sección 18).
 
 El auxiliar puede seguir trabajando en un año `EN_CIERRE`. Un año solo se cierra cuando ya no queda nada abierto.
 
+**Año limpiado (N-191):** no es un estado nuevo; un año `CERRADO` que ya pasó por la limpieza (sección 11.4) queda marcado (`limpiado_en`, quién, exportación) y **no se puede reabrir**.
+
 **Activación del año siguiente (N-34):** el año siguiente se activa **desde el día siguiente a la fecha de fin del año activo** (fecha escolar posterior a su fin). Antes de esa fecha se rechaza, porque pasaría a `EN_CIERRE` un año que todavía está en curso; el año nuevo se prepara en `PREPARACION` (aulas, asignaciones, nómina) sin activarlo. La marcación del día solo se admite en el año `ACTIVO`; en `EN_CIERRE` y `REABIERTO` solo se trabaja sobre fechas pasadas, con las reglas del mes cerrado.
 
 ### 7.10 Permanencia (separada de la clasificación)
@@ -903,7 +905,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | **F9b — Completar el Corte 2** | Estudiantes sin asignación y preparación del año nuevo sin promoción automática (RF-EST-09, RF-EST-10); **compensar un lote de importación (RF-IMP-09), como bloque separado (N-33)**; flujos Playwright por rol (§16) | **Corte 2 declarado** ✅ software (`docs/avances/F9b-corte-2.md`); falta validar el Excel impreso (§6.10.1) |
 | **F10 — E2** | Movimientos, permanencias, salida y cierre automáticos (`pg_cron`), incidencias. Se divide en subfases (N-41): **F10b** salidas y retornos (RF-SAL-01 a 05, §7.10); **F10c** permanencias y pendientes de salida (RF-SAL-06, RF-SAL-08); **F10d** cierre diario y salida automáticos (RF-ASI-14, RF-SAL-07, RF-ORG-09); **F10e** incidencias docentes (§6.12). F10a fue el despliegue seguro | Escenarios de movimientos probados ✅ (`docs/avances/F10b-salidas-y-retornos.md` a `F10e-incidencias-docentes.md`) |
 | **F11 — E3** | Familia, vínculos, Web Push. Se divide en subfases (N-97): **F11a** cuentas de familia con el primer hijo; **F11b** vínculos (aprobación, más hijos, revocar); **F11c** consulta del apoderado; **F11d** outbox; **F11e** Web Push | Prueba con dispositivos reales |
-| **F12 — E4** | Modo sin conexión, limpieza de años cerrados | Según sus decisiones |
+| **F12 — E4** | Se divide (decisión de la usuaria del 29-10-2026): **F12a** limpieza autorizada de años cerrados (RF-DAT-01, §11.4, N-191) y aviso del 70 % del límite (N-192); **F12b** modo sin conexión controlado (RF-OFF-01), con plan propio | F12a: limpieza probada de punta a punta con un año elegible ficticio; ningún dato real se borra antes de 2028 |
 | **F13 — Mejoras de la revisión de la usuaria** | Lo aprobado en `docs/auditoria/2026-10-revision-usuaria.md` (N-171 en adelante), en subfases: **F13a** invitaciones y filtros del personal (U1, U3); **F13b** ficha del personal, auditoría legible y asignaciones (U2, U4, U5); luego la ficha del estudiante como centro, las solicitudes de apoderados y la operación diaria. Se hace antes que F12 (decisión de la usuaria del 24-10-2026) | Cada subfase con su rama, PR y registro en `docs/avances/` |
 | **F14 — IA** | Detector de patrones de asistencia (N-166), si se aprueba con su ADR | Según su ADR |
 | **F15 — Ayuda en la aplicación y manual** | Lo aprobado en `docs/auditoria/2026-10-revision-usuaria-2.md` (N-187 a N-190), en subfases: **F15a** estructura de la ayuda, capítulos en Markdown, botón «?» y ayuda pública de familia; **F15b** redacción de todos los capítulos con capturas de las pantallas clave; **F15c** recorrido general por rol; **F15d** recorridos por pantalla en las clave; **F15e** manual PDF. Solo frontend y contenido. Se hace antes que F12 y F14 (decisión de la usuaria del 28-10-2026) | ✅ F15a–F15d fusionadas (PR #30 a #33); F15e cerrada (`docs/avances/F15e-manual.md`). La segunda revisión queda completa |
@@ -1177,6 +1179,8 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-188 | **Recorrido guiado (decidido el 28-10-2026, F15c y F15d, V2, RF-AYU-03):** general por rol al primer ingreso (auxiliar 7 pasos, administrador 7 como lista de puesta en marcha, docente 4, apoderado 5; quien tiene dos roles ve los dos) y por pantalla solo en las clave, desde el «?». Límites: sin encadenar pantallas, pasos pasivos (señalan y explican), textos de 2–3 líneas, «ya lo vi» en el equipo (`localStorage`, por rol; guardarlo por usuario queda como mejora posible). Cada paso apunta a un elemento con `data-ayuda`, y Playwright comprueba que existen por rol y tamaño de pantalla |
 | N-189 | **Manual en PDF (decidido el 28-10-2026, F15e, V3, RF-AYU-04):** se genera desde los capítulos con la página `/ayuda/manual` y el Chromium de Playwright (sin instalar herramientas); uno general y uno por rol; portada con el logo y los datos de Configuración → Institución. El PDF no se versiona. Word solo si lo piden (desde el mismo Markdown con `pandoc`) |
 | N-190 | **Entrega a la institución (decidido el 28-10-2026, V4):** instalación limpia **una sola vez** siguiendo `docs/operacion/puesta-en-marcha.md`, cuando la institución o el CIST entreguen el correo institucional; no se transfiere el proyecto de prueba ni se hace una instalación intermedia en otra cuenta personal. El código pasa con *Transfer ownership* de GitHub. Sin cambios en el código |
+| N-191 | **Limpieza de años cerrados (decidido el 29-10-2026, F12a, precisa RF-DAT-01 y §11.4):** solo el administrador, nunca automática, con **vista previa**, **exportación verificada** y **motivo**. **Elegible:** un año `CERRADO` (no `REABIERTO`) que no sea uno de los **dos últimos cerrados** (N-09); la vista previa explica por qué no lo es. **Un solo modo:** se guarda antes un **resumen agregado** por aula y mes (puntuales, T, U, F, J); se **seudonimizan** las filas de los cierres mensuales (se vacían apellidos, nombres y documento; quedan el UUID, el orden y las celdas); se **borran** los registros operativos del año (hechos de asistencia, estados diarios e historial, cierres diarios, regularizaciones, justificaciones y fechas, suspensiones y excepciones, movimientos y permanencias, incidencias, casos en revisión, lotes de importación y avisos/outbox ya cerrados del año). **Se conservan** los estudiantes, sus documentos, carnets y vínculos, las cuentas, la auditoría y la configuración. **Exportación verificada:** la API genera un ZIP con los Excel definitivos de cada aula y mes del año más `resumen.json` (conteos y huella de cada archivo), registra huella SHA-256, tamaño y fecha; la limpieza exige una exportación **de ese año, posterior a su cierre**, y la declaración del administrador de que la archivó fuera del sistema. El año queda marcado como limpiado (sin estado nuevo) y no se puede reabrir; la limpieza es idempotente y bloquea la fila del año |
+| N-192 | **Aviso del 70 % del límite (decidido el 29-10-2026, F12a, §11.4):** una tarea diaria de `pg_cron` mide el tamaño de la base (`pg_database_size`) contra el límite del plan (500 MB) y crea un **aviso interno** a los administradores activos cuando supera el **70 %** (uno por vez que lo supere, sin repetir mientras siga encima). El porcentaje se muestra en Configuración → Institución |
 
 **Abiertos**
 
@@ -1187,6 +1191,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-20 | **Documento ya registrado con otro nombre o fecha de nacimiento** (**ratificado el 20-10-2026**): la fila queda **en conflicto** y no se importa; se revisa en la ficha (corrección con motivo) y se vuelve a importar. Nunca se une ni se corrige solo | Decidido: así funciona la importación |
 | N-21 | **Silueta por sexo en el carnet:** la Base no guarda el sexo del estudiante (N-02). Para imprimir una silueta de hombre y otra de mujer habría que guardarlo (la nómina lo trae; el registro manual tendría que pedirlo) | El carnet lleva una **silueta neutra** |
 | N-166 | **IA en el proyecto (idea del 23-10-2026, no aprobada):** el proyecto académico pide incorporar IA. Ideas que se mantienen como posibles: (1) asistente de consultas del personal en lenguaje natural, donde el modelo solo traduce la pregunta a una consulta de lectura ya existente y nunca ve los datos; (2) ayuda para familias que responde solo con el manual y el aviso de privacidad; (3) alertas tempranas de patrones de asistencia, comparando a cada estudiante con su propia línea base y la de su aula, para que una persona revise. Ninguna envía datos de menores a servicios externos (§3.1 de AGENTS.md, Ley 29733) | No se implementa. Si se aprueba, se registra con un ADR y se planifica como fase propia después de E3 |
+| N-193 | **Datos de los estudiantes que ya no continúan (abierto el 29-10-2026):** la limpieza de un año (N-191) conserva la identidad de todos los estudiantes. Qué hacer con los datos personales de quienes ya no tienen asignación vigente ni la tendrán (retirados, trasladados, egresados) lo decide la institución al ratificar la política de conservación (N-09) | Se conservan |
 
 Los pendientes nuevos se registran aquí con el siguiente número (N-187…).
 
@@ -1207,6 +1212,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-187…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.45 — 29 de octubre de 2026
+
+- Plan de **F12** dividido en F12a (limpieza de años cerrados y aviso del 70 %) y F12b (sin conexión). Reglas de la limpieza (**N-191**: elegibilidad N-09, un solo modo de seudonimización y depuración con resumen agregado, exportación verificada con huella, año limpiado sin estado nuevo y sin reabrir) y del aviso del límite (**N-192**); nota en §7.9. Pendiente abierto **N-193** (estudiantes que no continúan). Siguiente pendiente: **N-194**.
 
 ### v2.44 — 28 de octubre de 2026
 

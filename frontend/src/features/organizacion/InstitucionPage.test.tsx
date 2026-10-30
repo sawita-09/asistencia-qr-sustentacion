@@ -42,6 +42,26 @@ describe('InstitucionPage', () => {
     )
   })
 
+  test('muestra el uso de la base frente al límite del plan (N-192)', async () => {
+    vi.spyOn(servicioOrganizacion, 'consultarInstitucion').mockResolvedValue(INSTITUCION)
+    vi.spyOn(servicioOrganizacion, 'almacenamiento').mockResolvedValue({
+      bytes: 367001600,
+      limite_bytes: 524288000,
+      porcentaje: 70,
+      umbral_porcentaje: 70,
+      encima: true,
+      medido_en: '2026-10-29T08:45:00Z',
+    })
+    renderizarAutenticado(<InstitucionPage />)
+
+    // La sección existe desde el inicio («Midiendo…»): se espera al dato.
+    await screen.findByText(/70 % del límite del plan/)
+    const seccion = screen.getByRole('region', { name: 'Almacenamiento' })
+    expect(seccion).toHaveTextContent(/350 MB de 500 MB/)
+    expect(within(seccion).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '70')
+    expect(seccion).toHaveTextContent(/exportación y limpieza de años cerrados/)
+  })
+
   test('envía solo los cambios con su motivo', async () => {
     vi.spyOn(servicioOrganizacion, 'consultarInstitucion').mockResolvedValue(INSTITUCION)
     const actualizar = vi

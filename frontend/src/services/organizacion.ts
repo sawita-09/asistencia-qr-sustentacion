@@ -1,9 +1,11 @@
 import type {
   Alcance,
+  Almacenamiento,
   Anio,
   AsignacionDocente,
   Aula,
   CampoInstitucion,
+  CategoriaNoLectivo,
   DiaEscolar,
   EstadoAula,
   ExcepcionCalendario,
@@ -12,12 +14,13 @@ import type {
   HorarioEfectivo,
   HorarioVersion,
   Institucion,
+  LimpiezaVistaPrevia,
+  ResultadoLimpieza,
   TipoAsignacionDocente,
-  CategoriaNoLectivo,
   TipoExcepcionCalendario,
   ValoresHorario,
 } from '../types/organizacion'
-import { solicitar } from './api'
+import { descargar, solicitar } from './api'
 
 export type DatosAnio = { anio: number; inicio: string; fin: string }
 export type DatosAula = { anio_id: string; grado: number; seccion: string }
@@ -66,6 +69,34 @@ export const servicioOrganizacion = {
     solicitar<Anio>('POST', `/anios/${anioId}/cerrar`, conOperacion(operationId, {})),
   reabrirAnio: (operationId: string, anioId: string, motivo: string) =>
     solicitar<Anio>('POST', `/anios/${anioId}/reabrir`, conOperacion(operationId, { motivo })),
+  // Limpieza de años cerrados (N-191) y almacenamiento (N-192).
+  vistaPreviaLimpieza: (anioId: string, senal?: AbortSignal) =>
+    solicitar<LimpiezaVistaPrevia>('GET', `/anios/${anioId}/limpieza`, { senal }),
+  /** Genera el ZIP de reportes definitivos; la base registra su huella. Devuelve el archivo. */
+  exportarAnio: async (operationId: string, anioId: string) => {
+    const { blob, nombre, cabeceras } = await descargar('POST', `/anios/${anioId}/exportacion`, {
+      cuerpo: { operation_id: operationId },
+      plazoMs: 120_000,
+    })
+    return {
+      blob,
+      nombre: nombre ?? 'exportacion-anio.zip',
+      exportacionId: cabeceras.get('X-Exportacion-Id') ?? '',
+      huella: cabeceras.get('X-Huella-SHA256') ?? '',
+    }
+  },
+  limpiarAnio: (
+    operationId: string,
+    anioId: string,
+    datos: { exportacion_id: string; motivo: string; archivada: true },
+  ) =>
+    solicitar<ResultadoLimpieza>(
+      'POST',
+      `/anios/${anioId}/limpiar`,
+      conOperacion(operationId, datos),
+    ),
+  almacenamiento: (senal?: AbortSignal) =>
+    solicitar<Almacenamiento>('GET', '/institucion/almacenamiento', { senal }),
   mesesAbiertos: (anioId: string, senal?: AbortSignal) =>
     solicitar<{ mes: string; aulas: string[] }[]>('GET', `/anios/${anioId}/meses-abiertos`, {
       senal,

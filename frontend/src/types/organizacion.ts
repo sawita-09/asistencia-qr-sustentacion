@@ -39,6 +39,52 @@ export type Anio = {
   estado: EstadoAnio
   aulas: number
   creado_en: string
+  /** Limpieza (N-191): el año sigue CERRADO; si se limpió, cuándo, quién y con qué exportación. */
+  limpiado_en?: string | null
+  limpiado_por?: string | null
+  exportacion_id?: string | null
+}
+
+// --- Limpieza de años cerrados (RF-DAT-01, §11.4, N-191) y almacenamiento (N-192) ---
+
+export type Exportacion = {
+  id: string
+  huella: string
+  bytes: number
+  archivos: number
+  generada_por?: string | null
+  generada_en: string
+}
+
+export type MotivoNoElegible = 'ya_limpiado' | 'no_cerrado' | 'conservacion'
+
+export type LimpiezaVistaPrevia = {
+  anio: Anio
+  elegible: boolean
+  motivo_no_elegible: MotivoNoElegible | null
+  cerrados_posteriores: number
+  requeridos: number
+  por_borrar: Record<string, number>
+  por_seudonimizar: number
+  se_conservan: Record<string, number>
+  exportaciones: Exportacion[]
+}
+
+export type ResultadoLimpieza = {
+  anio: Anio
+  borrado: Record<string, number>
+  seudonimizadas: number
+  resumen_filas: number
+  exportacion_id: string
+}
+
+export type Almacenamiento = {
+  bytes: number
+  limite_bytes: number
+  porcentaje: number
+  umbral_porcentaje: number
+  encima: boolean
+  medido_en: string | null
 }
 
 export type GradoCatalogo = { numero: number; nombre: string }

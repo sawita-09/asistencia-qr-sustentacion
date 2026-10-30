@@ -1,5 +1,6 @@
-import { CalendarPlus, DoorOpen, Lock, LockOpen, Pencil, Play } from 'lucide-react'
+import { Archive, CalendarPlus, DoorOpen, Lock, LockOpen, Pencil, Play } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router'
 
 import { Aviso } from '../../components/Aviso'
 import { Boton } from '../../components/Boton'
@@ -129,7 +130,7 @@ export function AniosPage() {
                     Cerrar año
                   </Boton>
                 ) : null}
-                {anio.estado === 'CERRADO' ? (
+                {anio.estado === 'CERRADO' && !anio.limpiado_en ? (
                   <Boton
                     variante="secundario"
                     className="min-h-9 px-3 text-xs"
@@ -138,6 +139,16 @@ export function AniosPage() {
                     <LockOpen className="size-3.5" aria-hidden="true" />
                     Reabrir año
                   </Boton>
+                ) : null}
+                {anio.estado === 'CERRADO' ? (
+                  // Exportación verificada y limpieza (RF-DAT-01, N-191): pantalla propia.
+                  <Link
+                    to={`/organizacion/anios/${anio.id}/limpieza`}
+                    className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-borde bg-superficie px-3 text-xs font-medium text-texto hover:bg-fondo"
+                  >
+                    <Archive className="size-3.5" aria-hidden="true" />
+                    Exportar y limpiar
+                  </Link>
                 ) : null}
                 {anio.estado !== 'CERRADO' ? (
                   <Boton
