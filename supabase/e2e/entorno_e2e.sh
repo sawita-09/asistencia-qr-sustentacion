@@ -96,9 +96,10 @@ E2E_TOKEN_QR="E2EQRTOKENABCDEFGHJKLMN01"
 E2E_TOKEN_QR_2="E2EQRTOKENPQRSTUVWXYZ2345"
 E2E_TOKEN_QR_3="E2EQRTOKENSINREDSOFIA0003"
 E2E_TOKEN_QR_4="E2EQRTOKENSINREDTOMAS0004"
+E2E_TOKEN_QR_5="E2EQRTOKENSINREDLUCIA0005"
 psql -X -q -v ON_ERROR_STOP=1 -At "$DB_URL" \
   -v admin="$ADMIN_ID" -v aux="$AUX_ID" -v doc="$DOC_ID" -v token_qr="$E2E_TOKEN_QR" -v token_qr_2="$E2E_TOKEN_QR_2" \
-  -v token_qr_3="$E2E_TOKEN_QR_3" -v token_qr_4="$E2E_TOKEN_QR_4" \
+  -v token_qr_3="$E2E_TOKEN_QR_3" -v token_qr_4="$E2E_TOKEN_QR_4" -v token_qr_5="$E2E_TOKEN_QR_5" \
   -f "$RAIZ/supabase/e2e/semilla.sql"
 
 # Nómina PDF sintética (datos ficticios) para la importación: 1.º B del año actual,
@@ -162,6 +163,7 @@ E2E_TOKEN_QR=$E2E_TOKEN_QR
 E2E_TOKEN_QR_2=$E2E_TOKEN_QR_2
 E2E_TOKEN_QR_3=$E2E_TOKEN_QR_3
 E2E_TOKEN_QR_4=$E2E_TOKEN_QR_4
+E2E_TOKEN_QR_5=$E2E_TOKEN_QR_5
 E2E_NOMINA_PDF=$TRABAJO/nomina_1B.pdf
 ENV
 echo "== Listo: variables en $TRABAJO/entorno.env"

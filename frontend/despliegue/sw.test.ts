@@ -27,11 +27,32 @@ class PedidoDelSitio extends Request {
   }
 }
 
-/** Cachés en memoria con la parte de la API que usa el service worker. */
+type Guardado = { origen: string | null; respuesta: Response }
+
+/**
+ * Cachés en memoria con la parte de la API que usa el service worker. Como el navegador, respetan
+ * `Vary: Origin` (lo envía `vite preview`): un pedido con otro `Origin` no coincide salvo con
+ * `ignoreVary`.
+ */
 function cachesFalsas(red: (pedido: Request) => Promise<Response>) {
-  const almacen = new Map<string, Map<string, Response>>()
+  const almacen = new Map<string, Map<string, Guardado>>()
   const clave = (pedido: Request | string) =>
     new URL(String(typeof pedido === 'string' ? pedido : pedido.url), ORIGEN).href
+  const origen = (pedido: Request | string) =>
+    typeof pedido === 'string' ? null : pedido.headers.get('Origin')
+  const buscar = (
+    cache: Map<string, Guardado>,
+    pedido: Request | string,
+    opciones?: { ignoreVary?: boolean },
+  ) => {
+    const guardado = cache.get(clave(pedido))
+    if (!guardado) return undefined
+    const variaPorOrigen = /origin/i.test(guardado.respuesta.headers.get('Vary') ?? '')
+    if (variaPorOrigen && !opciones?.ignoreVary && guardado.origen !== origen(pedido)) {
+      return undefined
+    }
+    return guardado.respuesta.clone()
+  }
   const abrir = (nombre: string) => {
     if (!almacen.has(nombre)) almacen.set(nombre, new Map())
     const cache = almacen.get(nombre)!
@@ -39,12 +60,12 @@ function cachesFalsas(red: (pedido: Request) => Promise<Response>) {
       addAll: async (pedidos: Request[]) => {
         const respuestas = await Promise.all(pedidos.map((p) => red(p)))
         if (respuestas.some((r) => !r.ok)) throw new TypeError('addAll: respuesta no válida')
-        pedidos.forEach((p, i) => cache.set(clave(p), respuestas[i]))
+        pedidos.forEach((p, i) =>
+          cache.set(clave(p), { origen: origen(p), respuesta: respuestas[i]! }),
+        )
       },
-      match: async (pedido: Request | string) => cache.get(clave(pedido))?.clone(),
-      put: async (pedido: Request | string, respuesta: Response) => {
-        cache.set(clave(pedido), respuesta)
-      },
+      match: async (pedido: Request | string, opciones?: { ignoreVary?: boolean }) =>
+        buscar(cache, pedido, opciones),
     }
   }
   return {
@@ -53,10 +74,10 @@ function cachesFalsas(red: (pedido: Request) => Promise<Response>) {
       open: vi.fn(async (nombre: string) => abrir(nombre)),
       keys: async () => [...almacen.keys()],
       delete: async (nombre: string) => almacen.delete(nombre),
-      match: async (pedido: Request | string) => {
+      match: async (pedido: Request | string, opciones?: { ignoreVary?: boolean }) => {
         for (const cache of almacen.values()) {
-          const encontrada = cache.get(clave(pedido))
-          if (encontrada) return encontrada.clone()
+          const encontrada = buscar(cache, pedido, opciones)
+          if (encontrada) return encontrada
         }
         return undefined
       },
@@ -66,7 +87,11 @@ function cachesFalsas(red: (pedido: Request) => Promise<Response>) {
 
 function cargar({ inyectado = true }: { inyectado?: boolean } = {}) {
   const manejadores = new Map<string, Manejador>()
-  const red = vi.fn(async (pedido: Request) => new Response(`red:${new URL(pedido.url).pathname}`))
+  // Como `vite preview`: las respuestas varían según el `Origin` del pedido.
+  const red = vi.fn(
+    async (pedido: Request) =>
+      new Response(`red:${new URL(pedido.url).pathname}`, { headers: { Vary: 'Origin' } }),
+  )
   const caches = cachesFalsas((pedido) => red(pedido))
   const self = {
     location: { origin: ORIGEN },
@@ -98,9 +123,15 @@ function cargar({ inyectado = true }: { inyectado?: boolean } = {}) {
     return respuesta
   }
 
-  /** Una petición GET del navegador; `navegar` imita abrir o recargar una página. */
+  /**
+   * Una petición del navegador; `navegar` imita abrir o recargar una página. Las demás llevan
+   * `Origin`, como los scripts de módulo (`crossorigin`) que pide `index.html`.
+   */
   function pedir(ruta: string, { navegar = false, metodo = 'GET' } = {}) {
-    const pedido = new Request(new URL(ruta, ORIGEN), { method: metodo })
+    const pedido = new Request(new URL(ruta, ORIGEN), {
+      method: metodo,
+      headers: navegar ? {} : { Origin: ORIGEN },
+    })
     // `mode: 'navigate'` no se puede construir fuera del navegador.
     Object.defineProperty(pedido, 'mode', { value: navegar ? 'navigate' : 'cors' })
     return disparar('fetch', { request: pedido })

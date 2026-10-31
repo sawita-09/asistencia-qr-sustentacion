@@ -69,15 +69,17 @@ insert into app.credencial (estudiante_id, token_hash, lote_id, emitida_por)
 select e.id, encode(sha256(convert_to(:'token_qr_2', 'UTF8')), 'hex'), l.id, :'admin'
   from app.estudiante e, l where e.apellidos = 'Espinoza Prueba';
 
--- Dos estudiantes de 2.º A con carnet propio para el escáner sin conexión (F12b-1, N-195):
--- su prueba no depende de lo que otras registren con Ana y Rosa.
+-- Estudiantes de 2.º A con carnet propio para el escáner sin conexión: Sofía y Tomás (F12b-1,
+-- N-195) y Lucía (arranque sin red, F12b-2). Sus pruebas no dependen de lo que otras registren.
 with e as (
   insert into app.estudiante (apellidos, nombres, fecha_nacimiento, creado_por)
-  values ('Sinred Prueba', 'Sofía', date '2012-05-01', :'admin'), ('Sinred Prueba', 'Tomás', date '2012-05-01', :'admin')
+  values ('Sinred Prueba', 'Sofía', date '2012-05-01', :'admin'), ('Sinred Prueba', 'Tomás', date '2012-05-01', :'admin'),
+         ('Sinred Prueba', 'Lucía', date '2012-05-01', :'admin')
   returning id, nombres
 ), d as (
   insert into app.documento_estudiante (estudiante_id, tipo, numero, registrado_por)
-  select e.id, 'DNI', case e.nombres when 'Sofía' then '90000011' else '90000012' end, :'admin' from e
+  select e.id, 'DNI', case e.nombres when 'Sofía' then '90000011' when 'Tomás' then '90000012' else '90000013' end,
+         :'admin' from e
   returning estudiante_id
 ), s as (
   insert into app.asignacion_estudiante (estudiante_id, aula_id, anio_id, vigencia, origen, registrada_por)
@@ -86,10 +88,11 @@ with e as (
   returning estudiante_id
 ), l as (
   insert into app.lote_credencial (tipo, aula_id, cantidad, huella_lote, emitido_por)
-  select 'EMISION', x.id, 2, repeat('2', 64), :'admin' from app.aula x where x.grado = 2 and x.seccion = 'A' returning id
+  select 'EMISION', x.id, 3, repeat('2', 64), :'admin' from app.aula x where x.grado = 2 and x.seccion = 'A' returning id
 )
 insert into app.credencial (estudiante_id, token_hash, lote_id, emitida_por)
-select e.id, encode(sha256(convert_to(case e.nombres when 'Sofía' then :'token_qr_3' else :'token_qr_4' end, 'UTF8')), 'hex'),
+select e.id, encode(sha256(convert_to(case e.nombres when 'Sofía' then :'token_qr_3' when 'Tomás' then :'token_qr_4'
+                                       else :'token_qr_5' end, 'UTF8')), 'hex'),
        l.id, :'admin'
   from e, l;
 

@@ -103,6 +103,10 @@ export const ENTORNO = {
   get tokenQr4() {
     return variable('E2E_TOKEN_QR_4')
   },
+  /** Lucía (2.º A): carnet solo para el arranque sin red (F12b-2). */
+  get tokenQr5() {
+    return variable('E2E_TOKEN_QR_5')
+  },
 }
 
 /** Inicia sesión por la pantalla de ingreso y espera el inicio. */

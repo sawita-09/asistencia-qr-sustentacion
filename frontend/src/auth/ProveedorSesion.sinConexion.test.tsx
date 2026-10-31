@@ -154,6 +154,26 @@ describe('arranque sin red (N-199)', () => {
     expect(yo).not.toHaveBeenCalled()
   })
 
+  test('sin red, no espera los 30 s que Supabase insiste en renovar un token vencido', async () => {
+    recordarCuenta(auxiliar())
+    prepararAuth()
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    // Supabase reintenta la renovación con esperas crecientes antes de rendirse.
+    vi.spyOn(supabase.auth, 'getSession').mockReturnValue(new Promise(() => {}))
+    montar()
+    expect(
+      await screen.findByText('estado: sin_conexion', {}, { timeout: 3_000 }),
+    ).toBeInTheDocument()
+  })
+
+  test('si Auth no responde y no hay cuenta conocida, muestra el error con «Reintentar»', async () => {
+    prepararAuth()
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    vi.spyOn(supabase.auth, 'getSession').mockReturnValue(new Promise(() => {}))
+    montar()
+    expect(await screen.findByText('estado: error', {}, { timeout: 3_000 })).toBeInTheDocument()
+  })
+
   test('sin cuenta conocida, sin red se ve el error de siempre', async () => {
     prepararAuth()
     vi.spyOn(servicioSesion, 'yo').mockRejectedValue(errorDeRed())
@@ -356,11 +376,11 @@ describe('al volver la red (N-201)', () => {
 })
 
 describe('cerrar sesión sin red (RF-ACC-06)', () => {
-  test('cierra en el equipo y deja el cierre pendiente para el servidor', async () => {
+  test('en modo sin conexión cierra en el equipo sin esperar al servidor y lo deja pendiente', async () => {
     recordarCuenta(auxiliar())
     prepararAuth()
     vi.spyOn(servicioSesion, 'yo').mockRejectedValue(errorDeRed())
-    vi.spyOn(servicioSesion, 'cerrar').mockRejectedValue(errorDeRed())
+    const cerrar = vi.spyOn(servicioSesion, 'cerrar').mockRejectedValue(errorDeRed())
     montar()
     expect(await screen.findByText('estado: sin_conexion')).toBeInTheDocument()
     await act(async () => {
@@ -370,6 +390,21 @@ describe('cerrar sesión sin red (RF-ACC-06)', () => {
     expect(screen.getByText(MENSAJE_SESION_CERRADA)).toBeInTheDocument()
     expect(hayCierrePendiente()).toBe(true)
     expect(cuentaConocida()).toBeNull()
+    // Sin red, pedir el token puede tardar hasta 30 s: ni se intenta.
+    expect(cerrar).not.toHaveBeenCalled()
+  })
+
+  test('con la sesión normal, si el cierre no llega al servidor también queda pendiente', async () => {
+    prepararAuth()
+    vi.spyOn(servicioSesion, 'yo').mockResolvedValue(auxiliar())
+    vi.spyOn(servicioSesion, 'cerrar').mockRejectedValue(errorDePlazo())
+    montar()
+    expect(await screen.findByText('estado: autenticado')).toBeInTheDocument()
+    await act(async () => {
+      screen.getByRole('button', { name: 'cerrar' }).click()
+    })
+    expect(await screen.findByText('estado: anonimo')).toBeInTheDocument()
+    expect(hayCierrePendiente()).toBe(true)
   })
 
   test('con red no deja nada pendiente', async () => {
