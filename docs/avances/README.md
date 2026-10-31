@@ -54,8 +54,9 @@ migraciones aplicadas en la nube (confirmado por la usuaria). `fase-09/cierre-me
 | F15c | Ayuda en la aplicación: recorrido guiado por rol al primer ingreso, con «Ver el recorrido otra vez» (V2 nivel 1; N-188) | `fase-15c/recorrido` | 🔀 Fusionada (PR #32) | [F15c](F15c-recorrido.md) |
 | F15d | Ayuda en la aplicación: recorridos por pantalla en las 10 clave desde el «?» (V2 nivel 2; N-188) | `fase-15d/recorridos-pantalla` | 🔀 Fusionada (PR #33) | [F15d](F15d-recorridos-pantalla.md) |
 | F15e | Ayuda en la aplicación: manual para imprimir o guardar como PDF, por perfil (V3; N-189) | `fase-15e/manual` | 🔀 Fusionada (PR #34) | [F15e](F15e-manual.md) |
-| F12a | E4: limpieza autorizada de años cerrados (exportación verificada, elegibilidad N-09, seudonimización) y aviso del 70 % del límite (N-191, N-192) | `fase-12a/limpieza` | ✅ Cerrada; falta el PR y `db push` de 1 migración | [F12a](F12a-limpieza.md) |
-| F12b | E4: modo sin conexión controlado (RF-OFF-01) | — | ⬜ | — |
+| F12a | E4: limpieza autorizada de años cerrados (exportación verificada, elegibilidad N-09, seudonimización) y aviso del 70 % del límite (N-191, N-192) | `fase-12a/limpieza` | 🔀 Fusionada (PR #35), migración en la nube | [F12a](F12a-limpieza.md) |
+| F12b-1 | E4: escáner sin conexión, cola local con la hora del dispositivo marcada como diferida (RF-OFF-01, N-194 a N-197, ADR-15) | `fase-12b/cola-escaner` | ✅ Cerrada; falta el PR y `db push` de 1 migración | [F12b-1](F12b-cola-escaner.md) |
+| F12b-2 | E4: arranque de la aplicación sin red (service worker con caché) | — | ⬜ | — |
 
 ## Cómo se actualiza
 
