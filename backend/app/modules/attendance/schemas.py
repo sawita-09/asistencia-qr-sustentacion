@@ -5,7 +5,7 @@ from datetime import date, datetime, time
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
 
 from app.modules.access.schemas import Motivo
 
@@ -34,6 +34,8 @@ class _Entrada(BaseModel):
 class IngresoQrEntrada(_Entrada):
     operation_id: UUID
     token: TokenTexto
+    # Solo lecturas de la cola sin conexión (N-196): hora del equipo con zona horaria.
+    hora_dispositivo: AwareDatetime | None = None
 
 
 class IngresoManualEntrada(_Entrada):
@@ -51,6 +53,8 @@ class IngresoManualEntrada(_Entrada):
 class SalidaQrEntrada(_Entrada):
     operation_id: UUID
     token: TokenTexto
+    # Solo lecturas de la cola sin conexión (N-196): hora del equipo con zona horaria.
+    hora_dispositivo: AwareDatetime | None = None
 
 
 class SalidaManualEntrada(_Entrada):
@@ -116,6 +120,9 @@ class HechoResumen(BaseModel):
     # Solo en la salida automática (F10d): no tiene hora observada.
     hora_programada: time | None = None
     autorizacion: AutorizacionResumen | None = None
+    # Lectura del escáner registrada sin conexión (N-196) y la hora del equipo.
+    diferido: bool = False
+    hora_dispositivo: datetime | None = None
 
 
 class EstadoResumen(BaseModel):
