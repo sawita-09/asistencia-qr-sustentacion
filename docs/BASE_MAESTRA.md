@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.45 — 29 de octubre de 2026**.
+Versión documental: **2.46 — 30 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -92,6 +92,7 @@ Sistema web para registrar y consultar la asistencia de los estudiantes de **sec
 | ADR-11 | **Migraciones con Supabase CLI y pruebas SQL con pgTAP** desde la primera migración. | Base reproducible y reglas verificadas en PostgreSQL real. |
 | ADR-12 | **Cuentas separadas** para personal y para familia. Una cuenta de personal puede tener varios roles de personal; un apoderado tiene una cuenta propia. | Ámbitos de acceso sin mezclas. |
 | ADR-14 | **Una sola cuenta** para quien es personal y apoderado (sustituye a ADR-12): `APODERADO` es un rol que convive con los de personal; cada RPC exige su propio rol y ámbito; nadie aprueba su propia solicitud. | Evitar un segundo correo y contraseña sin mezclar alcances. |
+| ADR-15 | **Cola local del escáner** sin conexión: solo el escáner; cola por cuenta y día en el equipo; hora del dispositivo aceptada solo si es creíble y marcada como diferida; nada se muestra como registrado hasta que el servidor responde. | Que la puerta siga funcionando cuando se cae la red sin falsear la asistencia. |
 
 Cada ADR se registra también como archivo en `docs/adr/` del repositorio nuevo.
 
@@ -461,7 +462,7 @@ Precisiones de E3: **N-97** a **N-170** (sección 18).
 
 | ID | Requisito y criterio mínimo |
 |---|---|
-| RF-OFF-01 | Cola local explícita; lo pendiente nunca se muestra como confirmado. El servidor revalida todo al sincronizar. La hora del dispositivo no es evidencia suficiente. |
+| RF-OFF-01 | Cola local explícita; lo pendiente nunca se muestra como confirmado. El servidor revalida todo al sincronizar. La hora del dispositivo no es evidencia suficiente. **Precisado (N-194 a N-197, ADR-15):** solo el escáner; la hora del dispositivo se acepta acotada y queda marcada como diferida. |
 | RF-DAT-01 | Limpieza de años cerrados según la política de conservación (sección 11.4): vista previa, exportación verificada, autorización del administrador. Nunca automática. Conserva lo necesario de los estudiantes que continúan. |
 
 ### 6.15 Ayuda en la aplicación (F15)
@@ -905,7 +906,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | **F9b — Completar el Corte 2** | Estudiantes sin asignación y preparación del año nuevo sin promoción automática (RF-EST-09, RF-EST-10); **compensar un lote de importación (RF-IMP-09), como bloque separado (N-33)**; flujos Playwright por rol (§16) | **Corte 2 declarado** ✅ software (`docs/avances/F9b-corte-2.md`); falta validar el Excel impreso (§6.10.1) |
 | **F10 — E2** | Movimientos, permanencias, salida y cierre automáticos (`pg_cron`), incidencias. Se divide en subfases (N-41): **F10b** salidas y retornos (RF-SAL-01 a 05, §7.10); **F10c** permanencias y pendientes de salida (RF-SAL-06, RF-SAL-08); **F10d** cierre diario y salida automáticos (RF-ASI-14, RF-SAL-07, RF-ORG-09); **F10e** incidencias docentes (§6.12). F10a fue el despliegue seguro | Escenarios de movimientos probados ✅ (`docs/avances/F10b-salidas-y-retornos.md` a `F10e-incidencias-docentes.md`) |
 | **F11 — E3** | Familia, vínculos, Web Push. Se divide en subfases (N-97): **F11a** cuentas de familia con el primer hijo; **F11b** vínculos (aprobación, más hijos, revocar); **F11c** consulta del apoderado; **F11d** outbox; **F11e** Web Push | Prueba con dispositivos reales |
-| **F12 — E4** | Se divide (decisión de la usuaria del 29-10-2026): **F12a** limpieza autorizada de años cerrados (RF-DAT-01, §11.4, N-191) y aviso del 70 % del límite (N-192); **F12b** modo sin conexión controlado (RF-OFF-01), con plan propio | F12a: limpieza probada de punta a punta con un año elegible ficticio; ningún dato real se borra antes de 2028 |
+| **F12 — E4** | Se divide (decisión de la usuaria del 29-10-2026): **F12a** limpieza autorizada de años cerrados (RF-DAT-01, §11.4, N-191) y aviso del 70 % del límite (N-192); **F12b** modo sin conexión controlado (RF-OFF-01, ADR-15), en dos partes: **F12b-1** cola local del escáner con hora diferida (N-194 a N-197) y **F12b-2** arranque de la aplicación sin red (service worker con caché) | F12a: limpieza probada de punta a punta con un año elegible ficticio; ningún dato real se borra antes de 2028. F12b-1: lecturas sin red encoladas, enviadas al volver y marcadas, probadas cortando la red en Playwright |
 | **F13 — Mejoras de la revisión de la usuaria** | Lo aprobado en `docs/auditoria/2026-10-revision-usuaria.md` (N-171 en adelante), en subfases: **F13a** invitaciones y filtros del personal (U1, U3); **F13b** ficha del personal, auditoría legible y asignaciones (U2, U4, U5); luego la ficha del estudiante como centro, las solicitudes de apoderados y la operación diaria. Se hace antes que F12 (decisión de la usuaria del 24-10-2026) | Cada subfase con su rama, PR y registro en `docs/avances/` |
 | **F14 — IA** | Detector de patrones de asistencia (N-166), si se aprueba con su ADR | Según su ADR |
 | **F15 — Ayuda en la aplicación y manual** | Lo aprobado en `docs/auditoria/2026-10-revision-usuaria-2.md` (N-187 a N-190), en subfases: **F15a** estructura de la ayuda, capítulos en Markdown, botón «?» y ayuda pública de familia; **F15b** redacción de todos los capítulos con capturas de las pantallas clave; **F15c** recorrido general por rol; **F15d** recorridos por pantalla en las clave; **F15e** manual PDF. Solo frontend y contenido. Se hace antes que F12 y F14 (decisión de la usuaria del 28-10-2026) | ✅ F15a–F15d fusionadas (PR #30 a #33); F15e cerrada (`docs/avances/F15e-manual.md`). La segunda revisión queda completa |
@@ -1181,6 +1182,10 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-190 | **Entrega a la institución (decidido el 28-10-2026, V4):** instalación limpia **una sola vez** siguiendo `docs/operacion/puesta-en-marcha.md`, cuando la institución o el CIST entreguen el correo institucional; no se transfiere el proyecto de prueba ni se hace una instalación intermedia en otra cuenta personal. El código pasa con *Transfer ownership* de GitHub. Sin cambios en el código |
 | N-191 | **Limpieza de años cerrados (decidido el 29-10-2026, F12a, precisa RF-DAT-01 y §11.4):** solo el administrador, nunca automática, con **vista previa**, **exportación verificada** y **motivo**. **Elegible:** un año `CERRADO` (no `REABIERTO`) que no sea uno de los **dos últimos cerrados** (N-09); la vista previa explica por qué no lo es. **Un solo modo:** se guarda antes un **resumen agregado** por aula y mes (puntuales, T, U, F, J); se **seudonimizan** las filas de los cierres mensuales (se vacían apellidos, nombres y documento; quedan el UUID, el orden y las celdas); se **borran** los registros operativos del año (hechos de asistencia, estados diarios e historial, cierres diarios, regularizaciones, justificaciones y fechas, suspensiones y excepciones, movimientos y permanencias, incidencias, casos en revisión, lotes de importación y avisos/outbox ya cerrados del año). **Se conservan** los estudiantes, sus documentos, carnets y vínculos, las cuentas, la auditoría y la configuración. **Exportación verificada:** la API genera un ZIP con los Excel definitivos de cada aula y mes del año más `resumen.json` (conteos y huella de cada archivo), registra huella SHA-256, tamaño y fecha; la limpieza exige una exportación **de ese año, posterior a su cierre**, y la declaración del administrador de que la archivó fuera del sistema. El año queda marcado como limpiado (sin estado nuevo) y no se puede reabrir; la limpieza es idempotente y bloquea la fila del año |
 | N-192 | **Aviso del 70 % del límite (decidido el 29-10-2026, F12a, §11.4):** una tarea diaria de `pg_cron` mide el tamaño de la base (`pg_database_size`) contra el límite del plan (500 MB) y crea un **aviso interno** a los administradores activos cuando supera el **70 %** (uno por vez que lo supere, sin repetir mientras siga encima). El porcentaje se muestra en Configuración → Institución |
+| N-194 | **Sin conexión, solo el escáner (decidido el 30-10-2026, F12b, ADR-15, precisa RF-OFF-01):** el ingreso y la salida por QR (cámara o lector USB) siguen funcionando sin red; registro manual, movimientos, cierres y consultas exigen conexión |
+| N-195 | **Cola local del escáner (decidido el 30-10-2026, F12b-1):** cada lectura sin respuesta del servidor se guarda en el equipo (`localStorage`, por cuenta) con su `operation_id`, carnet, modo y hora del dispositivo, y se muestra como **«Pendiente de enviar»**, nunca como registrada. Un carnet ya pendiente con el mismo modo no se vuelve a encolar. Se envía sola al volver la red (evento del navegador e intento cada 30 s), **en orden** y con la misma clave; también con «Enviar ahora». El escáner muestra arriba cuántas hay pendientes. Si la sesión venció, la cola se conserva y se envía al volver a ingresar **con la misma cuenta**; otra cuenta en el equipo ve el aviso y no la envía |
+| N-196 | **Hora del dispositivo (decidido el 30-10-2026, F12b-1):** las RPC de ingreso y salida por QR aceptan, solo para lecturas de la cola, la hora del dispositivo. Es **creíble** si cae en el **mismo día escolar** que el servidor, no está más de **2 minutos en el futuro** y no es anterior a la **apertura** del horario de ese día; con ella se evalúan la ventana y la clasificación. El hecho queda **diferido** (columna nueva y hora del dispositivo guardada; la hora de registro sigue siendo la del servidor), se ve como «sin conexión» en la relación diaria y la ficha y queda en la auditoría. Si no es creíble, se **rechaza** (`hora_no_creible`) y el auxiliar lo carga en Registro manual (contingencia, RF-ASI-15). Duplicados, suspensiones, bloqueos y asignación se deciden en el servidor al sincronizar |
+| N-197 | **Vencimiento de la cola (decidido el 30-10-2026, F12b-1):** la cola vale solo para el **día escolar** en que se leyó. Al cambiar el día, lo pendiente pasa a **«Vencido»**: no se envía, se lista para cargarlo a mano y se puede descartar |
 
 **Abiertos**
 
@@ -1212,6 +1217,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-187…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.46 — 30 de octubre de 2026
+
+- Reglas del modo sin conexión (**F12b**, RF-OFF-01 precisado, **ADR-15**): solo el escáner (**N-194**), cola local por cuenta (**N-195**), hora del dispositivo acotada y marcada como diferida (**N-196**) y vencimiento al cambiar el día (**N-197**). F12b se divide en F12b-1 (cola) y F12b-2 (arranque sin red). Siguiente pendiente: **N-198**.
 
 ### v2.45 — 29 de octubre de 2026
 
