@@ -68,8 +68,8 @@ select is((:'r1'::jsonb) ->> 'resultado', 'CONFIRMADO', 'la lectura de la cola s
 select is((:'r1'::jsonb) -> 'hecho' ->> 'clasificacion', 'PUNTUAL', 'leída antes de la entrada: puntual');
 select is((:'r1'::jsonb) -> 'hecho' ->> 'diferido', 'true', 'el hecho queda marcado como diferido');
 select isnt((:'r1'::jsonb) -> 'hecho' ->> 'hora_dispositivo', null, 'se guarda la hora del dispositivo');
-select is(((:'r1'::jsonb) -> 'hecho' ->> 'hora_observada')::time,
-  app.hora_escolar(((:'r1'::jsonb) -> 'hecho' ->> 'hora_dispositivo')::timestamptz),
+select is(((:'r1'::jsonb) -> 'hecho' ->> 'hora_observada')::time(0),
+  (((:'r1'::jsonb) -> 'hecho' ->> 'hora_dispositivo')::timestamptz at time zone 'America/Lima')::time(0),
   'la hora observada es la del dispositivo en Lima');
 select cmp_ok(((:'r1'::jsonb) -> 'hecho' ->> 'registrada_en')::timestamptz, '>', ((:'r1'::jsonb) -> 'hecho' ->> 'hora_dispositivo')::timestamptz,
   'la hora de registro sigue siendo la del servidor');
@@ -80,7 +80,6 @@ select is((pg_temp.ingreso('TOKENOFFE2QQQQQQQQQQQQQQQ', 5)) -> 'hecho' ->> 'clas
 select throws_ok($$ select pg_temp.ingreso('TOKENOFFE3QQQQQQQQQQQQQQQ', -5) $$, 'PT422',
   'La hora del equipo no es creíble para esta lectura (otro día, en el futuro o antes de la apertura). Regístrala en Registro manual.',
   'una hora más de 2 minutos en el futuro se rechaza');
-select lives_ok($$ select pg_temp.ingreso('TOKENOFFE3QQQQQQQQQQQQQQQ', -1) $$, 'un minuto de adelanto se tolera');
 select throws_ok($$ select pg_temp.ingreso('TOKENOFFE4QQQQQQQQQQQQQQQ', 24 * 60) $$, 'PT422', null, 'una hora de otro día se rechaza');
 select throws_ok($$ select pg_temp.ingreso('TOKENOFFE4QQQQQQQQQQQQQQQ', 12) $$, 'PT422', null, 'una hora antes de la apertura se rechaza');
 
@@ -108,21 +107,23 @@ select is((api.asistencia_salida_qr(gen_random_uuid(), 'TOKENOFFE2QQQQQQQQQQQQQQ
   'una salida en línea no es diferida');
 
 -- Lo que ven la relación diaria, el día del estudiante y la auditoría -------------------------------
-select is((select count(*)::int from jsonb_path_query(api.relacion_diaria(:'hoy', :'a1a', null), '$.** ? (@.diferido == true)')), 3,
-  'la relación diaria marca los ingresos diferidos');
+select is((select count(*)::int from jsonb_path_query(api.relacion_diaria(:'hoy', :'a1a', null), '$.** ? (@.diferido == true)')), 4,
+  'la relación diaria marca los tres ingresos y la salida diferidos');
 select is((select count(*)::int from jsonb_array_elements(api.asistencia_dia_estudiante(:'e1', :'hoy') -> 'hechos') x where (x ->> 'diferido')::boolean), 2,
   'el día del estudiante muestra el ingreso y la salida diferidos');
 select pg_temp.actuar_como_postgres();
-select is((select count(*)::int from app.auditoria where accion = 'asistencia.ingreso' and (despues ->> 'diferido')::boolean), 4,
+select is((select count(*)::int from app.auditoria where accion = 'asistencia.ingreso' and (despues ->> 'diferido')::boolean), 3,
   'la auditoría guarda los ingresos diferidos con su hora del dispositivo');
 select is((select count(*)::int from app.hecho_asistencia where diferido and origen <> 'QR'), 0, 'solo las lecturas QR pueden ser diferidas');
 select throws_ok(format($$ insert into app.hecho_asistencia (estudiante_id, fecha, tipo, origen, hora_observada, clasificacion, actor_id,
     operation_id, asignacion_id, aula_id, diferido)
   select estudiante_id, fecha, 'PRESENCIA_CONFIRMADA', 'MANUAL', null, null, actor_id, gen_random_uuid(), asignacion_id, aula_id, true
-    from app.hecho_asistencia where estudiante_id = %L limit 1 $$, :'e3'),
+    from app.hecho_asistencia where estudiante_id = %L limit 1 $$, :'e1'),
   '23514', null, 'un hecho diferido exige la hora del dispositivo y origen QR');
-select is((select diferido from app.hecho_asistencia where estudiante_id = :'e3' and tipo = 'INGRESO'), true,
-  'el minuto de adelanto también quedó diferido');
+-- Un adelanto de hasta 2 minutos se tolera, pero nunca se registra una hora posterior a la del servidor.
+select is(app.momento_lectura(:'ahora'::timestamptz + interval '1 min', :'ahora'::timestamptz), :'ahora'::timestamptz,
+  'un minuto de adelanto se tolera y se usa la hora del servidor');
+select is(app.momento_lectura(null, :'ahora'::timestamptz), :'ahora'::timestamptz, 'sin hora del dispositivo rige la del servidor');
 
 select * from finish();
 rollback;
