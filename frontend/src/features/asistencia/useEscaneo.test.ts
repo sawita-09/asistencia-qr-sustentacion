@@ -195,12 +195,13 @@ describe('useEscaneo', () => {
       result.current.escanear(TOKEN, 1_000)
     })
     enLinea(true)
+    // Un 401 por el token vencido (aunque el código no sea uno de sesión) tampoco es un rechazo.
     ingreso.mockRejectedValueOnce(
       new ErrorApi({
         tipo: 'http',
         estado: 401,
-        codigo: 'sesion_inactiva',
-        mensaje: 'Sesión vencida.',
+        codigo: 'token_invalido',
+        mensaje: 'Token vencido.',
       }),
     )
     await act(async () => {

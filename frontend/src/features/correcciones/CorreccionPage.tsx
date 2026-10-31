@@ -181,8 +181,15 @@ function DetalleDia({
                     {h.hora_observada ? horaCorta(h.hora_observada) : 'desconocida'} · registrado{' '}
                     {instanteLegible(h.registrada_en)}
                   </span>
+                  {h.diferido ? <Insignia tono="aviso">Sin conexión</Insignia> : null}
                   {h.anulado_en ? <Insignia tono="peligro">Anulado</Insignia> : null}
                 </div>
+                {h.diferido && h.hora_dispositivo ? (
+                  <p className="text-xs text-texto-suave">
+                    Leído sin conexión: la hora real es la hora del equipo (
+                    {instanteLegible(h.hora_dispositivo)}); se registró al volver la red.
+                  </p>
+                ) : null}
                 {h.motivo || h.nota ? (
                   <p className="text-xs text-texto-suave">{h.motivo ?? h.nota}</p>
                 ) : null}

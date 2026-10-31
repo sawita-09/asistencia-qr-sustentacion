@@ -6,7 +6,9 @@ export function textoIngreso(
 ): string {
   if (!ingreso) return ''
   const hora = ingreso.hora ? horaCorta(ingreso.hora) : 'sin hora'
-  return `${hora} (${ingreso.origen === 'QR' ? 'QR' : 'manual'})`
+  const origen = ingreso.origen === 'QR' ? 'QR' : 'manual'
+  // N-196: leído por el escáner sin conexión, con la hora del equipo.
+  return `${hora} (${origen}${ingreso.diferido ? ', sin conexión' : ''})`
 }
 
 export function textoSalida(
