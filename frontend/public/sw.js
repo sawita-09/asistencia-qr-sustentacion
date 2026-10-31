@@ -13,6 +13,9 @@ const TITULO = 'Asistencia · I. E. Alfonso Ugarte'
 const ARMAZON = null
 const PREFIJO_CACHE = 'armazon-'
 const CACHE = ARMAZON ? PREFIJO_CACHE + ARMAZON.version : null
+// La copia es de una sola compilación: no varía. Sin esto, un servidor que responde `Vary: Origin`
+// deja sin copia los scripts de módulo, que el navegador pide con `Origin`.
+const SIN_VARY = { ignoreVary: true }
 
 async function guardarArmazon() {
   const cache = await caches.open(CACHE)
@@ -53,7 +56,7 @@ async function pagina(pedido) {
   try {
     return await fetch(pedido)
   } catch (error) {
-    const copia = await (await caches.open(CACHE)).match('/')
+    const copia = await (await caches.open(CACHE)).match('/', SIN_VARY)
     if (copia) return copia
     throw error
   }
@@ -61,7 +64,7 @@ async function pagina(pedido) {
 
 /** Archivo del armazón: primero la caché (tiene huella o cambia con la versión). */
 async function archivo(pedido) {
-  const copia = await (await caches.open(CACHE)).match(pedido)
+  const copia = await (await caches.open(CACHE)).match(pedido, SIN_VARY)
   return copia ?? fetch(pedido)
 }
 
