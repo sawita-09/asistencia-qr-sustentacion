@@ -43,10 +43,16 @@ Administrador y auxiliar.
 ## Preguntas frecuentes
 
 - **Se cayó la red, ¿sigo escaneando?** Sí. Arriba aparece «Sin conexión» y cuántas lecturas
-  esperan. No cierres la pestaña ni recargues la página mientras no haya red. Si el reloj del
-  equipo está mal (otro día o adelantado), el servidor rechaza esas lecturas: regístralas en
-  **Registro manual**. Lo que no llegó a enviarse el mismo día aparece como «vencido»: cárgalo a
-  mano y descártalo.
+  esperan. Si el reloj del equipo está mal (otro día o adelantado), el servidor rechaza esas
+  lecturas: regístralas en **Registro manual**. Lo que no llegó a enviarse el mismo día aparece
+  como «vencido»: cárgalo a mano y descártalo.
+- **Sin red, ¿puedo recargar o volver a abrir el sistema?** Sí, en un equipo donde ya ingresaste
+  con red: se abre solo el escáner, con el aviso «Sin conexión»; las demás pantallas dicen
+  «Necesita conexión». Vale mientras no pase **una hora sin usar el equipo**; después hay que
+  ingresar, y para eso hace falta red. Al volver la red todo vuelve a la normalidad solo. Si para
+  entonces la sesión ya venció, ingresa de nuevo: las lecturas pendientes se envían con tu cuenta.
+- **Cerré sesión sin red, ¿quedó cerrada?** En el equipo, sí. En el servidor se termina de cerrar
+  apenas vuelve la red, antes de que nadie más ingrese.
 
 - **Pasó el límite del QR y llega un estudiante**: regístralo en **Registro manual**, eligiendo
   tú la clasificación.

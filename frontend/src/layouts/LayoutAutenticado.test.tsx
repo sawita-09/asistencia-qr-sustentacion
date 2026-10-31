@@ -12,9 +12,9 @@ import { servicioMensual } from '../services/mensual'
 import { servicioVinculos } from '../services/vinculos'
 import { LayoutAutenticado } from './LayoutAutenticado'
 
-function como(roles: RolPersonal[]) {
+function como(roles: RolPersonal[], estado: 'autenticado' | 'sin_conexion' = 'autenticado') {
   const valor: ValorSesion = {
-    sesion: { estado: 'autenticado', cuenta: { ...ADMIN, roles } },
+    sesion: { estado, cuenta: { ...ADMIN, roles } },
     ingresar: vi.fn(),
     completarIngreso: vi.fn(),
     cerrarSesion: vi.fn(),
@@ -127,6 +127,21 @@ describe('LayoutAutenticado', () => {
     const enlace = screen.getByRole('link', { name: /Casos en revisión/ })
     expect(await within(enlace).findByText('4')).toBeInTheDocument()
     expect(enlace).toHaveTextContent('4 abiertos')
+  })
+
+  test('sin conexión avisa que solo funciona el escáner y no consulta al servidor (N-199)', () => {
+    const consultas = [
+      vi.spyOn(servicioIncidencias, 'contador'),
+      vi.spyOn(servicioVinculos, 'contador'),
+      vi.spyOn(servicioCorrecciones, 'casos'),
+      vi.spyOn(servicioMensual, 'avisos'),
+    ]
+    como(['AUXILIAR'], 'sin_conexion')
+
+    expect(screen.getByText(/Sin conexión: solo funciona el escáner/)).toBeInTheDocument()
+    for (const consulta of consultas) expect(consulta).not.toHaveBeenCalled()
+    // El menú y el cambio de operador siguen ahí.
+    expect(screen.getByRole('button', { name: /Cerrar sesión/ })).toBeInTheDocument()
   })
 
   test('al docente no se le consulta el contador', () => {

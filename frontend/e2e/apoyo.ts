@@ -103,6 +103,10 @@ export const ENTORNO = {
   get tokenQr4() {
     return variable('E2E_TOKEN_QR_4')
   },
+  /** Lucía (2.º A): carnet solo para el arranque sin red (F12b-2). */
+  get tokenQr5() {
+    return variable('E2E_TOKEN_QR_5')
+  },
 }
 
 /** Inicia sesión por la pantalla de ingreso y espera el inicio. */
@@ -113,6 +117,17 @@ export async function ingresar(page: Page, rol: Rol) {
   await page.getByLabel('Contraseña', { exact: true }).fill(cuenta.contrasena)
   await page.getByRole('button', { name: 'Ingresar' }).click()
   await expect(page.getByRole('heading', { name: saludo(cuenta.nombres) })).toBeVisible()
+}
+
+/**
+ * Cierra la sesión desde el menú y espera a que termine. Si la prueba navega antes, el cierre no
+ * llega al servidor y la página siguiente vuelve a entrar con la cuenta anterior.
+ */
+export async function cerrarSesion(page: Page) {
+  await page.getByRole('button', { name: 'Cerrar sesión / cambiar operador' }).click()
+  await expect(
+    page.getByText('La siguiente persona puede ingresar con su propia cuenta.'),
+  ).toBeVisible()
 }
 
 /** El saludo de Inicio («Buenos días, Ana»): cambia según la hora de Lima. */

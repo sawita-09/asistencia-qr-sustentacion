@@ -1,4 +1,4 @@
-import { ENTORNO, expect, ingresar, test } from './apoyo'
+import { cerrarSesion, ENTORNO, expect, ingresar, test } from './apoyo'
 
 /** Teclea un token como lo haría un lector USB (rápido y con Enter). */
 async function leerConLector(page: import('@playwright/test').Page, token: string) {
@@ -111,7 +111,7 @@ test.describe('Asistencia del día (RF-ASI-01 a RF-ASI-12)', () => {
     await expect(tabla.getByRole('row', { name: /Benites Prueba/ })).toContainText('Puntual')
     await expect(tabla.getByRole('row', { name: /Cruz Prueba/ })).toContainText('90000003')
 
-    await page.getByRole('button', { name: 'Cerrar sesión / cambiar operador' }).click()
+    await cerrarSesion(page)
     await ingresar(page, 'docente')
     await page.goto('/asistencia/relacion')
     await expect(page.getByText('Como docente solo puedes ver hoy.')).toBeVisible()

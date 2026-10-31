@@ -49,7 +49,8 @@ export function cabecerasDeSeguridad(
 
 /**
  * Contenido de `_headers` de Cloudflare Pages para todas las rutas. El service worker
- * de los avisos (F11e) no se guarda en caché: así cada versión nueva llega enseguida.
+ * (avisos y armazón sin red) no se guarda en la caché del navegador: así cada versión nueva
+ * llega enseguida y con ella la lista del armazón de esa compilación (N-198).
  */
 export function archivoDeCabeceras(cabeceras: Record<string, string>): string {
   const lineas = Object.entries(cabeceras).map(([clave, valor]) => `  ${clave}: ${valor}`)

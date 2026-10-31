@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.46 — 30 de octubre de 2026**.
+Versión documental: **2.47 — 30 de octubre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -93,6 +93,7 @@ Sistema web para registrar y consultar la asistencia de los estudiantes de **sec
 | ADR-12 | **Cuentas separadas** para personal y para familia. Una cuenta de personal puede tener varios roles de personal; un apoderado tiene una cuenta propia. | Ámbitos de acceso sin mezclas. |
 | ADR-14 | **Una sola cuenta** para quien es personal y apoderado (sustituye a ADR-12): `APODERADO` es un rol que convive con los de personal; cada RPC exige su propio rol y ámbito; nadie aprueba su propia solicitud. | Evitar un segundo correo y contraseña sin mezclar alcances. |
 | ADR-15 | **Cola local del escáner** sin conexión: solo el escáner; cola por cuenta y día en el equipo; hora del dispositivo aceptada solo si es creíble y marcada como diferida; nada se muestra como registrado hasta que el servidor responde. | Que la puerta siga funcionando cuando se cae la red sin falsear la asistencia. |
+| ADR-16 | **Arranque sin red:** el service worker guarda solo el armazón de la compilación (nunca la API ni datos); sin red, con la última cuenta conocida de administrador o auxiliar y dentro de la hora de inactividad, abre solo el escáner; al volver la red el servidor confirma la sesión. | Que el escáner abra también tras recargar o reiniciar el navegador durante un corte. |
 
 Cada ADR se registra también como archivo en `docs/adr/` del repositorio nuevo.
 
@@ -462,7 +463,7 @@ Precisiones de E3: **N-97** a **N-170** (sección 18).
 
 | ID | Requisito y criterio mínimo |
 |---|---|
-| RF-OFF-01 | Cola local explícita; lo pendiente nunca se muestra como confirmado. El servidor revalida todo al sincronizar. La hora del dispositivo no es evidencia suficiente. **Precisado (N-194 a N-197, ADR-15):** solo el escáner; la hora del dispositivo se acepta acotada y queda marcada como diferida. |
+| RF-OFF-01 | Cola local explícita; lo pendiente nunca se muestra como confirmado. El servidor revalida todo al sincronizar. La hora del dispositivo no es evidencia suficiente. **Precisado (N-194 a N-197, ADR-15):** solo el escáner; la hora del dispositivo se acepta acotada y queda marcada como diferida. **Arranque sin red (N-198 a N-201, ADR-16):** el escáner abre sin red en un equipo donde ya trabajó el administrador o el auxiliar, mientras no pase una hora sin actividad. |
 | RF-DAT-01 | Limpieza de años cerrados según la política de conservación (sección 11.4): vista previa, exportación verificada, autorización del administrador. Nunca automática. Conserva lo necesario de los estudiantes que continúan. |
 
 ### 6.15 Ayuda en la aplicación (F15)
@@ -906,7 +907,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | **F9b — Completar el Corte 2** | Estudiantes sin asignación y preparación del año nuevo sin promoción automática (RF-EST-09, RF-EST-10); **compensar un lote de importación (RF-IMP-09), como bloque separado (N-33)**; flujos Playwright por rol (§16) | **Corte 2 declarado** ✅ software (`docs/avances/F9b-corte-2.md`); falta validar el Excel impreso (§6.10.1) |
 | **F10 — E2** | Movimientos, permanencias, salida y cierre automáticos (`pg_cron`), incidencias. Se divide en subfases (N-41): **F10b** salidas y retornos (RF-SAL-01 a 05, §7.10); **F10c** permanencias y pendientes de salida (RF-SAL-06, RF-SAL-08); **F10d** cierre diario y salida automáticos (RF-ASI-14, RF-SAL-07, RF-ORG-09); **F10e** incidencias docentes (§6.12). F10a fue el despliegue seguro | Escenarios de movimientos probados ✅ (`docs/avances/F10b-salidas-y-retornos.md` a `F10e-incidencias-docentes.md`) |
 | **F11 — E3** | Familia, vínculos, Web Push. Se divide en subfases (N-97): **F11a** cuentas de familia con el primer hijo; **F11b** vínculos (aprobación, más hijos, revocar); **F11c** consulta del apoderado; **F11d** outbox; **F11e** Web Push | Prueba con dispositivos reales |
-| **F12 — E4** | Se divide (decisión de la usuaria del 29-10-2026): **F12a** limpieza autorizada de años cerrados (RF-DAT-01, §11.4, N-191) y aviso del 70 % del límite (N-192); **F12b** modo sin conexión controlado (RF-OFF-01, ADR-15), en dos partes: **F12b-1** cola local del escáner con hora diferida (N-194 a N-197) y **F12b-2** arranque de la aplicación sin red (service worker con caché) | F12a: limpieza probada de punta a punta con un año elegible ficticio; ningún dato real se borra antes de 2028. F12b-1: lecturas sin red encoladas, enviadas al volver y marcadas, probadas cortando la red en Playwright |
+| **F12 — E4** | Se divide (decisión de la usuaria del 29-10-2026): **F12a** limpieza autorizada de años cerrados (RF-DAT-01, §11.4, N-191) y aviso del 70 % del límite (N-192); **F12b** modo sin conexión controlado (RF-OFF-01, ADR-15), en dos partes: **F12b-1** cola local del escáner con hora diferida (N-194 a N-197) y **F12b-2** arranque de la aplicación sin red (service worker con caché) | F12a: limpieza probada de punta a punta con un año elegible ficticio; ningún dato real se borra antes de 2028. F12b-1: lecturas sin red encoladas, enviadas al volver y marcadas, probadas cortando la red en Playwright. F12b-2: con la red cortada, el escáner abre al recargar, lee y envía al volver; las demás pantallas piden conexión; con la sesión vencida no abre (Playwright) |
 | **F13 — Mejoras de la revisión de la usuaria** | Lo aprobado en `docs/auditoria/2026-10-revision-usuaria.md` (N-171 en adelante), en subfases: **F13a** invitaciones y filtros del personal (U1, U3); **F13b** ficha del personal, auditoría legible y asignaciones (U2, U4, U5); luego la ficha del estudiante como centro, las solicitudes de apoderados y la operación diaria. Se hace antes que F12 (decisión de la usuaria del 24-10-2026) | Cada subfase con su rama, PR y registro en `docs/avances/` |
 | **F14 — IA** | Detector de patrones de asistencia (N-166), si se aprueba con su ADR | Según su ADR |
 | **F15 — Ayuda en la aplicación y manual** | Lo aprobado en `docs/auditoria/2026-10-revision-usuaria-2.md` (N-187 a N-190), en subfases: **F15a** estructura de la ayuda, capítulos en Markdown, botón «?» y ayuda pública de familia; **F15b** redacción de todos los capítulos con capturas de las pantallas clave; **F15c** recorrido general por rol; **F15d** recorridos por pantalla en las clave; **F15e** manual PDF. Solo frontend y contenido. Se hace antes que F12 y F14 (decisión de la usuaria del 28-10-2026) | ✅ F15a–F15d fusionadas (PR #30 a #33); F15e cerrada (`docs/avances/F15e-manual.md`). La segunda revisión queda completa |
@@ -1186,6 +1187,10 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-195 | **Cola local del escáner (decidido el 30-10-2026, F12b-1):** cada lectura sin respuesta del servidor se guarda en el equipo (`localStorage`, por cuenta) con su `operation_id`, carnet, modo y hora del dispositivo, y se muestra como **«Pendiente de enviar»**, nunca como registrada. Un carnet ya pendiente con el mismo modo no se vuelve a encolar. Se envía sola al volver la red (evento del navegador e intento cada 30 s), **en orden** y con la misma clave; también con «Enviar ahora». El escáner muestra arriba cuántas hay pendientes. Si la sesión venció, la cola se conserva y se envía al volver a ingresar **con la misma cuenta**; otra cuenta en el equipo ve el aviso y no la envía |
 | N-196 | **Hora del dispositivo (decidido el 30-10-2026, F12b-1):** las RPC de ingreso y salida por QR aceptan, solo para lecturas de la cola, la hora del dispositivo. Es **creíble** si cae en el **mismo día escolar** que el servidor, no está más de **2 minutos en el futuro** y no es anterior a la **apertura** del horario de ese día; con ella se evalúan la ventana y la clasificación. El hecho queda **diferido** (columna nueva y hora del dispositivo guardada; la hora de registro sigue siendo la del servidor), se ve como «sin conexión» en la relación diaria y la ficha y queda en la auditoría. Si no es creíble, se **rechaza** (`hora_no_creible`) y el auxiliar lo carga en Registro manual (contingencia, RF-ASI-15). Duplicados, suspensiones, bloqueos y asignación se deciden en el servidor al sincronizar |
 | N-197 | **Vencimiento de la cola (decidido el 30-10-2026, F12b-1):** la cola vale solo para el **día escolar** en que se leyó. Al cambiar el día, lo pendiente pasa a **«Vencido»**: no se envía, se lista para cargarlo a mano y se puede descartar |
+| N-198 | **Caché del armazón (decidido el 30-10-2026, F12b-2, ADR-16):** el service worker guarda solo los archivos de la compilación (`index.html`, JS y CSS con huella, íconos, escudo y manifiesto), una caché por compilación, y borra las viejas. Nunca guarda la API, Supabase ni datos, ni las capturas de la ayuda. Se registra al iniciar la aplicación para todos y sigue mostrando los avisos |
+| N-199 | **Sin red solo abre el escáner (decidido el 30-10-2026, F12b-2):** el equipo guarda la última cuenta de administrador o auxiliar confirmada por el servidor (id, nombres, apellidos, tipo, roles, vencimiento y plazo; nunca contraseñas, tokens ni correo) y la borra al cerrar sesión o si el servidor la rechaza. Si la cuenta no se puede confirmar por falta de red (no por un rechazo), la aplicación entra en modo **«Sin conexión»**: abre el escáner con un aviso visible y cualquier otra pantalla dice **«Necesita conexión»** |
+| N-200 | **Límite del modo sin conexión (decidido el 30-10-2026, F12b-2, RF-ACC-05):** vale mientras no pase **una hora sin actividad humana en el equipo** (el mismo reloj de la página abierta: el más reciente entre el vencimiento confirmado por el servidor y la última actividad compartida entre pestañas). Después hay que ingresar, y eso exige red |
+| N-201 | **Al volver la red (decidido el 30-10-2026, F12b-2):** se confirma la sesión con el servidor (al recuperar la conexión y cada 30 s). Si la rechaza (por ejemplo, porque el corte duró más de una hora y no recibió la actividad), se pide ingresar y la cola se conserva para la misma cuenta (N-195); si sigue vigente, todo vuelve a la normalidad y la cola se envía sola. **Cerrar sesión sin red** cierra en el equipo y deja el cierre pendiente: se completa en el servidor al volver la red, antes de abrir ninguna sesión (RF-ACC-06) |
 
 **Abiertos**
 
@@ -1217,6 +1222,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-187…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.47 — 30 de octubre de 2026
+
+- Reglas del arranque sin red (**F12b-2**, RF-OFF-01 precisado, **ADR-16**, amplía ADR-15): caché solo del armazón (**N-198**), última cuenta conocida y solo el escáner sin red (**N-199**), límite de una hora sin actividad en el equipo (**N-200**, opción elegida por la usuaria) y confirmación con el servidor al volver la red, con el cierre de sesión sin red completado entonces (**N-201**). Siguiente pendiente: **N-202**.
 
 ### v2.46 — 30 de octubre de 2026
 

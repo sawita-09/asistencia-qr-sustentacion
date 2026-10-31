@@ -1,4 +1,4 @@
-import { expect, ingresar, saludo, test, ultimoCorreoPara } from './apoyo'
+import { cerrarSesion, expect, ingresar, saludo, test, ultimoCorreoPara } from './apoyo'
 
 test.describe('Invitación durable y activación (RF-ACC-04)', () => {
   test('el administrador invita; la persona activa su cuenta desde el correo e ingresa', async ({
@@ -25,7 +25,7 @@ test.describe('Invitación durable y activación (RF-ACC-04)', () => {
     await dialogo.getByRole('button', { name: 'Enviar invitación' }).click()
     await expect(dialogo.getByText('Ya existe una cuenta con ese correo.')).toBeVisible()
     await dialogo.getByRole('button', { name: 'Cancelar' }).click()
-    await page.getByRole('button', { name: 'Cerrar sesión / cambiar operador' }).click()
+    await cerrarSesion(page)
 
     const mensaje = await ultimoCorreoPara(correo)
     // Asunto común y cuerpo del personal (N-106).

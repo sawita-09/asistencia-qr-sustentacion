@@ -1,4 +1,4 @@
-import { activarFamilia, expect, ingresar, registrarFamilia, test } from './apoyo'
+import { activarFamilia, cerrarSesion, expect, ingresar, registrarFamilia, test } from './apoyo'
 
 const MARCA = Date.now().toString(36)
 
@@ -88,7 +88,7 @@ test.describe('Ayuda en la aplicación (F15a, RF-AYU-01, RF-AYU-02)', () => {
         .toBeGreaterThan(0)
     }
     // También sin sesión, en la guía de familias.
-    await page.getByRole('button', { name: 'Cerrar sesión / cambiar operador' }).click()
+    await cerrarSesion(page)
     await page.goto('/ayuda/familias/mi-familia')
     const publica = page.getByRole('main').getByRole('img').first()
     await expect(publica).toBeVisible()
@@ -152,7 +152,7 @@ test.describe('Ayuda en la aplicación (F15a, RF-AYU-01, RF-AYU-02)', () => {
       await recorrido.getByRole('button', { name: 'Cerrar el recorrido' }).click()
       // La cuenta de prueba solo es administradora: no sigue otro recorrido.
       await expect(recorrido).toHaveCount(0)
-      await page.getByRole('button', { name: 'Cerrar sesión / cambiar operador' }).click()
+      await cerrarSesion(page)
 
       const correo = await registrarFamilia(`Recorrido${MARCA}`, {
         estudiante: '90000004',
@@ -257,7 +257,7 @@ test.describe('Ayuda en la aplicación (F15a, RF-AYU-01, RF-AYU-02)', () => {
       await expect(page.locator('#capitulo-personal')).toHaveCount(0)
       await expect(page.locator('#capitulo-mi-familia')).toHaveCount(0)
 
-      await page.getByRole('button', { name: 'Cerrar sesión / cambiar operador' }).click()
+      await cerrarSesion(page)
       await ingresar(page, 'admin')
       await page.goto('/ayuda/manual?rol=docente')
       await expect(page.getByRole('combobox', { name: 'Perfil del manual' })).toHaveValue('docente')

@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test'
 import {
   activarFamilia,
   apiComo,
+  cerrarSesion,
   expect,
   ingresar,
   nuevoOperationId,
@@ -138,7 +139,7 @@ test.describe('Vínculos de apoderados (F11b)', () => {
     await dialogo.getByRole('button', { name: 'Aprobar' }).click()
     await expect(dialogo.getByText(/todavía no confirmó su correo/)).toBeVisible()
     await dialogo.getByRole('button', { name: 'Cancelar' }).click()
-    await page.getByRole('button', { name: 'Cerrar sesión / cambiar operador' }).click()
+    await cerrarSesion(page)
 
     // Un auxiliar que es padre: su propia solicitud no se puede aprobar desde su cuenta.
     const correo = `aux.padre.${MARCA}@e2e.local`

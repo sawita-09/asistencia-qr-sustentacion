@@ -55,7 +55,8 @@ export function inicioDeActividad(
   return Math.min(Math.max(...candidatos), ahora)
 }
 
-function leerCompartida(): number | null {
+/** Última actividad humana registrada por cualquier pestaña de este navegador. */
+export function leerActividadCompartida(): number | null {
   try {
     const valor = window.localStorage.getItem(CLAVE_ACTIVIDAD_COMPARTIDA)
     const numero = valor === null ? NaN : Number(valor)
@@ -113,7 +114,7 @@ export function useActividadHumana({
     const inicio = referencias.current.ahora()
     let ultimaActividad = inicioDeActividad(
       referencias.current.venceEn,
-      leerCompartida(),
+      leerActividadCompartida(),
       inicio,
       referencias.current.plazoMs,
     )
