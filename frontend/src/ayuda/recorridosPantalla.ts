@@ -58,7 +58,7 @@ export const RECORRIDOS_PANTALLA: Record<string, readonly PasoRecorrido[]> = {
     paso(
       'pantalla:escaner:lecturas',
       'Resultado de cada lectura',
-      'Nombre, ID, aula y clasificación por unos segundos. «Duplicado» no crea otro registro; «Incierto» es falta de red: vuelve a leer, no se duplica.',
+      'Nombre, ID, aula y clasificación por unos segundos. «Duplicado» no crea otro registro. Sin red, la lectura queda «Pendiente de enviar» y se envía sola al volver.',
     ),
   ],
   'registro-manual': [
