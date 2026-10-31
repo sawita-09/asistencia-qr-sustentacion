@@ -1,7 +1,9 @@
 /** Textos de ingreso y salida de la relación diaria (RF-ASI-11). El Excel lo arma el servidor (N-183). */
 import { horaCorta } from '../organizacion/formato'
 
-export function textoIngreso(ingreso: { hora: string | null; origen: string } | null): string {
+export function textoIngreso(
+  ingreso: { hora: string | null; origen: string; diferido?: boolean } | null,
+): string {
   if (!ingreso) return ''
   const hora = ingreso.hora ? horaCorta(ingreso.hora) : 'sin hora'
   return `${hora} (${ingreso.origen === 'QR' ? 'QR' : 'manual'})`

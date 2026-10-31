@@ -22,12 +22,16 @@ export type Escaneo = {
     | { fase: 'ok'; resultado: ResultadoAsistencia }
     | { fase: 'rechazado'; mensaje: string }
     | { fase: 'incierto'; mensaje: string }
+    | { fase: 'pendiente'; mensaje: string }
 }
+
+export const MENSAJE_PENDIENTE =
+  'Guardada en este equipo: se enviará al volver la conexión. Todavía no está registrada.'
 
 export const MENSAJE_INCIERTO =
   'Sin confirmación por la red. No se muestra como registrado: pulsa «Reintentar» (no se duplicará).'
 
-export function useEscaneo(modo: ModoEscaner | null) {
+export function useEscaneo(modo: ModoEscaner | null, _cuentaId?: string) {
   const [escaneos, setEscaneos] = useState<Escaneo[]>([])
   const ultimos = useRef(new Map<string, number>())
 
@@ -100,5 +104,15 @@ export function useEscaneo(modo: ModoEscaner | null) {
     [escaneos, actualizar, ejecutar],
   )
 
-  return { escaneos, escanear, reintentar, limpiar: () => setEscaneos([]) }
+  return {
+    escaneos,
+    escanear,
+    reintentar,
+    limpiar: () => setEscaneos([]),
+    pendientes: 0,
+    vencidos: [] as { id: string }[],
+    otrasCuentas: 0,
+    enviarAhora: async () => {},
+    descartarVencido: (_id: string) => {},
+  }
 }

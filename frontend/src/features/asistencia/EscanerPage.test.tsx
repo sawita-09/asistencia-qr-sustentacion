@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
+import { servicioAsistencia } from '../../services/asistencia'
 import { servicioOrganizacion } from '../../services/organizacion'
 import { ADMIN, renderizarAutenticado, VERSION_1 } from '../organizacion/pruebas'
 import { EscanerPage } from './EscanerPage'
@@ -59,5 +60,89 @@ describe('EscanerPage: horarios y cámara (N-184)', () => {
 
     renderizarAutenticado(<EscanerPage />, AUXILIAR)
     expect(await screen.findByText(/Cámara frontal/)).toBeInTheDocument()
+  })
+})
+
+describe('EscanerPage sin conexión (N-195 a N-197)', () => {
+  const HOY = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' }).format(new Date())
+  const TOKEN = 'ABCDEFGHIJKLMNOPQRSTUVWXY'
+  function enLinea(valor: boolean) {
+    Object.defineProperty(navigator, 'onLine', { value: valor, configurable: true })
+  }
+  afterEach(() => enLinea(true))
+
+  test('sin red avisa, muestra lo pendiente, lo vencido y lo de otra cuenta', async () => {
+    enLinea(false)
+    localStorage.setItem(
+      'escaner.cola.admin-1',
+      JSON.stringify([
+        {
+          id: 'op-v',
+          token: 'V' + TOKEN.slice(1),
+          modo: 'INGRESO',
+          hora: '2026-03-02T12:00:00.000Z',
+          fecha: '2026-03-02',
+        },
+        { id: 'op-h', token: TOKEN, modo: 'INGRESO', hora: new Date().toISOString(), fecha: HOY },
+      ]),
+    )
+    localStorage.setItem(
+      'escaner.cola.otra-cuenta',
+      JSON.stringify([
+        { id: 'op-o', token: TOKEN, modo: 'SALIDA', hora: new Date().toISOString(), fecha: HOY },
+      ]),
+    )
+    renderizarAutenticado(<EscanerPage />, AUXILIAR)
+
+    const estado = await screen.findByRole('region', { name: 'Lecturas sin conexión' })
+    expect(estado).toHaveTextContent('Sin conexión')
+    expect(estado).toHaveTextContent('1 lectura pendiente de enviar')
+    expect(estado).toHaveTextContent(/1 lectura pendiente de otra cuenta/)
+    expect(within(estado).getByRole('button', { name: 'Enviar ahora' })).toBeInTheDocument()
+    // La pendiente se ve como tal, nunca como registrada, y sin mostrar el código del carnet.
+    expect(screen.getByText('Pendiente de enviar')).toBeInTheDocument()
+    expect(screen.queryByText(TOKEN)).toBeNull()
+
+    const vencidas = screen.getByRole('region', { name: 'Lecturas vencidas' })
+    expect(vencidas).toHaveTextContent(/Registro manual/)
+    await userEvent.click(within(vencidas).getByRole('button', { name: 'Descartar' }))
+    expect(screen.queryByRole('region', { name: 'Lecturas vencidas' })).toBeNull()
+  })
+
+  test('al abrir con red envía la cola; el resultado se marca «registrado sin conexión»', async () => {
+    localStorage.setItem(
+      'escaner.cola.admin-1',
+      JSON.stringify([
+        { id: 'op-h', token: TOKEN, modo: 'INGRESO', hora: new Date().toISOString(), fecha: HOY },
+      ]),
+    )
+    const ingreso = vi.spyOn(servicioAsistencia, 'ingresoQr').mockResolvedValue({
+      resultado: 'CONFIRMADO',
+      fecha: HOY,
+      estudiante: { id: 'e1', codigo: 'EST-000001', apellidos: 'Aguilar', nombres: 'Ana' },
+      hecho: {
+        id: 'h1',
+        tipo: 'INGRESO',
+        origen: 'QR',
+        fecha: HOY,
+        hora_observada: '07:20:00',
+        registrada_en: new Date().toISOString(),
+        clasificacion: 'PUNTUAL',
+        motivo_codigo: null,
+        nota: null,
+        motivo: null,
+        aula_id: 'aula-1',
+        aula: '1.º A',
+        diferido: true,
+        hora_dispositivo: new Date().toISOString(),
+      },
+      estado: { resultado_base: 'PUNTUAL', origen: 'QR', clasificacion_final: 'PUNTUAL' },
+    } as never)
+    renderizarAutenticado(<EscanerPage />, AUXILIAR)
+
+    expect(await screen.findByText(/Aguilar, Ana/)).toBeInTheDocument()
+    expect(ingreso).toHaveBeenCalledWith('op-h', TOKEN, expect.any(String))
+    expect(screen.getByText(/Registrado sin conexión/)).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Lecturas sin conexión' })).toBeNull()
   })
 })
