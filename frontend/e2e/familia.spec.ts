@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test'
 
 import {
   apiComo,
+  cerrarSesion,
   correosPara,
   expect,
   nuevoOperationId,
@@ -146,7 +147,7 @@ test.describe('Cuentas de familia (F11a)', () => {
     await expect(menu.getByRole('link', { name: 'Incidencias' })).toBeVisible()
 
     // Con su correo del personal no usa el registro público.
-    await page.getByRole('button', { name: 'Cerrar sesión / cambiar operador' }).click()
+    await cerrarSesion(page)
     await llenarRegistro(page, correo, '2012-05-01')
     await expect(page.getByText(/Ya tienes una cuenta: ingresa y agrega a tu hijo/)).toBeVisible()
   })

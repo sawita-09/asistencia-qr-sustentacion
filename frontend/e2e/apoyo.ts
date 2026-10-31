@@ -119,6 +119,17 @@ export async function ingresar(page: Page, rol: Rol) {
   await expect(page.getByRole('heading', { name: saludo(cuenta.nombres) })).toBeVisible()
 }
 
+/**
+ * Cierra la sesión desde el menú y espera a que termine. Si la prueba navega antes, el cierre no
+ * llega al servidor y la página siguiente vuelve a entrar con la cuenta anterior.
+ */
+export async function cerrarSesion(page: Page) {
+  await page.getByRole('button', { name: 'Cerrar sesión / cambiar operador' }).click()
+  await expect(
+    page.getByText('La siguiente persona puede ingresar con su propia cuenta.'),
+  ).toBeVisible()
+}
+
 /** El saludo de Inicio («Buenos días, Ana»): cambia según la hora de Lima. */
 export function saludo(nombres: string): RegExp {
   return new RegExp(`^(Buenos días|Buenas tardes|Buenas noches), ${nombres}$`)

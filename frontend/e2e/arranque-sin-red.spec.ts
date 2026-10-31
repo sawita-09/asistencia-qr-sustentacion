@@ -1,6 +1,6 @@
 import { request, type Page } from '@playwright/test'
 
-import { ENTORNO, expect, ingresar, ruta, test } from './apoyo'
+import { cerrarSesion, ENTORNO, expect, ingresar, ruta, test } from './apoyo'
 
 /**
  * Arranque sin red (F12b-2, N-198 a N-201, ADR-16): el service worker guarda solo el armazón de
@@ -155,7 +155,7 @@ test.describe('Arranque sin red (F12b-2)', () => {
     await context.setOffline(true)
     await page.reload()
     await expect(page.getByText(AVISO_SIN_CONEXION)).toBeVisible()
-    await page.getByRole('button', { name: 'Cerrar sesión / cambiar operador' }).click()
+    await cerrarSesion(page)
     await expect(page).toHaveURL(/\/ingresar$/)
     // Sin red, Supabase no pudo borrar su sesión del equipo.
     expect(await page.evaluate(claveDeAuth)).toBeTruthy()
