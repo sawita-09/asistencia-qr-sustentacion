@@ -20,6 +20,13 @@ const ARMAZON = {
 
 type Manejador = (evento: unknown) => void
 
+/** Como en el navegador: una dirección relativa se resuelve contra el origen del sitio. */
+class PedidoDelSitio extends Request {
+  constructor(entrada: string | URL | Request, opciones?: RequestInit) {
+    super(typeof entrada === 'string' ? new URL(entrada, ORIGEN) : entrada, opciones)
+  }
+}
+
 /** Cachés en memoria con la parte de la API que usa el service worker. */
 function cachesFalsas(red: (pedido: Request) => Promise<Response>) {
   const almacen = new Map<string, Map<string, Response>>()
@@ -43,7 +50,7 @@ function cachesFalsas(red: (pedido: Request) => Promise<Response>) {
   return {
     almacen,
     api: {
-      open: async (nombre: string) => abrir(nombre),
+      open: vi.fn(async (nombre: string) => abrir(nombre)),
       keys: async () => [...almacen.keys()],
       delete: async (nombre: string) => almacen.delete(nombre),
       match: async (pedido: Request | string) => {
@@ -73,7 +80,7 @@ function cargar({ inyectado = true }: { inyectado?: boolean } = {}) {
     caches: caches.api,
     fetch: (pedido: Request) => red(pedido),
     URL,
-    Request,
+    Request: PedidoDelSitio,
     Response,
   })
 
@@ -144,6 +151,7 @@ describe('instalación y activación', () => {
     await sw.disparar('install')
     await sw.disparar('activate')
     expect(sw.red).not.toHaveBeenCalled()
+    expect(sw.caches.api.open).not.toHaveBeenCalled()
     expect(sw.caches.almacen.size).toBe(0)
     expect(await sw.pedir('/asistencia/escaner', { navegar: true })).toBeUndefined()
   })

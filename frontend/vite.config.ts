@@ -1,8 +1,12 @@
 /// <reference types="vitest/config" />
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 
+import { archivosDelArmazon, inyectarArmazon, versionDelArmazon } from './despliegue/armazon.ts'
 import { archivoDeCabeceras, cabecerasDeSeguridad } from './despliegue/cabeceras.ts'
 
 /** Escribe `dist/_headers` (Cloudflare Pages) con la CSP de la Supabase de esta compilación. */
@@ -20,12 +24,34 @@ function cabecerasDelSitio(supabaseUrl: string): Plugin {
   }
 }
 
+/**
+ * Escribe en `dist/sw.js` la lista del armazón y su versión (N-198, ADR-16), después de que Vite
+ * copió `public/`: el service worker guarda esos archivos para abrir el escáner sin red.
+ */
+function armazonSinRed(): Plugin {
+  return {
+    name: 'armazon-sin-red',
+    apply: 'build',
+    writeBundle(opciones, paquete) {
+      const salida = opciones.dir ?? 'dist'
+      const archivos = archivosDelArmazon(Object.keys(paquete))
+      const contenidos = archivos.map((ruta) => ({
+        ruta,
+        contenido: readFileSync(join(salida, ruta === '/' ? 'index.html' : ruta)),
+      }))
+      const sw = join(salida, 'sw.js')
+      const version = versionDelArmazon(contenidos)
+      writeFileSync(sw, inyectarArmazon(readFileSync(sw, 'utf8'), { version, archivos }))
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => {
   // Las variables del entorno del proceso tienen prioridad sobre los archivos .env.
   const supabaseUrl =
     loadEnv(mode, process.cwd(), 'VITE_').VITE_SUPABASE_URL || 'http://127.0.0.1:54321'
   return {
-    plugins: [react(), tailwindcss(), cabecerasDelSitio(supabaseUrl)],
+    plugins: [react(), tailwindcss(), cabecerasDelSitio(supabaseUrl), armazonSinRed()],
     server: {
       // 127.0.0.1 (no "localhost"): es la dirección permitida en los enlaces de Supabase Auth.
       host: '127.0.0.1',
