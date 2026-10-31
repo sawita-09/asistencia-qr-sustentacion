@@ -69,6 +69,30 @@ insert into app.credencial (estudiante_id, token_hash, lote_id, emitida_por)
 select e.id, encode(sha256(convert_to(:'token_qr_2', 'UTF8')), 'hex'), l.id, :'admin'
   from app.estudiante e, l where e.apellidos = 'Espinoza Prueba';
 
+-- Dos estudiantes de 2.º A con carnet propio para el escáner sin conexión (F12b-1, N-195):
+-- su prueba no depende de lo que otras registren con Ana y Rosa.
+with e as (
+  insert into app.estudiante (apellidos, nombres, fecha_nacimiento, creado_por)
+  values ('Sinred Prueba', 'Sofía', date '2012-05-01', :'admin'), ('Sinred Prueba', 'Tomás', date '2012-05-01', :'admin')
+  returning id, nombres
+), d as (
+  insert into app.documento_estudiante (estudiante_id, tipo, numero, registrado_por)
+  select e.id, 'DNI', case e.nombres when 'Sofía' then '90000011' else '90000012' end, :'admin' from e
+  returning estudiante_id
+), s as (
+  insert into app.asignacion_estudiante (estudiante_id, aula_id, anio_id, vigencia, origen, registrada_por)
+  select e.id, x.id, x.anio_id, daterange(a.inicio, a.fin, '[]'), 'REGISTRO', :'admin'
+    from e join app.aula x on x.grado = 2 and x.seccion = 'A' join app.anio_escolar a on a.id = x.anio_id
+  returning estudiante_id
+), l as (
+  insert into app.lote_credencial (tipo, aula_id, cantidad, huella_lote, emitido_por)
+  select 'EMISION', x.id, 2, repeat('2', 64), :'admin' from app.aula x where x.grado = 2 and x.seccion = 'A' returning id
+)
+insert into app.credencial (estudiante_id, token_hash, lote_id, emitida_por)
+select e.id, encode(sha256(convert_to(case e.nombres when 'Sofía' then :'token_qr_3' else :'token_qr_4' end, 'UTF8')), 'hex'),
+       l.id, :'admin'
+  from e, l;
+
 -- Mes anterior (si cae dentro del año): días lectivos cerrados en 1.º A y 1.º B,
 -- con dos ingresos manuales de Ana, para probar el cierre mensual y el reporte.
 -- (psql no sustituye variables dentro de un bloque DO: se pasa por un parámetro de sesión.)

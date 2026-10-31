@@ -15,7 +15,8 @@ test.describe('Asistencia del día (RF-ASI-01 a RF-ASI-12)', () => {
     await page.goto('/asistencia/escaner')
     await page.getByRole('button', { name: 'Ingreso' }).click()
 
-    // 1) La petición nunca llega al servidor: queda «incierto» y se reintenta con la misma clave.
+    // 1) La petición nunca llega al servidor: queda «Pendiente de enviar» en la cola del equipo
+    //    (N-195) y se envía con la misma clave.
     const enviados: string[] = []
     await page.route('**/api/v1/asistencia/ingresos/qr', async (route) => {
       enviados.push((route.request().postDataJSON() as { operation_id: string }).operation_id)
@@ -23,13 +24,17 @@ test.describe('Asistencia del día (RF-ASI-01 a RF-ASI-12)', () => {
     })
     await leerConLector(page, ENTORNO.tokenQr)
     const tarjeta = page.getByRole('article').first()
-    await expect(tarjeta).toContainText('Incierto')
+    await expect(tarjeta).toContainText('Pendiente de enviar')
+    await expect(tarjeta).not.toContainText('Registrado')
     await page.unroute('**/api/v1/asistencia/ingresos/qr')
     await page.route('**/api/v1/asistencia/ingresos/qr', async (route) => {
       enviados.push((route.request().postDataJSON() as { operation_id: string }).operation_id)
       await route.continue()
     })
-    await tarjeta.getByRole('button', { name: 'Reintentar' }).click()
+    await page
+      .getByRole('region', { name: 'Lecturas sin conexión' })
+      .getByRole('button', { name: 'Enviar ahora' })
+      .click()
     await expect(tarjeta).toContainText('Aguilar Prueba, Ana')
     await expect(tarjeta).toContainText('Registrado')
     expect(enviados).toHaveLength(2)

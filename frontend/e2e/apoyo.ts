@@ -96,6 +96,13 @@ export const ENTORNO = {
   get tokenQr2() {
     return variable('E2E_TOKEN_QR_2')
   },
+  /** Sofía y Tomás (2.º A): carnets solo para el escáner sin conexión (F12b-1). */
+  get tokenQr3() {
+    return variable('E2E_TOKEN_QR_3')
+  },
+  get tokenQr4() {
+    return variable('E2E_TOKEN_QR_4')
+  },
 }
 
 /** Inicia sesión por la pantalla de ingreso y espera el inicio. */
