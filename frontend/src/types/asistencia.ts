@@ -69,6 +69,9 @@ export type HechoResumen = {
   minutos_retraso?: number | null
   /** Solo en la salida automática (F10d): no tiene hora observada. */
   hora_programada?: string | null
+  /** Lectura del escáner registrada sin conexión (N-196) y la hora del equipo. */
+  diferido?: boolean
+  hora_dispositivo?: string | null
   autorizacion?: AutorizacionResumen | null
 }
 

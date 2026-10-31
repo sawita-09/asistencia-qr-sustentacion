@@ -1,6 +1,17 @@
-import { Camera, CameraOff, Clock, LogIn, LogOut, ScanLine, SwitchCamera } from 'lucide-react'
+import {
+  Camera,
+  CameraOff,
+  Clock,
+  CloudOff,
+  LogIn,
+  LogOut,
+  ScanLine,
+  Send,
+  SwitchCamera,
+} from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
+import { useCuenta } from '../../auth/contexto'
 import { Aviso } from '../../components/Aviso'
 import { Boton } from '../../components/Boton'
 import { Insignia } from '../../components/Insignia'
@@ -17,6 +28,8 @@ import {
   tonoDeResultado,
 } from './escaneo'
 import { useCamara, useCamarasDisponibles, type LadoCamara } from './useCamara'
+import type { ElementoCola } from './colaEscaner'
+import { useEnLinea } from './useEnLinea'
 import { useEscaneo, type Escaneo } from './useEscaneo'
 
 const HORA = new Intl.DateTimeFormat('es-PE', { timeStyle: 'medium', timeZone: 'America/Lima' })
@@ -43,6 +56,8 @@ export const MENSAJE_CODIGO_AJENO = 'El código leído no es un carnet del siste
  * resultado sin pedir confirmación (RF-ASI-02). ADMIN y AUXILIAR.
  */
 export function EscanerPage() {
+  const cuenta = useCuenta()
+  const enLinea = useEnLinea()
   const [modo, setModo] = useState<ModoEscaner | null>(null)
   const [camaraActiva, setCamaraActiva] = useState(false)
   const [errorCamara, setErrorCamara] = useState<string | null>(null)
@@ -55,7 +70,16 @@ export function EscanerPage() {
     async (senal) => (await servicioOrganizacion.listarVersionesHorario(senal))[0] ?? null,
   )
   const video = useRef<HTMLVideoElement>(null)
-  const { escaneos, escanear, reintentar, limpiar } = useEscaneo(modo)
+  const {
+    escaneos,
+    escanear,
+    limpiar,
+    pendientes,
+    vencidos,
+    otrasCuentas,
+    enviarAhora,
+    descartarVencido,
+  } = useEscaneo(modo, cuenta.id)
   const [ignorado, setIgnorado] = useState<string | null>(null)
   const recibirRef = useRef<(texto: string) => void>(() => {})
 
@@ -145,6 +169,18 @@ export function EscanerPage() {
             Horario general; un aula con horario especial puede diferir.
           </span>
         </section>
+      ) : null}
+
+      {!enLinea || pendientes > 0 || otrasCuentas > 0 ? (
+        <EstadoSinConexion
+          enLinea={enLinea}
+          pendientes={pendientes}
+          otrasCuentas={otrasCuentas}
+          alEnviar={() => void enviarAhora()}
+        />
+      ) : null}
+      {vencidos.length > 0 ? (
+        <LecturasVencidas vencidos={vencidos} alDescartar={descartarVencido} />
       ) : null}
 
       <div
@@ -241,7 +277,7 @@ export function EscanerPage() {
         >
           {ignorado ? <Aviso tipo="aviso">{ignorado}</Aviso> : null}
           {ultimo ? (
-            <TarjetaEscaneo escaneo={ultimo} grande alReintentar={reintentar} />
+            <TarjetaEscaneo escaneo={ultimo} grande />
           ) : (
             <p className="rounded-lg border border-dashed border-borde bg-superficie p-8 text-center text-sm text-texto-suave">
               Todavía no hay lecturas.
@@ -258,7 +294,7 @@ export function EscanerPage() {
               <ul className="flex flex-col gap-2">
                 {escaneos.slice(1).map((e) => (
                   <li key={e.id}>
-                    <TarjetaEscaneo escaneo={e} alReintentar={reintentar} />
+                    <TarjetaEscaneo escaneo={e} />
                   </li>
                 ))}
               </ul>
@@ -270,15 +306,101 @@ export function EscanerPage() {
   )
 }
 
-function TarjetaEscaneo({
-  escaneo,
-  grande = false,
-  alReintentar,
+function plural(n: number, uno: string, varios: string) {
+  return `${n} ${n === 1 ? uno : varios}`
+}
+
+/** Estado de la conexión y de la cola local (N-195). Nunca muestra lo pendiente como registrado. */
+function EstadoSinConexion({
+  enLinea,
+  pendientes,
+  otrasCuentas,
+  alEnviar,
 }: {
-  escaneo: Escaneo
-  grande?: boolean
-  alReintentar: (id: string) => void
+  enLinea: boolean
+  pendientes: number
+  otrasCuentas: number
+  alEnviar: () => void
 }) {
+  return (
+    <section
+      aria-label="Lecturas sin conexión"
+      className="flex flex-wrap items-center gap-3 rounded-lg border-2 border-aviso bg-aviso-suave px-4 py-3 text-sm text-texto"
+    >
+      <CloudOff className="size-5 shrink-0 text-aviso" aria-hidden="true" />
+      <div className="min-w-0 flex-1">
+        {!enLinea ? (
+          <p className="font-semibold">
+            Sin conexión: las lecturas se guardan en este equipo y se envían solas al volver la red.
+          </p>
+        ) : null}
+        {pendientes > 0 ? (
+          <p>
+            {plural(pendientes, 'lectura pendiente de enviar', 'lecturas pendientes de enviar')}.
+            Todavía no están registradas.
+          </p>
+        ) : null}
+        {otrasCuentas > 0 ? (
+          <p className="text-xs text-texto-suave">
+            {plural(
+              otrasCuentas,
+              'lectura pendiente de otra cuenta',
+              'lecturas pendientes de otra cuenta',
+            )}{' '}
+            en este equipo: solo esa cuenta puede enviarlas.
+          </p>
+        ) : null}
+      </div>
+      {pendientes > 0 ? (
+        <Boton variante="secundario" onClick={alEnviar} disabled={!enLinea}>
+          <Send className="size-4" aria-hidden="true" />
+          Enviar ahora
+        </Boton>
+      ) : null}
+    </section>
+  )
+}
+
+/** Lecturas de un día anterior: no se envían (N-197); se cargan a mano y se descartan. */
+function LecturasVencidas({
+  vencidos,
+  alDescartar,
+}: {
+  vencidos: ElementoCola[]
+  alDescartar: (id: string) => void
+}) {
+  return (
+    <section
+      aria-label="Lecturas vencidas"
+      className="flex flex-col gap-2 rounded-lg border border-borde bg-superficie p-4 text-sm"
+    >
+      <p className="font-semibold text-texto">Lecturas de otro día que no llegaron a enviarse</p>
+      <p className="text-xs text-texto-suave">
+        Ya no se envían. Si sabes de quién son, cárgalas en Registro manual (contingencia) y
+        descártalas.
+      </p>
+      <ul className="divide-y divide-borde">
+        {vencidos.map((e) => (
+          <li key={e.id} className="flex items-center justify-between gap-2 py-1">
+            <span>
+              {e.modo === 'INGRESO' ? 'Ingreso' : 'Salida'} · {e.fecha} ·{' '}
+              {HORA.format(new Date(e.hora))}
+            </span>
+            <Boton
+              variante="texto"
+              className="min-h-8 px-2 text-xs"
+              onClick={() => alDescartar(e.id)}
+            >
+              Descartar
+            </Boton>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function TarjetaEscaneo({ escaneo, grande = false }: { escaneo: Escaneo; grande?: boolean }) {
   const { estado } = escaneo
   const borde =
     estado.fase === 'ok'
@@ -306,16 +428,25 @@ function TarjetaEscaneo({
               <p className={`mt-1 font-medium ${grande ? 'text-xl' : 'text-sm'}`}>
                 {describirResultado(estado.resultado)}
               </p>
+              {estado.resultado.hecho?.diferido && estado.resultado.hecho.hora_dispositivo ? (
+                <p className="text-xs text-texto-suave">
+                  Registrado sin conexión · hora del equipo{' '}
+                  {HORA.format(new Date(estado.resultado.hecho.hora_dispositivo))}
+                </p>
+              ) : null}
             </>
           ) : estado.fase === 'enviando' ? (
             <p className="text-sm text-texto-suave">Registrando…</p>
+          ) : estado.fase === 'pendiente' ? (
+            <>
+              <p className="font-medium text-aviso">
+                {escaneo.modo === 'INGRESO' ? 'Ingreso' : 'Salida'} leído a las{' '}
+                {HORA.format(new Date(escaneo.momento))}
+              </p>
+              <p className="text-sm text-texto-suave">{estado.mensaje}</p>
+            </>
           ) : (
-            <p
-              className={`font-medium ${estado.fase === 'rechazado' ? 'text-peligro' : 'text-aviso'}`}
-            >
-              {estado.fase === 'rechazado' ? 'Rechazado: ' : 'Incierto: '}
-              {estado.mensaje}
-            </p>
+            <p className="font-medium text-peligro">Rechazado: {estado.mensaje}</p>
           )}
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1 text-xs text-texto-suave">
@@ -325,14 +456,8 @@ function TarjetaEscaneo({
               {ETIQUETA_RESULTADO[estado.resultado.resultado]}
             </Insignia>
           ) : null}
-          {estado.fase === 'incierto' ? (
-            <Boton
-              variante="secundario"
-              className="min-h-8 px-2 text-xs"
-              onClick={() => alReintentar(escaneo.id)}
-            >
-              Reintentar
-            </Boton>
+          {estado.fase === 'pendiente' ? (
+            <Insignia tono="aviso">Pendiente de enviar</Insignia>
           ) : null}
         </div>
       </div>

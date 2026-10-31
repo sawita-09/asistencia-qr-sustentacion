@@ -1,0 +1,67 @@
+import { afterEach, describe, expect, test } from 'vitest'
+
+import {
+  encolar,
+  fechaEscolar,
+  leerCola,
+  pendientesDeOtrasCuentas,
+  quitarDeCola,
+  separarVencidos,
+  type ElementoCola,
+} from './colaEscaner'
+
+const UNO: ElementoCola = {
+  id: 'op-1',
+  token: 'TOKENAAAAAAAAAAAAAAAAAAAA',
+  modo: 'INGRESO',
+  hora: '2026-10-30T12:41:05.000Z',
+  fecha: '2026-10-30',
+}
+
+afterEach(() => localStorage.clear())
+
+describe('cola local del escáner (N-195, N-197)', () => {
+  test('el día escolar se cuenta en la hora de Lima', () => {
+    expect(fechaEscolar(new Date('2026-10-30T04:59:00Z'))).toBe('2026-10-29')
+    expect(fechaEscolar(new Date('2026-10-30T05:00:00Z'))).toBe('2026-10-30')
+  })
+
+  test('cada cuenta tiene su propia cola, guardada en el equipo y en orden', () => {
+    expect(encolar('cuenta-1', UNO)).toBe(true)
+    expect(encolar('cuenta-1', { ...UNO, id: 'op-2', token: 'TOKENBBBBBBBBBBBBBBBBBBBB' })).toBe(
+      true,
+    )
+    expect(leerCola('cuenta-1').map((e) => e.id)).toEqual(['op-1', 'op-2'])
+    expect(leerCola('cuenta-2')).toEqual([])
+    expect(pendientesDeOtrasCuentas('cuenta-2')).toBe(2)
+    expect(pendientesDeOtrasCuentas('cuenta-1')).toBe(0)
+  })
+
+  test('un carnet ya pendiente con el mismo modo no se vuelve a encolar; con el otro modo sí', () => {
+    encolar('cuenta-1', UNO)
+    expect(encolar('cuenta-1', { ...UNO, id: 'op-3' })).toBe(false)
+    expect(encolar('cuenta-1', { ...UNO, id: 'op-4', modo: 'SALIDA' })).toBe(true)
+    expect(leerCola('cuenta-1')).toHaveLength(2)
+  })
+
+  test('se quita un elemento por su clave', () => {
+    encolar('cuenta-1', UNO)
+    encolar('cuenta-1', { ...UNO, id: 'op-2', token: 'TOKENBBBBBBBBBBBBBBBBBBBB' })
+    quitarDeCola('cuenta-1', 'op-1')
+    expect(leerCola('cuenta-1').map((e) => e.id)).toEqual(['op-2'])
+  })
+
+  test('lo de otro día vence y no se envía', () => {
+    const ayer = { ...UNO, id: 'op-0', fecha: '2026-10-29' }
+    const { vigentes, vencidos } = separarVencidos([ayer, UNO], '2026-10-30')
+    expect(vigentes.map((e) => e.id)).toEqual(['op-1'])
+    expect(vencidos.map((e) => e.id)).toEqual(['op-0'])
+  })
+
+  test('un contenido dañado en el equipo se ignora sin romper el escáner', () => {
+    localStorage.setItem('escaner.cola.cuenta-1', '{no es json')
+    expect(leerCola('cuenta-1')).toEqual([])
+    localStorage.setItem('escaner.cola.cuenta-1', JSON.stringify([{ id: 1 }, UNO]))
+    expect(leerCola('cuenta-1')).toEqual([UNO])
+  })
+})

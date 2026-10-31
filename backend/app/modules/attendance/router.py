@@ -45,6 +45,15 @@ def _parametros(**valores: Any) -> dict[str, Any]:
     return {clave: _texto(valor) for clave, valor in valores.items()}
 
 
+def _parametros_qr(datos: IngresoQrEntrada | SalidaQrEntrada) -> dict[str, Any]:
+    """La hora del dispositivo solo viaja si la lectura viene de la cola (N-196); en línea
+    la RPC usa la hora del servidor."""
+    parametros = _parametros(p_operation_id=datos.operation_id, p_token=datos.token)
+    if datos.hora_dispositivo is not None:
+        parametros["p_hora_dispositivo"] = datos.hora_dispositivo.isoformat()
+    return parametros
+
+
 @router.post("/ingresos/qr", status_code=status.HTTP_201_CREATED)
 async def ingreso_qr(
     datos: IngresoQrEntrada, cliente: Cliente, token: Token, request_id: RequestId
@@ -52,7 +61,7 @@ async def ingreso_qr(
     """Escaneo de ingreso. El servidor decide hora, ventana y clasificación (RF-ASI-03)."""
     resultado = await cliente.rpc(
         "asistencia_ingreso_qr",
-        _parametros(p_operation_id=datos.operation_id, p_token=datos.token),
+        _parametros_qr(datos),
         token,
         request_id,
     )
@@ -86,7 +95,7 @@ async def salida_qr(
 ) -> ResultadoAsistencia:
     resultado = await cliente.rpc(
         "asistencia_salida_qr",
-        _parametros(p_operation_id=datos.operation_id, p_token=datos.token),
+        _parametros_qr(datos),
         token,
         request_id,
     )

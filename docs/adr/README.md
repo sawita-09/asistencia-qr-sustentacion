@@ -18,3 +18,4 @@ Cada decisión importante se registra en un archivo `ADR-NN-tema.md`. Una decisi
 | [ADR-12](ADR-12-cuentas-separadas.md) | Cuentas separadas para personal y familia (**sustituido por ADR-14**) |
 | [ADR-13](ADR-13-validacion-de-formularios.md) | Validación de formularios en el cliente (**propuesto**) |
 | [ADR-14](ADR-14-una-cuenta-con-perfil-familiar.md) | Una sola cuenta para quien es personal y apoderado |
+| [ADR-15](ADR-15-cola-local-del-escaner.md) | Cola local del escáner sin conexión |

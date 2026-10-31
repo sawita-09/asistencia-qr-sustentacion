@@ -133,7 +133,7 @@ select throws_ok(format($$ select api.asistencia_salida_manual(gen_random_uuid()
 select is(pg_temp.estado(:'e1', pg_temp.hoy()), 'QR/TARDANZA', 'la salida no cambia la clasificación del ingreso (RF-REP-04)');
 select pg_temp.actuar_como_postgres();
 select is((select count(*)::int from app.estado_diario_historial where estudiante_id = :'e1'), 1, 'el historial del estado guarda cada recálculo');
-select ok(not has_function_privilege('anon', 'api.asistencia_ingreso_qr(uuid, text)', 'EXECUTE'), 'anon no registra asistencia');
+select ok(not has_function_privilege('anon', 'api.asistencia_ingreso_qr(uuid, text, timestamptz)', 'EXECUTE'), 'anon no registra asistencia');
 
 select * from finish();
 rollback;

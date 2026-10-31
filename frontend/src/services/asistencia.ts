@@ -38,14 +38,22 @@ const conOperacion = (operationId: string, datos: object) => ({
 
 /** Contratos: backend/app/modules/attendance/router.py. Los escaneos usan un plazo corto (RNF-06). */
 export const servicioAsistencia = {
-  ingresoQr: (operationId: string, token: string) =>
+  /** `horaDispositivo` solo para lecturas de la cola sin conexión (N-196). */
+  ingresoQr: (operationId: string, token: string, horaDispositivo?: string) =>
     solicitar<ResultadoAsistencia>('POST', '/asistencia/ingresos/qr', {
-      ...conOperacion(operationId, { token }),
+      ...conOperacion(
+        operationId,
+        horaDispositivo === undefined ? { token } : { token, hora_dispositivo: horaDispositivo },
+      ),
       plazoMs: 8_000,
     }),
-  salidaQr: (operationId: string, token: string) =>
+  /** `horaDispositivo` solo para lecturas de la cola sin conexión (N-196). */
+  salidaQr: (operationId: string, token: string, horaDispositivo?: string) =>
     solicitar<ResultadoAsistencia>('POST', '/asistencia/salidas/qr', {
-      ...conOperacion(operationId, { token }),
+      ...conOperacion(
+        operationId,
+        horaDispositivo === undefined ? { token } : { token, hora_dispositivo: horaDispositivo },
+      ),
       plazoMs: 8_000,
     }),
   ingresoManual: (operationId: string, datos: DatosIngresoManual) =>

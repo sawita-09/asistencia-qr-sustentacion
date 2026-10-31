@@ -68,6 +68,24 @@ async function elegirEstudiante() {
 afterEach(() => vi.restoreAllMocks())
 
 describe('CorreccionPage', () => {
+  test('un ingreso leído sin conexión se marca con la hora del equipo (N-196)', async () => {
+    vi.spyOn(servicioCorrecciones, 'dia').mockResolvedValue(
+      dia({
+        hechos: [
+          {
+            ...HECHO,
+            origen: 'QR' as never,
+            diferido: true,
+            hora_dispositivo: '2026-10-20T12:20:00Z',
+          },
+        ],
+      }),
+    )
+    await elegirEstudiante()
+    expect(await screen.findByText('Sin conexión')).toBeInTheDocument()
+    expect(screen.getByText(/hora del equipo/)).toBeInTheDocument()
+  })
+
   test('regularizar exige elegir la clasificación (nada preseleccionado) y el fundamento', async () => {
     vi.spyOn(servicioCorrecciones, 'dia').mockResolvedValue(dia())
     const regularizar = vi.spyOn(servicioCorrecciones, 'regularizar').mockResolvedValue(dia())

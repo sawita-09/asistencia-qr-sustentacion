@@ -33,11 +33,20 @@ Administrador y auxiliar.
 - **Duplicado**: ese carnet ya tenía ingreso (o salida) hoy; no se crea otro.
 - **Rechazado** (con motivo): fuera de la ventana del QR, suspensión activa, bloqueo
   administrativo o carnet revocado. Si corresponde, usa **Registro manual**.
-- **Incierto**: no hubo respuesta de la red. **Vuelve a leer el carnet**: si ya se había
-  registrado, saldrá como duplicado; nunca se crea dos veces.
+- **Pendiente de enviar**: no hubo respuesta del servidor o no hay conexión. La lectura se
+  guarda en **este equipo** con la hora en que la leíste y **todavía no está registrada**. Se
+  envía sola cuando vuelve la red (o con **Enviar ahora**); no se duplica.
+- **Registrado sin conexión**: una lectura de la cola ya llegó al servidor. Se clasificó con la
+  hora del equipo y queda marcada así en la relación diaria y en Corregir asistencia.
 - **«El código leído no es un carnet del sistema»**: es otro QR; revisa el carnet.
 
 ## Preguntas frecuentes
+
+- **Se cayó la red, ¿sigo escaneando?** Sí. Arriba aparece «Sin conexión» y cuántas lecturas
+  esperan. No cierres la pestaña ni recargues la página mientras no haya red. Si el reloj del
+  equipo está mal (otro día o adelantado), el servidor rechaza esas lecturas: regístralas en
+  **Registro manual**. Lo que no llegó a enviarse el mismo día aparece como «vencido»: cárgalo a
+  mano y descártalo.
 
 - **Pasó el límite del QR y llega un estudiante**: regístralo en **Registro manual**, eligiendo
   tú la clasificación.
