@@ -56,7 +56,7 @@ migraciones aplicadas en la nube (confirmado por la usuaria). `fase-09/cierre-me
 | F15e | Ayuda en la aplicación: manual para imprimir o guardar como PDF, por perfil (V3; N-189) | `fase-15e/manual` | 🔀 Fusionada (PR #34) | [F15e](F15e-manual.md) |
 | F12a | E4: limpieza autorizada de años cerrados (exportación verificada, elegibilidad N-09, seudonimización) y aviso del 70 % del límite (N-191, N-192) | `fase-12a/limpieza` | 🔀 Fusionada (PR #35), migración en la nube | [F12a](F12a-limpieza.md) |
 | F12b-1 | E4: escáner sin conexión, cola local con la hora del dispositivo marcada como diferida (RF-OFF-01, N-194 a N-197, ADR-15) | `fase-12b/cola-escaner` | 🔀 Fusionada (PR #36), migración en la nube | [F12b-1](F12b-cola-escaner.md) |
-| F12b-2 | E4: arranque de la aplicación sin red: caché del armazón y solo el escáner sin conexión (N-198 a N-201, ADR-16) | `fase-12b/arranque-sin-red` | 🔄 En curso | — |
+| F12b-2 | E4: arranque de la aplicación sin red: caché del armazón y solo el escáner sin conexión (N-198 a N-201, ADR-16) | `fase-12b/arranque-sin-red` | ✅ Cerrada; falta el PR (sin migraciones) | [F12b-2](F12b-arranque-sin-red.md) |
 
 ## Cómo se actualiza
 

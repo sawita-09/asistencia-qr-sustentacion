@@ -1190,7 +1190,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-198 | **Caché del armazón (decidido el 30-10-2026, F12b-2, ADR-16):** el service worker guarda solo los archivos de la compilación (`index.html`, JS y CSS con huella, íconos, escudo y manifiesto), una caché por compilación, y borra las viejas. Nunca guarda la API, Supabase ni datos, ni las capturas de la ayuda. Se registra al iniciar la aplicación para todos y sigue mostrando los avisos |
 | N-199 | **Sin red solo abre el escáner (decidido el 30-10-2026, F12b-2):** el equipo guarda la última cuenta de administrador o auxiliar confirmada por el servidor (id, nombres, apellidos, tipo, roles, vencimiento y plazo; nunca contraseñas, tokens ni correo) y la borra al cerrar sesión o si el servidor la rechaza. Si la cuenta no se puede confirmar por falta de red (no por un rechazo), la aplicación entra en modo **«Sin conexión»**: abre el escáner con un aviso visible y cualquier otra pantalla dice **«Necesita conexión»** |
 | N-200 | **Límite del modo sin conexión (decidido el 30-10-2026, F12b-2, RF-ACC-05):** vale mientras no pase **una hora sin actividad humana en el equipo** (el mismo reloj de la página abierta: el más reciente entre el vencimiento confirmado por el servidor y la última actividad compartida entre pestañas). Después hay que ingresar, y eso exige red |
-| N-201 | **Al volver la red (decidido el 30-10-2026, F12b-2):** se confirma la sesión con el servidor (al recuperar la conexión y cada 30 s). Si la rechaza (por ejemplo, porque el corte duró más de una hora y no recibió la actividad), se pide ingresar y la cola se conserva para la misma cuenta (N-195); si sigue vigente, todo vuelve a la normalidad y la cola se envía sola |
+| N-201 | **Al volver la red (decidido el 30-10-2026, F12b-2):** se confirma la sesión con el servidor (al recuperar la conexión y cada 30 s). Si la rechaza (por ejemplo, porque el corte duró más de una hora y no recibió la actividad), se pide ingresar y la cola se conserva para la misma cuenta (N-195); si sigue vigente, todo vuelve a la normalidad y la cola se envía sola. **Cerrar sesión sin red** cierra en el equipo y deja el cierre pendiente: se completa en el servidor al volver la red, antes de abrir ninguna sesión (RF-ACC-06) |
 
 **Abiertos**
 
@@ -1225,7 +1225,7 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-187…).
 
 ### v2.47 — 30 de octubre de 2026
 
-- Reglas del arranque sin red (**F12b-2**, RF-OFF-01 precisado, **ADR-16**, amplía ADR-15): caché solo del armazón (**N-198**), última cuenta conocida y solo el escáner sin red (**N-199**), límite de una hora sin actividad en el equipo (**N-200**, opción elegida por la usuaria) y confirmación con el servidor al volver la red (**N-201**). Siguiente pendiente: **N-202**.
+- Reglas del arranque sin red (**F12b-2**, RF-OFF-01 precisado, **ADR-16**, amplía ADR-15): caché solo del armazón (**N-198**), última cuenta conocida y solo el escáner sin red (**N-199**), límite de una hora sin actividad en el equipo (**N-200**, opción elegida por la usuaria) y confirmación con el servidor al volver la red, con el cierre de sesión sin red completado entonces (**N-201**). Siguiente pendiente: **N-202**.
 
 ### v2.46 — 30 de octubre de 2026
 

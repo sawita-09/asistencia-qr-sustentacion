@@ -41,6 +41,15 @@ recargar o al abrir el sistema sin conexión el navegador no encuentra nada. Hay
 6. **Al volver la red se confirma la sesión con el servidor** (evento del navegador e intento
    cada 30 s). Si el servidor la rechaza, se pide ingresar y la cola se conserva para la misma
    cuenta (N-195); si sigue vigente, todo vuelve a la normalidad y la cola se envía sola.
+7. **Al confirmar la sesión no se espera a Auth más de 1,5 s** si el navegador sabe que no hay
+   red, o 5 s si no lo sabe (wifi conectado sin internet): sin red, Supabase reintenta renovar
+   un token vencido hasta unos 30 s. Pasado el plazo se trata como falta de red; no se cierra
+   nada. Las llamadas a la API no tienen ese plazo: un pedido sin token recibiría un 401 y
+   cerraría la sesión sin motivo.
+8. **Cerrar sesión sin red queda pendiente** (cambio de operador, RF-ACC-06): sin red el servidor
+   no se entera, y Supabase no borra su sesión si el token venció, así que al volver la red la
+   cuenta anterior se abriría sola. El equipo guarda una marca y, al arrancar con red o antes de
+   ingresar con otra cuenta, primero cierra esa sesión en el servidor, sin abrir ninguna.
 
 ## Opciones descartadas
 
@@ -64,3 +73,5 @@ recargar o al abrir el sistema sin conexión el navegador no encuentra nada. Hay
   que con red.
 - Cada compilación nueva reemplaza la caché; el sitio publicado no cambia sus cabeceras (`sw.js`
   sigue sin caché del navegador) ni su CSP.
+- La copia se busca sin tener en cuenta `Vary`: un servidor que responde `Vary: Origin` dejaría
+  sin copia los scripts de módulo, que el navegador pide con `Origin`.
