@@ -30,6 +30,11 @@ const MENSAJE_CREDENCIALES = 'Correo o contraseña incorrectos.'
 const MENSAJE_INACTIVIDAD = 'La sesión venció por inactividad. Inicia sesión nuevamente.'
 /** Sin conexión, cada cuánto se intenta confirmar la sesión (además del evento del navegador). */
 const INTERVALO_RECONEXION_MS = 30_000
+/**
+ * Al confirmar la sesión no se espera a Auth más de esto: sin red, Supabase reintenta renovar un
+ * token vencido hasta unos 30 s. Menos si el navegador ya sabe que no hay red.
+ */
+const PLAZO_AUTH_MS = { sinRed: 1_500, conRed: 5_000 }
 
 function mensajeDeAuth(codigo: string | undefined): string {
   switch (codigo) {
@@ -48,6 +53,20 @@ function mensajeDeAuth(codigo: string | undefined): string {
 async function tokenActual(): Promise<string | null> {
   const { data } = await supabase.auth.getSession()
   return data.session?.access_token ?? null
+}
+
+/** La sesión guardada por Auth, o 'plazo' si no respondió a tiempo (no cierra nada). */
+async function sesionDeAuth() {
+  const plazo = navigator.onLine === false ? PLAZO_AUTH_MS.sinRed : PLAZO_AUTH_MS.conRed
+  let temporizador: ReturnType<typeof setTimeout> | undefined
+  const vencido = new Promise<'plazo'>((listo) => {
+    temporizador = setTimeout(() => listo('plazo'), plazo)
+  })
+  try {
+    return await Promise.race([supabase.auth.getSession(), vencido])
+  } finally {
+    clearTimeout(temporizador)
+  }
 }
 
 /** No hubo respuesta del servidor: el fallo no dice nada de la sesión (N-199). */
@@ -139,8 +158,17 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
         setSesion({ estado: 'anonimo', aviso: null })
         return
       }
-      const { data, error: errorAuth } = await supabase.auth.getSession()
+      const auth = await sesionDeAuth()
       if (!sigue()) return
+      if (auth === 'plazo') {
+        if (abrirSinConexion()) return
+        setSesion({
+          estado: 'error',
+          mensaje: 'No hay conexión con el servidor. Revisa la red e intenta nuevamente.',
+        })
+        return
+      }
+      const { data, error: errorAuth } = auth
       if (!data.session?.access_token) {
         // Sin red, Supabase no puede renovar un token vencido y responde sin sesión.
         if (isAuthRetryableFetchError(errorAuth) && abrirSinConexion()) return
@@ -265,10 +293,15 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     // Este celular deja de recibir avisos (N-159), mientras la sesión sigue vigente.
     await desactivarEsteDispositivo()
     // Primero el servidor (marca la sesión como cerrada); luego Auth en este navegador. Sin red
-    // queda pendiente: se completa al volver la red, antes de abrir ninguna sesión.
-    await servicioSesion.cerrar().catch((error: unknown) => {
-      if (esFaltaDeRed(error)) marcarCierrePendiente()
-    })
+    // queda pendiente: se completa al volver la red, antes de abrir ninguna sesión. En modo sin
+    // conexión ni se intenta: pedir el token a Auth puede tardar hasta 30 s.
+    if (sesionRef.current.estado === 'sin_conexion') {
+      marcarCierrePendiente()
+    } else {
+      await servicioSesion.cerrar().catch((error: unknown) => {
+        if (esFaltaDeRed(error)) marcarCierrePendiente()
+      })
+    }
     setSesion({
       estado: 'anonimo',
       aviso: { tipo: 'info', texto: MENSAJE_SESION_CERRADA },
