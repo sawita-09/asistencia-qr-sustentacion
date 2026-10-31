@@ -2,8 +2,9 @@ import { ChevronsLeft, ChevronsRight, IdCard, LogOut, Menu, X } from 'lucide-rea
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 
-import { tieneAlgunRol, useCuenta, useSesion } from '../auth/contexto'
+import { tieneAlgunRol, useCuenta, useSesion, useSinConexion } from '../auth/contexto'
 import { BotonAyuda } from '../ayuda/BotonAyuda'
+import { Aviso } from '../components/Aviso'
 import { RecorridosDeCuenta } from '../ayuda/RecorridosDeCuenta'
 import { Escudo } from '../components/Escudo'
 import { useConsulta } from '../hooks/useConsulta'
@@ -31,6 +32,8 @@ function iniciales(nombres: string, apellidos: string): string {
 export function LayoutAutenticado() {
   const cuenta = useCuenta()
   const { cerrarSesion } = useSesion()
+  // N-199: sin conexión solo funciona el escáner; los contadores y avisos esperan a la red.
+  const sinConexion = useSinConexion()
   const navegar = useNavigate()
   const ubicacion = useLocation()
   const [cerrando, setCerrando] = useState(false)
@@ -42,19 +45,21 @@ export function LayoutAutenticado() {
     elementos: g.elementos.filter((e) => tieneAlgunRol(cuenta.roles, e.roles)),
   })).filter((g) => g.elementos.length > 0)
   // N-93: incidencias que el auxiliar puede asumir; se revisa al cambiar de pantalla.
-  const esAuxiliar = tieneAlgunRol(cuenta.roles, ['AUXILIAR'])
+  const esAuxiliar = tieneAlgunRol(cuenta.roles, ['AUXILIAR']) && !sinConexion
   const porAsumir = useConsulta(
     `incidencias-contador:${ubicacion.pathname}:${esAuxiliar}`,
     (senal) => (esAuxiliar ? servicioIncidencias.contador(senal) : Promise.resolve(null)),
   )
   // N-125: solicitudes de apoderados pendientes (administrador y auxiliar).
   const gestiona = tieneAlgunRol(cuenta.roles, ['ADMIN', 'AUXILIAR'])
-  const solicitudes = useConsulta(`vinculos-contador:${ubicacion.pathname}:${gestiona}`, (senal) =>
-    gestiona ? servicioVinculos.contador(senal) : Promise.resolve(null),
+  const consultaGestion = gestiona && !sinConexion
+  const solicitudes = useConsulta(
+    `vinculos-contador:${ubicacion.pathname}:${consultaGestion}`,
+    (senal) => (consultaGestion ? servicioVinculos.contador(senal) : Promise.resolve(null)),
   )
   // N-180: casos en revisión abiertos (la bandeja ya los cuenta; se pide una sola fila).
-  const casos = useConsulta(`casos-contador:${ubicacion.pathname}:${gestiona}`, (senal) =>
-    gestiona
+  const casos = useConsulta(`casos-contador:${ubicacion.pathname}:${consultaGestion}`, (senal) =>
+    consultaGestion
       ? servicioCorrecciones.casos({ estado: 'ABIERTO', limite: 1, desplazamiento: 0 }, senal)
       : Promise.resolve(null),
   )
@@ -287,7 +292,7 @@ export function LayoutAutenticado() {
 
           <div className="ml-auto flex items-center gap-3">
             <BotonAyuda base="/ayuda" />
-            <PanelAvisos />
+            {sinConexion ? null : <PanelAvisos />}
 
             <div className="flex items-center gap-3">
               <div className="hidden min-w-0 text-right leading-tight sm:block">
@@ -310,6 +315,14 @@ export function LayoutAutenticado() {
         </header>
 
         <main className="min-w-0 flex-1 p-4 md:p-8">
+          {sinConexion ? (
+            <div className="mb-4">
+              <Aviso tipo="aviso">
+                Sin conexión: solo funciona el escáner. Las lecturas quedan pendientes y se envían
+                solas cuando vuelve la red.
+              </Aviso>
+            </div>
+          ) : null}
           <Outlet />
         </main>
         {/* Recorrido guiado al primer ingreso (N-188); en el celular abre el menú para señalarlo. */}

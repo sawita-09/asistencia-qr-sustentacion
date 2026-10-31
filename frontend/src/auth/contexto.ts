@@ -14,6 +14,8 @@ export type EstadoSesion =
   | { estado: 'cargando' }
   | { estado: 'anonimo'; aviso: AvisoSesion | null }
   | { estado: 'autenticado'; cuenta: CuentaActual }
+  /** Sin red y con la última cuenta conocida (N-199): solo abre el escáner. */
+  | { estado: 'sin_conexion'; cuenta: CuentaActual }
   | { estado: 'error'; mensaje: string }
 
 export type ValorSesion = {
@@ -37,13 +39,18 @@ export function useSesion(): ValorSesion {
   return valor
 }
 
-/** Cuenta autenticada (solo dentro de rutas protegidas). */
+/** Cuenta autenticada o, sin red, la última conocida (solo dentro de rutas protegidas). */
 export function useCuenta(): CuentaActual {
   const { sesion } = useSesion()
-  if (sesion.estado !== 'autenticado') {
+  if (sesion.estado !== 'autenticado' && sesion.estado !== 'sin_conexion') {
     throw new Error('useCuenta requiere una sesión autenticada.')
   }
   return sesion.cuenta
+}
+
+/** Modo «Sin conexión» (N-199): solo el escáner funciona y no se consulta al servidor. */
+export function useSinConexion(): boolean {
+  return useSesion().sesion.estado === 'sin_conexion'
 }
 
 /** Solo adapta la interfaz: la autorización real la decide el servidor. */

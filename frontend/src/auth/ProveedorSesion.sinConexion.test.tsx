@@ -5,10 +5,23 @@
  */
 import { AuthRetryableFetchError } from '@supabase/supabase-js'
 import { act, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 const avisos = vi.hoisted(() => ({ desactivarEsteDispositivo: vi.fn(async () => {}) }))
 vi.mock('../services/avisos', () => avisos)
+
+// El aviso «el servidor terminó la sesión» que el proveedor entrega a la API (p. ej., al enviar la cola).
+const capturado = vi.hoisted(() => ({ alTerminarSesion: null as null | ((e: unknown) => void) }))
+vi.mock('../services/api', async (original) => {
+  const real = await original<typeof import('../services/api')>()
+  return {
+    ...real,
+    configurarApi: (cambios: Parameters<typeof real.configurarApi>[0]) => {
+      if (cambios.alTerminarSesion) capturado.alTerminarSesion = cambios.alTerminarSesion as never
+      real.configurarApi(cambios)
+    },
+  }
+})
 
 import { ADMIN } from '../features/organizacion/pruebas'
 import { supabase } from '../lib/supabase'
@@ -80,8 +93,12 @@ function prepararAuth({ token = true, sinRedParaRenovar = false } = {}) {
   return vi.spyOn(supabase.auth, 'signOut').mockResolvedValue({ error: null } as never)
 }
 
+/** Todos los estados por los que pasó la sesión, en orden. */
+let historial: string[] = []
+
 function Estado() {
   const { sesion, cerrarSesion } = useSesion()
+  if (historial.at(-1) !== sesion.estado) historial.push(sesion.estado)
   return (
     <div>
       <p>estado: {sesion.estado}</p>
@@ -99,6 +116,10 @@ function montar() {
     </ProveedorSesion>,
   )
 }
+
+beforeEach(() => {
+  historial = []
+})
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -172,6 +193,8 @@ describe('límite: una hora sin actividad en el equipo (N-200)', () => {
     prepararAuth({ token: false, sinRedParaRenovar: true })
     montar()
     expect(await screen.findByText('estado: anonimo')).toBeInTheDocument()
+    // Ni por un instante: el escáner encendería la cámara y enviaría la cola.
+    expect(historial).toEqual(['cargando', 'anonimo'])
     expect(
       screen.getByText('La sesión venció por inactividad. Inicia sesión nuevamente.'),
     ).toBeInTheDocument()
@@ -262,6 +285,59 @@ describe('al volver la red (N-201)', () => {
       vi.advanceTimersByTime(1_000)
     })
     expect(await screen.findByText('estado: autenticado')).toBeInTheDocument()
+  })
+
+  test('si el servidor rechaza la sesión al enviar la cola, pide ingresar', async () => {
+    recordarCuenta(auxiliar())
+    prepararAuth()
+    vi.spyOn(servicioSesion, 'yo').mockRejectedValue(errorDeRed())
+    montar()
+    expect(await screen.findByText('estado: sin_conexion')).toBeInTheDocument()
+    await act(async () => {
+      capturado.alTerminarSesion?.(sesionRechazada())
+    })
+    expect(await screen.findByText('estado: anonimo')).toBeInTheDocument()
+    expect(cuentaConocida()).toBeNull()
+  })
+
+  test('una confirmación que vuelve después de cerrar sesión no la reabre', async () => {
+    recordarCuenta(auxiliar())
+    prepararAuth()
+    vi.spyOn(servicioSesion, 'cerrar').mockRejectedValue(errorDeRed())
+    let responder: (cuenta: ReturnType<typeof auxiliar>) => void = () => {}
+    vi.spyOn(servicioSesion, 'yo')
+      .mockRejectedValueOnce(errorDeRed())
+      .mockImplementationOnce(() => new Promise((listo) => (responder = listo)))
+    montar()
+    expect(await screen.findByText('estado: sin_conexion')).toBeInTheDocument()
+    act(() => {
+      window.dispatchEvent(new Event('online'))
+    })
+    await act(async () => {
+      screen.getByRole('button', { name: 'cerrar' }).click()
+    })
+    expect(await screen.findByText('estado: anonimo')).toBeInTheDocument()
+    await act(async () => {
+      responder(auxiliar())
+    })
+    expect(screen.getByText('estado: anonimo')).toBeInTheDocument()
+    expect(cuentaConocida()).toBeNull()
+  })
+
+  test('una sola confirmación a la vez aunque el navegador avise dos veces', async () => {
+    recordarCuenta(auxiliar())
+    prepararAuth()
+    const yo = vi
+      .spyOn(servicioSesion, 'yo')
+      .mockRejectedValueOnce(errorDeRed())
+      .mockImplementationOnce(() => new Promise(() => {}))
+    montar()
+    expect(await screen.findByText('estado: sin_conexion')).toBeInTheDocument()
+    await act(async () => {
+      window.dispatchEvent(new Event('online'))
+      window.dispatchEvent(new Event('online'))
+    })
+    expect(yo).toHaveBeenCalledTimes(2)
   })
 
   test('sigue sin red: se queda en modo sin conexión', async () => {
@@ -377,6 +453,41 @@ describe('cerrar sesión sin red (RF-ACC-06)', () => {
     expect(cerrar.mock.invocationCallOrder[0]).toBeLessThan(
       iniciarAuth.mock.invocationCallOrder[0]!,
     )
+    expect(hayCierrePendiente()).toBe(false)
+    expect(cuentaConocida()?.id).toBe('aux-1')
+  })
+
+  test('activar la cuenta con un cierre pendiente no cierra la sesión nueva', async () => {
+    marcarCierrePendiente()
+    prepararAuth({ token: false })
+    const cerrar = vi.spyOn(servicioSesion, 'cerrar').mockRejectedValue(errorDeRed())
+    function Activacion() {
+      const { sesion, completarIngreso } = useSesion()
+      return (
+        <div>
+          <p>estado: {sesion.estado}</p>
+          <button onClick={() => void completarIngreso()}>activar</button>
+        </div>
+      )
+    }
+    render(
+      <ProveedorSesion>
+        <Activacion />
+      </ProveedorSesion>,
+    )
+    expect(await screen.findByText('estado: anonimo')).toBeInTheDocument()
+    cerrar.mockClear()
+    // El enlace de activación ya dejó en Auth la sesión de la cuenta nueva.
+    vi.spyOn(supabase.auth, 'getSession').mockResolvedValue({
+      data: { session: { access_token: 'nuevo' } },
+      error: null,
+    } as never)
+    vi.spyOn(servicioSesion, 'iniciar').mockResolvedValue(auxiliar())
+    await act(async () => {
+      screen.getByRole('button', { name: 'activar' }).click()
+    })
+    expect(await screen.findByText('estado: autenticado')).toBeInTheDocument()
+    expect(cerrar).not.toHaveBeenCalled()
     expect(hayCierrePendiente()).toBe(false)
   })
 })
