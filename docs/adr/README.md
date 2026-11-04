@@ -20,3 +20,4 @@ Cada decisión importante se registra en un archivo `ADR-NN-tema.md`. Una decisi
 | [ADR-14](ADR-14-una-cuenta-con-perfil-familiar.md) | Una sola cuenta para quien es personal y apoderado |
 | [ADR-15](ADR-15-cola-local-del-escaner.md) | Cola local del escáner sin conexión |
 | [ADR-16](ADR-16-arranque-sin-red.md) | Arranque de la aplicación sin red (amplía ADR-15) |
+| [ADR-17](ADR-17-deteccion-de-patrones-de-asistencia.md) | Detección de patrones de asistencia dentro de PostgreSQL (F14, IA) |
