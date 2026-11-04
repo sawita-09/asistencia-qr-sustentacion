@@ -1,4 +1,4 @@
-import { ClipboardPen, Search } from 'lucide-react'
+import { ClipboardPen, Clock, Search } from 'lucide-react'
 import { useState } from 'react'
 
 import { Aviso } from '../../components/Aviso'
@@ -9,6 +9,7 @@ import { Insignia } from '../../components/Insignia'
 import { Selector } from '../../components/Selector'
 import { useConsulta } from '../../hooks/useConsulta'
 import { servicioAsistencia } from '../../services/asistencia'
+import { servicioOrganizacion } from '../../services/organizacion'
 import {
   ETIQUETA_CLASIFICACION,
   type FilaRelacion,
@@ -75,6 +76,12 @@ export function RegistroManualPage() {
   const grupos = agruparPorAula(visibles)
   const aulasDelGrado = aulas.filter((a) => !grado || String(a.grado) === grado)
   const esHoy = fecha === hoyIso()
+  // N-202: el ingreso manual de hoy solo dentro de la franja del día. Se muestra la del horario
+  // general; el servidor decide con el de cada aula (y sus habilitaciones).
+  const horario = useConsulta(
+    'manual:horario',
+    async (senal) => (await servicioOrganizacion.listarVersionesHorario(senal))[0] ?? null,
+  )
 
   function registrado(resultado: ResultadoAsistencia) {
     setUltimo(resultado)
@@ -111,6 +118,25 @@ export function RegistroManualPage() {
           el botón del estudiante; usa «Más…» si quieres añadir un motivo o una nota.
         </p>
       </div>
+
+      {modo === 'INGRESO' && esHoy && horario.datos ? (
+        <p
+          role="note"
+          aria-label="Horario del ingreso manual"
+          className="flex items-start gap-2 rounded-lg border border-borde bg-superficie px-4 py-2 text-sm text-texto"
+        >
+          <Clock className="mt-0.5 size-4 shrink-0 text-primario" aria-hidden="true" />
+          <span>
+            El ingreso manual de hoy se registra de{' '}
+            <span className="font-medium">{horaCorta(horario.datos.apertura)}</span> a{' '}
+            <span className="font-medium">{horaCorta(horario.datos.fin_salida)}</span>{' '}
+            <span className="text-texto-suave">
+              (horario general; un aula con horario especial usa el suyo). Fuera de esa franja hace
+              falta una habilitación; los días anteriores se cargan a cualquier hora.
+            </span>
+          </span>
+        </p>
+      ) : null}
 
       <section
         className="flex flex-col gap-4 rounded-lg border border-borde bg-superficie p-4"

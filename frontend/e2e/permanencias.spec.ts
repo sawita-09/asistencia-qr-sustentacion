@@ -107,6 +107,15 @@ test.describe('Permanencias y pendientes de salida (F10c)', () => {
       fin_salida: '23:59',
       motivo: 'Prueba E2E de permanencias',
     })
+    // N-202: con el día de hoy ya terminado, el ingreso manual de hoy necesita una habilitación.
+    await post(admin, '/habilitaciones', {
+      operacion: 'INGRESO',
+      medio: 'MANUAL',
+      alcance: 'AULA',
+      aula_id: aulaId,
+      hasta: new Date(Date.now() + 60 * 60_000).toISOString(),
+      motivo: 'Prueba E2E de permanencias (N-202)',
+    })
     await admin.dispose()
     for (const a of Object.values(alumnos)) {
       const dni = String(94_000_000 + Math.floor(Math.random() * 999_999))
