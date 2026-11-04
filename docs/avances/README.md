@@ -56,7 +56,8 @@ migraciones aplicadas en la nube (confirmado por la usuaria). `fase-09/cierre-me
 | F15e | Ayuda en la aplicación: manual para imprimir o guardar como PDF, por perfil (V3; N-189) | `fase-15e/manual` | 🔀 Fusionada (PR #34) | [F15e](F15e-manual.md) |
 | F12a | E4: limpieza autorizada de años cerrados (exportación verificada, elegibilidad N-09, seudonimización) y aviso del 70 % del límite (N-191, N-192) | `fase-12a/limpieza` | 🔀 Fusionada (PR #35), migración en la nube | [F12a](F12a-limpieza.md) |
 | F12b-1 | E4: escáner sin conexión, cola local con la hora del dispositivo marcada como diferida (RF-OFF-01, N-194 a N-197, ADR-15) | `fase-12b/cola-escaner` | 🔀 Fusionada (PR #36), migración en la nube | [F12b-1](F12b-cola-escaner.md) |
-| F12b-2 | E4: arranque de la aplicación sin red: caché del armazón y solo el escáner sin conexión (N-198 a N-201, ADR-16) | `fase-12b/arranque-sin-red` | ✅ Cerrada; falta el PR (sin migraciones) | [F12b-2](F12b-arranque-sin-red.md) |
+| F12b-2 | E4: arranque de la aplicación sin red: caché del armazón y solo el escáner sin conexión (N-198 a N-201, ADR-16) | `fase-12b/arranque-sin-red` | 🔀 Fusionada (PR #37) | [F12b-2](F12b-arranque-sin-red.md) |
+| F16a | Tercera revisión de la usuaria: ingreso manual de hoy solo dentro del horario del día, salvo habilitación (W1; N-202) | `fase-16a/registro-en-horario` | 🔄 En curso | — |
 
 ## Cómo se actualiza
 
@@ -67,64 +68,44 @@ migraciones aplicadas en la nube (confirmado por la usuaria). `fase-09/cierre-me
 
 ## Lo que falta (para retomar en otro chat)
 
-Orden sugerido. Antes de empezar, leer `AGENTS.md` y `ESTADO_ACTUAL.md` (carpeta de trabajo,
-fuera del repositorio) y la [Base Maestra](../BASE_MAESTRA.md). Las decisiones vigentes llegan
-hasta **N-174** (Base §18; N-166 es un pendiente abierto). La rama más reciente es `fase-09b/corte-2` (sobre `main`): las fases
-nuevas parten de ella o de `main` una vez fusionada.
+Actualizado el 04-11-2026. Antes de empezar, leer `AGENTS.md` y `ESTADO_ACTUAL.md` (carpeta de
+trabajo, fuera del repositorio) y la [Base Maestra](../BASE_MAESTRA.md) vigente. Las fases nuevas
+parten de `main`.
 
-### 1. Corte 2: software completo (F9b), falta validarlo
+### 1. Desarrollo
 
-- F9b terminada (`F9b-corte-2.md`): RF-EST-10, RF-EST-09 y RF-IMP-09 con sus flujos Playwright.
-- Para **declarar el Corte 2**: validar el **Excel impreso** con el monitor y el auxiliar
-  (punto 3) y ver la CI de `fase-09b/corte-2` en verde. Luego, en la Base §15, marcar el Corte 2.
-- E2 completa (F10b a F10e). E3 en curso: F11a a F11e fusionadas; falta probar con celulares los avisos de F11e. F11f (arreglos de la revisión integral) cerrada.
+- **F16 — tercera revisión de la usuaria** (`docs/auditoria/2026-11-revision-usuaria-3.md`):
+  F16a en curso; nuevas observaciones se suman como W2, W3…
+- **F14 — IA** (N-166): solo si se aprueba con el monitor, con su ADR.
+- **F5b, bloques 2 y 3** (Inicio con datos reales y estilo uniforme): revisar primero cuánto
+  cubrió ya F13c-2 en Inicio.
+- **D02** (N-35): `contracts/openapi.json` exportado y comparado en la CI, y sobre de respuesta
+  de los comandos (§9.7).
+- **Puesta en marcha** (N-190, `docs/operacion/puesta-en-marcha.md`): instalación limpia en
+  cuentas institucionales cuando haya correo institucional (fase H: eliminar el proyecto de
+  prueba, que tiene datos reales).
 
-### 2. Para declarar el Corte 1 (lo hace la usuaria con el colegio)
+### 2. Pruebas con usuarios y en el colegio (las hace la usuaria)
 
-- **Pruebas de campo** (Base §16): escáner con la hoja de carnets impresa al 100 %, cámara de la
-  laptop y externa, lector QR USB con teclado en español (E-15), 3 a 5 puestos a la vez, wifi
-  del colegio; registro manual, cierre y relación diaria. Anotar tiempos y fallos.
-- **Respaldo operativo** (Base §12.3): `pg_dump` diario cifrado a cargo del CIST y una
-  restauración de prueba cronometrada. Falta documentarlo en `docs/operacion/` con la usuaria.
-- **Despliegue seguro** (D03 de la auditoría, ver F7 «Límites»): proxy del mismo origen, HTTPS,
-  CSP y límites de peticiones antes de usarlo con datos reales.
+- **Sin conexión** (F12b): abrir el escáner con red, cortarla, recargar, leer y volver a
+  conectar; también con el wifi conectado y sin internet; cerrar sesión sin red.
+- **Almacenamiento** (F12a): el aviso del 70 % en Configuración → Institución.
+- **Avisos en celulares reales** (F11e, paso 7 de `docs/operacion/web-push.md`).
+- **Pruebas de campo del Corte 1** (Base §16): carnets impresos al 100 %, cámara de la laptop y
+  externa, lector USB con teclado en español (E-15), 3 a 5 puestos a la vez, wifi del colegio;
+  registro manual, cierre y relación diaria, con tiempos y fallos.
+- **Excel del reporte mensual impreso** en A4, validado con el monitor y el auxiliar: con eso
+  se declara el **Corte 2** (Base §15).
+- **Respaldo operativo** (Base §12.3): `pg_dump` cifrado a cargo del CIST y una restauración de
+  prueba cronometrada.
 
-### 3. Validaciones con los usuarios
+### 3. Decisiones abiertas de la usuaria
 
-- **Excel del reporte mensual impreso** en A4 y validado con el monitor y el auxiliar antes de
-  declararlo oficial (Base §6.10.1).
-- **Hoja de carnets impresa** y leída con la cámara y el lector (F6).
-- Probar en el navegador las pantallas de F8, F8b y F9 con cuentas reales de prueba.
-
-### 4. F5b — Rediseño de la interfaz (bloques pendientes)
-
-- **Bloque 2:** Inicio con datos reales (lo que el sistema ya conoce: identidad y rol, accesos,
-  cierres pendientes, avisos, casos en revisión), sin cifras inventadas.
-- **Bloque 3:** estilo uniforme de las pantallas con los tokens del escudo.
-- La rama `fase-05b/interfaz` quedó atrás de las fases siguientes: conviene hacerlos en una rama
-  nueva desde la más reciente.
-
-### 5. Pendientes técnicos de la auditoría (F2, «Queda pendiente»)
-
-- **D02 (se cumple, N-35):** `contracts/openapi.json` exportado y comparado en la CI, y sobre
-  de respuesta de los comandos (§9.7). Antes de publicar.
-- **D03 y D04:** cumplidos en F10a (falta publicar con la guía `docs/operacion/despliegue.md`).
-- **D06:** propuesta [ADR-13](../adr/ADR-13-validacion-de-formularios.md) (mantener la
-  validación actual); falta que la usuaria la apruebe o elija la adopción gradual.
-
-### 6. Decisiones abiertas de la usuaria
-
-- **N-15:** dónde guardar el logo institucional (Base §18).
-- **N-21:** silueta por sexo en el carnet (Base §18).
-- **Límites de F4** (F4 «Límites conocidos»): cómo anular una asignación registrada por error y
-  qué hacer con asignaciones futuras al registrar un término; decidir solo si aparecen en el uso.
-
-### 7. Fases siguientes (Base §15)
-
-- **F10 — E2:** salidas anticipadas y temporales, retornos, reingresos, permanencias (§6.11,
-  §7.10), salida y cierre diario automáticos con `pg_cron` (RF-ASI-14, RF-ORG-09) e incidencias
-  docentes (§6.12). Los bloqueos de RETORNO y los casos `SALIDA_AUTOMATICA_INCIERTA` y
-  `CONFLICTO_CIERRE` ya existen en el modelo y se activan aquí.
-- **F11 — E3:** apoderados, vínculos y Web Push (§6.13), en cinco subfases (N-97): F11a ✅, F11b ✅, F11c ✅, F11d ✅ (outbox), F11e ✅ (Web Push, pendiente la prueba con celulares).
-- **F12 — E4:** modo sin conexión y limpieza de años cerrados (§6.14, §11.4).
-
+- ADR-13 (D06, validación de formularios): aprobarla o elegir la adopción gradual.
+- N-15 (logo), N-21 (silueta por sexo), N-193 (datos de estudiantes que no continúan), N-166
+  (IA).
+- «Quién autoriza» obligatorio en la permanencia; botón «Probarlo en este celular» para los
+  avisos.
+- Aviso de privacidad (N-115) con la institución; revisión de compañeros de los PR #3 a #7.
+- Límites de F4: anular una asignación registrada por error y asignaciones futuras al
+  registrar un término (decidir solo si aparecen en el uso).

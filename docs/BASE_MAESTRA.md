@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.47 — 30 de octubre de 2026**.
+Versión documental: **2.48 — 4 de noviembre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -333,7 +333,7 @@ Los identificadores son estables (los usa la Especificación). La columna **Cort
 | RF-ASI-01 | Pantalla de escaneo continuo con **modo Ingreso o Salida explícito**. Entrada por **cámara (integrada o externa) o lector QR USB** (que funciona como teclado). Un escaneo repetido nunca cambia de modo. | C1 |
 | RF-ASI-02 | Cada escaneo muestra brevemente el resultado (nombre, ID de estudiante, aula y clasificación) **sin pedir confirmación**, para no frenar la fila. | C1 |
 | RF-ASI-03 | Ingreso QR: ventana `[apertura, límite_QR)`. Puntual hasta `entrada + tolerancia` inclusive; después, tardanza. Hora del servidor. | C1 |
-| RF-ASI-04 | Ingreso manual: el auxiliar **siempre elige** la clasificación (sin opción preseleccionada). El **motivo es opcional** (catálogo opcional). No lo limita la ventana QR. Guarda la hora real si se conoce, o «desconocida», separada de la hora de registro. | C1 |
+| RF-ASI-04 | Ingreso manual: el auxiliar **siempre elige** la clasificación (sin opción preseleccionada). El **motivo es opcional** (catálogo opcional). No lo limita la ventana QR. Guarda la hora real si se conoce, o «desconocida», separada de la hora de registro. **Precisado (N-202):** el de **hoy** solo se acepta dentro del horario del día, de la apertura al fin de la salida, salvo una habilitación; los días anteriores, a cualquier hora (contingencia). | C1 |
 | RF-ASI-05 | Resultados posibles: confirmado, duplicado, ya registrado manualmente, rechazado (con motivo) o **incierto** (por fallo de red; nunca se muestra como éxito). El reintento usa el mismo `operation_id`. | C1 |
 | RF-ASI-06 | Varios puestos a la vez: un solo ingreso. La base en la nube detecta el duplicado aunque venga de otra laptop. | C1 |
 | RF-ASI-07 | Salida regular QR o manual con ingreso o presencia previa, dentro de `[salida_regular, fin_salida)`. Antes de esa ventana: rechazo con «use salida anticipada». En C1, mientras no exista la salida anticipada, se permite una **salida manual fuera de ventana con motivo obligatorio**, convertible después. | C1 |
@@ -911,6 +911,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | **F13 — Mejoras de la revisión de la usuaria** | Lo aprobado en `docs/auditoria/2026-10-revision-usuaria.md` (N-171 en adelante), en subfases: **F13a** invitaciones y filtros del personal (U1, U3); **F13b** ficha del personal, auditoría legible y asignaciones (U2, U4, U5); luego la ficha del estudiante como centro, las solicitudes de apoderados y la operación diaria. Se hace antes que F12 (decisión de la usuaria del 24-10-2026) | Cada subfase con su rama, PR y registro en `docs/avances/` |
 | **F14 — IA** | Detector de patrones de asistencia (N-166), si se aprueba con su ADR | Según su ADR |
 | **F15 — Ayuda en la aplicación y manual** | Lo aprobado en `docs/auditoria/2026-10-revision-usuaria-2.md` (N-187 a N-190), en subfases: **F15a** estructura de la ayuda, capítulos en Markdown, botón «?» y ayuda pública de familia; **F15b** redacción de todos los capítulos con capturas de las pantallas clave; **F15c** recorrido general por rol; **F15d** recorridos por pantalla en las clave; **F15e** manual PDF. Solo frontend y contenido. Se hace antes que F12 y F14 (decisión de la usuaria del 28-10-2026) | ✅ F15a–F15d fusionadas (PR #30 a #33); F15e cerrada (`docs/avances/F15e-manual.md`). La segunda revisión queda completa |
+| **F16 — Mejoras de la tercera revisión de la usuaria** | Lo aprobado en `docs/auditoria/2026-11-revision-usuaria-3.md` (N-202 en adelante), en subfases: **F16a** ingreso manual dentro del horario (W1, N-202) | F16a: el ingreso manual de hoy fuera de la franja se rechaza y con habilitación se acepta (pgTAP y Playwright); los días anteriores siguen abiertos |
 
 ## 16. Pruebas y aceptación
 
@@ -1191,6 +1192,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-199 | **Sin red solo abre el escáner (decidido el 30-10-2026, F12b-2):** el equipo guarda la última cuenta de administrador o auxiliar confirmada por el servidor (id, nombres, apellidos, tipo, roles, vencimiento y plazo; nunca contraseñas, tokens ni correo) y la borra al cerrar sesión o si el servidor la rechaza. Si la cuenta no se puede confirmar por falta de red (no por un rechazo), la aplicación entra en modo **«Sin conexión»**: abre el escáner con un aviso visible y cualquier otra pantalla dice **«Necesita conexión»** |
 | N-200 | **Límite del modo sin conexión (decidido el 30-10-2026, F12b-2, RF-ACC-05):** vale mientras no pase **una hora sin actividad humana en el equipo** (el mismo reloj de la página abierta: el más reciente entre el vencimiento confirmado por el servidor y la última actividad compartida entre pestañas). Después hay que ingresar, y eso exige red |
 | N-201 | **Al volver la red (decidido el 30-10-2026, F12b-2):** se confirma la sesión con el servidor (al recuperar la conexión y cada 30 s). Si la rechaza (por ejemplo, porque el corte duró más de una hora y no recibió la actividad), se pide ingresar y la cola se conserva para la misma cuenta (N-195); si sigue vigente, todo vuelve a la normalidad y la cola se envía sola. **Cerrar sesión sin red** cierra en el equipo y deja el cierre pendiente: se completa en el servidor al volver la red, antes de abrir ninguna sesión (RF-ACC-06) |
+| N-202 | **Ingreso manual dentro del horario (decidido el 04-11-2026, F16a, W1, precisa RF-ASI-04):** el ingreso manual de **hoy** solo se acepta mientras la hora de Lima esté en `[apertura, fin_salida)` del **horario efectivo de esa aula ese día** (con sus jornadas especiales). Fuera de esa franja se rechaza con la franja del día en el mensaje, salvo una **habilitación** vigente de ingreso con medio manual o ambos (RF-ORG-07), que la amplía. Los **días anteriores** se siguen cargando a cualquier hora (contingencia, RF-ASI-15). La salida manual no cambia (N-65, N-69, N-78). Motivo: que no se registren ingresos de madrugada |
 
 **Abiertos**
 
@@ -1222,6 +1224,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-187…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.48 — 4 de noviembre de 2026
+
+- Tercera revisión de la usuaria (`docs/auditoria/2026-11-revision-usuaria-3.md`): el ingreso manual de hoy solo dentro del horario del día, salvo habilitación (**N-202**, W1, precisa RF-ASI-04); dudas sobre la sesión de una cuenta del personal que es apoderada (N-143), el horario de los avisos (N-160) y los bloqueos, respondidas sin cambios. Fase **F16** en §15. Siguiente pendiente: **N-203**.
 
 ### v2.47 — 30 de octubre de 2026
 
