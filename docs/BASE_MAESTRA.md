@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.48 — 4 de noviembre de 2026**.
+Versión documental: **2.49 — 4 de noviembre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -94,6 +94,7 @@ Sistema web para registrar y consultar la asistencia de los estudiantes de **sec
 | ADR-14 | **Una sola cuenta** para quien es personal y apoderado (sustituye a ADR-12): `APODERADO` es un rol que convive con los de personal; cada RPC exige su propio rol y ámbito; nadie aprueba su propia solicitud. | Evitar un segundo correo y contraseña sin mezclar alcances. |
 | ADR-15 | **Cola local del escáner** sin conexión: solo el escáner; cola por cuenta y día en el equipo; hora del dispositivo aceptada solo si es creíble y marcada como diferida; nada se muestra como registrado hasta que el servidor responde. | Que la puerta siga funcionando cuando se cae la red sin falsear la asistencia. |
 | ADR-16 | **Arranque sin red:** el service worker guarda solo el armazón de la compilación (nunca la API ni datos); sin red, con la última cuenta conocida de administrador o auxiliar y dentro de la hora de inactividad, abre solo el escáner; al volver la red el servidor confirma la sesión. | Que el escáner abra también tras recargar o reiniciar el navegador durante un corte. |
+| ADR-17 | **Detección de patrones de asistencia dentro de PostgreSQL** (F14): alertas tempranas calculadas con la línea base propia de cada estudiante y la de su aula (estimación con contracción hacia el aula y prueba binomial exacta; media y desviación móviles para el aula), explicables, revisadas por una persona y nunca enviadas a la familia. Ningún dato sale del sistema ni se usa un servicio externo de IA. | El proyecto académico exige IA; la Ley 29733 y la regla 3.1 de `AGENTS.md` impiden enviar datos de menores fuera; los umbrales fijos no se adaptan a cada estudiante. |
 
 Cada ADR se registra también como archivo en `docs/adr/` del repositorio nuevo.
 
@@ -117,7 +118,7 @@ El **modelo de datos se diseña completo desde el inicio** (incluidos E2 y E3), 
 - Notas, pagos, cursos, horarios de asignaturas, recursos humanos, gestión disciplinaria o de conducta.
 - Cuentas para estudiantes o brigadieres.
 - Digitalizar el FUT o expedientes.
-- IA que modifique el calendario o infiera presencia o evasión.
+- IA que modifique el calendario o infiera presencia o evasión. Las alertas de asistencia (§6.16) no infieren nada: señalan un patrón en datos ya registrados para que una persona lo revise.
 - Biometría, fotos de carnet, reconocimiento facial.
 - OCR de PDF escaneados.
 - **Importación XLS/XLSX** (solo PDF de nómina compatible).
@@ -207,6 +208,9 @@ Leyenda: **Sí** = permitido en su ámbito · **Hoy** = solo la fecha actual · 
 | Consultar auditoría | Institucional | Actividad propia | No | No |
 | Resumen de actividad de auxiliares | Todos | Propio | No | No |
 | Autorizar la limpieza de años cerrados | Sí | No | No | No |
+| Ver alertas de asistencia (§6.16) | Sí, también años no cerrados | Año actual | Tutoría, año actual, solo lectura | No |
+| Revisar o descartar una alerta; recalcular las alertas | Sí | Sí | No | No |
+| Activar o desactivar las alertas de asistencia | Sí, con motivo | No | No | No |
 
 **Reglas adicionales (decidido)**
 
@@ -475,6 +479,20 @@ Precisiones de E3: **N-97** a **N-170** (sección 18).
 | RF-AYU-03 | **Recorrido guiado** en dos niveles: uno general por rol al primer ingreso (dónde está cada cosa y por dónde empezar; «ya lo vi» se guarda en el equipo) y uno por pantalla desde el «?» solo en las pantallas clave. Los pasos señalan y explican (Siguiente, Atrás, Cerrar), nunca esperan un clic real ni encadenan pantallas. Se puede volver a ver desde Ayuda. Usable con teclado (RNF-12). |
 | RF-AYU-04 | **Manual en PDF** generado desde los mismos capítulos (página de impresión `/ayuda/manual`), general y por rol, con portada tomada de Configuración → Institución. No se guarda en el repositorio. |
 
+### 6.16 Alertas tempranas de asistencia (F14)
+
+Componente de IA del proyecto (idea 3 de N-166, aprobada por el monitor el 04-11-2026): detección de patrones de asistencia frente a **líneas base aprendidas de los propios datos**, explicable y con **decisión humana**. Reglas en **N-203** a **N-208**; decisión de arquitectura en **ADR-17**. Nunca es un diagnóstico, una sanción ni un aviso a la familia.
+
+| ID | Requisito y criterio mínimo |
+|---|---|
+| RF-ALE-01 | **Detección diaria** de patrones por estudiante y por aula, comparando el periodo reciente con la **línea base del estudiante y la de su aula**, nunca con umbrales fijos iguales para todos. Patrones: aumento de **faltas** sin justificar, aumento de **tardanzas** sin justificar (sobre los días que asistió), **racha vigente** de faltas y **caída del aula** frente a su propia línea base (N-203, N-204). |
+| RF-ALE-02 | **Día evaluable:** día lectivo con cierre diario vigente y estado registrado, sin suspensión aplicable y que no sea un día atípico del aula. J y U no cuentan como falta ni tardanza; la presencia sin hora cuenta como asistió y no cuenta para tardanzas; los días sin cerrar o con cierre deshecho no cuentan. Solo se evalúa a quien tiene asignación vigente hoy en un aula activa del año ACTIVO (N-203). |
+| RF-ALE-03 | **Explicación** de cada alerta en lenguaje claro con las cifras que la sostienen (reciente, lo habitual en el estudiante, su aula, periodos y cuántas veces pasaría por azar) y un **nivel** (ALTA o MEDIA). Sin diagnóstico, causa ni sanción; sin documentos (N-204). |
+| RF-ALE-04 | **Bandeja** «Alertas de asistencia» con filtros y contador en el menú, caja en Inicio, bloque en la ficha del estudiante y un aviso resumen por ejecución en la campana. Una persona la **marca revisada** (nota opcional) o la **descarta** (motivo obligatorio), auditado e idempotente. Una abierta por tipo y persona; las abiertas **caducan solas** cuando el patrón deja de cumplirse o el estudiante deja el aula (N-205, N-206). |
+| RF-ALE-05 | **Quién la ve:** administrador y auxiliar; el tutor, solo lectura de sus aulas de tutoría. La **familia nunca**: no entra al outbox, al Web Push ni a las consultas de familia. Todo se calcula en PostgreSQL, sin servicios externos de IA (§3.1 de `AGENTS.md`, Ley 29733) (N-205). |
+| RF-ALE-06 | **Cálculo** diario con `pg_cron` (20:30 de Lima) y bajo demanda («Recalcular ahora»), con registro de cada ejecución (origen, evaluados, nuevas, actualizadas, caducadas, error) y aviso a los administradores si falla. El administrador puede **desactivar** las alertas con motivo (N-207). |
+| RF-ALE-07 | **Conservación:** las alertas de un año se borran con la limpieza del año (N-191); no se exportan ni entran al reporte oficial ni a las estadísticas. Las revisadas y descartadas quedan como historial mientras el año exista (N-208). |
+
 ## 7. Reglas temporales, clasificación y estados
 
 ### 7.1 Tiempo
@@ -661,8 +679,9 @@ flowchart TB
 | `guardians` | Cuentas de familia y vínculos (E3) |
 | `notifications` | Outbox, suscripciones, adaptadores de canal (E3) |
 | `audit` | Consulta de auditoría (la escritura ocurre dentro de cada RPC) |
+| `alerts` | Alertas tempranas de patrones de asistencia (F14, §6.16): detección en SQL, bandeja, revisión y descarte |
 
-**Regla contra ciclos.** Las reglas transversales (fecha escolar, asignación vigente en una fecha, periodo abierto, autorización, auditoría y recálculo del estado diario) son **funciones SQL del núcleo**, en el esquema `app`, que todas las RPC invocan. Los módulos de Python **no se llaman entre sí para validar reglas**. Solo consumen contratos de lectura, en este orden: `access → school → students → credentials/imports → attendance → reporting/incidents/guardians/notifications`.
+**Regla contra ciclos.** Las reglas transversales (fecha escolar, asignación vigente en una fecha, periodo abierto, autorización, auditoría y recálculo del estado diario) son **funciones SQL del núcleo**, en el esquema `app`, que todas las RPC invocan. Los módulos de Python **no se llaman entre sí para validar reglas**. Solo consumen contratos de lectura, en este orden: `access → school → students → credentials/imports → attendance → reporting/incidents/guardians/notifications/alerts`.
 
 ### 9.3 Capas
 
@@ -705,6 +724,7 @@ flowchart TB
   - no depende del backend de Render, que puede estar dormido, y su volumen (unas 25 mil invocaciones al mes) está dentro del plan gratuito;
   - entrega al menos una vez, con deduplicación.
 - Reglas del outbox (F11d): **N-145** a **N-155**. Web Push (F11e): **N-156** a **N-165**.
+- **Alertas de asistencia (F14):** `pg_cron` ejecuta a diario (20:30 de Lima) la detección de patrones con actor SISTEMA, registro de la ejecución y aviso de fallo a los administradores; también se ejecuta bajo demanda desde la bandeja. Dos ejecuciones a la vez se serializan. Reglas: **N-203** a **N-208**.
 
 ### 9.7 Contratos HTTP
 
@@ -738,6 +758,7 @@ Es un modelo lógico. Los nombres físicos se fijan en las migraciones (en espa�
 | Cierres | `cierre_diario` (aula, fecha, modalidad, horas prevista y efectiva, responsable, deshecho), `cierre_mensual` (aula, mes, versión, estado, reapertura) y `cierre_mensual_fila` (instantánea con nombres, documento, orden y resultado por día) |
 | Revisión | `caso_revision` (tipo, referencias, estado, resolución) |
 | Avisos internos | `aviso_interno` (destinatario, tipo, referencia, leído) |
+| Alertas (F14) | `alerta_configuracion` (fila única: activa, ventanas, mínimos, umbrales), `alerta_asistencia` (tipo, estudiante o aula, año, estado `ABIERTA`/`REVISADA`/`DESCARTADA`/`CADUCADA`, nivel, periodo, cifras, explicación, revisión y motivos; **índice único parcial: una abierta por tipo y estudiante o aula**) y `alerta_ejecucion` (instante, origen, evaluados, nuevas, actualizadas, caducadas, duración, error) |
 | Incidencias (E2) | `incidencia`, `incidencia_estudiante`, `incidencia_destinatario`, `incidencia_evento` |
 | Familia (E3) | `vinculo_apoderado` (cuenta, estudiante, datos de la solicitud, estado, verificador), `suscripcion` (apoderado, canal, datos de destino protegidos, estado), `outbox` (estudiante, fecha, tipo, corrección, códigos sin nombres, clave de deduplicación, vencimiento; N-145 a N-153) y `entrega` (aviso, suscripción, estado, intentos, plazo de reclamo; única por aviso y suscripción) |
 | Operación | `operacion_idempotente` (clave, actor, huella, resultado), `tarea_ejecucion` (tarea, ámbito, horas prevista y efectiva, intentos, resultado) |
@@ -909,7 +930,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | **F11 — E3** | Familia, vínculos, Web Push. Se divide en subfases (N-97): **F11a** cuentas de familia con el primer hijo; **F11b** vínculos (aprobación, más hijos, revocar); **F11c** consulta del apoderado; **F11d** outbox; **F11e** Web Push | Prueba con dispositivos reales |
 | **F12 — E4** | Se divide (decisión de la usuaria del 29-10-2026): **F12a** limpieza autorizada de años cerrados (RF-DAT-01, §11.4, N-191) y aviso del 70 % del límite (N-192); **F12b** modo sin conexión controlado (RF-OFF-01, ADR-15), en dos partes: **F12b-1** cola local del escáner con hora diferida (N-194 a N-197) y **F12b-2** arranque de la aplicación sin red (service worker con caché) | F12a: limpieza probada de punta a punta con un año elegible ficticio; ningún dato real se borra antes de 2028. F12b-1: lecturas sin red encoladas, enviadas al volver y marcadas, probadas cortando la red en Playwright. F12b-2: con la red cortada, el escáner abre al recargar, lee y envía al volver; las demás pantallas piden conexión; con la sesión vencida no abre (Playwright) |
 | **F13 — Mejoras de la revisión de la usuaria** | Lo aprobado en `docs/auditoria/2026-10-revision-usuaria.md` (N-171 en adelante), en subfases: **F13a** invitaciones y filtros del personal (U1, U3); **F13b** ficha del personal, auditoría legible y asignaciones (U2, U4, U5); luego la ficha del estudiante como centro, las solicitudes de apoderados y la operación diaria. Se hace antes que F12 (decisión de la usuaria del 24-10-2026) | Cada subfase con su rama, PR y registro en `docs/avances/` |
-| **F14 — IA** | Detector de patrones de asistencia (N-166), si se aprueba con su ADR | Según su ADR |
+| **F14 — IA** | **Alertas tempranas de patrones de asistencia** (idea 3 de N-166, aprobada por el monitor el 04-11-2026; §6.16, N-203 a N-208, ADR-17): detección diaria en SQL con líneas base propias y del aula, bandeja con revisión humana, Inicio, ficha y campana. Bloques: B0 Base y ADR · B1 migraciones con pgTAP y datos sintéticos · B2 API · B3 interfaz · B4 Playwright · B5 cierre | Patrones sintéticos conocidos detectados y ninguna falsa alarma con justificaciones, suspensiones, cierres deshechos y días atípicos (pgTAP, E-25); el auxiliar recalcula, revisa y descarta (Playwright); la familia no ve nada (E-26) |
 | **F15 — Ayuda en la aplicación y manual** | Lo aprobado en `docs/auditoria/2026-10-revision-usuaria-2.md` (N-187 a N-190), en subfases: **F15a** estructura de la ayuda, capítulos en Markdown, botón «?» y ayuda pública de familia; **F15b** redacción de todos los capítulos con capturas de las pantallas clave; **F15c** recorrido general por rol; **F15d** recorridos por pantalla en las clave; **F15e** manual PDF. Solo frontend y contenido. Se hace antes que F12 y F14 (decisión de la usuaria del 28-10-2026) | ✅ F15a–F15d fusionadas (PR #30 a #33); F15e cerrada (`docs/avances/F15e-manual.md`). La segunda revisión queda completa |
 | **F16 — Mejoras de la tercera revisión de la usuaria** | Lo aprobado en `docs/auditoria/2026-11-revision-usuaria-3.md` (N-202 en adelante), en subfases: **F16a** ingreso manual dentro del horario (W1, N-202) | F16a: el ingreso manual de hoy fuera de la franja se rechaza y con habilitación se acepta (pgTAP y Playwright); los días anteriores siguen abiertos |
 
@@ -951,6 +972,8 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | E-22 | Carga de contingencia después del cierre mensual: rechazada; tras la reapertura: aceptada |
 | E-23 | Suspensión: J con justificación, F sin ella; ingreso rechazado y auditado |
 | E-24 | `anon` y `authenticated` no pueden leer ni escribir ninguna tabla de `app` |
+| E-25 | Datos sintéticos de 12 semanas con patrones conocidos: se alertan la subida de faltas, la de tardanzas, la racha vigente, el recién llegado (frente a su aula) y la caída del aula; no se alerta al estable, al justificado ni al suspendido, ni cuentan los días atípicos del aula o con cierre deshecho; una justificación posterior hace caducar la alerta; repetir el cálculo no duplica |
+| E-26 | Una ejecución de alertas no escribe en el outbox ni en ninguna tabla de familia; las RPC de familia no exponen alertas; el docente de curso recibe 403 y el tutor solo lee las de sus aulas |
 
 ## 17. Reutilización del código anterior
 
@@ -1158,6 +1181,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-163 | **Quién activa los avisos (decidido el 23-10-2026, ADR-14):** cualquier apoderado (también el personal que es apoderado), aunque sus vínculos sigan pendientes; los avisos llegan cuando se aprueben (N-149) |
 | N-164 | **Auditoría de los avisos (decidido el 23-10-2026):** se auditan la activación y la desactivación, sin los datos de destino |
 | N-165 | **Contacto VAPID (decidido el 23-10-2026):** el correo de la desarrolladora mientras la institución no tenga uno propio. Se configura como secreto de la Edge Function; nunca va al repositorio |
+| N-166 | **IA en el proyecto (idea del 23-10-2026; idea 3 aprobada por el monitor el 04-11-2026, F14):** el proyecto académico pide incorporar IA. Se implementa la idea (3), **alertas tempranas de patrones de asistencia**, comparando a cada estudiante con su propia línea base y la de su aula, para que una persona revise (§6.16, N-203 a N-208, ADR-17). Las ideas (1) asistente de consultas del personal en lenguaje natural, donde el modelo solo traduce la pregunta a una consulta de lectura ya existente y nunca ve los datos, y (2) ayuda para familias que responde solo con el manual y el aviso de privacidad, quedan como posibles, sin fase ni aprobación. Ninguna envía datos de menores a servicios externos (§3.1 de `AGENTS.md`, Ley 29733) |
 | N-167 | **Plazo de la sesión en el navegador (decidido el 24-10-2026, precisa N-143, hallazgo R1):** el servidor informa en la sesión el plazo de inactividad de la cuenta (una hora o 7 días) y el navegador cierra la sesión con ese plazo. Si el dato no llega, el navegador usa una hora |
 | N-168 | **Cuándo se avisa «aún sin registro» (decidido el 24-10-2026, precisa N-148 y N-149, hallazgo R2):** solo si un aviso de ese día ya se intentó enviar a la familia. Si el día deja de tener aula (retiro o cambio con fecha pasada, lote compensado) no se avisa: la familia lo ve como «Sin aula vigente» (N-142) |
 | N-169 | **Intentos del registro público (decidido el 24-10-2026, precisa N-112, hallazgo R3):** las respuestas «correo del personal» y «correo en uso» cuentan como intento fallido para el límite por conexión; superado el tope, la respuesta es «límite alcanzado» |
@@ -1193,6 +1217,12 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-200 | **Límite del modo sin conexión (decidido el 30-10-2026, F12b-2, RF-ACC-05):** vale mientras no pase **una hora sin actividad humana en el equipo** (el mismo reloj de la página abierta: el más reciente entre el vencimiento confirmado por el servidor y la última actividad compartida entre pestañas). Después hay que ingresar, y eso exige red |
 | N-201 | **Al volver la red (decidido el 30-10-2026, F12b-2):** se confirma la sesión con el servidor (al recuperar la conexión y cada 30 s). Si la rechaza (por ejemplo, porque el corte duró más de una hora y no recibió la actividad), se pide ingresar y la cola se conserva para la misma cuenta (N-195); si sigue vigente, todo vuelve a la normalidad y la cola se envía sola. **Cerrar sesión sin red** cierra en el equipo y deja el cierre pendiente: se completa en el servidor al volver la red, antes de abrir ninguna sesión (RF-ACC-06) |
 | N-202 | **Ingreso manual dentro del horario (decidido el 04-11-2026, F16a, W1, precisa RF-ASI-04):** el ingreso manual de **hoy** solo se acepta mientras la hora de Lima esté en `[apertura, fin_salida)` del **horario efectivo de esa aula ese día** (con sus jornadas especiales). Fuera de esa franja se rechaza con la franja del día en el mensaje, salvo una **habilitación** vigente de ingreso con medio manual o ambos (RF-ORG-07), que la amplía. Los **días anteriores** se siguen cargando a cualquier hora (contingencia, RF-ASI-15). La salida manual no cambia (N-65, N-69, N-78). Motivo: que no se registren ingresos de madrugada |
+| N-203 | **Patrones y día evaluable (decidido el 04-11-2026, F14, RF-ALE-01 y 02):** cuatro patrones: **FALTAS** (faltas sin justificar en los últimos **10 días evaluables** del estudiante; entre 5 y 10 si tiene menos), **TARDANZAS** (tardanzas sin justificar sobre los días que asistió en esa ventana), **RACHA_FALTAS** (**3 o más** días evaluables seguidos con falta sin justificar, incluido su último día evaluable; regla fija, la única que sirve sin historia) y **AULA_FALTAS** (tasa diaria de faltas del aula en sus últimos **5 días cerrados**). **Día evaluable:** lectivo, con cierre diario vigente y fila en el estado diario, sin suspensión aplicable y que no sea un **día atípico del aula** (día cerrado en que faltó el **40 %** o más de un aula de al menos 5 estudiantes: queda fuera de las ventanas individuales y lo reporta la alerta del aula). Se evalúa solo a quien tiene asignación vigente hoy en un aula activa del año ACTIVO y algún día evaluable en los últimos **14 días** calendario; los días anteriores siguen al estudiante aunque cambie de aula. «Día de la semana que se repite» queda como mejora posible |
+| N-204 | **Método, ventanas, umbrales y niveles (decidido el 04-11-2026, F14, RF-ALE-01 y 03):** la **línea base propia** son hasta **40** días evaluables anteriores a la ventana reciente (usable con **20** o más); la **del aula**, todos los estudiante-días evaluables del aula en esas mismas fechas (usable con **15** o más días cerrados; sin ella solo hay rachas). La tasa esperada del estudiante se estima con **contracción hacia el aula**: `p = (x_base + 10 · p_aula) / (n_base + 10)`, o `p = p_aula` si no tiene línea base propia (la explicación lo dice), con un piso de `p ≥ 0,02`. Se alerta si la probabilidad binomial exacta de tener **esas faltas o más** con su ritmo habitual es **≤ 0,02**, hay **al menos 3** eventos y la tasa reciente es **al menos el doble** de la esperada; la misma prueba se hace **frente al aula** (`p = p_aula`) y basta con que una de las dos se cumpla. Nivel **ALTA** si la probabilidad es ≤ 0,002 o hay 5 o más eventos; **MEDIA** en el resto. Aula: media y desviación de la tasa diaria de los **30** días cerrados anteriores (desviación mínima 2 puntos); alerta si la media de los últimos 5 días supera la base en **2,5 errores estándar** y en **5 puntos** o más; ALTA si además la duplica. Los parámetros viven en una fila de configuración, en F14 solo cambian por migración y la pantalla los muestra en «Cómo se calcula» |
+| N-205 | **Quién ve las alertas, dónde y qué hace (decidido el 04-11-2026, F14, RF-ALE-04 y 05, §5):** administrador y auxiliar ven todas las del año actual (el administrador también de años no cerrados) y actúan: **Marcar revisada** (nota opcional de hasta 500 caracteres) o **Descartar** (motivo obligatorio), auditadas e idempotentes; el **tutor** solo lee las de sus aulas de tutoría vigentes; el docente de curso y la familia, nada (la familia nunca: ni outbox, ni Web Push, ni consultas de familia). Pantallas: bandeja **«Alertas de asistencia»** (`/asistencia/alertas`; filtros por estado, tipo, nivel y aula; contador de abiertas en el menú; detalle con la tabla de cifras y el historial de la alerta; «Recalcular ahora»), caja en **Inicio** (solo si hay abiertas), bloque en la **ficha del estudiante** y un **aviso resumen por ejecución** en la campana de administradores y auxiliares cuando hay alertas nuevas (nunca uno por alerta). La explicación nunca muestra documentos ni diagnósticos |
+| N-206 | **Ciclo de vida (decidido el 04-11-2026, F14, RF-ALE-04):** estados `ABIERTA` → `REVISADA` o `DESCARTADA` (persona) o `CADUCADA` (sistema: «ya no se cumple», «sin asignación», «aula inhabilitada», «año no activo»). **Una sola abierta por tipo y estudiante (o aula):** mientras siga abierta, cada cálculo actualiza sus cifras y su periodo en vez de crear otra. **Silencio:** no se abre otra del mismo tipo para la misma persona o aula mientras su periodo se superponga con el de una ya revisada o descartada. Revisar o descartar una alerta que ya no está abierta se rechaza (`alerta_ya_cerrada`) |
+| N-207 | **Cuándo se calcula e interruptor (decidido el 04-11-2026, F14, RF-ALE-06, ADR-09):** una tarea diaria de `pg_cron` a las **20:30 de Lima** (todos los días) ejecuta la detección sobre los años ACTIVOS con actor SISTEMA; también se ejecuta **bajo demanda** («Recalcular ahora», administrador y auxiliar, idempotente). Cada ejecución se registra (instante, origen, estudiantes y aulas evaluados, nuevas, actualizadas, caducadas, duración, error); dos ejecuciones a la vez se serializan; un fallo avisa a los administradores por la campana. Las alertas están **activas por defecto**; solo el administrador las desactiva o reactiva, con motivo y auditado; desactivadas, la tarea registra la ejecución como omitida y no cambia nada |
+| N-208 | **Conservación (decidido el 04-11-2026, F14, RF-ALE-07, precisa N-191):** las alertas de un año se borran con la limpieza del año (la vista previa las cuenta); las ejecuciones se conservan **90 días**. No se exportan ni entran al reporte oficial ni a las estadísticas. Las revisadas y descartadas quedan como historial mientras el año exista: sirven para medir cuántas alertas fueron útiles |
 
 **Abiertos**
 
@@ -1202,10 +1232,9 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-19 | **Filas repetidas en la nómina** (**ratificado el 20-10-2026**): una fila **idéntica** a otra se cuenta una vez y se informa en la vista previa; el mismo documento con datos distintos **rechaza** la nómina | Decidido: así funciona el lector |
 | N-20 | **Documento ya registrado con otro nombre o fecha de nacimiento** (**ratificado el 20-10-2026**): la fila queda **en conflicto** y no se importa; se revisa en la ficha (corrección con motivo) y se vuelve a importar. Nunca se une ni se corrige solo | Decidido: así funciona la importación |
 | N-21 | **Silueta por sexo en el carnet:** la Base no guarda el sexo del estudiante (N-02). Para imprimir una silueta de hombre y otra de mujer habría que guardarlo (la nómina lo trae; el registro manual tendría que pedirlo) | El carnet lleva una **silueta neutra** |
-| N-166 | **IA en el proyecto (idea del 23-10-2026, no aprobada):** el proyecto académico pide incorporar IA. Ideas que se mantienen como posibles: (1) asistente de consultas del personal en lenguaje natural, donde el modelo solo traduce la pregunta a una consulta de lectura ya existente y nunca ve los datos; (2) ayuda para familias que responde solo con el manual y el aviso de privacidad; (3) alertas tempranas de patrones de asistencia, comparando a cada estudiante con su propia línea base y la de su aula, para que una persona revise. Ninguna envía datos de menores a servicios externos (§3.1 de AGENTS.md, Ley 29733) | No se implementa. Si se aprueba, se registra con un ADR y se planifica como fase propia después de E3 |
 | N-193 | **Datos de los estudiantes que ya no continúan (abierto el 29-10-2026):** la limpieza de un año (N-191) conserva la identidad de todos los estudiantes. Qué hacer con los datos personales de quienes ya no tienen asignación vigente ni la tendrán (retirados, trasladados, egresados) lo decide la institución al ratificar la política de conservación (N-09) | Se conservan |
 
-Los pendientes nuevos se registran aquí con el siguiente número (N-187…).
+Los pendientes nuevos se registran aquí con el siguiente número (N-209…).
 
 ## 19. Riesgos vigentes
 
@@ -1216,6 +1245,7 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-187…).
 | Límite de 500 MB | Estimación en la sección 10; limpieza planificada (sección 11.4) |
 | Una sola persona desarrolla | Fases pequeñas, documentación por fase, revisión de compañeros y del monitor |
 | Nóminas PDF con fuentes sin tabla Unicode (texto desplazado) | Lector por caracteres y fuente; conteo contra el Resumen; registro individual como alternativa |
+| Las alertas de asistencia (§6.16) se leen como diagnóstico o sanción | Texto solo con cifras y «para que una persona lo revise»; nunca llegan a la familia; revisión y descarte auditados; el administrador puede desactivarlas (N-205, N-207) |
 | Datos reales de menores en la carpeta de trabajo (`Documentos Sensibles/`) | Mantenerla **fuera del repositorio**; nunca subirla a GitHub ni a la CI; borrarla cuando ya no se necesite |
 | Precedencias mal implementadas | Función única de recálculo y escenario E-16 completo |
 | Copiar el código anterior por prisa | Regla de la sección 17 |
@@ -1224,6 +1254,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-187…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.49 — 4 de noviembre de 2026
+
+- **F14 aprobada:** el monitor aprobó la idea 3 de **N-166** (alertas tempranas de patrones de asistencia), que pasa a resueltos; las ideas 1 y 2 quedan como posibles. Nueva sección **§6.16** (**RF-ALE-01** a **07**), filas en la matriz §5, aclaración en §3.2, módulo `alerts` (§9.2), tarea diaria (§9.6), tablas (§10), fila F14 en §15, escenarios **E-25** y **E-26** (§16), riesgo en §19. Decisiones **N-203** a **N-208** y **ADR-17**. Siguiente pendiente: **N-209**.
 
 ### v2.48 — 4 de noviembre de 2026
 
