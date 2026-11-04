@@ -3,8 +3,8 @@
 - **Origen:** observaciones de la usuaria al probar el sistema publicado con su cuenta
   (administradora con un estudiante vinculado como apoderada), después de F12 (E4).
 - **Estado:** W1 aprobada por la usuaria el 04-11-2026 (opción B, solo el ingreso), registrada
-  en la Base v2.48 como **N-202** y en implementación en **F16a**
-  (`fase-16a/registro-en-horario`). Las dudas D1 a D3 se respondieron sin cambios.
+  en la Base v2.48 como **N-202** e **implementada** en **F16a**
+  (`fase-16a/registro-en-horario`, `docs/avances/F16a-registro-en-horario.md`). Las dudas D1 a D3 se respondieron sin cambios.
 - **Cómo leerlo:** como en las rondas anteriores, para cada punto: qué pide, qué hace hoy
   (comprobado en el código), opciones con recomendación y decisión.
 
@@ -59,5 +59,5 @@ ingreso**, que es lo que genera el aviso de «ingresó» de madrugada.
 
 | Punto | Estado |
 |---|---|
-| W1 | En curso en F16a |
-| D1 a D3 | Respondidas; la ayuda de Bloqueos y Registro manual se aclara en F16a |
+| W1 | **Hecho** en F16a (N-202): migración `20261122100000`, franja en Registro manual, ayuda y pruebas |
+| D1 a D3 | Respondidas; la ayuda de Bloqueos y de Registro manual se aclaró en F16a |
