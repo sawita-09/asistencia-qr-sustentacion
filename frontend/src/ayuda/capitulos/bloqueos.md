@@ -30,3 +30,11 @@ Administrador y auxiliar.
 ## Preguntas frecuentes
 
 - **Hay un bloqueo y una habilitación a la vez**: gana el bloqueo.
+- **¿Sirve un bloqueo para limitar el registro a un horario diario (por ejemplo, de 7:00 a
+  15:30)?** No: un bloqueo es un intervalo continuo **desde** una fecha y hora **hasta** otra; uno
+  «desde hoy» sin fin bloquearía el ingreso para siempre, de día y de noche. La franja de cada
+  día la da **Horarios**: el escáner solo lee dentro de su ventana y el ingreso manual de hoy
+  solo se acepta de la apertura al fin de la salida.
+- **¿Una habilitación sirve para el registro manual?** Sí: una habilitación de **ingreso** con
+  medio **manual** (o QR y manual) permite el ingreso manual de hoy fuera de la franja mientras
+  esté vigente.

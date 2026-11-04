@@ -16,7 +16,8 @@ Administrador y auxiliar.
 ## Paso a paso
 
 1. Elige **Qué registras**: **Ingreso** o **Salida**. Con **Fecha** puedes cargar un día pasado
-   del mes abierto (solo para lo anotado en papel).
+   del mes abierto (solo para lo anotado en papel). En el ingreso de hoy, arriba se ve la
+   **franja del día** (de la apertura al fin de la salida).
 2. Filtra por **Grado**, **Aula** o **Buscar** (nombre, ID o documento). **Mostrar** cambia
    entre quienes están **sin ingreso** (o sin salida) y **todos**.
 3. Toca el botón de la fila del estudiante. En el ingreso **eliges tú la clasificación**:
@@ -31,6 +32,8 @@ Administrador y auxiliar.
 - **Fuera (salida temporal)**: salió con permiso; su retorno se registra en **Movimientos**, no
   aquí.
 - **Rechazado**: suspensión activa o bloqueo administrativo; el intento queda registrado.
+- **«El ingreso manual de hoy se registra entre las … y las …»**: es fuera del horario del día de
+  esa aula. No se registra.
 - **Reintentar salida**: la respuesta anterior se perdió; al reintentar no se duplica.
 
 ## Preguntas frecuentes
@@ -39,3 +42,10 @@ Administrador y auxiliar.
   otro.
 - **¿Puedo registrar una falta?** No: la falta la pone el **Cierre del día** a quien no tiene
   ingreso.
+- **¿Puedo registrar un ingreso de hoy fuera de horario?** No: el ingreso manual de hoy solo se
+  acepta de la **apertura** al **fin de la salida** del horario del aula (con sus jornadas
+  especiales). Si un día hace falta (por ejemplo, una actividad por la tarde), el administrador
+  crea una **habilitación** de ingreso con medio manual en **Bloqueos y habilitaciones**. Lo
+  anotado en papel de **días anteriores** se carga a cualquier hora.
+- **¿Y la salida?** La salida manual no tiene esa franja: después del fin de la salida se
+  registra con motivo (salidas tardías, permanencias y pendientes de salida).
