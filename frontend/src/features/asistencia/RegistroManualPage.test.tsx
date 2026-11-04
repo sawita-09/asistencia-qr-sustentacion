@@ -6,7 +6,7 @@ import { ErrorApi } from '../../services/api'
 import { servicioAsistencia } from '../../services/asistencia'
 import { servicioOrganizacion } from '../../services/organizacion'
 import type { FilaRelacion, RelacionDiaria, ResultadoAsistencia } from '../../types/asistencia'
-import { ANIO_2026, AULA_1A, renderizarAutenticado } from '../organizacion/pruebas'
+import { ANIO_2026, AULA_1A, renderizarAutenticado, VERSION_1 } from '../organizacion/pruebas'
 import { RegistroManualPage } from './RegistroManualPage'
 
 function fila(cambios: Partial<FilaRelacion>): FilaRelacion {
@@ -57,6 +57,7 @@ const RESULTADO = {
 function preparar() {
   vi.spyOn(servicioOrganizacion, 'listarAnios').mockResolvedValue([ANIO_2026])
   vi.spyOn(servicioOrganizacion, 'listarAulas').mockResolvedValue([AULA_1A])
+  vi.spyOn(servicioOrganizacion, 'listarVersionesHorario').mockResolvedValue([VERSION_1])
   vi.spyOn(servicioAsistencia, 'motivos').mockResolvedValue([
     { codigo: 'OLVIDO_CARNET', nombre: 'Olvidó el carnet' },
   ])
@@ -148,6 +149,50 @@ describe('RegistroManualPage', () => {
     const dialogo = screen.getByRole('dialog', { name: 'Registrar salida' })
     expect(dialogo).toHaveTextContent('Indica el motivo')
     expect(within(dialogo).getByLabelText('Motivo')).toBeInTheDocument()
+  })
+})
+
+describe('Ingreso manual dentro del horario (N-202)', () => {
+  test('en el ingreso de hoy muestra la franja del horario general', async () => {
+    preparar()
+    renderizarAutenticado(<RegistroManualPage />)
+    const franja = await screen.findByRole('note', { name: 'Horario del ingreso manual' })
+    expect(franja).toHaveTextContent('El ingreso manual de hoy se registra de 07:15 a 15:30')
+    expect(franja).toHaveTextContent('un aula con horario especial usa el suyo')
+  })
+
+  test('en la salida no se muestra: la salida manual no tiene esa franja', async () => {
+    preparar()
+    renderizarAutenticado(<RegistroManualPage />)
+    await screen.findByRole('note', { name: 'Horario del ingreso manual' })
+    await userEvent.click(screen.getByRole('radio', { name: 'Salida' }))
+    expect(screen.queryByRole('note', { name: 'Horario del ingreso manual' })).toBeNull()
+  })
+
+  test('en otra fecha (contingencia) tampoco: se carga a cualquier hora', async () => {
+    preparar()
+    renderizarAutenticado(<RegistroManualPage />)
+    await screen.findByRole('note', { name: 'Horario del ingreso manual' })
+    const fecha = screen.getByLabelText('Fecha')
+    await userEvent.clear(fecha)
+    await userEvent.type(fecha, '2026-10-01')
+    expect(screen.queryByRole('note', { name: 'Horario del ingreso manual' })).toBeNull()
+  })
+
+  test('un ingreso fuera de horario muestra en la fila el aviso del servidor', async () => {
+    preparar()
+    vi.spyOn(servicioAsistencia, 'ingresoManual').mockRejectedValue(
+      new ErrorApi({
+        tipo: 'http',
+        estado: 409,
+        codigo: 'fuera_de_horario',
+        mensaje:
+          'El ingreso manual de hoy se registra entre las 07:15 y las 15:30 (horario del aula).',
+      }),
+    )
+    renderizarAutenticado(<RegistroManualPage />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Puntual: Quispe, Ana' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('entre las 07:15 y las 15:30')
   })
 })
 
