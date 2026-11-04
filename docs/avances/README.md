@@ -57,7 +57,8 @@ migraciones aplicadas en la nube (confirmado por la usuaria). `fase-09/cierre-me
 | F12a | E4: limpieza autorizada de años cerrados (exportación verificada, elegibilidad N-09, seudonimización) y aviso del 70 % del límite (N-191, N-192) | `fase-12a/limpieza` | 🔀 Fusionada (PR #35), migración en la nube | [F12a](F12a-limpieza.md) |
 | F12b-1 | E4: escáner sin conexión, cola local con la hora del dispositivo marcada como diferida (RF-OFF-01, N-194 a N-197, ADR-15) | `fase-12b/cola-escaner` | 🔀 Fusionada (PR #36), migración en la nube | [F12b-1](F12b-cola-escaner.md) |
 | F12b-2 | E4: arranque de la aplicación sin red: caché del armazón y solo el escáner sin conexión (N-198 a N-201, ADR-16) | `fase-12b/arranque-sin-red` | 🔀 Fusionada (PR #37) | [F12b-2](F12b-arranque-sin-red.md) |
-| F16a | Tercera revisión de la usuaria: ingreso manual de hoy solo dentro del horario del día, salvo habilitación (W1; N-202) | `fase-16a/registro-en-horario` | ✅ Cerrada; falta el PR y `db push` de 1 migración | [F16a](F16a-registro-en-horario.md) |
+| F16a | Tercera revisión de la usuaria: ingreso manual de hoy solo dentro del horario del día, salvo habilitación (W1; N-202) | `fase-16a/registro-en-horario` | 🔀 Fusionada (PR #38), migración en la nube | [F16a](F16a-registro-en-horario.md) |
+| F14 | IA: alertas tempranas de patrones de asistencia contra la línea base del estudiante y de su aula (idea 3 de N-166, aprobada por el monitor el 04-11-2026) | `fase-14/alertas-patrones` (desde `main`) | 🔄 Plan en revisión por la usuaria | — |
 
 ## Cómo se actualiza
 
@@ -74,9 +75,11 @@ parten de `main`.
 
 ### 1. Desarrollo
 
+- **F14 — IA** (N-166, idea 3 aprobada por el monitor el 04-11-2026): en curso en
+  `fase-14/alertas-patrones`; el plan (patrones, método, pantalla, bloques) espera la decisión de
+  la usuaria; después, Base v2.49 y ADR-17.
 - **F16 — tercera revisión de la usuaria** (`docs/auditoria/2026-11-revision-usuaria-3.md`):
-  F16a cerrada (falta el PR y `db push`); nuevas observaciones se suman como W2, W3…
-- **F14 — IA** (N-166): solo si se aprueba con el monitor, con su ADR.
+  F16a fusionada (PR #38); nuevas observaciones se suman como W2, W3…
 - **F5b, bloques 2 y 3** (Inicio con datos reales y estilo uniforme): revisar primero cuánto
   cubrió ya F13c-2 en Inicio.
 - **D02** (N-35): `contracts/openapi.json` exportado y comparado en la CI, y sobre de respuesta
