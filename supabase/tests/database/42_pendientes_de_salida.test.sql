@@ -42,6 +42,9 @@ select pg_temp.actuar_como_postgres();
 -- Salida 00:02–00:03: «ahora» ya pasó el fin de la salida.
 insert into app.horario_version (apertura, entrada, tolerancia_minutos, limite_qr, salida_regular, fin_salida, motivo)
 values (time '00:00', time '00:00', 0, time '00:01', time '00:02', time '00:03', 'Prueba');
+-- N-202: con el fin de la salida ya pasado, el ingreso manual de hoy necesita una habilitación.
+insert into app.habilitacion (operacion, medio, alcance, desde, hasta, motivo, creada_por)
+values ('INGRESO', 'MANUAL', 'INSTITUCION', clock_timestamp(), clock_timestamp() + interval '1 hour', 'Prueba (N-202)', :'admin');
 select pg_temp.actuar_como(:'aux', :'s_aux');
 
 select api.asistencia_ingreso_manual(gen_random_uuid(), e, null, 'PUNTUAL')
