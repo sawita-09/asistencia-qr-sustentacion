@@ -272,7 +272,8 @@ begin
          nota = case when p_estado = 'REVISADA' then p_texto end,
          motivo = case when p_estado = 'DESCARTADA' then p_texto end
    where id = p_alerta_id;
-  perform app.auditar(v_comando, 'alerta_asistencia', p_alerta_id::text,
+  perform app.auditar(case p_estado when 'REVISADA' then 'alerta.revisar' else 'alerta.descartar' end,
+    'alerta_asistencia', p_alerta_id::text,
     jsonb_build_object('estado', v_alerta.estado, 'tipo', v_alerta.tipo, 'nivel', v_alerta.nivel),
     jsonb_build_object('estado', p_estado, 'tipo', v_alerta.tipo, 'nivel', v_alerta.nivel), p_texto);
   v_resultado := app.resumen_alerta(p_alerta_id, true)
