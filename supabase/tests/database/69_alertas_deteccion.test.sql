@@ -10,7 +10,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 \ir ../ayudantes/autenticacion.psql
-select plan(90);
+select plan(91);
 
 select pg_temp.crear_personal('admin@prueba.local', array['ADMIN']) as admin \gset
 select pg_temp.crear_sesion(:'admin') as s_admin \gset
@@ -182,6 +182,8 @@ select is((select (e ->> 'cumple_propia') || '|' || (e ->> 'cumple_aula') || '|'
   'quien falta 1 de 5 y sigue igual no cambia frente a sí mismo, pero sí frente a su aula');
 select is((select (e ->> 'cumple') from app.alerta_evaluar_tasa(10, 6, 40, 8, 400, 20, (select c from app.alerta_configuracion c)) e), 'true',
   'y frente a sí mismo recién con 6 de 10');
+select is((select (e ->> 'cumple_propia') || '|' || (e ->> 'cumple') from app.alerta_evaluar_tasa(10, 3, 20, 0, 400, 80, (select c from app.alerta_configuracion c)) e), 'false|false',
+  'quien nunca faltó en un aula donde se falta mucho no alarma con 3 faltas: la contracción hacia el aula');
 
 -- Primera ejecución --------------------------------------------------------------------------------------
 select (select count(*) from app.outbox) as outbox_antes \gset
