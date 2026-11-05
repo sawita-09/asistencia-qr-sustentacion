@@ -21,6 +21,7 @@ import {
   MessageSquareWarning,
   IdCard,
   Settings,
+  Siren,
   Users,
   UserCheck,
   UsersRound,
@@ -37,7 +38,7 @@ export type ElementoMenu = {
   /** Otras direcciones en las que esta entrada se marca como actual. */
   activoEn?: readonly string[]
   /** Número que se muestra junto al texto (N-93 incidencias por asumir, N-125 solicitudes). */
-  contador?: 'incidencias' | 'vinculos' | 'casos'
+  contador?: 'incidencias' | 'vinculos' | 'casos' | 'alertas'
 }
 
 export type GrupoMenu = { titulo: string | null; elementos: ElementoMenu[] }
@@ -123,6 +124,14 @@ export const GRUPOS_MENU: GrupoMenu[] = [
         Icono: Inbox,
         roles: ['ADMIN', 'AUXILIAR'],
         contador: 'casos',
+      },
+      {
+        // F14 (N-205): patrones de asistencia para revisar; el tutor solo lee las de sus aulas.
+        ruta: '/asistencia/alertas',
+        texto: 'Alertas de asistencia',
+        Icono: Siren,
+        roles: ['ADMIN', 'AUXILIAR', 'DOCENTE'],
+        contador: 'alertas',
       },
       {
         ruta: '/asistencia/relacion',

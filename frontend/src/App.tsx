@@ -20,6 +20,8 @@ import { RegistroManualPage } from './features/asistencia/RegistroManualPage'
 import { RelacionDiariaPage } from './features/asistencia/RelacionDiariaPage'
 import { CarnetsPage } from './features/carnets/CarnetsPage'
 import { CasosRevisionPage } from './features/correcciones/CasosRevisionPage'
+import { AlertasPage } from './features/alertas/AlertasPage'
+import { DetalleAlertaPage } from './features/alertas/DetalleAlertaPage'
 import { CorreccionPage } from './features/correcciones/CorreccionPage'
 import { JustificacionesPage } from './features/correcciones/JustificacionesPage'
 import { ListaJustificacionesPage } from './features/correcciones/ListaJustificacionesPage'
@@ -113,6 +115,9 @@ export default function App() {
                 <Route path="/reportes/estadisticas" element={<EstadisticasPage />} />
                 <Route path="/incidencias" element={<IncidenciasPage />} />
                 <Route path="/incidencias/:id" element={<DetalleIncidenciaPage />} />
+                {/* F14 (N-205): el tutor solo lee las de sus aulas; la RPC lo decide. */}
+                <Route path="/asistencia/alertas" element={<AlertasPage />} />
+                <Route path="/asistencia/alertas/:id" element={<DetalleAlertaPage />} />
               </Route>
               <Route element={<RutaProtegida roles={['ADMIN', 'AUXILIAR']} />}>
                 {/* N-175: el administrador abre cualquier ficha; el auxiliar, la suya. */}

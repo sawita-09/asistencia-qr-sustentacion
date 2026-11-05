@@ -35,6 +35,7 @@ import {
   DialogoIncorporar,
   DialogoTerminar,
 } from './DialogosFicha'
+import { AlertasDelEstudiante } from '../alertas/AlertasDelEstudiante'
 import { SeccionApoderados } from '../apoderados/SeccionApoderados'
 import { CasosDelEstudiante } from '../correcciones/CasosDelEstudiante'
 import { PanelJustificaciones } from '../correcciones/PanelJustificaciones'
@@ -147,6 +148,7 @@ export function FichaEstudiantePage() {
           alCambiar={() => setVersion((v) => v + 1)}
         />
       ) : null}
+      {gestiona ? <AlertasDelEstudiante estudianteId={estudiante.id} /> : null}
 
       {vigente ? <AsistenciaEstudiante estudianteId={estudiante.id} asignacion={vigente} /> : null}
 

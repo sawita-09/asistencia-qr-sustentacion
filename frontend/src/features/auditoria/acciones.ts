@@ -4,6 +4,7 @@ import {
   GraduationCap,
   LockKeyhole,
   Settings2,
+  Siren,
   TriangleAlert,
   UserCog,
   Users,
@@ -71,6 +72,13 @@ export const TEMAS: readonly TemaAuditoria[] = [
     prefijos: ['familia', 'vinculo'],
     icono: Users,
     clase: 'bg-dia-feriado text-dia-feriado-texto',
+  },
+  {
+    id: 'alertas',
+    etiqueta: 'Alertas de asistencia',
+    prefijos: ['alerta'],
+    icono: Siren,
+    clase: 'bg-peligro-suave text-peligro',
   },
   {
     id: 'incidencias',
@@ -223,6 +231,11 @@ export const ACCIONES: Record<string, Accion> = {
   'incidencia.reasignar': { frase: 'reasignó una incidencia', sobre: DE },
   'incidencia.resolver': { frase: 'resolvió una incidencia', sobre: DE },
   'incidencia.cancelar': { frase: 'canceló una incidencia', sobre: DE },
+  // Alertas de asistencia (F14)
+  'alerta.revisar': { frase: 'marcó como revisada una alerta de asistencia', sobre: DE },
+  'alerta.descartar': { frase: 'descartó una alerta de asistencia', sobre: DE },
+  'alerta.recalcular': { frase: 'recalculó las alertas de asistencia' },
+  'alerta.configurar': { frase: 'cambió el interruptor', sobre: DE },
 }
 
 const TEMA_POR_PREFIJO = new Map(TEMAS.flatMap((t) => t.prefijos.map((p) => [p, t] as const)))

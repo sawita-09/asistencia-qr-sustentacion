@@ -21,7 +21,8 @@ administrador y el auxiliar.
 2. **Resumen**: estudiantes matriculados (o «de tus aulas» si eres docente), docentes y
    auxiliares registrados y la **asistencia de hoy** (ingresos registrados frente a los que
    faltan).
-3. **Para revisar hoy**: cajas de **Suspendidos hoy**, **Casos por revisar** y solicitudes de
+3. **Para revisar hoy**: cajas de **Suspendidos hoy**, **Casos por revisar**, **Alertas de
+   asistencia** (patrones de faltas o tardanzas que conviene revisar) y solicitudes de
    apoderados pendientes. Toca una caja para abrir su lista.
 4. **Últimas justificaciones** y **Últimos avisos** (por ejemplo, aulas con cierre pendiente o
    un mes cerrado), con **Ver todas** y **Ver todos**.

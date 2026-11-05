@@ -6,6 +6,7 @@ import {
   FileCheck,
   GraduationCap,
   Inbox,
+  Siren,
   UserCheck,
   Users,
 } from 'lucide-react'
@@ -15,6 +16,7 @@ import { Link } from 'react-router'
 import { tieneAlgunRol, useCuenta } from '../../auth/contexto'
 import { TarjetaDato } from '../../components/TarjetaDato'
 import { useConsulta } from '../../hooks/useConsulta'
+import { servicioAlertas } from '../../services/alertas'
 import { servicioCorrecciones } from '../../services/correcciones'
 import { servicioMensual } from '../../services/mensual'
 import { servicioOrganizacion } from '../../services/organizacion'
@@ -107,6 +109,12 @@ export function InicioPage() {
   const casos = useConsulta(`inicio:casos:${operaAsistencia}`, (senal) =>
     operaAsistencia
       ? servicioCorrecciones.casos({ estado: 'ABIERTO', limite: 1, desplazamiento: 0 }, senal)
+      : Promise.resolve(null),
+  )
+  // N-205: alertas de asistencia abiertas (solo si hay alguna).
+  const alertas = useConsulta(`inicio:alertas:${operaAsistencia}`, (senal) =>
+    operaAsistencia
+      ? servicioAlertas.listar({ estado: 'ABIERTA', limite: 1, desplazamiento: 0 }, senal)
       : Promise.resolve(null),
   )
   const justificaciones = useConsulta(`inicio:justificaciones:${operaAsistencia}`, (senal) =>
@@ -227,6 +235,15 @@ export function InicioPage() {
               ruta="/asistencia/casos"
               valor={cifra(casos.datos.abiertos)}
               detalle="Situaciones que el sistema no corrige solo"
+            />
+          ) : null}
+          {alertas.datos && alertas.datos.abiertas > 0 ? (
+            <TarjetaDato
+              titulo="Alertas de asistencia"
+              Icono={Siren}
+              ruta="/asistencia/alertas"
+              valor={cifra(alertas.datos.abiertas)}
+              detalle="Patrones de faltas o tardanzas que conviene revisar"
             />
           ) : null}
         </section>
