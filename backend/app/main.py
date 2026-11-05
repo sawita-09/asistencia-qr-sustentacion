@@ -13,6 +13,7 @@ from app.core.health import router as health_router
 from app.core.registro import configurar_registro
 from app.core.request_id import RequestIdMiddleware
 from app.modules.access.router import router as access_router
+from app.modules.alerts.router import router as alerts_router
 from app.modules.attendance.router import router as attendance_router
 from app.modules.corrections.router import router as corrections_router
 from app.modules.credentials.router import router as credentials_router
@@ -83,6 +84,7 @@ def create_app() -> FastAPI:
     app.include_router(vinculos_router, prefix=API_PREFIX)
     app.include_router(monthly_router, prefix=API_PREFIX)
     app.include_router(reports_router, prefix=API_PREFIX)
+    app.include_router(alerts_router, prefix=API_PREFIX)
     return app
 
 
