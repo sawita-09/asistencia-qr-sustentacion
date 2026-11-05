@@ -175,4 +175,56 @@ begin
   update app.anio_escolar set estado = 'CERRADO' where id = v_anio;
 end $$;
 
+-- F14: historia sintética de 3.º A para las alertas de asistencia, con patrones conocidos
+-- (como la prueba pgTAP 69): ocho estudiantes y los últimos 30 días lectivos cerrados
+-- anteriores a hoy (dentro del año). «Sube» falta 4 de sus últimos 10 días; «Racha» falta
+-- los 3 últimos; los demás asisten siempre (Estable tiene una falta antigua). Si el año
+-- recién empezó y no hay 15 días lectivos, no se genera (y la e2e de alertas no aplica).
+do $$
+declare
+  v_admin uuid := current_setting('e2e.admin')::uuid;
+  v_hoy date; v_anio uuid; v_aula uuid; v_dias date[]; v_ultimo int; v_est uuid; v_sube uuid; v_racha uuid; v_estable uuid;
+  n int; d date; faltan uuid[]; r record;
+begin
+  select hoy into v_hoy from semilla;
+  select id into v_anio from app.anio_escolar where estado = 'ACTIVO';
+  select array_agg(x.d order by x.d) into v_dias
+    from (select g::date as d from generate_series(v_hoy - 60, v_hoy - 1, interval '1 day') g
+           where extract(isodow from g) <= 5 and g >= make_date(extract(year from v_hoy)::int, 1, 1)
+           order by g desc limit 30) x;
+  v_ultimo := coalesce(array_length(v_dias, 1), 0);
+  if v_ultimo < 15 then
+    raise notice 'El año recién empezó: sin historia de alertas para 3.º A.';
+    return;
+  end if;
+  insert into app.aula (anio_id, grado, seccion) values (v_anio, 3, 'A') returning id into v_aula;
+  for n in 1..8 loop
+    insert into app.estudiante (apellidos, nombres, fecha_nacimiento, creado_por)
+    values ('Alerta Prueba', (array['Sube', 'Racha', 'Estable', 'Beto', 'Carla', 'Dani', 'Eli', 'Fer'])[n], '2011-05-01', v_admin)
+    returning id into v_est;
+    insert into app.documento_estudiante (estudiante_id, tipo, numero, registrado_por) values (v_est, 'DNI', '9300000' || n, v_admin);
+    insert into app.asignacion_estudiante (estudiante_id, aula_id, anio_id, vigencia, origen, registrada_por)
+    values (v_est, v_aula, v_anio, daterange(v_dias[1], make_date(extract(year from v_hoy)::int, 12, 31), '[]'), 'REGISTRO', v_admin);
+    if n = 1 then v_sube := v_est; elsif n = 2 then v_racha := v_est; elsif n = 3 then v_estable := v_est; end if;
+  end loop;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
+  for n in 1..v_ultimo loop
+    d := v_dias[n];
+    faltan := '{}';
+    if n in (v_ultimo - 8, v_ultimo - 5, v_ultimo - 3, v_ultimo - 1) then faltan := faltan || v_sube; end if;
+    if n >= v_ultimo - 2 then faltan := faltan || v_racha; end if;
+    if n = 2 then faltan := faltan || v_estable; end if;
+    for r in select s.estudiante_id, s.id as asignacion_id from app.asignacion_estudiante s where s.aula_id = v_aula loop
+      if not (r.estudiante_id = any (faltan)) then
+        insert into app.hecho_asistencia (estudiante_id, fecha, tipo, origen, clasificacion, actor_id, operation_id, asignacion_id, aula_id)
+        values (r.estudiante_id, d, 'INGRESO', 'MANUAL', 'PUNTUAL', v_admin, gen_random_uuid(), r.asignacion_id, v_aula);
+      end if;
+    end loop;
+    insert into app.cierre_diario (aula_id, fecha, modalidad, responsable_id) values (v_aula, d, 'MANUAL', v_admin);
+    for r in select s.estudiante_id from app.asignacion_estudiante s where s.aula_id = v_aula loop
+      perform app.recalcular_estado_diario(r.estudiante_id, d);
+    end loop;
+  end loop;
+end $$;
+
 commit;

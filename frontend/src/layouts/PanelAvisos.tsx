@@ -24,6 +24,10 @@ function destinoAviso(a: Aviso): string | null {
   if (a.tipo === 'SOLICITUD_APODERADO' && typeof a.referencia.vinculo_id === 'string') {
     return `/apoderados/solicitudes/${a.referencia.vinculo_id}`
   }
+  // N-205: el resumen de alertas nuevas (y un fallo del cálculo) abren la bandeja.
+  if (a.tipo === 'ALERTAS_ASISTENCIA' || a.tipo === 'ALERTAS_FALLO') {
+    return '/asistencia/alertas'
+  }
   return null
 }
 

@@ -30,13 +30,16 @@ bash supabase/e2e/entorno_e2e.sh apagar   # solo apagar
 - Las cuentas de prueba están en `frontend/e2e/apoyo.ts` (`admin@e2e.local`,
   `auxiliar@e2e.local`, `docente@e2e.local`). La semilla vive en
   `supabase/e2e/semilla.sql`; la nómina PDF sintética la genera
-  `supabase/e2e/nomina.py`. Viven fuera de `supabase/tests/` a propósito: `supabase test db`
+  `supabase/e2e/nomina.py`. Para las alertas (F14), la semilla deja en **3.º A** ocho
+  estudiantes («Alerta Prueba») y los últimos 30 días lectivos cerrados con patrones conocidos;
+  si el año recién empezó (menos de 15 días lectivos), no los genera y `alertas` se omite. Viven fuera de `supabase/tests/` a propósito: `supabase test db`
   ejecuta como pgTAP **todo** `.sql` de esa carpeta (y sus subcarpetas).
 
 ## Qué cubren (`frontend/e2e/*.spec.ts`)
 
 | Archivo | Flujos |
 |---|---|
+| `alertas` | Alertas de asistencia (F14): el auxiliar recalcula, ve las alertas de 3.º A con su explicación, abre el detalle con la tabla de cifras, marca una revisada con nota y descarta otra con motivo, la encuentra en Descartadas, ve el bloque en la ficha, la caja de Inicio y el contador del menú; el tutor de 1.º A no ve las de 3.º A ni puede actuar. Los de 1.º de la semilla también tienen rachas (mes anterior cerrado sin ingresos) |
 | `acceso` | Ingreso por rol y menú según rol; contraseña incorrecta; cierre de sesión / cambio de operador; la API niega por rol aunque se invoque directamente (docente sin documentos, auxiliar sin reabrir meses); sin token, 401; un usuario de Auth **sin cuenta** del personal no obtiene nada (401/403) |
 | `personal` | Invitación durable: el correo se captura en Mailpit, la persona activa su cuenta desde el enlace e ingresa; el mismo correo no se invita dos veces |
 | `estudiantes` | Alta individual con DNI con cero inicial y rechazo del documento duplicado; importación de la nómina sintética (vista previa, fila duplicada, confirmación todo o nada, segunda importación sin válidas) |

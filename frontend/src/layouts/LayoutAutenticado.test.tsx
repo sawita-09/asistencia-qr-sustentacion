@@ -6,6 +6,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import { ContextoSesion, type ValorSesion } from '../auth/contexto'
 import type { RolPersonal } from '../types/acceso'
 import { ADMIN } from '../features/organizacion/pruebas'
+import { servicioAlertas } from '../services/alertas'
 import { servicioCorrecciones } from '../services/correcciones'
 import { servicioIncidencias } from '../services/incidencias'
 import { servicioMensual } from '../services/mensual'
@@ -60,6 +61,7 @@ describe('LayoutAutenticado', () => {
       'Justificaciones',
       'Suspensiones',
       'Casos en revisión',
+      'Alertas de asistencia',
       'Relación diaria',
       'Reporte mensual',
       'Estadísticas',
@@ -85,6 +87,7 @@ describe('LayoutAutenticado', () => {
     expect(enlaces()).toEqual([
       'Inicio',
       'Incidencias',
+      'Alertas de asistencia',
       'Relación diaria',
       'Estadísticas',
       'Estudiantes',
@@ -129,11 +132,31 @@ describe('LayoutAutenticado', () => {
     expect(enlace).toHaveTextContent('4 abiertos')
   })
 
+  test('el administrador y el auxiliar ven las alertas de asistencia abiertas en el menú (N-205)', async () => {
+    vi.spyOn(servicioAlertas, 'listar').mockResolvedValue({
+      total: 0,
+      abiertas: 5,
+      limite: 1,
+      desplazamiento: 0,
+      filas: [],
+    })
+    como(['ADMIN'])
+
+    const enlace = screen.getByRole('link', { name: /Alertas de asistencia/ })
+    expect(await within(enlace).findByText('5')).toBeInTheDocument()
+    expect(enlace).toHaveTextContent('5 abiertas')
+    expect(servicioAlertas.listar).toHaveBeenCalledWith(
+      { estado: 'ABIERTA', limite: 1, desplazamiento: 0 },
+      expect.anything(),
+    )
+  })
+
   test('sin conexión avisa que solo funciona el escáner y no consulta al servidor (N-199)', () => {
     const consultas = [
       vi.spyOn(servicioIncidencias, 'contador'),
       vi.spyOn(servicioVinculos, 'contador'),
       vi.spyOn(servicioCorrecciones, 'casos'),
+      vi.spyOn(servicioAlertas, 'listar'),
       vi.spyOn(servicioMensual, 'avisos'),
     ]
     como(['AUXILIAR'], 'sin_conexion')

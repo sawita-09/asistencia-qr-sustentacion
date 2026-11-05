@@ -8,6 +8,7 @@ import { Aviso } from '../components/Aviso'
 import { RecorridosDeCuenta } from '../ayuda/RecorridosDeCuenta'
 import { Escudo } from '../components/Escudo'
 import { useConsulta } from '../hooks/useConsulta'
+import { servicioAlertas } from '../services/alertas'
 import { servicioCorrecciones } from '../services/correcciones'
 import { servicioIncidencias } from '../services/incidencias'
 import { servicioVinculos } from '../services/vinculos'
@@ -63,15 +64,25 @@ export function LayoutAutenticado() {
       ? servicioCorrecciones.casos({ estado: 'ABIERTO', limite: 1, desplazamiento: 0 }, senal)
       : Promise.resolve(null),
   )
+  // N-205: alertas de asistencia abiertas (la bandeja ya las cuenta; se pide una sola fila).
+  const alertas = useConsulta(
+    `alertas-contador:${ubicacion.pathname}:${consultaGestion}`,
+    (senal) =>
+      consultaGestion
+        ? servicioAlertas.listar({ estado: 'ABIERTA', limite: 1, desplazamiento: 0 }, senal)
+        : Promise.resolve(null),
+  )
   const contadores = {
     incidencias: porAsumir.datos?.por_asumir ?? 0,
     vinculos: solicitudes.datos?.pendientes ?? 0,
     casos: casos.datos?.abiertos ?? 0,
+    alertas: alertas.datos?.abiertas ?? 0,
   }
   const SENTIDO_CONTADOR = {
     incidencias: 'por asumir',
     vinculos: 'pendientes',
     casos: 'abiertos',
+    alertas: 'abiertas',
   } as const
 
   // En el celular, el menú se cierra al navegar y con la tecla Esc.

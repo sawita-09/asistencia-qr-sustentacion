@@ -25,8 +25,9 @@ Administrador, auxiliar y docente (el docente, solo sus aulas y sin acciones).
 4. **Asistencia** del periodo, con **Corregir asistencia** para un día concreto.
 5. **Apoderados**: los vínculos aprobados, con **WhatsApp** (abre un mensaje con texto inicial
    editable) y **Revocar**; los pendientes se revisan desde Solicitudes.
-6. **Suspensiones**, **Justificaciones** y **Casos** del estudiante, con sus acciones
-   (registrar, anular, levantar o autorizar una excepción, cerrar caso).
+6. **Suspensiones**, **Justificaciones**, **Casos** y **Alertas de asistencia** del estudiante,
+   con sus acciones (registrar, anular, levantar o autorizar una excepción, cerrar caso,
+   marcar una alerta revisada o descartarla).
 
 ## Qué significa cada estado
 

@@ -33,6 +33,7 @@ const ETIQUETA_BORRADO: Record<string, string> = {
   casos: 'Casos en revisión',
   lotes: 'Lotes de importación',
   avisos: 'Avisos a familias',
+  alertas: 'Alertas de asistencia',
 }
 
 const EXPLICACION_NO_ELEGIBLE: Record<MotivoNoElegible, string> = {
