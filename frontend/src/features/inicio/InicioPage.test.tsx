@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
+import { servicioAlertas } from '../../services/alertas'
 import { servicioCorrecciones } from '../../services/correcciones'
 import { servicioEstudiantes } from '../../services/estudiantes'
 import { servicioMensual } from '../../services/mensual'
@@ -76,6 +77,13 @@ describe('InicioPage', () => {
     vi.spyOn(servicioCorrecciones, 'casos').mockResolvedValue({
       total: 0,
       abiertos: 3,
+      limite: 1,
+      desplazamiento: 0,
+      filas: [],
+    })
+    vi.spyOn(servicioAlertas, 'listar').mockResolvedValue({
+      total: 0,
+      abiertas: 2,
       limite: 1,
       desplazamiento: 0,
       filas: [],
@@ -181,6 +189,15 @@ describe('InicioPage', () => {
       expect.objectContaining({ estado: 'ABIERTO', limite: 1 }),
       expect.anything(),
     )
+    // N-205: alertas de asistencia abiertas.
+    expect(await screen.findByRole('link', { name: /Alertas de asistencia\s*2/ })).toHaveAttribute(
+      'href',
+      '/asistencia/alertas',
+    )
+    expect(servicioAlertas.listar).toHaveBeenCalledWith(
+      { estado: 'ABIERTA', limite: 1, desplazamiento: 0 },
+      expect.anything(),
+    )
     const recientes = await screen.findByRole('region', { name: 'Últimas justificaciones' })
     expect(within(recientes).getByText(/Quispe, Ana/)).toBeInTheDocument()
     expect(within(recientes).getByRole('link', { name: /Quispe, Ana/ })).toHaveAttribute(
@@ -197,7 +214,7 @@ describe('InicioPage', () => {
     )
   })
 
-  test('sin casos abiertos, la caja no aparece; el docente no ve ninguna de las tres', async () => {
+  test('sin casos ni alertas abiertos, las cajas no aparecen; el docente no ve ninguna', async () => {
     vi.mocked(servicioCorrecciones.casos).mockResolvedValue({
       total: 0,
       abiertos: 0,
@@ -205,9 +222,17 @@ describe('InicioPage', () => {
       desplazamiento: 0,
       filas: [],
     })
+    vi.mocked(servicioAlertas.listar).mockResolvedValue({
+      total: 0,
+      abiertas: 0,
+      limite: 1,
+      desplazamiento: 0,
+      filas: [],
+    })
     const { unmount } = renderizarAutenticado(<InicioPage />)
     await screen.findByRole('link', { name: /Suspendidos hoy/ })
     expect(screen.queryByRole('link', { name: /Casos por revisar/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /Alertas de asistencia/ })).toBeNull()
     unmount()
     vi.mocked(servicioCorrecciones.suspensionesVigentes).mockClear()
 
@@ -216,5 +241,6 @@ describe('InicioPage', () => {
     expect(screen.queryByText(/Suspendidos hoy/)).toBeNull()
     expect(screen.queryByText(/Últimas justificaciones/)).toBeNull()
     expect(servicioCorrecciones.suspensionesVigentes).not.toHaveBeenCalled()
+    expect(screen.queryByText(/Alertas de asistencia/)).toBeNull()
   })
 })
