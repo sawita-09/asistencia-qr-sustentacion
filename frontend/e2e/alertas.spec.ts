@@ -1,4 +1,4 @@
-import { expect, ingresar, test } from './apoyo'
+import { expect, hoyLima, ingresar, test } from './apoyo'
 
 /**
  * Alertas tempranas de asistencia (F14: N-203 a N-207). La semilla deja en 3.º A una historia
@@ -10,7 +10,26 @@ import { expect, ingresar, test } from './apoyo'
 const SUBE = 'Alerta Prueba, Sube'
 const RACHA = 'Alerta Prueba, Racha'
 
+/** Días lectivos (lunes a viernes) desde el 1 de enero hasta ayer, en Lima. */
+function diasLectivosDelAnio(): number {
+  const [anio, mes, dia] = hoyLima().split('-').map(Number) as [number, number, number]
+  let total = 0
+  for (
+    let d = new Date(Date.UTC(anio, 0, 1));
+    d < new Date(Date.UTC(anio, mes - 1, dia));
+    d.setUTCDate(d.getUTCDate() + 1)
+  ) {
+    if (d.getUTCDay() >= 1 && d.getUTCDay() <= 5) total += 1
+  }
+  return total
+}
+
 test.describe.serial('Alertas de asistencia (F14)', () => {
+  test.skip(
+    diasLectivosDelAnio() < 15,
+    'El año recién empezó: la semilla no genera la historia de 3.º A.',
+  )
+
   test('el auxiliar recalcula, revisa una alerta con nota y descarta otra con motivo', async ({
     page,
   }) => {
