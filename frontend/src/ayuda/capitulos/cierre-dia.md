@@ -20,7 +20,7 @@ Administrador y auxiliar. **Deshacer** un cierre: solo el administrador.
 2. En la **vista previa**, las aulas aparecen agrupadas por grado con una **casilla** cada una.
    Marca las que vas a cerrar, o usa **Todo el grado** / **Todas las aulas** (marcan solo las
    que se pueden cerrar en ese momento).
-3. Toca **Cerrar N aula(s)** y confirma con **Cerrar ahora**. Cada aula se cierra por separado y
+3. Toca **Cerrar N aulas** y confirma con **Cerrar ahora**. Cada aula se cierra por separado y
    se informa su resultado.
 4. Si te equivocaste, el administrador puede **Deshacer cierre** en esa aula, con motivo: solo
    las F y J que puso el cierre vuelven a pendiente.

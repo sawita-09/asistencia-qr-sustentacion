@@ -11,6 +11,7 @@ import { Insignia } from '../../components/Insignia'
 import { Selector } from '../../components/Selector'
 import { useConsulta } from '../../hooks/useConsulta'
 import { guardarArchivo } from '../../lib/archivos'
+import { plural } from '../../lib/plural'
 import { ErrorApi } from '../../services/api'
 import { servicioAsistencia } from '../../services/asistencia'
 import { ETIQUETA_CLASIFICACION, type FilaRelacion } from '../../types/asistencia'
@@ -123,7 +124,7 @@ export function RelacionDiariaPage() {
       ) : datos ? (
         <section aria-label="Relación diaria" className="flex flex-col gap-2">
           <p className="text-xs text-texto-suave">
-            {datos.filas.length} estudiante(s) · aulas:{' '}
+            {plural(datos.filas.length, 'estudiante', 'estudiantes')} · aulas:{' '}
             {datos.aulas
               .map((a) => `${a.aula}${a.cerrada ? ' (cerrada)' : a.lectivo ? '' : ' (no lectivo)'}`)
               .join(', ') || '—'}{' '}

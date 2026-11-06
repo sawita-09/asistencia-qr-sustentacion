@@ -16,6 +16,7 @@ import { Aviso } from '../../components/Aviso'
 import { Boton } from '../../components/Boton'
 import { Insignia } from '../../components/Insignia'
 import { useConsulta } from '../../hooks/useConsulta'
+import { plural } from '../../lib/plural'
 import { servicioOrganizacion } from '../../services/organizacion'
 import { ETIQUETA_RESULTADO, type ModoEscaner } from '../../types/asistencia'
 import { textoAula } from '../estudiantes/aula'
@@ -304,10 +305,6 @@ export function EscanerPage() {
       </div>
     </div>
   )
-}
-
-function plural(n: number, uno: string, varios: string) {
-  return `${n} ${n === 1 ? uno : varios}`
 }
 
 /** Estado de la conexión y de la cola local (N-195). Nunca muestra lo pendiente como registrado. */
