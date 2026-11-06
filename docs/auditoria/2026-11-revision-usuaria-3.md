@@ -136,6 +136,20 @@ conocidos en 3.º A). Lección: las RPC toman un bloqueo consultivo por estudian
 hasta el commit, así que la historia se confirma día por día (una sola transacción agota la
 tabla de bloqueos de la pila local).
 
+## W13 · El 429 propio de Render al despertar (06-11-2026)
+
+**Qué se vio.** Con la API dormida, la primera llamada del sitio recibe de Render «429 Too Many
+Requests» en texto plano (`x-render-routing: hibernate-rate-limited`), que la interfaz mostraba
+como error genérico; las siguientes reciben el desafío de Cloudflare (ya convertido por W2) y, en
+cuanto el servicio despierta (~20 s), 200. Render limita las peticiones que despiertan un servicio
+Free cuando vienen de IP compartidas (las de la función de Pages); desde un navegador o desde
+GitHub la misma llamada lo despierta sin 429.
+
+**Decisión (06-11-2026):** el proxy trata ese 429 como «API despertando»: reintenta igual que el
+desafío y, si persiste, responde `api_no_disponible` con «La API está despertando (plan gratuito):
+vuelve a intentar en medio minuto». Regla operativa: mantener la API despierta (ping directo a
+Render + ping externo) y abrir `…onrender.com/api/v1/health` antes de usar el sistema.
+
 ## Dudas respondidas sin cambios
 
 | N.º | Duda | Respuesta (regla vigente) |
@@ -153,4 +167,5 @@ tabla de bloqueos de la pila local).
 | W3 a W10 | **Hecho** en `fase-16/w2-demo` (frontend, con pruebas) |
 | W11 | Sin cambio (por diseño); anotado en el guion |
 | W12 | **Hecho** en `fase-16/w2-demo`: `supabase/demo/` (semilla, script y nómina de demostración) |
+| W13 | **Hecho** en `fase-16/w13-api-despertando` (proxy, con prueba) |
 | D1 a D3 | Respondidas; la ayuda de Bloqueos y de Registro manual se aclaró en F16a |

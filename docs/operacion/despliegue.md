@@ -171,6 +171,12 @@ vacaciones hay que entrar al sistema o al panel al menos una vez por semana.
   cuanto Render despierta (una llamada directa a `/api/v1/health`, unos 20 s), el sitio vuelve a
   responder 200 de inmediato. Por eso importa mantener la API despierta (ping directo a Render)
   y, antes de usar el sistema, abrir primero esa dirección o el sitio unos minutos antes.
+  Además, la **primera** llamada que llega desde la función de Pages a un servicio dormido recibe
+  de Render un **429 «Too Many Requests»** propio (`x-render-routing: hibernate-rate-limited`):
+  Render limita las peticiones que despiertan un servicio Free cuando vienen de IP compartidas,
+  como las de Cloudflare Workers. Desde un navegador o desde GitHub (IP propias) la misma llamada
+  despierta el servicio sin ese 429. El proxy también lo convierte en `api_no_disponible`
+  («La API está despertando…», W13).
 - **Qué hace el sistema:** la función de Pages (`frontend/despliegue/proxy.ts`) reintenta
   hasta tres veces con una pausa corta y, si el desafío persiste, responde con el error de la
   API (`api_no_disponible`, 502) para que la interfaz lo muestre como resultado incierto en
