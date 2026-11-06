@@ -23,6 +23,19 @@ function esDesafio(respuesta: Response): boolean {
   return respuesta.headers.get('cf-mitigated') === 'challenge'
 }
 
+/**
+ * Render Free responde «429 Too Many Requests» (`x-render-routing: hibernate-rate-limited`) a
+ * las primeras llamadas que despiertan un servicio dormido cuando vienen de una IP compartida,
+ * como las de la función de Pages (visto el 06-11-2026). Tampoco llegó a la API: se reintenta
+ * y, si sigue así, se responde en el formato de la API diciendo que está despertando.
+ */
+function esApiHibernada(respuesta: Response): boolean {
+  return (
+    respuesta.status === 429 &&
+    (respuesta.headers.get('x-render-routing') ?? '').includes('hibernate')
+  )
+}
+
 function errorJson(estado: number, codigo: string, mensaje: string): Response {
   // Mismo formato que la API (backend/app/core/errors.py).
   return new Response(
@@ -60,6 +73,7 @@ export async function reenviarAlBackend(
   if (ip) cabeceras.set('X-Cliente-IP', ip)
   const conCuerpo = solicitud.method !== 'GET' && solicitud.method !== 'HEAD'
   const cuerpo = conCuerpo ? await solicitud.arrayBuffer() : undefined
+  let hibernada = false
   try {
     for (let intento = 1; ; intento++) {
       const respuesta = await enviar(destino.toString(), {
@@ -68,7 +82,8 @@ export async function reenviarAlBackend(
         body: cuerpo,
         redirect: 'manual',
       })
-      if (!esDesafio(respuesta)) return respuesta
+      hibernada = esApiHibernada(respuesta)
+      if (!hibernada && !esDesafio(respuesta)) return respuesta
       if (intento >= INTENTOS) break
       await esperar(ESPERA_MS * intento)
     }
@@ -81,10 +96,12 @@ export async function reenviarAlBackend(
       'La API no respondió. Intenta nuevamente en un momento.',
     )
   }
-  // Solo desafíos: nunca se devuelve la página HTML de Cloudflare ni su estado 429.
+  // Solo desafíos o hibernación: nunca se devuelve la página de Cloudflare ni el texto de Render.
   return errorJson(
     502,
     'api_no_disponible',
-    'La API no respondió (protección del proveedor). Intenta nuevamente en un momento.',
+    hibernada
+      ? 'La API está despertando (plan gratuito): vuelve a intentar en medio minuto.'
+      : 'La API no respondió (protección del proveedor). Intenta nuevamente en un momento.',
   )
 }

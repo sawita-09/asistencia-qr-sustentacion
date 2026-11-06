@@ -144,4 +144,42 @@ describe('reenvío de /api al backend (Base §12.1)', () => {
     expect(propia.status).toBe(429)
     expect(limite).toHaveBeenCalledTimes(1)
   })
+
+  test('el 429 de Render con la API hibernada se trata como «despertando»: reintenta y nunca pasa el texto plano (W13)', async () => {
+    const hibernada = () =>
+      new Response('Too Many Requests', {
+        status: 429,
+        headers: { 'x-render-routing': 'hibernate-rate-limited', 'Content-Type': 'text/plain' },
+      })
+    const esperar = async () => {}
+
+    // Un 429 de hibernación y luego la API: se devuelve la respuesta de la API.
+    const enviar = vi
+      .fn()
+      .mockResolvedValueOnce(hibernada())
+      .mockResolvedValueOnce(new Response('{"status":"ok"}', { status: 200 }))
+    const despierta = await reenviarAlBackend(
+      new Request('https://s.dev/api/v1/health'),
+      'https://api.onrender.com',
+      enviar,
+      esperar,
+    )
+    expect(despierta.status).toBe(200)
+    expect(enviar).toHaveBeenCalledTimes(2)
+
+    // Sigue hibernada: error con el formato de la API y un mensaje que dice qué pasa.
+    const siempre = vi.fn().mockImplementation(async () => hibernada())
+    const dormida = await reenviarAlBackend(
+      new Request('https://s.dev/api/v1/health'),
+      'https://api.onrender.com',
+      siempre,
+      esperar,
+    )
+    expect(siempre).toHaveBeenCalledTimes(3)
+    expect(dormida.status).toBe(502)
+    expect(dormida.headers.get('content-type')).toBe('application/json')
+    const cuerpo = (await dormida.json()) as { error: { codigo: string; mensaje: string } }
+    expect(cuerpo.error.codigo).toBe('api_no_disponible')
+    expect(cuerpo.error.mensaje).toMatch(/despertando/)
+  })
 })
