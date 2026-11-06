@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { Boton } from '../../components/Boton'
 import { Selector } from '../../components/Selector'
+import { plural } from '../../lib/plural'
 import type { Aula, ExcepcionCalendario } from '../../types/organizacion'
 import {
   CLASE_ESTADO_DIA,
@@ -137,13 +138,15 @@ export function CalendarioMensual({ anio, excepciones, aulas, alElegirDia }: Pro
               title={[
                 ETIQUETA_ESTADO_DIA[d.estado],
                 d.excepcion?.motivo,
-                d.otras.length > 0 ? `${d.otras.length} regla(s) de grado o aula` : null,
+                d.otras.length > 0
+                  ? `${plural(d.otras.length, 'regla', 'reglas')} de grado o aula`
+                  : null,
               ]
                 .filter(Boolean)
                 .join(' · ')}
               aria-label={`${d.dia} de ${MESES[mes.mes - 1]}: ${ETIQUETA_ESTADO_DIA[d.estado]}${
                 d.excepcion?.motivo ? `, ${d.excepcion.motivo}` : ''
-              }${d.otras.length > 0 ? `, con ${d.otras.length} regla(s) de grado o aula` : ''}`}
+              }${d.otras.length > 0 ? `, con ${plural(d.otras.length, 'regla', 'reglas')} de grado o aula` : ''}`}
               className={`relative flex aspect-square min-h-10 flex-col items-center justify-center rounded-md text-sm font-medium transition-[filter] enabled:hover:brightness-95 disabled:cursor-default ${CLASE_ESTADO_DIA[d.estado]} ${
                 d.fecha === hoy ? 'ring-2 ring-primario ring-offset-1' : ''
               }`}
@@ -163,7 +166,7 @@ export function CalendarioMensual({ anio, excepciones, aulas, alElegirDia }: Pro
       </div>
 
       <p className="text-xs text-texto-suave">
-        {lectivosDelMes(semanas)} día(s) lectivo(s) en el mes
+        {plural(lectivosDelMes(semanas), 'día lectivo', 'días lectivos')} en el mes
         {vista.tipo === 'INSTITUCION' ? ' para toda la institución' : ` para ${aula?.nombre}`}.
         {vista.tipo === 'INSTITUCION' ? ' El punto azul indica reglas de un grado o aula.' : ''}
       </p>

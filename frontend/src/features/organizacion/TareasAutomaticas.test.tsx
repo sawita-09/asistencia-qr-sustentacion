@@ -92,7 +92,7 @@ describe('TareasAutomaticasPage', () => {
         .map((c) => c.textContent),
     ).toEqual(['08:00', '08:15', '14:30', 'Desactivada'])
     expect(screen.getByText('25 min de retraso')).toBeInTheDocument()
-    expect(screen.getByText(/3 falta\(s\), 28 con evidencia/)).toBeInTheDocument()
+    expect(screen.getByText(/3 faltas, 28 con evidencia/)).toBeInTheDocument()
     expect(screen.getByText(/Falla simulada/)).toBeInTheDocument()
     expect(screen.getByText(/3 intentos/)).toBeInTheDocument()
     // «Ejecutar ahora» es solo del administrador (N-80).
@@ -134,7 +134,7 @@ describe('TareasAutomaticasPage', () => {
     )
     expect(ejecutar).toHaveBeenCalledOnce()
     expect(
-      await screen.findByText('Revisión hecha: 2 tarea(s) hecha(s), 1 omitida(s), 0 con fallo.'),
+      await screen.findByText('Revisión hecha: 2 tareas hechas, 1 omitida, 0 con fallo.'),
     ).toBeInTheDocument()
   })
 })

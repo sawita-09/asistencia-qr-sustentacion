@@ -1,6 +1,7 @@
 import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router'
 
+import { plural } from '../../lib/plural'
 import type { Anio, ExcepcionCalendario } from '../../types/organizacion'
 import {
   CLASE_ESTADO_DIA,
@@ -98,7 +99,7 @@ export function CalendarioResumen({ anio, excepciones, ruta }: Props) {
       </div>
 
       <p className="text-xs text-texto-suave">
-        {lectivos} día(s) lectivo(s) este mes para toda la institución.
+        {plural(lectivos, 'día lectivo', 'días lectivos')} este mes para toda la institución.
       </p>
       <ul className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-texto-suave">
         {presentes.map((e) => (

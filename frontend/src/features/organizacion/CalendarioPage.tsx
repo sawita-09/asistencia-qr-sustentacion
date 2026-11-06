@@ -8,6 +8,7 @@ import { Cargando } from '../../components/Cargando'
 import { Insignia } from '../../components/Insignia'
 import { Selector } from '../../components/Selector'
 import { useConsulta } from '../../hooks/useConsulta'
+import { plural } from '../../lib/plural'
 import { servicioOrganizacion } from '../../services/organizacion'
 import {
   ETIQUETA_CATEGORIA,
@@ -145,9 +146,18 @@ export function CalendarioPage() {
           ) : (
             <>
               <p className="text-xs text-texto-suave">
-                {visibles.length} excepción(es)
-                {filtro.tipo === 'PROXIMAS' ? ' próximas, la más cercana primero' : ''}
-                {filtro.tipo === 'PASADAS' ? ' pasadas, la más reciente primero' : ''}.
+                {plural(visibles.length, 'excepción', 'excepciones')}
+                {filtro.tipo === 'PROXIMAS'
+                  ? visibles.length === 1
+                    ? ' próxima'
+                    : ' próximas, la más cercana primero'
+                  : ''}
+                {filtro.tipo === 'PASADAS'
+                  ? visibles.length === 1
+                    ? ' pasada'
+                    : ' pasadas, la más reciente primero'
+                  : ''}
+                .
               </p>
               <table className="w-full text-sm">
                 <thead className="text-left text-xs text-texto-suave uppercase">
