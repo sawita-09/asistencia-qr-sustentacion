@@ -98,8 +98,16 @@ Navegador ──► Supabase Auth (solo para iniciar sesión)
 
    Los correos enviados antes de este cambio dejan de servir: se pide uno nuevo.
 4. **GitHub → Settings → Secrets and variables → Actions → Variables:** crea
-   `URL_SITIO = https://<proyecto>.pages.dev`. El flujo «Mantener activo» despierta la API
-   cada 10 minutos de lunes a viernes de 06:00 a 15:50 (hora de Lima).
+   `URL_API = https://<servicio>.onrender.com` (la API, sin barra final) y, como respaldo,
+   `URL_SITIO = https://<proyecto>.pages.dev`. El flujo «Mantener activo» llama a
+   `/api/v1/health` de Render cada 10 minutos de lunes a viernes de 06:00 a 15:50 (hora de
+   Lima), **directamente** y no a través del sitio (ver «Problemas conocidos»).
+5. **Ping fiable (recomendado):** GitHub ejecuta los trabajos programados con horas de
+   retraso y omite la mayoría (en la práctica, 2 o 3 al día). Crea además un ping gratuito
+   en [cron-job.org](https://cron-job.org) (cada 10 minutos, lunes a viernes, 06:00 a 16:00
+   de Lima) o en [UptimeRobot](https://uptimerobot.com) (cada 5 minutos, con alerta al
+   correo) hacia `https://<servicio>.onrender.com/api/v1/health`. Es el mismo monitoreo
+   que pide la fase G de `puesta-en-marcha.md`.
 
 ## 4. Comprobar
 
@@ -140,8 +148,32 @@ cada panel (Render → *Billing → Monthly Included Usage*; Cloudflare → el p
 | Supabase Free | Base de **500 MB**; 5 GB de salida; 1 GB de archivos; 50 000 usuarios activos por mes; 2 proyectos gratis | Más de 500 MB: la base queda en **solo lectura** (no se registra asistencia) | [Billing](https://supabase.com/docs/guides/platform/billing-on-supabase), [Database size](https://supabase.com/docs/guides/platform/database-size) |
 | Supabase Free | **Pausa** si hay poca actividad durante **7 días**; se puede restaurar desde el panel hasta 1 año después | El sistema deja de funcionar hasta restaurarlo (vacaciones: entrar al panel o usar el sistema al menos una vez por semana) | [Project pausing](https://supabase.com/docs/guides/platform/free-project-pausing) |
 
-Uso previsto: el ping de «Mantener activo» mantiene Render despierto unas 10 h por día
-hábil (≈ 220 h al mes, dentro de las 750) y suma unas 60 peticiones diarias a `/api`, muy
-por debajo de las 100 000. Ese ping **no** consulta la base (`/api/v1/health` no toca
+Uso previsto: el ping mantiene Render despierto unas 10 h por día hábil (≈ 220 h al mes,
+dentro de las 750). Como va directo a Render, no cuenta entre las 100 000 peticiones diarias
+de `/api` en Cloudflare. Ese ping **no** consulta la base (`/api/v1/health` no toca
 Supabase), así que no evita la pausa de Supabase: en clases la evita el uso diario; en
 vacaciones hay que entrar al sistema o al panel al menos una vez por semana.
+
+## Problemas conocidos
+
+### La API responde 429 «Just a moment…» a través del sitio (05-11-2026)
+
+- **Síntoma:** `https://<proyecto>.pages.dev/api/v1/health` (y cualquier `/api/*`) devuelve
+  **429** con la página «Just a moment… Enable JavaScript and cookies» y la cabecera
+  `cf-mitigated: challenge`, mientras `https://<servicio>.onrender.com/api/v1/health` responde
+  200. En el navegador, el sistema no carga datos. Pasó el 04-11 y el 05-11 cerca de las 19:00
+  de Lima y duró al menos 20 minutos; después volvió solo.
+- **Causa:** Render pone su propio Cloudflare delante de cada servicio (no se puede
+  desactivar en el plan gratuito) y a veces trata la llamada de la función de Pages como
+  tráfico automatizado: le responde con un desafío (`cZone: <servicio>.onrender.com`) en vez
+  de pasarla a la API. Un `fetch` del navegador no puede resolver ese desafío.
+- **Qué hace el sistema:** la función de Pages (`frontend/despliegue/proxy.ts`) reintenta
+  hasta tres veces con una pausa corta y, si el desafío persiste, responde con el error de la
+  API (`api_no_disponible`, 502) para que la interfaz lo muestre como resultado incierto en
+  vez de la página de Cloudflare. El ping de «Mantener activo» llama a Render directamente.
+- **Qué hacer si pasa durante el trabajo:** comprobar Render directo (`/api/v1/health`); si
+  responde, esperar unos minutos y volver a intentar; el escáner sigue encolando lecturas sin
+  respuesta (F12b). Para una demostración, tener lista la pila local con datos ficticios.
+- **Pendiente:** si se repite con frecuencia, las alternativas son un dominio propio para el
+  sitio (no cambia la Cloudflare de Render) o que el navegador llame a Render directamente
+  con CORS (cambia la decisión de mismo origen de la Base §12.1): se decide con la usuaria.
