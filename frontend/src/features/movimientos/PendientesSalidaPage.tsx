@@ -86,7 +86,7 @@ export function PendientesSalidaPage() {
           Pendientes de salida
         </h1>
         <p className="mt-1 text-sm text-texto-suave">
-          Quién no terminó el día con una salida registrada. Ningún pendiente cambia la asistencia
+          Quien no terminó el día con una salida registrada. Ningún pendiente cambia la asistencia
           del día.
         </p>
       </div>

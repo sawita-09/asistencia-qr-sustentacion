@@ -20,6 +20,11 @@ export function instanteLegible(valor: string): string {
   return FECHA_HORA.format(new Date(valor))
 }
 
+/** Solo la fecha (en Lima) de un instante: «2026-11-06T00:30:00Z» → «5 nov. 2026». */
+export function fechaDeInstanteLegible(valor: string): string {
+  return FECHA.format(new Date(valor))
+}
+
 /** «07:30:00» → «07:30». */
 export function horaCorta(valor: string | null | undefined): string {
   return valor ? valor.slice(0, 5) : '—'

@@ -98,7 +98,7 @@ export function DonaAsistencia({
               </svg>
               {p.texto}
             </span>
-            <span className="font-semibold text-texto tabular-nums">
+            <span className="font-semibold whitespace-nowrap text-texto tabular-nums">
               {conteo[p.clave]}
               <span className="ml-1 text-xs font-normal text-texto-suave">
                 {total > 0 ? `${Math.round(p.valor)} %` : ''}

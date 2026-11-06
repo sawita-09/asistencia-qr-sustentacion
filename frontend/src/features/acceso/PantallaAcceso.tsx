@@ -38,9 +38,9 @@ export function PantallaAcceso({
             <header className="flex flex-col items-center text-center">
               <Escudo className="size-20" />
               <p className="mt-4 text-base font-bold tracking-wide text-texto">
-                I.E. 88021 ALFONSO UGARTE
+                I. E. N.º 88021 «ALFONSO UGARTE»
               </p>
-              <p className="text-xs text-texto-suave">Nvo. Chimbote — Sistema de Asistencia</p>
+              <p className="text-xs text-texto-suave">Nuevo Chimbote — Sistema de asistencia</p>
               <hr className="my-5 w-full border-borde" />
               <h1 className="text-xl font-bold text-texto">{titulo}</h1>
             </header>
@@ -52,7 +52,7 @@ export function PantallaAcceso({
 
       <footer className="relative flex items-center justify-center gap-1.5 pb-4 text-xs text-white/75">
         <ShieldCheck className="size-3.5" aria-hidden="true" />
-        I.E. 88021 Alfonso Ugarte · Sistema de asistencia
+        I. E. N.º 88021 «Alfonso Ugarte» · Sistema de asistencia
       </footer>
     </div>
   )

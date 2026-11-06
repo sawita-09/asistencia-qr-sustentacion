@@ -2,6 +2,7 @@ import { LogOut } from 'lucide-react'
 import { useState } from 'react'
 import { Outlet, useNavigate } from 'react-router'
 
+import { plazoSesionLegible } from '../../auth/actividad'
 import { useCuenta, useSesion } from '../../auth/contexto'
 import { BotonAyuda } from '../../ayuda/BotonAyuda'
 import { RecorridosDeCuenta } from '../../ayuda/RecorridosDeCuenta'
@@ -51,8 +52,8 @@ export function LayoutFamilia() {
       </main>
       <RecorridosDeCuenta cuenta={cuenta} rutaInicio="/familia" />
       <footer className="border-t border-borde px-4 py-3 text-xs text-texto-suave md:px-8">
-        I. E. N.º 88021 «Alfonso Ugarte» · Por seguridad, la sesión se cierra tras una hora sin
-        actividad.
+        I. E. N.º 88021 «Alfonso Ugarte» · Por seguridad, la sesión se cierra tras{' '}
+        {plazoSesionLegible(cuenta.inactividad_segundos)} sin actividad.
       </footer>
     </div>
   )

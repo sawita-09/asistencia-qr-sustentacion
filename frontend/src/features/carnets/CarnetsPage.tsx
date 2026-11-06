@@ -16,7 +16,7 @@ import { servicioOrganizacion } from '../../services/organizacion'
 import type { ArchivoDescargado, FilaCarnets } from '../../types/carnets'
 import { useAulas } from '../estudiantes/useAulas'
 import { DialogoMotivo } from '../organizacion/DialogoMotivo'
-import { fechaLegible } from '../organizacion/formato'
+import { fechaDeInstanteLegible } from '../organizacion/formato'
 import { SelectorAnio } from '../organizacion/SelectorAnio'
 import { useAnioElegido } from '../organizacion/useAnioElegido'
 
@@ -271,7 +271,7 @@ function TablaCarnets({
                   <span className="flex flex-wrap items-center gap-2">
                     <Insignia tono="exito">Activo</Insignia>
                     <span className="text-xs text-texto-suave">
-                      emitido el {fechaLegible(f.credencial.emitida_en.slice(0, 10))}
+                      emitido el {fechaDeInstanteLegible(f.credencial.emitida_en)}
                       {f.total_emitidas > 1 ? ` · ${f.total_emitidas - 1} repuesto(s)` : ''}
                     </span>
                   </span>

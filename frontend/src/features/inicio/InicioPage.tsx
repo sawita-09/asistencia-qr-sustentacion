@@ -205,7 +205,10 @@ export function InicioPage() {
             detalle={
               conteoHoy
                 ? porcentaje === null
-                  ? 'Hoy no hay clases que evaluar.'
+                  ? conteoHoy.pendientes > 0
+                    ? // Día lectivo sin registros todavía (W4): no es que no haya clases.
+                      `Aún sin registros · ${cifra(conteoHoy.pendientes)} sin registrar`
+                    : 'Hoy no hay clases que evaluar.'
                   : `${cifra(conteoHoy.puntuales)} puntuales · ${cifra(
                       conteoHoy.tardanzas,
                     )} tardanzas · ${cifra(conteoHoy.pendientes)} sin registrar`

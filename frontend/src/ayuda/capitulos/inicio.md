@@ -32,6 +32,8 @@ administrador y el auxiliar.
 ## Qué significa cada estado
 
 - Un número en **cero** no es un error: todavía no se registró nada hoy.
+- **«Aún sin registros · N sin registrar»**: es un día de clases y todavía nadie ingresó ni se
+  cerró ningún aula; el porcentaje aparece con el primer registro.
 - **«Hoy no hay clases que evaluar»**: es un día no lectivo según el calendario; el cierre no
   aplica.
 

@@ -93,14 +93,14 @@ export function DetalleAlertaPage() {
           >
             <h2 className="mb-2 text-base font-semibold text-texto">Historial</h2>
             <ul className="flex flex-col gap-1 text-texto">
-              <li>Detectada el {instanteLegible(a.detectada_en)}.</li>
+              <li>Detectada el {instanteLegible(a.detectada_en)}</li>
               {a.actualizaciones > 0 ? (
                 <li>
                   Actualizada {a.actualizaciones === 1 ? 'una vez' : `${a.actualizaciones} veces`};
-                  la última el {instanteLegible(a.actualizada_en)}.
+                  la última el {instanteLegible(a.actualizada_en)}
                 </li>
               ) : null}
-              {a.cerrada_en ? <li>{describirCierre(a)}.</li> : null}
+              {a.cerrada_en ? <li>{describirCierre(a)}</li> : null}
             </ul>
           </section>
 

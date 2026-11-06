@@ -163,7 +163,15 @@ describe('InicioPage', () => {
   test('antes del primer registro de un día lectivo no dice que no hay clases (W4)', async () => {
     vi.spyOn(servicioReportes, 'estadisticas').mockResolvedValue({
       ...ESTADISTICAS,
-      total: { ...ESTADISTICAS.total, puntuales: 0, tardanzas: 0, faltas: 0, justificadas: 0, pendientes: 150, porcentaje: null },
+      total: {
+        ...ESTADISTICAS.total,
+        puntuales: 0,
+        tardanzas: 0,
+        faltas: 0,
+        justificadas: 0,
+        pendientes: 150,
+        porcentaje: null,
+      },
     })
     renderizarAutenticado(<InicioPage />)
 
@@ -175,7 +183,15 @@ describe('InicioPage', () => {
   test('sin nadie a quien evaluar hoy, dice que no hay clases', async () => {
     vi.spyOn(servicioReportes, 'estadisticas').mockResolvedValue({
       ...ESTADISTICAS,
-      total: { ...ESTADISTICAS.total, puntuales: 0, tardanzas: 0, faltas: 0, justificadas: 0, pendientes: 0, porcentaje: null },
+      total: {
+        ...ESTADISTICAS.total,
+        puntuales: 0,
+        tardanzas: 0,
+        faltas: 0,
+        justificadas: 0,
+        pendientes: 0,
+        porcentaje: null,
+      },
     })
     renderizarAutenticado(<InicioPage />)
 
