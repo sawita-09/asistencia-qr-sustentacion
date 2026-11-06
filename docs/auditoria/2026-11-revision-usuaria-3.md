@@ -110,6 +110,32 @@ anotado para después.
 - «Nuevo Chimbote» en el encabezado del menú frente a «I. E. 88021 · Nuevo Chimbote»: revisar la
   identidad en todas las cabeceras cuando la institución entregue el nombre oficial que quiere ver.
 
+## W12 · Datos de demostración creíbles (05-11-2026)
+
+**Qué se vio.** La única pila local con todas las migraciones es la e2e, y su semilla está hecha
+para las pruebas: nombres como «Alerta Prueba, Racha» y «Sinred Prueba», un horario de prueba
+(entrada 00:00: todo ingreso por QR sale Tardanza y la salida por QR solo a las 23:58), el año
+desde el 1 de enero con todos los meses sin cerrar y rachas de 22 faltas en todo 1.º. La pila de
+demostración antigua (`asistencia-qr-au`) quedó en la migración `20261028100300`, sin F12, F14 ni
+F16a.
+
+**Opciones.** A. Usar la semilla e2e y explicar que son datos de prueba. **B. (Recomendada)**
+Una semilla de demostración en el repositorio, ficticia pero realista. C. Lo mismo fuera del
+repositorio (sin CI).
+
+**Decisión (05-11-2026):** opción **B** → `supabase/demo/semilla_demo.sql`,
+`supabase/demo/entorno_demo.sh` (reutiliza la pila e2e con `SEMILLA`, `DOMINIO_CORREO`,
+`NOMINA_PY`, `FECHA_DEMO` y `HORA_DEMO`) y `supabase/demo/nomina_demo.py`; documentado en
+`docs/guias/pruebas-punta-a-punta.md`. Deja 5 aulas con ~100 estudiantes, el año activo con
+feriados y vacaciones, el horario del turno mañana más una excepción para el día de la demo,
+todos los días lectivos cerrados hasta la víspera con asistencia creíble (ingresos por QR del
+auxiliar), los meses anteriores cerrados salvo el último en 1.º A y 1.º B, justificaciones, una
+regularización, una suspensión vigente, una salida temporal con retorno, una permanencia, una
+incidencia pendiente de la tutora, una familia aprobada y las alertas calculadas (patrones
+conocidos en 3.º A). Lección: las RPC toman un bloqueo consultivo por estudiante y día que dura
+hasta el commit, así que la historia se confirma día por día (una sola transacción agota la
+tabla de bloqueos de la pila local).
+
 ## Dudas respondidas sin cambios
 
 | N.º | Duda | Respuesta (regla vigente) |
@@ -126,4 +152,5 @@ anotado para después.
 | W2 | **Hecho** en `fase-16/w2-demo`: reintento del proxy ante el desafío de Cloudflare, ping directo a Render, guía de despliegue |
 | W3 a W10 | **Hecho** en `fase-16/w2-demo` (frontend, con pruebas) |
 | W11 | Sin cambio (por diseño); anotado en el guion |
+| W12 | **Hecho** en `fase-16/w2-demo`: `supabase/demo/` (semilla, script y nómina de demostración) |
 | D1 a D3 | Respondidas; la ayuda de Bloqueos y de Registro manual se aclaró en F16a |
