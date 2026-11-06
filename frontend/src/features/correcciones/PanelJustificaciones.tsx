@@ -9,6 +9,7 @@ import { EstadoComandoAviso } from '../../components/EstadoComandoAviso'
 import { Insignia } from '../../components/Insignia'
 import { useComando } from '../../hooks/useComando'
 import { useConsulta } from '../../hooks/useConsulta'
+import { plural } from '../../lib/plural'
 import { servicioCorrecciones, type DatosJustificacion } from '../../services/correcciones'
 import {
   ETIQUETA_ALCANCE,
@@ -48,7 +49,7 @@ export function PanelJustificaciones({
   function registrada(resultado: ResultadoJustificacion) {
     const { justificacion, omitidas } = resultado
     setMensaje({
-      texto: `Justificación registrada para ${justificacion.fechas.length} día(s) de clases.`,
+      texto: `Justificación registrada para ${plural(justificacion.fechas.length, 'día', 'días')} de clases.`,
       omitidas:
         omitidas.length > 0
           ? `No se incluyeron: ${omitidas.map((o) => `${fechaLegible(o.fecha)} (${RAZON_OMITIDA[o.razon]})`).join(', ')}.`

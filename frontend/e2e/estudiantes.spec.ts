@@ -51,10 +51,10 @@ test.describe('Estudiantes (RF-EST-02, RF-EST-06, RF-IMP-01 a 11)', () => {
     )
     await vista.getByRole('button', { name: 'Marcar todas las válidas (2)' }).click()
     await vista.getByLabel(/Revisé las filas elegidas/).check()
-    await vista.getByRole('button', { name: 'Importar 2 fila(s)' }).click()
+    await vista.getByRole('button', { name: 'Importar 2 filas' }).click()
     await expect(
       page.getByText(
-        /Importación aplicada en 1\.º B: 2 registrado\(s\), 0 incorporado\(s\) y 1 fila\(s\) sin importar\./,
+        /Importación aplicada en 1\.º B: 2 registrados, 0 incorporados y 1 fila sin importar\./,
       ),
     ).toBeVisible()
 

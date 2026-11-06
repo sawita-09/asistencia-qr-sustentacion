@@ -11,12 +11,13 @@ import { Selector } from '../../components/Selector'
 import { useComando } from '../../hooks/useComando'
 import { useConsulta } from '../../hooks/useConsulta'
 import { guardarArchivo } from '../../lib/archivos'
+import { plural } from '../../lib/plural'
 import { servicioCarnets, type DatosEmision } from '../../services/carnets'
 import { servicioOrganizacion } from '../../services/organizacion'
 import type { ArchivoDescargado, FilaCarnets } from '../../types/carnets'
 import { useAulas } from '../estudiantes/useAulas'
 import { DialogoMotivo } from '../organizacion/DialogoMotivo'
-import { fechaLegible } from '../organizacion/formato'
+import { fechaDeInstanteLegible } from '../organizacion/formato'
 import { SelectorAnio } from '../organizacion/SelectorAnio'
 import { useAnioElegido } from '../organizacion/useAnioElegido'
 
@@ -68,7 +69,10 @@ export function CarnetsPage() {
     const archivo = resultado as Partial<ArchivoDescargado>
     if (archivo.blob instanceof Blob) {
       guardarArchivo(archivo.blob, archivo.nombre ?? 'carnets.pdf')
-      setAviso({ tipo: 'exito', texto: `${archivo.carnets ?? ''} carnet(s). ${AVISO_PDF}` })
+      setAviso({
+        tipo: 'exito',
+        texto: `${archivo.carnets === undefined ? 'Carnets emitidos' : plural(archivo.carnets, 'carnet', 'carnets')}. ${AVISO_PDF}`,
+      })
     } else {
       setAviso({ tipo: 'aviso', texto: AVISO_SIN_PDF })
     }
@@ -174,7 +178,7 @@ export function CarnetsPage() {
 
       <DialogoMotivo
         abierto={reponiendo}
-        titulo={`Reponer ${seleccionadas.length} carnet(s)`}
+        titulo={`Reponer ${plural(seleccionadas.length, 'carnet', 'carnets')}`}
         descripcion="Los carnets anteriores de estos estudiantes dejan de valer de inmediato. Se descarga un PDF nuevo."
         textoBoton="Reponer y descargar"
         peligro
@@ -271,8 +275,10 @@ function TablaCarnets({
                   <span className="flex flex-wrap items-center gap-2">
                     <Insignia tono="exito">Activo</Insignia>
                     <span className="text-xs text-texto-suave">
-                      emitido el {fechaLegible(f.credencial.emitida_en.slice(0, 10))}
-                      {f.total_emitidas > 1 ? ` · ${f.total_emitidas - 1} repuesto(s)` : ''}
+                      emitido el {fechaDeInstanteLegible(f.credencial.emitida_en)}
+                      {f.total_emitidas > 1
+                        ? ` · ${plural(f.total_emitidas - 1, 'repuesto', 'repuestos')}`
+                        : ''}
                     </span>
                   </span>
                 ) : (

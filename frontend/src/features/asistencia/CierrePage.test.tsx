@@ -83,12 +83,12 @@ describe('CierrePage', () => {
     await userEvent.click(within(primero).getByRole('checkbox', { name: /1\.º B/ }))
     expect(screen.getByRole('checkbox', { name: 'Todas las aulas' })).not.toBeChecked()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Cerrar 1 aula(s)' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar 1 aula' }))
     const dialogo = screen.getByRole('dialog')
-    expect(dialogo).toHaveTextContent('3 estudiante(s) quedarán con falta')
+    expect(dialogo).toHaveTextContent('3 estudiantes quedarán con falta')
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Cerrar ahora' }))
 
-    expect(await screen.findByText(/1 aula\(s\) cerrada\(s\)/)).toBeInTheDocument()
+    expect(await screen.findByText(/1 aula cerrada/)).toBeInTheDocument()
     expect(cerrar.mock.calls[0]![1]).toEqual({ fecha: expect.any(String), aula_ids: [AULA_1A.id] })
   })
 
@@ -115,7 +115,7 @@ describe('CierrePage', () => {
     await userEvent.click(within(primero).getByRole('checkbox', { name: 'Todo el grado' }))
     expect(within(primero).getByRole('checkbox', { name: /1\.º A/ })).toBeChecked()
     expect(within(primero).getByRole('checkbox', { name: /1\.º B/ })).toBeChecked()
-    expect(screen.getByRole('button', { name: 'Cerrar 2 aula(s)' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Cerrar 2 aulas' })).toBeEnabled()
   })
 })
 
@@ -156,7 +156,7 @@ describe('CierrePage · deshacer (RF-ASI-13)', () => {
       fecha: expect.any(String),
       motivo: 'Se cerró antes de tiempo',
     })
-    expect(await screen.findByText(/3 estudiante\(s\) volvieron/)).toBeInTheDocument()
+    expect(await screen.findByText(/3 estudiantes volvieron/)).toBeInTheDocument()
   })
 
   test('el auxiliar no ve la acción de deshacer', async () => {

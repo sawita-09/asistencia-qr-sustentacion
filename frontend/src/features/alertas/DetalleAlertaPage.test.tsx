@@ -58,6 +58,8 @@ describe('DetalleAlertaPage', () => {
       await screen.findByRole('heading', { name: 'Más faltas de lo habitual' }),
     ).toBeInTheDocument()
     expect(screen.getByText(/Faltó 4 de sus últimos 10 días evaluables/)).toBeInTheDocument()
+    // W7: la hora termina en «p. m.»; no se añade otro punto.
+    expect(screen.getByText(/^Detectada el /)).not.toHaveTextContent(/\.\./)
     const tabla = screen.getByRole('table', { name: 'Cifras de la alerta' })
     expect(within(tabla).getByText('4 de 10 (40,0 %)')).toBeInTheDocument()
     expect(within(tabla).getByText('1 de 40 (2,5 %)')).toBeInTheDocument()

@@ -8,6 +8,7 @@ import { Campo } from '../../components/Campo'
 import { Cargando } from '../../components/Cargando'
 import { Insignia } from '../../components/Insignia'
 import { useConsulta } from '../../hooks/useConsulta'
+import { plural } from '../../lib/plural'
 import { servicioAsistencia, type DatosCierre } from '../../services/asistencia'
 import {
   ETIQUETA_ESTADO_CIERRE,
@@ -83,7 +84,8 @@ export function CierrePage() {
         </h1>
         <p className="mt-1 text-sm text-texto-suave">
           Quien no tiene ingreso queda con falta. No cancela salidas; un ingreso posterior dentro de
-          la ventana reemplaza la falta. Hoy solo se puede cerrar después de entrada + tolerancia.
+          la ventana reemplaza la falta. Hoy solo se puede cerrar cuando ya pasó la hora de entrada
+          más la tolerancia.
         </p>
       </div>
 
@@ -98,7 +100,11 @@ export function CierrePage() {
       {resultado ? (
         <Aviso tipo="exito">
           Cierre del {fechaLegible(resultado.fecha)}:{' '}
-          {resultado.aulas.filter((a) => a.estado === 'CERRADA').length} aula(s) cerrada(s)
+          {plural(
+            resultado.aulas.filter((a) => a.estado === 'CERRADA').length,
+            'aula cerrada',
+            'aulas cerradas',
+          )}
           {resultado.aulas.some((a) => a.estado !== 'CERRADA')
             ? `, ${resultado.aulas.filter((a) => a.estado !== 'CERRADA').length} sin cambios`
             : ''}
@@ -216,7 +222,7 @@ export function CierrePage() {
               data-ayuda="pantalla:cierre-dia:cerrar"
             >
               <Lock className="size-4" aria-hidden="true" />
-              Cerrar {listas.length} aula(s)
+              Cerrar {plural(listas.length, 'aula', 'aulas')}
             </Boton>
           </div>
         </section>
@@ -239,7 +245,7 @@ export function CierrePage() {
           alCerrar={() => setDeshaciendo(null)}
           alCompletar={(r) => {
             setDeshecho(
-              `Cierre de ${r.aula} deshecho: ${r.revertidos} estudiante(s) volvieron a «sin ingreso registrado».`,
+              `Cierre de ${r.aula} deshecho: ${plural(r.revertidos, 'estudiante volvió', 'estudiantes volvieron')} a «sin ingreso registrado».`,
             )
             setResultado(null)
             vista.recargar()
@@ -251,7 +257,11 @@ export function CierrePage() {
       <DialogoMotivo
         abierto={confirmando}
         titulo={`Cerrar el ingreso del ${fechaLegible(fecha)}`}
-        descripcion={`Se cerrarán ${listas.length} aula(s): ${listas.map((a) => a.aula).join(', ')}. ${listas.reduce((n, a) => n + a.sin_ingreso, 0)} estudiante(s) quedarán con falta.`}
+        descripcion={`Se ${listas.length === 1 ? 'cerrará' : 'cerrarán'} ${plural(listas.length, 'aula', 'aulas')}: ${listas.map((a) => a.aula).join(', ')}. ${plural(
+          listas.reduce((n, a) => n + a.sin_ingreso, 0),
+          'estudiante quedará',
+          'estudiantes quedarán',
+        )} con falta.`}
         textoBoton="Cerrar ahora"
         requiereMotivo={false}
         ejecutar={(operationId) =>

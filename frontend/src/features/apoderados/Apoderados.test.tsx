@@ -105,7 +105,7 @@ describe('SolicitudesApoderadosPage', () => {
     organizacion()
     renderizarAutenticado(<SolicitudesApoderadosPage />, AUXILIAR)
 
-    expect(await screen.findByText('2 pendiente(s)')).toBeInTheDocument()
+    expect(await screen.findByText('2 pendientes')).toBeInTheDocument()
     const filas = screen.getAllByRole('listitem')
     expect(within(filas[0]!).getByText('Más de 5 días hábiles')).toBeInTheDocument()
     expect(within(filas[0]!).getByRole('link', { name: 'Revisar' })).toBeInTheDocument()

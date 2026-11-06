@@ -155,10 +155,10 @@ test.describe('Tareas automáticas (F10d)', () => {
         ejecuciones
           .getByRole('listitem')
           .filter({ hasText: `Cierre automático del día · ${AULA}` }),
-      ).toContainText('1 falta(s)')
+      ).toContainText('1 falta')
       await expect(
         ejecuciones.getByRole('listitem').filter({ hasText: `Salida automática · ${AULA}` }),
-      ).toContainText('1 salida(s); 1 con permanencia')
+      ).toContainText('1 salida; 1 con permanencia')
 
       // Relación diaria: F del cierre automático y la salida automática distinguida.
       await page.goto('/asistencia/relacion')

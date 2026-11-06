@@ -8,6 +8,7 @@ import { Campo } from '../../components/Campo'
 import { Cargando } from '../../components/Cargando'
 import { Insignia } from '../../components/Insignia'
 import { useConsulta } from '../../hooks/useConsulta'
+import { plural } from '../../lib/plural'
 import { servicioTareas } from '../../services/tareas'
 import {
   NOMBRE_TAREA,
@@ -42,8 +43,8 @@ function textoDetalle(e: Ejecucion): string {
   const d = e.detalle as Record<string, string | number | undefined>
   if (d.omitida) return String(d.omitida)
   if (e.tarea === 'CIERRE_DIARIO')
-    return `${d.faltas ?? 0} falta(s), ${d.presentes ?? 0} con evidencia`
-  return `${d.salidas ?? 0} salida(s); ${d.con_permanencia ?? 0} con permanencia; ${d.inciertos ?? 0} a revisión`
+    return `${plural(Number(d.faltas ?? 0), 'falta', 'faltas')}, ${d.presentes ?? 0} con evidencia`
+  return `${plural(Number(d.salidas ?? 0), 'salida', 'salidas')}; ${d.con_permanencia ?? 0} con permanencia; ${d.inciertos ?? 0} a revisión`
 }
 
 /**
@@ -244,7 +245,7 @@ export function TareasAutomaticasPage() {
         alCerrar={() => setEjecutar(false)}
         alCompletar={(r) =>
           completar(
-            `Revisión hecha: ${r.hechas} tarea(s) hecha(s), ${r.omitidas} omitida(s), ${r.fallos} con fallo.`,
+            `Revisión hecha: ${plural(r.hechas, 'tarea hecha', 'tareas hechas')}, ${plural(r.omitidas, 'omitida', 'omitidas')}, ${r.fallos} con fallo.`,
           )
         }
       />

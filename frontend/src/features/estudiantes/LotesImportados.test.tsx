@@ -124,7 +124,9 @@ describe('LotesImportadosPage (RF-IMP-09)', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Revisar el lote de 5\.º A/ }))
     const revision = await screen.findByRole('region', { name: 'Revisión del lote' })
     expect(await within(revision).findByText('1 justificación')).toBeInTheDocument()
-    expect(within(revision).getByText(/No se puede compensar: 1 fila\(s\)/)).toBeInTheDocument()
+    expect(
+      within(revision).getByText(/No se puede compensar: 1 fila tiene dependencias/),
+    ).toBeInTheDocument()
     expect(within(revision).queryByRole('button', { name: 'Compensar lote' })).toBeNull()
   })
 

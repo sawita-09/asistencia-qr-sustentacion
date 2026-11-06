@@ -7,12 +7,18 @@
 # Uso:   bash supabase/e2e/entorno_e2e.sh            # levanta, siembra y deja todo arriba
 #        DETENER=1 bash supabase/e2e/entorno_e2e.sh  # además lo apaga al terminar
 #        bash supabase/e2e/entorno_e2e.sh apagar     # solo apaga
+# Variables opcionales (las usa supabase/demo/entorno_demo.sh): SEMILLA (archivo SQL),
+# NOMINA_PY (generador de la nómina PDF), DOMINIO_CORREO (correos de las cuentas, e2e.local),
+# TRABAJO (directorio), FECHA_DEMO y HORA_DEMO (solo las lee la semilla de demostración).
 # Después: cd frontend && npm run test:e2e   (lee /tmp/asistencia-qr-e2e/entorno.env)
 # Requiere Docker, la Supabase CLI fijada en package.json, uv y psql.
 set -euo pipefail
 
 RAIZ="$(cd "$(dirname "$0")/../.." && pwd)"
 TRABAJO="${TRABAJO:-/tmp/asistencia-qr-e2e}"
+SEMILLA="${SEMILLA:-$RAIZ/supabase/e2e/semilla.sql}"
+NOMINA_PY="${NOMINA_PY:-$RAIZ/supabase/e2e/nomina.py}"
+DOMINIO="${DOMINIO_CORREO:-e2e.local}"
 PUERTO_API=54361
 PUERTO_DB=54362
 PUERTO_CORREO=54364
@@ -30,6 +36,10 @@ detener_procesos() {
       rm -f "$TRABAJO/$nombre.pid"
     fi
   done
+  # La pila e2e y la de demostración usan los mismos puertos desde carpetas distintas: si quedó
+  # una API o un `vite preview` de la otra, seguiría respondiendo con la compilación vieja.
+  pkill -f "uvicorn app.main:app --host 127.0.0.1 --port $PUERTO_BACKEND" 2>/dev/null || true
+  pkill -f "vite preview --outDir /tmp/asistencia-qr-" 2>/dev/null || true
 }
 apagar() {
   detener_procesos
@@ -87,24 +97,27 @@ crear_usuario() {  # $1 correo, $2 contraseña → id
     -d "{\"email\": \"$1\", \"password\": \"$2\", \"email_confirm\": true}" \
     | python3 -c "import sys, json; print(json.load(sys.stdin)['id'])"
 }
-ADMIN_ID="$(crear_usuario admin@e2e.local 'AdminE2E2026')"
-AUX_ID="$(crear_usuario auxiliar@e2e.local 'AuxiliarE2E2026')"
-DOC_ID="$(crear_usuario docente@e2e.local 'DocenteE2E2026')"
+ADMIN_ID="$(crear_usuario "admin@$DOMINIO" 'AdminE2E2026')"
+AUX_ID="$(crear_usuario "auxiliar@$DOMINIO" 'AuxiliarE2E2026')"
+DOC_ID="$(crear_usuario "docente@$DOMINIO" 'DocenteE2E2026')"
 # Usuario de Auth sin cuenta en el sistema: la API debe negarle todo.
-crear_usuario sincuenta@e2e.local 'SinCuentaE2E2026' >/dev/null
+crear_usuario "sincuenta@$DOMINIO" 'SinCuentaE2E2026' >/dev/null
+# Cuenta de familia: solo la usa la semilla de demostración (la e2e la ignora).
+FAM_ID="$(crear_usuario "familia@$DOMINIO" 'FamiliaE2E2026')"
 E2E_TOKEN_QR="E2EQRTOKENABCDEFGHJKLMN01"
 E2E_TOKEN_QR_2="E2EQRTOKENPQRSTUVWXYZ2345"
 E2E_TOKEN_QR_3="E2EQRTOKENSINREDSOFIA0003"
 E2E_TOKEN_QR_4="E2EQRTOKENSINREDTOMAS0004"
 E2E_TOKEN_QR_5="E2EQRTOKENSINREDLUCIA0005"
 psql -X -q -v ON_ERROR_STOP=1 -At "$DB_URL" \
-  -v admin="$ADMIN_ID" -v aux="$AUX_ID" -v doc="$DOC_ID" -v token_qr="$E2E_TOKEN_QR" -v token_qr_2="$E2E_TOKEN_QR_2" \
+  -v admin="$ADMIN_ID" -v aux="$AUX_ID" -v doc="$DOC_ID" -v fam="$FAM_ID" -v token_qr="$E2E_TOKEN_QR" -v token_qr_2="$E2E_TOKEN_QR_2" \
   -v token_qr_3="$E2E_TOKEN_QR_3" -v token_qr_4="$E2E_TOKEN_QR_4" -v token_qr_5="$E2E_TOKEN_QR_5" \
-  -f "$RAIZ/supabase/e2e/semilla.sql"
+  -v fecha_demo="${FECHA_DEMO:-}" -v hora_demo="${HORA_DEMO:-}" \
+  -f "$SEMILLA"
 
 # Nómina PDF sintética (datos ficticios) para la importación: 1.º B del año actual,
 # dos estudiantes nuevos y uno que ya está en el aula (sale DUPLICADA).
-(cd "$RAIZ/backend" && uv run --quiet python "$RAIZ/supabase/e2e/nomina.py" "$TRABAJO/nomina_1B.pdf")
+(cd "$RAIZ/backend" && uv run --quiet python "$NOMINA_PY" "$TRABAJO/nomina_1B.pdf")
 
 # Tras `db reset` sobre una pila ya levantada, la API de datos (PostgREST) puede
 # seguir un momento sin ver las funciones nuevas (PGRST202). Se le pide recargar y

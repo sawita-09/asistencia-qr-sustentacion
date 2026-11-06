@@ -174,3 +174,17 @@ export function useActividadHumana({
     }
   }, [activo])
 }
+
+/** Plazo de inactividad para mostrarlo: «una hora», «7 días» (N-143, N-167). */
+export function plazoSesionLegible(segundos?: number): string {
+  if (!segundos || segundos <= 0) return 'una hora'
+  if (segundos % 86_400 === 0) {
+    const dias = segundos / 86_400
+    return dias === 1 ? 'un día' : `${dias} días`
+  }
+  if (segundos % 3_600 === 0) {
+    const horas = segundos / 3_600
+    return horas === 1 ? 'una hora' : `${horas} horas`
+  }
+  return `${Math.round(segundos / 60)} minutos`
+}

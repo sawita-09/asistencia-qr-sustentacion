@@ -48,7 +48,7 @@ describe('EstadisticasPage', () => {
     // En toda la secundaria ya no va la tabla por aula (está al entrar a cada grado).
     expect(screen.getAllByText('Sin días evaluables')).toHaveLength(1)
     expect(screen.queryByRole('region', { name: 'Resumen comparativo por aula' })).toBeNull()
-    expect(screen.getByText(/1 día\(s\) con puntualidad pendiente/)).toBeInTheDocument()
+    expect(screen.getByText(/1 día con puntualidad pendiente/)).toBeInTheDocument()
   })
 
   test('al cambiar el periodo no muestra los datos anteriores mientras carga', async () => {
@@ -99,7 +99,7 @@ describe('EstadisticasPage', () => {
     const resumen = within(await screen.findByRole('region', { name: 'Resumen del periodo' }))
     // Tardanzas = T + U; las J van aparte de las faltas.
     expect(resumen.getByText('Tardanzas').closest('div')?.parentElement).toHaveTextContent('2')
-    expect(resumen.getByText('Además, 3 falta(s) justificada(s) (J)')).toBeInTheDocument()
+    expect(resumen.getByText('Además, 3 faltas justificadas (J)')).toBeInTheDocument()
     const barras = within(screen.getByRole('region', { name: 'Asistencia por grado' }))
     expect(barras.getByText('2.º grado')).toBeInTheDocument()
     expect(barras.getByText('91,0 %')).toBeInTheDocument()

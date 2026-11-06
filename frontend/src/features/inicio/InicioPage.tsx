@@ -23,6 +23,7 @@ import { servicioOrganizacion } from '../../services/organizacion'
 import { servicioPersonal } from '../../services/personal'
 import { servicioReportes } from '../../services/reportes'
 import type { Personal } from '../../types/acceso'
+import { estadoDelDia } from '../organizacion/calendarioMensual'
 import { fechaLegible, hoyIso, instanteLegible } from '../organizacion/formato'
 import { porcentajeLegible } from '../reportes/formato'
 import { anioPorDefecto } from '../organizacion/useAnioElegido'
@@ -129,6 +130,23 @@ export function InicioPage() {
   const sinDato = (error: string | null) => (error ? '—' : null)
   const porcentaje = asistencia.datos?.total.porcentaje
   const conteoHoy = asistencia.datos?.total
+  // W4: antes del primer registro el porcentaje es nulo; que hoy sea un día de clases lo dice el
+  // calendario, y «sin registrar» son los matriculados que aún no tienen estado hoy (los
+  // «pendientes» de las estadísticas son otra cosa: presencias sin hora, RF-COR-03).
+  const hoyLectivo = anio
+    ? ['LECTIVO', 'JORNADA_ESPECIAL', 'INTERRUPCION'].includes(
+        estadoDelDia(hoy, anio, calendario.datos ?? [], { tipo: 'INSTITUCION' }).estado,
+      )
+    : false
+  const registradosHoy = conteoHoy
+    ? conteoHoy.puntuales +
+      conteoHoy.tardanzas +
+      conteoHoy.tardanzas_justificadas +
+      conteoHoy.faltas +
+      conteoHoy.justificadas +
+      conteoHoy.pendientes
+    : 0
+  const sinRegistrarHoy = Math.max(0, (matriculados.total ?? 0) - registradosHoy)
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6">
@@ -205,10 +223,12 @@ export function InicioPage() {
             detalle={
               conteoHoy
                 ? porcentaje === null
-                  ? 'Hoy no hay clases que evaluar.'
+                  ? hoyLectivo && (matriculados.total ?? 0) > 0
+                    ? `Aún sin registros · ${cifra(sinRegistrarHoy)} sin registrar`
+                    : 'Hoy no hay clases que evaluar.'
                   : `${cifra(conteoHoy.puntuales)} puntuales · ${cifra(
                       conteoHoy.tardanzas,
-                    )} tardanzas · ${cifra(conteoHoy.pendientes)} sin registrar`
+                    )} tardanzas · ${cifra(sinRegistrarHoy)} sin registrar`
                 : undefined
             }
           />

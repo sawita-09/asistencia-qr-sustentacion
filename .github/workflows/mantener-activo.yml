@@ -1,10 +1,16 @@
 # Despierta el backend antes de la apertura y lo mantiene despierto en horario escolar
 # (Base Maestra §12.1 y §12.2: Render Free se duerme tras unos 15 minutos sin tráfico).
-# Llama a /api/v1/health a través del sitio publicado (misma ruta que usa el personal).
+# Llama a /api/v1/health de la API en Render **directamente**: la Cloudflare de Render a
+# veces responde a la función de Pages con un desafío («Just a moment…», 429) y el ping
+# fallaba sin despertar nada (04 y 05-11-2026). Si falta esa dirección, usa la del sitio.
 #
 # Configuración (una vez): en GitHub → Settings → Secrets and variables → Actions →
-# pestaña «Variables», crear URL_SITIO = https://<proyecto>.pages.dev (sin barra final).
-# Sin esa variable el trabajo no hace nada.
+# pestaña «Variables», crear URL_API = https://<servicio>.onrender.com (sin barra final).
+# URL_SITIO = https://<proyecto>.pages.dev sirve de respaldo. Sin ninguna, no hace nada.
+#
+# Ojo: GitHub ejecuta los trabajos programados con retraso y omite muchos (en la práctica,
+# 2 o 3 al día de los 60 previstos). El ping fiable es un servicio externo gratuito
+# (cron-job.org o UptimeRobot) hacia la misma dirección: docs/operacion/despliegue.md.
 name: Mantener activo
 
 on:
@@ -23,12 +29,14 @@ jobs:
     steps:
       - name: Despertar el backend
         env:
+          URL_API: ${{ vars.URL_API }}
           URL_SITIO: ${{ vars.URL_SITIO }}
         run: |
-          if [ -z "$URL_SITIO" ]; then
-            echo "Sin la variable URL_SITIO: nada que hacer."
+          DESTINO="${URL_API:-$URL_SITIO}"
+          if [ -z "$DESTINO" ]; then
+            echo "Sin las variables URL_API ni URL_SITIO: nada que hacer."
             exit 0
           fi
           # El primer intento puede tardar mientras Render despierta.
           curl --fail --silent --show-error --max-time 90 --retry 2 --retry-delay 10 \
-            "$URL_SITIO/api/v1/health"
+            "$DESTINO/api/v1/health"

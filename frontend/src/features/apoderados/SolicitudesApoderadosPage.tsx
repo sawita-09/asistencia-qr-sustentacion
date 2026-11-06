@@ -9,6 +9,7 @@ import { Cargando } from '../../components/Cargando'
 import { Insignia } from '../../components/Insignia'
 import { Selector } from '../../components/Selector'
 import { useConsulta } from '../../hooks/useConsulta'
+import { plural } from '../../lib/plural'
 import { servicioVinculos } from '../../services/vinculos'
 import { ETIQUETA_PARENTESCO, type EstadoVinculo } from '../../types/familia'
 import { ETIQUETA_ESTADO_SOLICITUD, type ConteosVinculos } from '../../types/vinculos'
@@ -61,7 +62,9 @@ export function SolicitudesApoderadosPage() {
           <UserCheck className="size-6" aria-hidden="true" />
           Solicitudes de apoderados
           {bandeja.datos && bandeja.datos.pendientes > 0 ? (
-            <Insignia tono="aviso">{bandeja.datos.pendientes} pendiente(s)</Insignia>
+            <Insignia tono="aviso">
+              {plural(bandeja.datos.pendientes, 'pendiente', 'pendientes')}
+            </Insignia>
           ) : null}
         </h1>
         <p className="mt-1 text-sm text-texto-suave">
@@ -186,7 +189,7 @@ export function SolicitudesApoderadosPage() {
                 <p className="text-xs text-texto-suave">
                   Indicó {f.grado}.º {f.seccion} · enviada {instanteLegible(f.solicitado_en)}
                   {f.dias_habiles_espera !== null
-                    ? ` · ${f.dias_habiles_espera} día(s) hábil(es) de espera`
+                    ? ` · ${plural(f.dias_habiles_espera, 'día hábil', 'días hábiles')} de espera`
                     : ''}
                 </p>
                 <div className="flex flex-wrap gap-2">

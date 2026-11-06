@@ -170,7 +170,7 @@ describe('PanelPermanencias', () => {
       responsable_cuenta_id: 'cta-1',
     })
     expect(completar).toHaveBeenCalledWith(
-      'Permanencia registrada para 2 estudiante(s) hasta las 17:30.',
+      'Permanencia registrada para 2 estudiantes hasta las 17:30.',
     )
   })
 })

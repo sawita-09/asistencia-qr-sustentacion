@@ -25,7 +25,11 @@ test.describe('Cierre con casillas y Movimientos reorganizado (F13e-2)', () => {
       )
     const cerrables = await vista.getByText('Lista para cerrar').count()
     expect(marcadas).toBe(cerrables)
-    await expect(page.getByRole('button', { name: `Cerrar ${cerrables} aula(s)` })).toBeVisible()
+    await expect(
+      page.getByRole('button', {
+        name: `Cerrar ${cerrables} ${cerrables === 1 ? 'aula' : 'aulas'}`,
+      }),
+    ).toBeVisible()
   })
 
   test('Movimientos: el buscador arriba con foco y las pestañas «Fuera ahora» y «Permanencias»', async ({

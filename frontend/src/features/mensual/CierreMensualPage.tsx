@@ -9,6 +9,7 @@ import { Cargando } from '../../components/Cargando'
 import { Insignia } from '../../components/Insignia'
 import { Selector } from '../../components/Selector'
 import { useConsulta } from '../../hooks/useConsulta'
+import { plural } from '../../lib/plural'
 import { servicioMensual, type DatosMensual } from '../../services/mensual'
 import {
   ETIQUETA_ESTADO_MENSUAL,
@@ -189,7 +190,9 @@ export function CierreMensualPage() {
                       {ETIQUETA_ESTADO_MENSUAL[a.estado]}
                       {a.cierre ? ` · versión ${a.cierre.version}` : ''}
                     </Insignia>
-                    <span className="text-xs text-texto-suave">{a.estudiantes} estudiante(s)</span>
+                    <span className="text-xs text-texto-suave">
+                      {plural(a.estudiantes, 'estudiante', 'estudiantes')}
+                    </span>
                   </div>
                   {a.estado === 'DIAS_SIN_CERRAR' ? (
                     <p className="text-xs text-texto-suave">
@@ -201,7 +204,7 @@ export function CierreMensualPage() {
                   ) : null}
                   {a.estado === 'PENDIENTES' ? (
                     <p className="text-xs text-texto-suave">
-                      {a.pendientes} presencia(s) sin puntualidad.{' '}
+                      {plural(a.pendientes, 'presencia', 'presencias')} sin puntualidad.{' '}
                       <Link to="/asistencia/correccion" className="text-primario underline">
                         Regularizar en Corregir asistencia
                       </Link>
@@ -219,7 +222,8 @@ export function CierreMensualPage() {
                       <ul className="mt-1 list-disc pl-5">
                         {sinClasificarPorEstudiante(a.sin_clasificar ?? []).map((s) => (
                           <li key={s.estudiante_id}>
-                            {s.apellidos}, {s.nombres} ({s.codigo}): día(s) {diasCortos(s.fechas)}
+                            {s.apellidos}, {s.nombres} ({s.codigo}):{' '}
+                            {s.fechas.length === 1 ? 'día' : 'días'} {diasCortos(s.fechas)}
                           </li>
                         ))}
                       </ul>
@@ -227,8 +231,8 @@ export function CierreMensualPage() {
                   ) : null}
                   {a.salidas_sin_registrar > 0 && a.estado !== 'MES_EN_CURSO' ? (
                     <p className="text-xs text-texto-suave">
-                      Observación: {a.salidas_sin_registrar} ingreso(s) sin salida registrada (no
-                      impide el cierre).
+                      Observación: {plural(a.salidas_sin_registrar, 'ingreso', 'ingresos')} sin
+                      salida registrada (no impide el cierre).
                     </p>
                   ) : null}
                   {a.cierre ? (
@@ -249,7 +253,7 @@ export function CierreMensualPage() {
           <div className="flex justify-end">
             <Boton onClick={() => setConfirmando(true)} disabled={listas.length === 0}>
               <LockKeyhole className="size-4" aria-hidden="true" />
-              Cerrar {listas.length} aula(s)
+              Cerrar {plural(listas.length, 'aula', 'aulas')}
             </Boton>
           </div>
         </section>
@@ -276,14 +280,14 @@ export function CierreMensualPage() {
         <DialogoMotivo
           abierto
           titulo={`Cerrar ${nombreMes(mes)}`}
-          descripcion={`Se cerrarán ${listas.length} aula(s): ${listas.map((a) => a.aula).join(', ')}. Después ya no se podrá cambiar la asistencia de ese mes sin que un administrador lo reabra.`}
+          descripcion={`Se ${listas.length === 1 ? 'cerrará' : 'cerrarán'} ${plural(listas.length, 'aula', 'aulas')}: ${listas.map((a) => a.aula).join(', ')}. Después ya no se podrá cambiar la asistencia de ese mes sin que un administrador lo reabra.`}
           textoBoton="Cerrar el mes"
           requiereMotivo={false}
           ejecutar={(operationId) => servicioMensual.cerrar(operationId, datos!)}
           alCerrar={() => setConfirmando(false)}
           alCompletar={(r: ResultadoMensual) => {
             setMensaje(
-              `${nombreMes(r.mes)}: ${r.aulas.filter((a) => a.estado === 'CERRADO').length} aula(s) cerrada(s).`,
+              `${nombreMes(r.mes)}: ${plural(r.aulas.filter((a) => a.estado === 'CERRADO').length, 'aula cerrada', 'aulas cerradas')}.`,
             )
             recargar()
           }}

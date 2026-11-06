@@ -27,7 +27,12 @@ import {
   type Documento,
   type EstudianteDetalle,
 } from '../../types/estudiantes'
-import { fechaLegible, hoyIso, instanteLegible } from '../organizacion/formato'
+import {
+  fechaDeInstanteLegible,
+  fechaLegible,
+  hoyIso,
+  instanteLegible,
+} from '../organizacion/formato'
 import {
   DialogoCambiarAula,
   DialogoDatosEstudiante,
@@ -356,7 +361,7 @@ function HistorialAsignaciones({ estudiante }: { estudiante: EstudianteDetalle }
                 </p>
                 <p className="text-texto-suave">
                   Era del {fechaLegible(a.inicio)} al {fechaLegible(a.fin)}. Anulada el{' '}
-                  {fechaLegible(a.anulada_en.slice(0, 10))}
+                  {fechaDeInstanteLegible(a.anulada_en)}
                   {a.anulada_por ? ` por ${a.anulada_por}` : ''}: {a.motivo}
                 </p>
               </li>

@@ -98,9 +98,9 @@ test.describe('Asistencia del día (RF-ASI-01 a RF-ASI-12)', () => {
     // N-185: casillas por aula; sin marcar, no hay nada que cerrar.
     await expect(page.getByRole('button', { name: /^Cerrar 0 aula/ })).toBeDisabled()
     await vista.getByRole('checkbox', { name: /^1\.º A:/ }).check()
-    await page.getByRole('button', { name: 'Cerrar 1 aula(s)' }).click()
+    await page.getByRole('button', { name: 'Cerrar 1 aula' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Cerrar ahora' }).click()
-    await expect(page.getByText(/1 aula\(s\) cerrada\(s\)/)).toBeVisible()
+    await expect(page.getByText(/1 aula cerrada/)).toBeVisible()
     await expect(aula1A).toContainText('Ya estaba cerrada')
     await expect(vista.getByRole('checkbox', { name: /^1\.º A:/ })).toBeDisabled()
 

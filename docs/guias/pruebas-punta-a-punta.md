@@ -63,6 +63,32 @@ Límites conocidos: los archivos dependen del orden en que corren (por ejemplo,
 completos y en serie (`workers: 1`). `mensual` se omite en enero, porque el mes anterior
 no pertenece al año escolar de la semilla.
 
+## Pila de demostración (no son pruebas)
+
+La misma pila efímera, sembrada con **datos ficticios realistas** para enseñar el sistema
+(`supabase/demo/semilla_demo.sql`, cuentas `*@demo.local`):
+
+```bash
+bash supabase/demo/entorno_demo.sh                              # hoy, demo a las 09:00 de Lima
+FECHA_DEMO=2026-11-10 HORA_DEMO=09:30 bash supabase/demo/entorno_demo.sh
+bash supabase/demo/entorno_demo.sh apagar
+```
+
+- Deja 5 aulas (1.º A, 1.º B, 2.º A, 2.º B y 3.º A) con unos 100 estudiantes y carnets, el año
+  activo con feriados y vacaciones, el horario del turno mañana y una **excepción de horario para
+  el día de la demo** (puntual hasta `HORA_DEMO` + 10 min, QR hasta 4 h después), todos los días
+  lectivos cerrados hasta la víspera con asistencia creíble, los meses anteriores cerrados (el
+  último queda abierto en 1.º A y 1.º B para cerrarlo en vivo), justificaciones, una
+  regularización, una suspensión vigente, una salida temporal con retorno, una permanencia, una
+  incidencia pendiente de la tutora, una familia aprobada y las alertas ya calculadas (patrones
+  conocidos en 3.º A: n.º 1 más faltas, n.º 2 racha, n.º 3 más tardanzas).
+- Carnets tecleables (como un lector USB): los tokens `E2E_TOKEN_QR` (1.º A n.º 1),
+  `E2E_TOKEN_QR_2` (1.º B n.º 1) y `E2E_TOKEN_QR_3` a `_5` (2.º A n.º 1 a 3) de
+  `/tmp/asistencia-qr-demo/entorno.env`.
+- Comparte los contenedores con la pila e2e (`project_id` `asistencia-qr-e2e`): al levantar una,
+  la base de la otra se reinicia. Tarda unos minutos (la historia recalcula cada día de cada
+  estudiante). Nunca apunta a la nube.
+
 ## Capturas de la ayuda (no son pruebas)
 
 Las imágenes de los capítulos clave de la ayuda (`frontend/public/capturas/`, N-187) se

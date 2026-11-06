@@ -9,6 +9,7 @@ import { Cargando } from '../../components/Cargando'
 import { Insignia } from '../../components/Insignia'
 import { Selector } from '../../components/Selector'
 import { useConsulta } from '../../hooks/useConsulta'
+import { plural } from '../../lib/plural'
 import { servicioCorrecciones, type FiltrosJustificaciones } from '../../services/correcciones'
 import { ETIQUETA_ALCANCE } from '../../types/correcciones'
 import { useAulas } from '../estudiantes/useAulas'
@@ -175,7 +176,8 @@ export function ListaJustificacionesPage() {
             Anterior
           </Boton>
           <span className="text-texto-suave">
-            Página {pagina + 1} de {Math.ceil(total / POR_PAGINA)} · {total} registro(s)
+            Página {pagina + 1} de {Math.ceil(total / POR_PAGINA)} ·{' '}
+            {plural(total, 'registro', 'registros')}
           </span>
           <Boton
             variante="secundario"

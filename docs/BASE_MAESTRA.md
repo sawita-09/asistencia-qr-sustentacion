@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.49 — 4 de noviembre de 2026**.
+Versión documental: **2.50 — 5 de noviembre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -829,7 +829,7 @@ No se afirma el cumplimiento automático de la Ley N.º 29733. La institución v
 |---|---|---|
 | Base de datos y Auth | **Supabase Free** (PostgreSQL, Auth, `pg_cron`), región São Paulo | Pausa los proyectos inactivos durante unos 7 días: el uso diario lo evita; en vacaciones, un ping semanal programado (GitHub Actions). Unos 500 MB: ver la estimación de la sección 10. Creación y configuración: `docs/operacion/supabase-nube.md`. Migraciones con `supabase db push`; la configuración de Auth y de la API se hace en el panel (no con `config push`, que subiría la configuración local). Verificación de seguridad de solo lectura: `supabase/verificaciones/seguridad.sql`. |
 | Frontend | **Cloudflare Pages** (o Netlify o Vercel) | Sitio estático. *Rewrite* `/api/*` hacia el backend para tener un mismo origen y evitar CORS. |
-| Backend FastAPI | **Render Free** (o un equivalente con contenedor gratuito) | **Se duerme tras unos 15 minutos sin tráfico** y tarda en despertar (medio minuto o más). Mitigación: ping cada 10 minutos de 06:30 a 15:30 los días lectivos (cron-job.org o GitHub Actions). Las tareas programadas no dependen de este servicio (las ejecuta `pg_cron`). |
+| Backend FastAPI | **Render Free** (o un equivalente con contenedor gratuito) | **Se duerme tras unos 15 minutos sin tráfico** y tarda en despertar (medio minuto o más). Mitigación: ping cada 10 minutos de 06:30 a 15:30 los días lectivos (cron-job.org o GitHub Actions) **directamente a la dirección de Render**: su propia Cloudflare a veces responde a la función de Pages con un desafío en vez de pasar la petición, y la función lo reintenta (`docs/operacion/despliegue.md`, «Problemas conocidos»). Las tareas programadas no dependen de este servicio (las ejecuta `pg_cron`). |
 | Correo | **Brevo Free** (unos 300 correos al día) como SMTP de Supabase Auth | Ya se usó antes. Configurar SPF y DKIM si hay dominio. |
 | Web Push (E3) | VAPID propio (sin costo) y la Edge Function `despacho-avisos` de Supabase | Sin proveedor de pago. La función solo se invoca si hay avisos pendientes, de 06:00 a 20:00 (N-160). Configuración: `docs/operacion/web-push.md` |
 | Monitoreo | UptimeRobot o cron-job.org | Alerta por correo al responsable. |
@@ -1254,6 +1254,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-209…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.50 — 5 de noviembre de 2026
+
+- **§12.1 (Render):** el ping de «Mantener activo» llama a Render directamente y la función de Pages reintenta cuando la Cloudflare de Render responde con un desafío (W2 de la tercera revisión, `docs/auditoria/2026-11-revision-usuaria-3.md`). Sin cambios de reglas.
 
 ### v2.49 — 4 de noviembre de 2026
 

@@ -1,3 +1,4 @@
+import { plural } from '../../lib/plural'
 import type { Alerta, EstadoAlerta, NivelAlerta, ResultadoRecalculo } from '../../types/alertas'
 import { ETIQUETA_CADUCIDAD, ETIQUETA_ESTADO_ALERTA } from '../../types/alertas'
 import { instanteLegible } from '../organizacion/formato'
@@ -50,8 +51,6 @@ export function describirCierre(a: Alerta): string | null {
   }
   return texto
 }
-
-const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
 
 export function resumenRecalculo(r: ResultadoRecalculo): string {
   if (r.estado === 'OMITIDA') return 'Las alertas están desactivadas: no se calculó nada.'

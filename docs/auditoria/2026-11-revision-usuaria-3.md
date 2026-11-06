@@ -5,6 +5,8 @@
 - **Estado:** W1 aprobada por la usuaria el 04-11-2026 (opción B, solo el ingreso), registrada
   en la Base v2.48 como **N-202** e **implementada** en **F16a**
   (`fase-16a/registro-en-horario`, `docs/avances/F16a-registro-en-horario.md`). Las dudas D1 a D3 se respondieron sin cambios.
+  **W2** en adelante: revisión completa del sistema antes de la demostración al director
+  (10-11-2026), en la rama `fase-16/w2-demo`; cada punto indica si se arregla ahora o después.
 - **Cómo leerlo:** como en las rondas anteriores, para cada punto: qué pide, qué hace hoy
   (comprobado en el código), opciones con recomendación y decisión.
 
@@ -47,6 +49,93 @@ ingreso**, que es lo que genera el aviso de «ingresó» de madrugada.
 
 ---
 
+## W2 · El sitio publicado responde 429 «Just a moment…» y el ping no despierta la API
+
+**Qué se observó (05-11-2026).** El trabajo «Mantener activo» falló el 04-11 y el 05-11 cerca
+de las 19:00 de Lima con un **429** de `https://<proyecto>.pages.dev/api/v1/health`. Al
+comprobarlo, las tres rutas de la API a través del sitio devolvían la página «Just a moment…»
+de Cloudflare (`cf-mitigated: challenge`, también desde un navegador), mientras
+`https://<servicio>.onrender.com/api/v1/health` respondía 200. Unos 20 minutos después el sitio
+volvió a responder 200 solo.
+
+**Causa (comprobada).** La página del desafío lleva `cZone: <servicio>.onrender.com` y
+`cType: managed`: la emite la **Cloudflare de Render** (no la de Pages) contra la llamada que
+hace la función de Pages, que la reenviaba tal cual al navegador. Un `fetch` no puede resolver
+un desafío, así que, mientras dura, el sistema publicado no carga datos. Además, GitHub ejecuta
+los trabajos programados con horas de retraso y omite la mayoría (2 o 3 al día de los 60).
+
+**Opciones.**
+
+- A. No tocar nada y confiar en que es esporádico.
+- **B. (Recomendada)** El trabajo llama a Render **directamente** (variable `URL_API`, con
+  `URL_SITIO` de respaldo) y la función de Pages **reintenta** hasta tres veces ante el desafío
+  y, si persiste, responde con el error de la API (`api_no_disponible`) en vez del HTML; se
+  documenta un ping fiable (cron-job.org o UptimeRobot) hacia Render.
+- C. Que el navegador llame a Render directamente con CORS (cambia la decisión de mismo origen
+  de la Base §12.1) o un dominio propio (no cambia la Cloudflare de Render).
+
+**Decisión (05-11-2026):** opción **B**. Hecho en esta rama (`proxy.ts` con prueba en Vitest,
+`mantener-activo.yml`, `despliegue.md` «Problemas conocidos», `puesta-en-marcha.md`). Pendiente
+de la usuaria: crear `URL_API` en GitHub y el ping externo. La opción C queda como alternativa
+si el desafío se repite con frecuencia.
+
+## W3 a W11 · Recorrido completo por rol antes de la demostración (05-11-2026)
+
+Se recorrieron **todas** las pantallas de los cinco perfiles (administradora, auxiliar, docente y
+tutora, apoderada y la ayuda pública de familias) en la pila e2e recién creada, con capturas y
+el texto de cada pantalla (fuera del repositorio, `/tmp/demo-revision/`). Sin errores de consola
+ni violaciones de la CSP. Lo que el director notaría se arregló en esta rama; el resto queda
+anotado para después.
+
+**Arreglado ahora**
+
+| N.º | Qué se vio | Qué se hizo |
+|---|---|---|
+| W3 | «emitido el 6 nov. 2026» en Carnets, «Última medición: 6 nov.» en Institución y «anulada el» en la ficha mostraban la **fecha UTC** del instante: desde las 19:00 de Lima salía el día siguiente | `fechaDeInstanteLegible` (fecha en Lima de un instante) en los tres lugares, con prueba |
+| W4 | Inicio decía **«Hoy no hay clases que evaluar»** en un día lectivo mientras nadie había ingresado (porcentaje nulo) | «Aún sin registros · N sin registrar» cuando hay estudiantes por evaluar; «no hay clases» solo cuando no hay nadie que evaluar. Capítulo de ayuda de Inicio actualizado |
+| W5 | Plurales perezosos en toda la interfaz: «21 día(s) lectivo(s)», «8 abierta(s)», «Cerrar 3 aula(s)», «0 día(s) hábil(es)», «1 excepción(es)», «3 falta(s)»… (54 textos en 28 archivos) | Ayudante `plural(n, singular, plural)` en `src/lib/plural.ts` y plurales correctos en todos los textos, con concordancia del verbo («Se cerrarán 3 aulas»); pruebas de Vitest y e2e ajustadas; dos capítulos de ayuda que citaban «Cerrar N aula(s)» |
+| W6 | El pie de la cuenta de familia decía «la sesión se cierra tras **una hora** sin actividad»; una cuenta solo de familia dura **7 días** (N-143, N-167) | El pie muestra el plazo real que informa el servidor (`plazoSesionLegible`), con prueba |
+| W7 | Historial de la alerta: «Detectada el 5 nov. 2026, 7:34 p. m.**.**» (punto doble tras la hora) | Sin punto final tras un instante, en las tres frases del historial |
+| W8 | «**Quién** no terminó el día…» en Pendientes de salida (relativo sin tilde); «cerrar después de entrada + tolerancia» en Cierre del día (jerga) | «Quien…»; «cuando ya pasó la hora de entrada más la tolerancia» |
+| W9 | Pantallas públicas con «I.E. 88021 ALFONSO UGARTE» y «**Nvo.** Chimbote», distintas del resto del sistema («I. E. N.º 88021 «Alfonso Ugarte»», «Nuevo Chimbote») | Unificado |
+| W10 | En la leyenda del gráfico de dona (Estadísticas y ficha) la cifra se partía en dos líneas («0» / «0 %») | `whitespace-nowrap` en la cifra |
+| W11 | Observado, sin cambio: el escáner ignora en silencio una lectura repetida del **mismo carnet dentro de 4 segundos** (`PAUSA_REPETICION_MS`), por diseño (lectores USB que repiten); pasados 4 s responde «duplicado» | Solo se anota para el guion de la demo: esperar unos segundos antes de mostrar el duplicado |
+
+**Después de la demo**
+
+- La ficha del estudiante para el docente muestra solo nombre, ID y aula (la matriz §5 le da el
+  ingreso de hoy de sus aulas: podría verlo ahí).
+- Una ruta prohibida (por ejemplo, el docente en `/asistencia/escaner`) vuelve a Inicio sin
+  mensaje; bastaría un aviso breve.
+- «Nuevo Chimbote» en el encabezado del menú frente a «I. E. 88021 · Nuevo Chimbote»: revisar la
+  identidad en todas las cabeceras cuando la institución entregue el nombre oficial que quiere ver.
+
+## W12 · Datos de demostración creíbles (05-11-2026)
+
+**Qué se vio.** La única pila local con todas las migraciones es la e2e, y su semilla está hecha
+para las pruebas: nombres como «Alerta Prueba, Racha» y «Sinred Prueba», un horario de prueba
+(entrada 00:00: todo ingreso por QR sale Tardanza y la salida por QR solo a las 23:58), el año
+desde el 1 de enero con todos los meses sin cerrar y rachas de 22 faltas en todo 1.º. La pila de
+demostración antigua (`asistencia-qr-au`) quedó en la migración `20261028100300`, sin F12, F14 ni
+F16a.
+
+**Opciones.** A. Usar la semilla e2e y explicar que son datos de prueba. **B. (Recomendada)**
+Una semilla de demostración en el repositorio, ficticia pero realista. C. Lo mismo fuera del
+repositorio (sin CI).
+
+**Decisión (05-11-2026):** opción **B** → `supabase/demo/semilla_demo.sql`,
+`supabase/demo/entorno_demo.sh` (reutiliza la pila e2e con `SEMILLA`, `DOMINIO_CORREO`,
+`NOMINA_PY`, `FECHA_DEMO` y `HORA_DEMO`) y `supabase/demo/nomina_demo.py`; documentado en
+`docs/guias/pruebas-punta-a-punta.md`. Deja 5 aulas con ~100 estudiantes, el año activo con
+feriados y vacaciones, el horario del turno mañana más una excepción para el día de la demo,
+todos los días lectivos cerrados hasta la víspera con asistencia creíble (ingresos por QR del
+auxiliar), los meses anteriores cerrados salvo el último en 1.º A y 1.º B, justificaciones, una
+regularización, una suspensión vigente, una salida temporal con retorno, una permanencia, una
+incidencia pendiente de la tutora, una familia aprobada y las alertas calculadas (patrones
+conocidos en 3.º A). Lección: las RPC toman un bloqueo consultivo por estudiante y día que dura
+hasta el commit, así que la historia se confirma día por día (una sola transacción agota la
+tabla de bloqueos de la pila local).
+
 ## Dudas respondidas sin cambios
 
 | N.º | Duda | Respuesta (regla vigente) |
@@ -60,4 +149,8 @@ ingreso**, que es lo que genera el aviso de «ingresó» de madrugada.
 | Punto | Estado |
 |---|---|
 | W1 | **Hecho** en F16a (N-202): migración `20261122100000`, franja en Registro manual, ayuda y pruebas |
+| W2 | **Hecho** en `fase-16/w2-demo`: reintento del proxy ante el desafío de Cloudflare, ping directo a Render, guía de despliegue |
+| W3 a W10 | **Hecho** en `fase-16/w2-demo` (frontend, con pruebas) |
+| W11 | Sin cambio (por diseño); anotado en el guion |
+| W12 | **Hecho** en `fase-16/w2-demo`: `supabase/demo/` (semilla, script y nómina de demostración) |
 | D1 a D3 | Respondidas; la ayuda de Bloqueos y de Registro manual se aclaró en F16a |

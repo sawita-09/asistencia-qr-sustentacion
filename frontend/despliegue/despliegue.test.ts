@@ -89,4 +89,59 @@ describe('reenvío de /api al backend (Base §12.1)', () => {
       'api_no_disponible',
     )
   })
+
+  test('si la protección de Render responde con un desafío, reintenta y nunca devuelve ese HTML', async () => {
+    const desafio = () =>
+      new Response('<html>Just a moment...</html>', {
+        status: 429,
+        headers: { 'cf-mitigated': 'challenge', 'Content-Type': 'text/html' },
+      })
+    const esperas: number[] = []
+    const esperar = async (ms: number) => {
+      esperas.push(ms)
+    }
+
+    // Dos desafíos y luego la API: se devuelve la respuesta de la API.
+    const enviar = vi
+      .fn()
+      .mockResolvedValueOnce(desafio())
+      .mockResolvedValueOnce(desafio())
+      .mockResolvedValueOnce(new Response('{"status":"ok"}', { status: 200 }))
+    const respuesta = await reenviarAlBackend(
+      new Request('https://s.dev/api/v1/health'),
+      'https://api.onrender.com',
+      enviar,
+      esperar,
+    )
+    expect(respuesta.status).toBe(200)
+    expect(enviar).toHaveBeenCalledTimes(3)
+    expect(esperas.length).toBe(2)
+
+    // Siempre desafío: error con el formato de la API (la interfaz lo trata como incierto),
+    // nunca la página HTML de Cloudflare ni su estado 429.
+    const siempre = vi.fn().mockImplementation(async () => desafio())
+    const bloqueada = await reenviarAlBackend(
+      new Request('https://s.dev/api/v1/health'),
+      'https://api.onrender.com',
+      siempre,
+      esperar,
+    )
+    expect(siempre).toHaveBeenCalledTimes(3)
+    expect(bloqueada.status).toBe(502)
+    expect(bloqueada.headers.get('content-type')).toBe('application/json')
+    expect(((await bloqueada.json()) as { error: { codigo: string } }).error.codigo).toBe(
+      'api_no_disponible',
+    )
+
+    // Un 429 propio de la API (límite de peticiones) no es un desafío: se devuelve tal cual.
+    const limite = vi.fn().mockResolvedValue(new Response('{}', { status: 429 }))
+    const propia = await reenviarAlBackend(
+      new Request('https://s.dev/api/v1/health'),
+      'https://api.onrender.com',
+      limite,
+      esperar,
+    )
+    expect(propia.status).toBe(429)
+    expect(limite).toHaveBeenCalledTimes(1)
+  })
 })

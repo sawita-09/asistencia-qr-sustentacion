@@ -9,14 +9,13 @@ import { Cargando } from '../../components/Cargando'
 import { EstadoComandoAviso } from '../../components/EstadoComandoAviso'
 import { useComando } from '../../hooks/useComando'
 import { useConsulta } from '../../hooks/useConsulta'
-import { fechaLegible } from './formato'
+import { fechaDeInstanteLegible, instanteLegible } from './formato'
 import { servicioOrganizacion } from '../../services/organizacion'
 import {
   CAMPOS_INSTITUCION,
   type CampoInstitucion,
   type Institucion,
 } from '../../types/organizacion'
-import { instanteLegible } from './formato'
 
 /** Las secciones del formulario (el orden de las referencias de Figma). */
 const SECCIONES: {
@@ -244,7 +243,7 @@ function SeccionAlmacenamiento() {
                   ? 'Supera el 70 %: planifica la exportación y limpieza de años cerrados (Años y aulas → Exportar y limpiar).'
                   : 'Al superar el 70 % se avisa a los administradores para planificar la exportación y limpieza de años cerrados.'}
                 {datos.medido_en
-                  ? ` Última medición: ${fechaLegible(datos.medido_en.slice(0, 10))}.`
+                  ? ` Última medición: ${fechaDeInstanteLegible(datos.medido_en)}.`
                   : ''}
               </p>
             </>

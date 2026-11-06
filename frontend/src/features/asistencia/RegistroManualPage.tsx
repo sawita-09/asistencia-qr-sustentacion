@@ -8,6 +8,7 @@ import { Cargando } from '../../components/Cargando'
 import { Insignia } from '../../components/Insignia'
 import { Selector } from '../../components/Selector'
 import { useConsulta } from '../../hooks/useConsulta'
+import { plural } from '../../lib/plural'
 import { servicioAsistencia } from '../../services/asistencia'
 import { servicioOrganizacion } from '../../services/organizacion'
 import {
@@ -304,7 +305,7 @@ export function RegistroManualPage() {
           alCerrar={() => setJustificando(null)}
           alCompletar={(r) => {
             setJustificada(
-              `Justificación de ${justificando.apellidos}, ${justificando.nombres} registrada para ${r.justificacion.fechas.length} día(s) de clases.`,
+              `Justificación de ${justificando.apellidos}, ${justificando.nombres} registrada para ${plural(r.justificacion.fechas.length, 'día', 'días')} de clases.`,
             )
             relacion.recargar()
           }}

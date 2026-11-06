@@ -81,8 +81,11 @@ Tiempo estimado: una jornada para las fases A a E, más la carga de datos (fase 
 - [ ] Cloudflare Pages (§2): raíz `frontend`, variables `NODE_VERSION`, `VITE_SUPABASE_URL`,
       `VITE_SUPABASE_PUBLISHABLE_KEY` y `BACKEND_URL`.
 - [ ] Unir las piezas (§3): `FRONTEND_URL` definitivo en Render, *Site URL* y *Redirect URLs*
-      en Supabase, plantillas de correo, y en GitHub la variable `URL_SITIO` (flujo
-      «Mantener activo»).
+      en Supabase, plantillas de correo, y en GitHub las variables `URL_API` (la API en Render)
+      y `URL_SITIO` (flujo «Mantener activo»).
+- [ ] Ping fiable (§3.5): cron-job.org o UptimeRobot hacia
+      `https://<servicio>.onrender.com/api/v1/health` (GitHub omite la mayoría de sus
+      ejecuciones programadas).
 - [ ] Lista de comprobación de §4 completa (CSP, cabeceras, invitación, recuperación,
       escáner, Excel).
 - [ ] Si hay **dominio propio**: configurarlo en Cloudflare Pages y repetir *Site URL*,
@@ -134,7 +137,8 @@ En este orden, porque cada paso usa el anterior:
 - [ ] **Respaldo diario** a cargo del CIST y una **restauración de prueba** antes del piloto
       (Base §12.3); luego una por trimestre.
 - [ ] **Monitoreo:** UptimeRobot o cron-job.org vigilando
-      `https://<sitio>/api/v1/health`, con alerta al correo responsable (Base §12.1).
+      `https://<servicio>.onrender.com/api/v1/health` (la API en Render, no el sitio: ver
+      «Problemas conocidos» en `despliegue.md`), con alerta al correo responsable (Base §12.1).
 - [ ] **Vacaciones:** entrar al sistema o al panel de Supabase al menos una vez por semana
       (el plan Free pausa los proyectos inactivos).
 - [ ] **Actualizaciones:** cada fusión en `main` se despliega sola; si trae migraciones,
