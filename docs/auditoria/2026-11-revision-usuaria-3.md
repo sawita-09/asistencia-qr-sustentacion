@@ -79,6 +79,37 @@ los trabajos programados con horas de retraso y omite la mayoría (2 o 3 al día
 de la usuaria: crear `URL_API` en GitHub y el ping externo. La opción C queda como alternativa
 si el desafío se repite con frecuencia.
 
+## W3 a W11 · Recorrido completo por rol antes de la demostración (05-11-2026)
+
+Se recorrieron **todas** las pantallas de los cinco perfiles (administradora, auxiliar, docente y
+tutora, apoderada y la ayuda pública de familias) en la pila e2e recién creada, con capturas y
+el texto de cada pantalla (fuera del repositorio, `/tmp/demo-revision/`). Sin errores de consola
+ni violaciones de la CSP. Lo que el director notaría se arregló en esta rama; el resto queda
+anotado para después.
+
+**Arreglado ahora**
+
+| N.º | Qué se vio | Qué se hizo |
+|---|---|---|
+| W3 | «emitido el 6 nov. 2026» en Carnets, «Última medición: 6 nov.» en Institución y «anulada el» en la ficha mostraban la **fecha UTC** del instante: desde las 19:00 de Lima salía el día siguiente | `fechaDeInstanteLegible` (fecha en Lima de un instante) en los tres lugares, con prueba |
+| W4 | Inicio decía **«Hoy no hay clases que evaluar»** en un día lectivo mientras nadie había ingresado (porcentaje nulo) | «Aún sin registros · N sin registrar» cuando hay estudiantes por evaluar; «no hay clases» solo cuando no hay nadie que evaluar. Capítulo de ayuda de Inicio actualizado |
+| W5 | Plurales perezosos en toda la interfaz: «21 día(s) lectivo(s)», «8 abierta(s)», «Cerrar 3 aula(s)», «0 día(s) hábil(es)», «1 excepción(es)», «3 falta(s)»… (54 textos en 28 archivos) | Ayudante `plural(n, singular, plural)` en `src/lib/plural.ts` y plurales correctos en todos los textos, con concordancia del verbo («Se cerrarán 3 aulas»); pruebas de Vitest y e2e ajustadas; dos capítulos de ayuda que citaban «Cerrar N aula(s)» |
+| W6 | El pie de la cuenta de familia decía «la sesión se cierra tras **una hora** sin actividad»; una cuenta solo de familia dura **7 días** (N-143, N-167) | El pie muestra el plazo real que informa el servidor (`plazoSesionLegible`), con prueba |
+| W7 | Historial de la alerta: «Detectada el 5 nov. 2026, 7:34 p. m.**.**» (punto doble tras la hora) | Sin punto final tras un instante, en las tres frases del historial |
+| W8 | «**Quién** no terminó el día…» en Pendientes de salida (relativo sin tilde); «cerrar después de entrada + tolerancia» en Cierre del día (jerga) | «Quien…»; «cuando ya pasó la hora de entrada más la tolerancia» |
+| W9 | Pantallas públicas con «I.E. 88021 ALFONSO UGARTE» y «**Nvo.** Chimbote», distintas del resto del sistema («I. E. N.º 88021 «Alfonso Ugarte»», «Nuevo Chimbote») | Unificado |
+| W10 | En la leyenda del gráfico de dona (Estadísticas y ficha) la cifra se partía en dos líneas («0» / «0 %») | `whitespace-nowrap` en la cifra |
+| W11 | Observado, sin cambio: el escáner ignora en silencio una lectura repetida del **mismo carnet dentro de 4 segundos** (`PAUSA_REPETICION_MS`), por diseño (lectores USB que repiten); pasados 4 s responde «duplicado» | Solo se anota para el guion de la demo: esperar unos segundos antes de mostrar el duplicado |
+
+**Después de la demo**
+
+- La ficha del estudiante para el docente muestra solo nombre, ID y aula (la matriz §5 le da el
+  ingreso de hoy de sus aulas: podría verlo ahí).
+- Una ruta prohibida (por ejemplo, el docente en `/asistencia/escaner`) vuelve a Inicio sin
+  mensaje; bastaría un aviso breve.
+- «Nuevo Chimbote» en el encabezado del menú frente a «I. E. 88021 · Nuevo Chimbote»: revisar la
+  identidad en todas las cabeceras cuando la institución entregue el nombre oficial que quiere ver.
+
 ## Dudas respondidas sin cambios
 
 | N.º | Duda | Respuesta (regla vigente) |
@@ -93,4 +124,6 @@ si el desafío se repite con frecuencia.
 |---|---|
 | W1 | **Hecho** en F16a (N-202): migración `20261122100000`, franja en Registro manual, ayuda y pruebas |
 | W2 | **Hecho** en `fase-16/w2-demo`: reintento del proxy ante el desafío de Cloudflare, ping directo a Render, guía de despliegue |
+| W3 a W10 | **Hecho** en `fase-16/w2-demo` (frontend, con pruebas) |
+| W11 | Sin cambio (por diseño); anotado en el guion |
 | D1 a D3 | Respondidas; la ayuda de Bloqueos y de Registro manual se aclaró en F16a |
