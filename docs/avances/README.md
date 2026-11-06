@@ -58,7 +58,7 @@ migraciones aplicadas en la nube (confirmado por la usuaria). `fase-09/cierre-me
 | F12b-1 | E4: escáner sin conexión, cola local con la hora del dispositivo marcada como diferida (RF-OFF-01, N-194 a N-197, ADR-15) | `fase-12b/cola-escaner` | 🔀 Fusionada (PR #36), migración en la nube | [F12b-1](F12b-cola-escaner.md) |
 | F12b-2 | E4: arranque de la aplicación sin red: caché del armazón y solo el escáner sin conexión (N-198 a N-201, ADR-16) | `fase-12b/arranque-sin-red` | 🔀 Fusionada (PR #37) | [F12b-2](F12b-arranque-sin-red.md) |
 | F16a | Tercera revisión de la usuaria: ingreso manual de hoy solo dentro del horario del día, salvo habilitación (W1; N-202) | `fase-16a/registro-en-horario` | 🔀 Fusionada (PR #38), migración en la nube | [F16a](F16a-registro-en-horario.md) |
-| F14 | IA: alertas tempranas de patrones de asistencia contra la línea base del estudiante y de su aula (idea 3 de N-166, aprobada por el monitor el 04-11-2026) | `fase-14/alertas-patrones` (desde `main`) | ✅ Cerrada; falta el PR y `db push` de 3 migraciones | [F14](F14-alertas-patrones.md) |
+| F14 | IA: alertas tempranas de patrones de asistencia contra la línea base del estudiante y de su aula (idea 3 de N-166, aprobada por el monitor el 04-11-2026) | `fase-14/alertas-patrones` (desde `main`) | 🔀 Fusionada (PR #39), 3 migraciones en la nube | [F14](F14-alertas-patrones.md) |
 
 ## Cómo se actualiza
 
@@ -76,9 +76,9 @@ parten de `main`.
 ### 1. Desarrollo
 
 - **F14 — IA** (N-166, idea 3 aprobada por el monitor el 04-11-2026; método confirmado por él):
-  cerrada en `fase-14/alertas-patrones` (`docs/avances/F14-alertas-patrones.md`); falta el PR y
-  `db push` de 3 migraciones. Mejoras posibles después: patrón «día de la semana», parámetros
-  editables desde la pantalla, una etapa supervisada con las revisiones (F14b).
+  fusionada (PR #39, CI verde; `docs/avances/F14-alertas-patrones.md`), con sus 3 migraciones
+  aplicadas en la nube (comprobado el 05-11-2026). Mejoras posibles después: patrón «día de la
+  semana», parámetros editables desde la pantalla, una etapa supervisada con las revisiones (F14b).
 - **F16 — tercera revisión de la usuaria** (`docs/auditoria/2026-11-revision-usuaria-3.md`):
   F16a fusionada (PR #38); nuevas observaciones se suman como W2, W3…
 - **F5b, bloques 2 y 3** (Inicio con datos reales y estilo uniforme): revisar primero cuánto

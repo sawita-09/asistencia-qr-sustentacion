@@ -70,6 +70,9 @@ Trae **3 migraciones** (`20261123100000`, `20261123100100`, `20261123100200`). O
 programa sola; la primera ejecución real será a las 20:30 del día del `push`. Entre el `push` y
 la publicación nueva, nada cambia para el personal (las alertas no se muestran hasta publicar).
 
+**Hecho (05-11-2026):** PR #39 fusionado en `main` (`5a8f0e2`, CI verde) y las tres migraciones
+aplicadas en la nube (`migration list --linked` hasta `20261123100200`).
+
 ## Límites
 
 - Parámetros solo por migración (N-204); editarlos desde la pantalla queda como mejora posible.
