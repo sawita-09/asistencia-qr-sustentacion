@@ -9,6 +9,7 @@ import { EstadoComandoAviso } from '../../components/EstadoComandoAviso'
 import { Selector } from '../../components/Selector'
 import { useComando } from '../../hooks/useComando'
 import { useConsulta } from '../../hooks/useConsulta'
+import { plural } from '../../lib/plural'
 import { servicioIncidencias } from '../../services/incidencias'
 import type { CasoIncidencia, Incidencia, ResultadoIncidencia } from '../../types/incidencias'
 import { hoyIso } from '../organizacion/formato'
@@ -163,7 +164,7 @@ export function DialogoIncidencia({ incidencia, alCerrar, alCompletar }: Props) 
         {aulaId ? (
           <fieldset className="flex flex-col gap-2">
             <legend className="text-sm font-medium text-texto">
-              Estudiantes ({elegidos.length} elegido(s))
+              Estudiantes ({plural(elegidos.length, 'elegido', 'elegidos')})
             </legend>
             {opciones.datos && estudiantes.length === 0 ? (
               <p className="text-xs text-texto-suave">

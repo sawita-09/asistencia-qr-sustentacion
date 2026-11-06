@@ -159,7 +159,7 @@ test.describe('Permanencias y pendientes de salida (F10c)', () => {
     await dialogo.getByLabel('Actividad', { exact: true }).fill('Ensayo del desfile')
     await dialogo.getByRole('button', { name: 'Registrar permanencia' }).click()
     await expect(
-      page.getByText('Permanencia registrada para 2 estudiante(s) hasta las 23:59.'),
+      page.getByText('Permanencia registrada para 2 estudiantes hasta las 23:59.'),
     ).toBeVisible()
 
     const permanencias = page.getByRole('region', { name: 'Permanencias autorizadas' })

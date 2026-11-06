@@ -90,14 +90,14 @@ describe('CierreMensualPage', () => {
     expect(
       await screen.findByText('Días sin cerrar: 14, 15.', { exact: false }),
     ).toBeInTheDocument()
-    expect(screen.getByText(/4 ingreso\(s\) sin salida registrada/)).toBeInTheDocument()
+    expect(screen.getByText(/4 ingresos sin salida registrada/)).toBeInTheDocument()
     // N-61: quien quedó sin clasificar en días cerrados, agrupado por estudiante.
     expect(screen.getByText('Hay estudiantes sin clasificar')).toBeInTheDocument()
-    expect(screen.getByText('Zapata Prueba, Nuevo (EST-000007): día(s) 14, 15')).toBeInTheDocument()
+    expect(screen.getByText('Zapata Prueba, Nuevo (EST-000007): días 14, 15')).toBeInTheDocument()
     // El auxiliar no reabre.
     expect(screen.queryByRole('button', { name: 'Reabrir' })).toBeNull()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Cerrar 1 aula(s)' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar 1 aula' }))
     const dialogo = screen.getByRole('dialog')
     expect(dialogo).toHaveTextContent('1.º A')
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Cerrar el mes' }))
@@ -105,7 +105,7 @@ describe('CierreMensualPage', () => {
       alcance: 'SECUNDARIA',
       mes: expect.any(String),
     })
-    expect(await screen.findByText(/1 aula\(s\) cerrada\(s\)/)).toBeInTheDocument()
+    expect(await screen.findByText(/1 aula cerrada/)).toBeInTheDocument()
   })
 
   test('el administrador reabre un mes cerrado con motivo', async () => {

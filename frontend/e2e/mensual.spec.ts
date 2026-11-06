@@ -28,7 +28,7 @@ test.describe('Cierre mensual y reporte (RF-MES-01 a 05, RF-REP-01 a 03)', () =>
     await expect(vista.getByRole('button', { name: 'Reabrir' })).toHaveCount(0)
     await page.getByRole('button', { name: /^Cerrar \d+ aula/ }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Cerrar el mes' }).click()
-    await expect(page.getByText(/aula\(s\) cerrada\(s\)\./)).toBeVisible()
+    await expect(page.getByText(/\d+ aulas? cerradas?\./)).toBeVisible()
     await expect(vista.getByRole('listitem').filter({ hasText: '1.º A' })).toContainText(
       /Cerrada.*versión 1/,
     )

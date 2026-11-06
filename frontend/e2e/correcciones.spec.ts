@@ -15,7 +15,7 @@ test.describe('Justificaciones (RF-JUS-01, RF-JUS-02)', () => {
     await dialogo.getByLabel('Hasta').fill(hoyLima())
     await dialogo.getByLabel('Referencia').fill('Certificado médico 123')
     await dialogo.getByRole('button', { name: 'Registrar' }).click()
-    await expect(page.getByText('Justificación registrada para 1 día(s) de clases.')).toBeVisible()
+    await expect(page.getByText('Justificación registrada para 1 día de clases.')).toBeVisible()
 
     await page.goto('/asistencia/relacion')
     await page.getByLabel('Aula o grado').selectOption({ label: 'Aula 1.º A' })

@@ -5,6 +5,7 @@ import { Boton } from '../../components/Boton'
 import { Campo } from '../../components/Campo'
 import { Selector } from '../../components/Selector'
 import { useConsulta } from '../../hooks/useConsulta'
+import { plural } from '../../lib/plural'
 import { servicioEstudiantes } from '../../services/estudiantes'
 import { servicioMovimientos } from '../../services/movimientos'
 import type { Permanencia } from '../../types/movimientos'
@@ -110,7 +111,7 @@ export function DialogoNuevaPermanencia({ abierto, alCerrar, alCompletar }: Base
       alCerrar={cerrar}
       alCompletar={(p) =>
         alCompletar(
-          `Permanencia registrada para ${p.estudiantes.length} estudiante(s) hasta las ${horaCorta(p.hora_limite)}.`,
+          `Permanencia registrada para ${plural(p.estudiantes.length, 'estudiante', 'estudiantes')} hasta las ${horaCorta(p.hora_limite)}.`,
         )
       }
     >

@@ -14,7 +14,7 @@ Administrador y auxiliar. **Reabrir** un mes: solo el administrador.
 
 1. Elige el **Mes** y el **Alcance** (**un aula**, **un grado** o **toda la secundaria**).
 2. Revisa la **vista previa**: cada aula muestra si está lista o qué le falta.
-3. Toca **Cerrar N aula(s)** y confirma con **Cerrar el mes**. El resultado es por aula.
+3. Toca **Cerrar N aulas** y confirma con **Cerrar el mes**. El resultado es por aula.
 4. Si hace falta corregir algo después, el administrador usa **Reabrir** con motivo; se corrige
    y se vuelve a cerrar. La versión anterior queda marcada como sustituida, nunca se borra.
 

@@ -8,6 +8,7 @@ import { Cargando } from '../../components/Cargando'
 import { Insignia } from '../../components/Insignia'
 import { Selector } from '../../components/Selector'
 import { useConsulta } from '../../hooks/useConsulta'
+import { plural } from '../../lib/plural'
 import { servicioCorrecciones } from '../../services/correcciones'
 import {
   ETIQUETA_ESTADO_CASO,
@@ -58,7 +59,9 @@ export function CasosRevisionPage() {
           <Inbox className="size-6" aria-hidden="true" />
           Casos en revisión
           {bandeja.datos && bandeja.datos.abiertos > 0 ? (
-            <Insignia tono="aviso">{bandeja.datos.abiertos} abierto(s)</Insignia>
+            <Insignia tono="aviso">
+              {plural(bandeja.datos.abiertos, 'abierto', 'abiertos')}
+            </Insignia>
           ) : null}
         </h1>
         <p className="mt-1 text-sm text-texto-suave">
