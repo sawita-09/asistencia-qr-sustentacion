@@ -5,6 +5,23 @@
  */
 
 type Enviar = (destino: string, opciones: RequestInit) => Promise<Response>
+type Esperar = (ms: number) => Promise<void>
+
+const esperarDeVerdad: Esperar = (ms) => new Promise((resolver) => setTimeout(resolver, ms))
+/** Intentos ante un desafío de Cloudflare (ver `esDesafio`) y espera base entre ellos. */
+const INTENTOS = 3
+const ESPERA_MS = 400
+
+/**
+ * Render protege su dominio con Cloudflare y, a veces, responde a la llamada de la función
+ * de Pages con un desafío («Just a moment…», estado 429 o 403 y `cf-mitigated: challenge`)
+ * en lugar de pasarla a la API (visto el 04 y el 05-11-2026). Un `fetch` del navegador no
+ * puede resolverlo, así que se reintenta; la petición nunca llegó a la API, de modo que
+ * repetirla no duplica nada (y los comandos llevan `operation_id`, ADR-07).
+ */
+function esDesafio(respuesta: Response): boolean {
+  return respuesta.headers.get('cf-mitigated') === 'challenge'
+}
 
 function errorJson(estado: number, codigo: string, mensaje: string): Response {
   // Mismo formato que la API (backend/app/core/errors.py).
@@ -21,6 +38,7 @@ export async function reenviarAlBackend(
   solicitud: Request,
   backendUrl: string | undefined,
   enviar: Enviar = fetch,
+  esperar: Esperar = esperarDeVerdad,
 ): Promise<Response> {
   if (!backendUrl) {
     return errorJson(
@@ -41,13 +59,19 @@ export async function reenviarAlBackend(
   const ip = solicitud.headers.get('CF-Connecting-IP')
   if (ip) cabeceras.set('X-Cliente-IP', ip)
   const conCuerpo = solicitud.method !== 'GET' && solicitud.method !== 'HEAD'
+  const cuerpo = conCuerpo ? await solicitud.arrayBuffer() : undefined
   try {
-    return await enviar(destino.toString(), {
-      method: solicitud.method,
-      headers: cabeceras,
-      body: conCuerpo ? await solicitud.arrayBuffer() : undefined,
-      redirect: 'manual',
-    })
+    for (let intento = 1; ; intento++) {
+      const respuesta = await enviar(destino.toString(), {
+        method: solicitud.method,
+        headers: cabeceras,
+        body: cuerpo,
+        redirect: 'manual',
+      })
+      if (!esDesafio(respuesta)) return respuesta
+      if (intento >= INTENTOS) break
+      await esperar(ESPERA_MS * intento)
+    }
   } catch {
     // La API no respondió (por ejemplo, dormida y sin despertar a tiempo). Un comando
     // pudo haberse confirmado: la interfaz lo trata como resultado incierto.
@@ -57,4 +81,10 @@ export async function reenviarAlBackend(
       'La API no respondió. Intenta nuevamente en un momento.',
     )
   }
+  // Solo desafíos: nunca se devuelve la página HTML de Cloudflare ni su estado 429.
+  return errorJson(
+    502,
+    'api_no_disponible',
+    'La API no respondió (protección del proveedor). Intenta nuevamente en un momento.',
+  )
 }
