@@ -59,6 +59,7 @@ migraciones aplicadas en la nube (confirmado por la usuaria). `fase-09/cierre-me
 | F12b-2 | E4: arranque de la aplicación sin red: caché del armazón y solo el escáner sin conexión (N-198 a N-201, ADR-16) | `fase-12b/arranque-sin-red` | 🔀 Fusionada (PR #37) | [F12b-2](F12b-arranque-sin-red.md) |
 | F16a | Tercera revisión de la usuaria: ingreso manual de hoy solo dentro del horario del día, salvo habilitación (W1; N-202) | `fase-16a/registro-en-horario` | 🔀 Fusionada (PR #38), migración en la nube | [F16a](F16a-registro-en-horario.md) |
 | F14 | IA: alertas tempranas de patrones de asistencia contra la línea base del estudiante y de su aula (idea 3 de N-166, aprobada por el monitor el 04-11-2026) | `fase-14/alertas-patrones` (desde `main`) | 🔀 Fusionada (PR #39), 3 migraciones en la nube | [F14](F14-alertas-patrones.md) |
+| F16b | Revisión completa antes de la demostración al director: desafío de Cloudflare de Render y ping (W2), asperezas de la interfaz (W3 a W10), plurales (W5), pila de demostración con datos ficticios realistas (W12) | `fase-16/w2-demo` (desde `main`) | ✅ Cerrada; falta el PR | [F16b](F16b-revision-demo.md) |
 
 ## Cómo se actualiza
 
@@ -80,7 +81,9 @@ parten de `main`.
   aplicadas en la nube (comprobado el 05-11-2026). Mejoras posibles después: patrón «día de la
   semana», parámetros editables desde la pantalla, una etapa supervisada con las revisiones (F14b).
 - **F16 — tercera revisión de la usuaria** (`docs/auditoria/2026-11-revision-usuaria-3.md`):
-  F16a fusionada (PR #38); nuevas observaciones se suman como W2, W3…
+  F16a fusionada (PR #38); F16b (W2 a W12, revisión completa antes de la demostración al
+  director del 10-11-2026) cerrada en `fase-16/w2-demo`, falta el PR. Las observaciones nuevas
+  siguen como W13, W14…
 - **F5b, bloques 2 y 3** (Inicio con datos reales y estilo uniforme): revisar primero cuánto
   cubrió ya F13c-2 en Inicio.
 - **D02** (N-35): `contracts/openapi.json` exportado y comparado en la CI, y sobre de respuesta
