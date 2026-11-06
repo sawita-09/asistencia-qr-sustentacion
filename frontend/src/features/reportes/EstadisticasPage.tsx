@@ -16,6 +16,7 @@ import { Cargando } from '../../components/Cargando'
 import { Selector } from '../../components/Selector'
 import { TarjetaDato } from '../../components/TarjetaDato'
 import { useConsulta } from '../../hooks/useConsulta'
+import { plural } from '../../lib/plural'
 import { servicioReportes, type FiltrosReporte } from '../../services/reportes'
 import { servicioEstudiantes } from '../../services/estudiantes'
 import type { EstudianteResumen } from '../../types/estudiantes'
@@ -442,19 +443,20 @@ export function EstadisticasPage() {
               titulo="Tardanzas"
               Icono={Clock}
               valor={(e.total.tardanzas + e.total.tardanzas_justificadas).toLocaleString('es-PE')}
-              detalle={`${e.total.tardanzas_justificadas} justificada(s) (U)`}
+              detalle={`${plural(e.total.tardanzas_justificadas, 'justificada', 'justificadas')} (U)`}
             />
             <TarjetaDato
               titulo="Faltas"
               Icono={CircleX}
               valor={e.total.faltas.toLocaleString('es-PE')}
-              detalle={`Además, ${e.total.justificadas} falta(s) justificada(s) (J)`}
+              detalle={`Además, ${plural(e.total.justificadas, 'falta justificada', 'faltas justificadas')} (J)`}
             />
           </section>
 
           {e.total.pendientes > 0 ? (
             <Aviso tipo="aviso">
-              {e.total.pendientes} día(s) con puntualidad pendiente: no entran hasta regularizarse.
+              {plural(e.total.pendientes, 'día', 'días')} con puntualidad pendiente:{' '}
+              {e.total.pendientes === 1 ? 'no entra' : 'no entran'} hasta regularizarse.
             </Aviso>
           ) : null}
 
@@ -469,7 +471,7 @@ export function EstadisticasPage() {
                   tono="exito"
                   filas={destacados.sinFaltas.slice(0, 3).map((r) => ({
                     ...r,
-                    dato: `${r.conteo.puntuales} puntual(es)`,
+                    dato: plural(r.conteo.puntuales, 'puntual', 'puntuales'),
                   }))}
                   resto={destacados.sinFaltas.length - 3}
                   vacio="Aún nadie completa el periodo sin faltas."
@@ -482,7 +484,7 @@ export function EstadisticasPage() {
                   tono="peligro"
                   filas={destacados.masFaltas.slice(0, 3).map((r) => ({
                     ...r,
-                    dato: `${r.conteo.faltas} falta(s)`,
+                    dato: plural(r.conteo.faltas, 'falta', 'faltas'),
                   }))}
                   resto={0}
                   vacio="Nadie tiene faltas en el periodo."

@@ -4,6 +4,7 @@ import { Aviso } from '../../components/Aviso'
 import { Boton } from '../../components/Boton'
 import { Cargando } from '../../components/Cargando'
 import { useConsulta } from '../../hooks/useConsulta'
+import { plural } from '../../lib/plural'
 import { servicioReportes, type FiltrosAuditoria } from '../../services/reportes'
 import { ListaAuditoria } from './ListaAuditoria'
 
@@ -63,7 +64,8 @@ export function HistorialAuditoria({
             Anterior
           </Boton>
           <span className="text-texto-suave">
-            Página {pagina + 1} de {Math.ceil(total / POR_PAGINA)} · {total} registro(s)
+            Página {pagina + 1} de {Math.ceil(total / POR_PAGINA)} ·{' '}
+            {plural(total, 'registro', 'registros')}
           </span>
           <Boton
             variante="secundario"

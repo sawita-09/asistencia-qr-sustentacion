@@ -11,6 +11,7 @@ import { Insignia } from '../../components/Insignia'
 import { Selector } from '../../components/Selector'
 import { useComando } from '../../hooks/useComando'
 import { useConsulta } from '../../hooks/useConsulta'
+import { plural } from '../../lib/plural'
 import { servicioAlertas, type FiltrosAlertas } from '../../services/alertas'
 import {
   ETIQUETA_ESTADO_ALERTA,
@@ -113,7 +114,9 @@ export function AlertasPage() {
           <Siren className="size-6" aria-hidden="true" />
           Alertas de asistencia
           {bandeja.datos && bandeja.datos.abiertas > 0 ? (
-            <Insignia tono="aviso">{bandeja.datos.abiertas} abierta(s)</Insignia>
+            <Insignia tono="aviso">
+              {plural(bandeja.datos.abiertas, 'abierta', 'abiertas')}
+            </Insignia>
           ) : null}
         </h1>
         <p className="mt-1 text-sm text-texto-suave">

@@ -30,7 +30,7 @@ describe('AlertasPage', () => {
       'href',
       '/estudiantes/e-1',
     )
-    expect(screen.getByText('7 abierta(s)')).toBeInTheDocument()
+    expect(screen.getByText('7 abiertas')).toBeInTheDocument()
     const fila = screen.getByText(/Faltó 4 de sus últimos 10 días/).closest('li')!
     expect(within(fila).getByText('Más faltas de lo habitual')).toBeInTheDocument()
     expect(within(fila).getByText('Alta')).toBeInTheDocument()

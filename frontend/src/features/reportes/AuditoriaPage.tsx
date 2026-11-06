@@ -8,6 +8,7 @@ import { Campo } from '../../components/Campo'
 import { Cargando } from '../../components/Cargando'
 import { Selector } from '../../components/Selector'
 import { useConsulta } from '../../hooks/useConsulta'
+import { plural } from '../../lib/plural'
 import { servicioPersonal } from '../../services/personal'
 import { servicioReportes } from '../../services/reportes'
 import { TEMAS } from '../auditoria/acciones'
@@ -138,7 +139,8 @@ export function AuditoriaPage() {
             Anterior
           </Boton>
           <span className="text-texto-suave">
-            Página {pagina + 1} de {Math.ceil(total / POR_PAGINA)} · {total} registro(s)
+            Página {pagina + 1} de {Math.ceil(total / POR_PAGINA)} ·{' '}
+            {plural(total, 'registro', 'registros')}
           </span>
           <Boton
             variante="secundario"

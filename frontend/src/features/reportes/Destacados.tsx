@@ -3,6 +3,7 @@ import type { LucideIcon } from 'lucide-react'
 import { Clock, TriangleAlert, Trophy } from 'lucide-react'
 import { Link } from 'react-router'
 
+import { plural } from '../../lib/plural'
 import type { Conteo } from '../../types/reportes'
 import {
   type ConRegistro,
@@ -61,7 +62,7 @@ export function DestacadosPorGrupo({
       Icono: Clock,
       tono: 'aviso',
       elegir: masTardanzas,
-      dato: (c) => `${tardanzas(c)} tardanza(s)`,
+      dato: (c) => plural(tardanzas(c), 'tardanza', 'tardanzas'),
       vacio: 'Nadie con tardanzas',
     },
     {
@@ -70,7 +71,7 @@ export function DestacadosPorGrupo({
       Icono: TriangleAlert,
       tono: 'peligro',
       elegir: masFaltas,
-      dato: (c) => `${c.faltas} falta(s)`,
+      dato: (c) => plural(c.faltas, 'falta', 'faltas'),
       vacio: 'Nadie con faltas',
     },
   ]
