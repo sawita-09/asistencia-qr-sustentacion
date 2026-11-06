@@ -28,7 +28,8 @@ const CON: FilaCarnets = {
     estudiante_id: 'e-2',
     estado: 'ACTIVA',
     lote_id: 'l-1',
-    emitida_en: '2026-10-19T15:00:00Z',
+    // 00:30 UTC del 20 es la noche del 19 en Lima (W3).
+    emitida_en: '2026-10-20T00:30:00Z',
     revocada_en: null,
     motivo_revocacion: null,
     credencial_anterior_id: null,
@@ -68,6 +69,7 @@ describe('CarnetsPage', () => {
     expect(await screen.findByText('Quispe, Ana')).toBeInTheDocument()
     expect(screen.getByText('Sin carnet')).toBeInTheDocument()
     expect(screen.getByText(/1 repuesto/)).toBeInTheDocument()
+    expect(screen.getByText(/emitido el 19 oct\. 2026/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Emitir carnets (0)' })).toBeDisabled()
     // Son botones visibles: «Quitar selección» solo se activa cuando hay algo elegido.
     expect(screen.getByRole('button', { name: 'Quitar selección' })).toBeDisabled()

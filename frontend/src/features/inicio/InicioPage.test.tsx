@@ -160,6 +160,29 @@ describe('InicioPage', () => {
     expect(await screen.findByText(/No tienes avisos/)).toBeInTheDocument()
   })
 
+  test('antes del primer registro de un día lectivo no dice que no hay clases (W4)', async () => {
+    vi.spyOn(servicioReportes, 'estadisticas').mockResolvedValue({
+      ...ESTADISTICAS,
+      total: { ...ESTADISTICAS.total, puntuales: 0, tardanzas: 0, faltas: 0, justificadas: 0, pendientes: 150, porcentaje: null },
+    })
+    renderizarAutenticado(<InicioPage />)
+
+    const tarjeta = await screen.findByRole('link', { name: /Asistencia de hoy/ })
+    expect(tarjeta).toHaveTextContent('Aún sin registros · 150 sin registrar')
+    expect(tarjeta).not.toHaveTextContent('Hoy no hay clases')
+  })
+
+  test('sin nadie a quien evaluar hoy, dice que no hay clases', async () => {
+    vi.spyOn(servicioReportes, 'estadisticas').mockResolvedValue({
+      ...ESTADISTICAS,
+      total: { ...ESTADISTICAS.total, puntuales: 0, tardanzas: 0, faltas: 0, justificadas: 0, pendientes: 0, porcentaje: null },
+    })
+    renderizarAutenticado(<InicioPage />)
+
+    const tarjeta = await screen.findByRole('link', { name: /Asistencia de hoy/ })
+    expect(tarjeta).toHaveTextContent('Hoy no hay clases que evaluar.')
+  })
+
   test('el docente no consulta personal ni estadísticas y ve solo sus estudiantes', async () => {
     renderizarAutenticado(<InicioPage />, { ...ADMIN, roles: ['DOCENTE'] })
 

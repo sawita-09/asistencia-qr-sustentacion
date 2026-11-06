@@ -50,7 +50,8 @@ describe('InstitucionPage', () => {
       porcentaje: 70,
       umbral_porcentaje: 70,
       encima: true,
-      medido_en: '2026-10-29T08:45:00Z',
+      // 01:45 UTC del 30 es la noche del 29 en Lima (W3).
+      medido_en: '2026-10-30T01:45:00Z',
     })
     renderizarAutenticado(<InstitucionPage />)
 
@@ -58,6 +59,7 @@ describe('InstitucionPage', () => {
     await screen.findByText(/70 % del límite del plan/)
     const seccion = screen.getByRole('region', { name: 'Almacenamiento' })
     expect(seccion).toHaveTextContent(/350 MB de 500 MB/)
+    expect(seccion).toHaveTextContent(/Última medición: 29 oct\. 2026/)
     expect(within(seccion).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '70')
     expect(seccion).toHaveTextContent(/exportación y limpieza de años cerrados/)
   })
