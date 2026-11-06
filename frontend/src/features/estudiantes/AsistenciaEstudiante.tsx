@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { useConsulta } from '../../hooks/useConsulta'
+import { plural } from '../../lib/plural'
 import { servicioReportes } from '../../services/reportes'
 import type { AsignacionEstudiante } from '../../types/estudiantes'
 import { fechaLegible, hoyIso } from '../organizacion/formato'
@@ -110,7 +111,8 @@ export function AsistenciaEstudiante({
           <DonaAsistencia conteo={fila} tamano="chico" />
           {fila.pendientes > 0 ? (
             <p className="text-xs text-texto-suave">
-              {fila.pendientes} día(s) con puntualidad pendiente: no entran en el porcentaje.
+              {plural(fila.pendientes, 'día', 'días')} con puntualidad pendiente:{' '}
+              {fila.pendientes === 1 ? 'no entra' : 'no entran'} en el porcentaje.
             </p>
           ) : null}
         </>

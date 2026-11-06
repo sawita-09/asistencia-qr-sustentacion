@@ -19,6 +19,7 @@ import { Cargando } from '../../components/Cargando'
 import { Selector } from '../../components/Selector'
 import { TarjetaDato } from '../../components/TarjetaDato'
 import { useConsulta } from '../../hooks/useConsulta'
+import { plural } from '../../lib/plural'
 import { servicioEstudiantes } from '../../services/estudiantes'
 import { type EstudianteResumen, type ResultadoEstudiante } from '../../types/estudiantes'
 import { fechaLegible, hoyIso } from '../organizacion/formato'
@@ -146,7 +147,7 @@ export function EstudiantesPage() {
             titulo={`Aulas del año ${anio.anio}`}
             Icono={School}
             valor={aulas.length}
-            detalle={`${grados} grado(s) · solo secundaria`}
+            detalle={`${plural(grados, 'grado', 'grados')} · solo secundaria`}
           />
         </section>
       ) : null}

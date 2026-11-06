@@ -1,6 +1,5 @@
+import { plural } from '../../lib/plural'
 import type { DependenciasAsignacion } from '../../types/importaciones'
-
-const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
 
 /** Lo que impide compensar una fila (N-39), en palabras. */
 export function motivosBloqueo(d: DependenciasAsignacion): string[] {

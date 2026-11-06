@@ -27,7 +27,7 @@ test.describe('Compensar un lote de importación (RF-IMP-09, N-38, N-39)', () =>
     await dialogo.getByLabel('Motivo').fill('Prueba: nómina importada en el aula equivocada')
     await dialogo.getByRole('button', { name: 'Compensar lote' }).click()
 
-    await expect(revision.getByText(/Lote compensado: 2 asignación/)).toBeVisible()
+    await expect(revision.getByText(/Lote compensado: 2 asignaciones anuladas/)).toBeVisible()
     await expect(lotes.getByText('Compensado')).toBeVisible()
 
     // La estudiante conserva su ID y su ficha muestra la asignación anulada.

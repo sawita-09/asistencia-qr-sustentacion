@@ -7,6 +7,7 @@ import { Boton } from '../../components/Boton'
 import { Cargando } from '../../components/Cargando'
 import { Insignia } from '../../components/Insignia'
 import { useConsulta } from '../../hooks/useConsulta'
+import { plural } from '../../lib/plural'
 import { servicioImportaciones } from '../../services/importaciones'
 import type { LoteImportacion, VistaCompensacion } from '../../types/importaciones'
 import { DialogoMotivo } from '../organizacion/DialogoMotivo'
@@ -134,7 +135,7 @@ export function LotesImportadosPage() {
             className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm"
           >
             <p className="text-texto-suave">
-              {datos.total} lote(s) en {anio?.anio}
+              {plural(datos.total, 'lote', 'lotes')} en {anio?.anio}
             </p>
             <div className="flex gap-2">
               <Boton
@@ -187,9 +188,19 @@ function RevisionLote({ lote, alCompensar }: { lote: LoteImportacion; alCompensa
         <>
           {hecho?.resultado ? (
             <Aviso tipo="exito">
-              Lote compensado: {hecho.resultado.asignaciones_anuladas ?? 0} asignación(es)
-              anulada(s) y {hecho.resultado.dias_recalculados ?? 0} día(s) con F del cierre
-              quitado(s). Los estudiantes conservan su ID y quedan sin aula.
+              Lote compensado:{' '}
+              {plural(
+                hecho.resultado.asignaciones_anuladas ?? 0,
+                'asignación anulada',
+                'asignaciones anuladas',
+              )}{' '}
+              y{' '}
+              {plural(
+                hecho.resultado.dias_recalculados ?? 0,
+                'día con la F del cierre quitada',
+                'días con la F del cierre quitada',
+              )}
+              . Los estudiantes conservan su ID y quedan sin aula.
             </Aviso>
           ) : null}
           {vista.compensacion ? (
@@ -201,9 +212,9 @@ function RevisionLote({ lote, alCompensar }: { lote: LoteImportacion; alCompensa
             <Aviso tipo="aviso">El lote no aplicó ninguna fila: no hay nada que compensar.</Aviso>
           ) : (
             <Aviso tipo="aviso">
-              No se puede compensar: {vista.bloqueadas} fila(s) tienen dependencias. Resuélvelas
-              primero (anular el ingreso o la justificación, reabrir el mes…) o corrige a cada
-              estudiante desde su ficha.
+              No se puede compensar: {plural(vista.bloqueadas, 'fila tiene', 'filas tienen')}{' '}
+              dependencias. Resuélvelas primero (anular el ingreso o la justificación, reabrir el
+              mes…) o corrige a cada estudiante desde su ficha.
             </Aviso>
           )}
 
@@ -282,7 +293,7 @@ function RevisionLote({ lote, alCompensar }: { lote: LoteImportacion; alCompensa
           abierto
           peligro
           titulo="Compensar el lote"
-          descripcion={`Se anularán ${vista.filas.length} asignación(es) de ${lote.aula}. Los estudiantes conservan su ID y sus documentos y quedan sin aula: puedes volver a importar la nómina en el aula correcta. No se puede deshacer.`}
+          descripcion={`Se ${vista.filas.length === 1 ? 'anulará' : 'anularán'} ${plural(vista.filas.length, 'asignación', 'asignaciones')} de ${lote.aula}. Los estudiantes conservan su ID y sus documentos y quedan sin aula: puedes volver a importar la nómina en el aula correcta. No se puede deshacer.`}
           textoBoton="Compensar lote"
           ejecutar={(operationId, motivo) =>
             servicioImportaciones.compensar(operationId, lote.id, motivo)

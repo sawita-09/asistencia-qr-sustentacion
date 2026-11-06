@@ -127,7 +127,7 @@ describe('ImportarNominaPage', () => {
       { orden: 1, fecha_efectiva: '2026-03-16' },
       { orden: 3, fecha_efectiva: '2026-04-01' },
     ])
-    expect(await screen.findByText(/2 registrado\(s\)/)).toBeInTheDocument()
+    expect(await screen.findByText(/2 registrados/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'APELLIDO1, Nombre' })).toHaveAttribute(
       'href',
       '/estudiantes/e1',

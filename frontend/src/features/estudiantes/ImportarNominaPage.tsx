@@ -9,6 +9,7 @@ import { EstadoComandoAviso } from '../../components/EstadoComandoAviso'
 import { Insignia } from '../../components/Insignia'
 import { Selector } from '../../components/Selector'
 import { useComando } from '../../hooks/useComando'
+import { plural } from '../../lib/plural'
 import { ErrorApi } from '../../services/api'
 import { servicioImportaciones } from '../../services/importaciones'
 import { ETIQUETA_TIPO_DOCUMENTO, type TipoDocumento } from '../../types/estudiantes'
@@ -253,8 +254,8 @@ function Previsualizacion({
       </div>
       {vista.resumen.repetidas > 0 ? (
         <Aviso tipo="info">
-          La nómina repite {vista.resumen.repetidas} fila(s) idéntica(s); cada estudiante se cuenta
-          una vez.
+          La nómina repite {plural(vista.resumen.repetidas, 'fila idéntica', 'filas idénticas')};
+          cada estudiante se cuenta una vez.
         </Aviso>
       ) : null}
       <div className="flex flex-wrap gap-2">
@@ -406,7 +407,7 @@ function Previsualizacion({
           cargando={comando.ocupado}
           data-ayuda="pantalla:importar-nominas:confirmar"
         >
-          {comando.pendiente ? 'Reintentar' : `Importar ${elegidas.size} fila(s)`}
+          {comando.pendiente ? 'Reintentar' : `Importar ${plural(elegidas.size, 'fila', 'filas')}`}
         </Boton>
       </div>
     </section>
@@ -427,12 +428,15 @@ function Resultado({
   return (
     <section aria-label="Resultado de la importación" className="flex flex-col gap-4">
       <Aviso tipo="exito">
-        Importación aplicada en {resultado.aula.nombre}: {r.registradas} registrado(s),{' '}
-        {r.incorporadas} incorporado(s) y {r.omitidas} fila(s) sin importar.
+        Importación aplicada en {resultado.aula.nombre}:{' '}
+        {plural(r.registradas, 'registrado', 'registrados')},{' '}
+        {plural(r.incorporadas, 'incorporado', 'incorporados')} y{' '}
+        {plural(r.omitidas, 'fila', 'filas')} sin importar.
       </Aviso>
       {r.casos_revision > 0 ? (
         <Aviso tipo="aviso">
-          Se abrieron {r.casos_revision} caso(s) en revisión por incorporaciones retroactivas.
+          Se {r.casos_revision === 1 ? 'abrió' : 'abrieron'}{' '}
+          {plural(r.casos_revision, 'caso', 'casos')} en revisión por incorporaciones retroactivas.
         </Aviso>
       ) : null}
       <ul className="divide-y divide-borde rounded-lg border border-borde bg-superficie text-sm">
