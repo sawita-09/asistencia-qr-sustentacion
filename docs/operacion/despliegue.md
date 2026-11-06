@@ -167,13 +167,18 @@ vacaciones hay que entrar al sistema o al panel al menos una vez por semana.
   desactivar en el plan gratuito) y a veces trata la llamada de la función de Pages como
   tráfico automatizado: le responde con un desafío (`cZone: <servicio>.onrender.com`) en vez
   de pasarla a la API. Un `fetch` del navegador no puede resolver ese desafío.
+  **Comprobado el 06-11-2026:** el desafío aparece **mientras el servicio está dormido**; en
+  cuanto Render despierta (una llamada directa a `/api/v1/health`, unos 20 s), el sitio vuelve a
+  responder 200 de inmediato. Por eso importa mantener la API despierta (ping directo a Render)
+  y, antes de usar el sistema, abrir primero esa dirección o el sitio unos minutos antes.
 - **Qué hace el sistema:** la función de Pages (`frontend/despliegue/proxy.ts`) reintenta
   hasta tres veces con una pausa corta y, si el desafío persiste, responde con el error de la
   API (`api_no_disponible`, 502) para que la interfaz lo muestre como resultado incierto en
   vez de la página de Cloudflare. El ping de «Mantener activo» llama a Render directamente.
-- **Qué hacer si pasa durante el trabajo:** comprobar Render directo (`/api/v1/health`); si
-  responde, esperar unos minutos y volver a intentar; el escáner sigue encolando lecturas sin
-  respuesta (F12b). Para una demostración, tener lista la pila local con datos ficticios.
+- **Qué hacer si pasa durante el trabajo:** abrir `https://<servicio>.onrender.com/api/v1/health`
+  en una pestaña (despierta la API; tarda unos 20 s) y recargar el sitio; el escáner sigue
+  encolando lecturas sin respuesta (F12b). Para una demostración, tener lista la pila local con
+  datos ficticios.
 - **Pendiente:** si se repite con frecuencia, las alternativas son un dominio propio para el
   sitio (no cambia la Cloudflare de Render) o que el navegador llame a Render directamente
   con CORS (cambia la decisión de mismo origen de la Base §12.1): se decide con la usuaria.

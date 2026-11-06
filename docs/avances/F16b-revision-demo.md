@@ -1,7 +1,7 @@
 # F16b — Revisión completa antes de la demostración al director (W2 a W12)
 
 - **Fecha:** 2026-11-05
-- **Rama:** `fase-16/w2-demo` (desde `main` en `5a8f0e2`, con F14 fusionada)
+- **Rama:** `fase-16/w2-demo` (desde `main` en `5a8f0e2`, con F14 fusionada); **fusionada el 06-11-2026 (PR #40, CI verde)**
 - **Objetivo:** dejar el sistema listo para enseñárselo **completo** al director el martes
   10-11-2026 (`PROMPT_DEMO_DIRECTOR.md` y `DEMO_DIRECTOR.md`, fuera del repositorio). Se recorrieron
   todas las pantallas de los cinco perfiles en la pila e2e recién creada y se arregló lo que el
@@ -48,5 +48,7 @@
   como alternativa si el desafío se repite con frecuencia.
 - Después de la demo (W3 a W11, «después»): la ficha del estudiante para el docente, el aviso al
   caer en una ruta prohibida, la identidad en las cabeceras.
-- Pendiente de la usuaria: `URL_API` en GitHub, el ping externo (cron-job.org o UptimeRobot) y el
-  ensayo del guion el lunes 9.
+- `URL_API` creada en GitHub el 06-11 y «Mantener activo» ejecutado a mano con éxito contra Render.
+  Pendiente de la usuaria: el ping externo (cron-job.org o UptimeRobot) y el ensayo del guion el
+  lunes 9. Comprobado el 06-11: el desafío de Cloudflare de Render aparece mientras la API duerme
+  y desaparece al despertarla (`despliegue.md`, «Problemas conocidos»).
