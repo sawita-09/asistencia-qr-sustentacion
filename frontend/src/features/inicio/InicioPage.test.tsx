@@ -160,43 +160,59 @@ describe('InicioPage', () => {
     expect(await screen.findByText(/No tienes avisos/)).toBeInTheDocument()
   })
 
+  const SIN_REGISTROS = {
+    ...ESTADISTICAS,
+    total: {
+      ...ESTADISTICAS.total,
+      puntuales: 0,
+      tardanzas: 0,
+      faltas: 0,
+      justificadas: 0,
+      pendientes: 0,
+      porcentaje: null,
+    },
+  }
+
   test('antes del primer registro de un día lectivo no dice que no hay clases (W4)', async () => {
-    vi.spyOn(servicioReportes, 'estadisticas').mockResolvedValue({
-      ...ESTADISTICAS,
-      total: {
-        ...ESTADISTICAS.total,
-        puntuales: 0,
-        tardanzas: 0,
-        faltas: 0,
-        justificadas: 0,
-        pendientes: 150,
-        porcentaje: null,
-      },
-    })
+    // El 21-10-2026 es miércoles y no tiene excepción: día de clases con 150 matriculados.
+    vi.spyOn(servicioReportes, 'estadisticas').mockResolvedValue(SIN_REGISTROS)
     renderizarAutenticado(<InicioPage />)
 
+    // Los matriculados llegan en otra consulta: se espera al texto final.
     const tarjeta = await screen.findByRole('link', { name: /Asistencia de hoy/ })
-    expect(tarjeta).toHaveTextContent('Aún sin registros · 150 sin registrar')
+    await within(tarjeta).findByText(/Aún sin registros · 150 sin registrar/)
     expect(tarjeta).not.toHaveTextContent('Hoy no hay clases')
   })
 
-  test('sin nadie a quien evaluar hoy, dice que no hay clases', async () => {
-    vi.spyOn(servicioReportes, 'estadisticas').mockResolvedValue({
-      ...ESTADISTICAS,
-      total: {
-        ...ESTADISTICAS.total,
-        puntuales: 0,
-        tardanzas: 0,
-        faltas: 0,
-        justificadas: 0,
-        pendientes: 0,
-        porcentaje: null,
+  test('en un día no lectivo dice que no hay clases que evaluar', async () => {
+    vi.spyOn(servicioReportes, 'estadisticas').mockResolvedValue(SIN_REGISTROS)
+    vi.spyOn(servicioOrganizacion, 'listarCalendario').mockResolvedValue([
+      {
+        id: 'x-1',
+        anio_id: ANIO_2026.id,
+        fecha: '2026-10-21',
+        alcance: 'INSTITUCION',
+        grado: null,
+        aula_id: null,
+        aula: null,
+        tipo: 'NO_LECTIVO',
+        categoria: 'FERIADO',
+        hora_interrupcion: null,
+        motivo: 'Feriado de prueba',
+        creada_en: '2026-03-01T12:00:00Z',
       },
-    })
+    ])
     renderizarAutenticado(<InicioPage />)
 
     const tarjeta = await screen.findByRole('link', { name: /Asistencia de hoy/ })
-    expect(tarjeta).toHaveTextContent('Hoy no hay clases que evaluar.')
+    await within(tarjeta).findByText('Hoy no hay clases que evaluar.')
+  })
+
+  test('con registros, «sin registrar» son los matriculados que aún no tienen estado hoy', async () => {
+    // 120 + 8 + 0 + 4 + 1 + 17 = 150 registrados de 150 matriculados → 0 sin registrar.
+    renderizarAutenticado(<InicioPage />)
+    const tarjeta = await screen.findByRole('link', { name: /Asistencia de hoy/ })
+    await within(tarjeta).findByText('120 puntuales · 8 tardanzas · 0 sin registrar')
   })
 
   test('el docente no consulta personal ni estadísticas y ve solo sus estudiantes', async () => {
