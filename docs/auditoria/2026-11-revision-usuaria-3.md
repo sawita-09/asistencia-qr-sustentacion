@@ -5,6 +5,8 @@
 - **Estado:** W1 aprobada por la usuaria el 04-11-2026 (opción B, solo el ingreso), registrada
   en la Base v2.48 como **N-202** e **implementada** en **F16a**
   (`fase-16a/registro-en-horario`, `docs/avances/F16a-registro-en-horario.md`). Las dudas D1 a D3 se respondieron sin cambios.
+  **W2** en adelante: revisión completa del sistema antes de la demostración al director
+  (10-11-2026), en la rama `fase-16/w2-demo`; cada punto indica si se arregla ahora o después.
 - **Cómo leerlo:** como en las rondas anteriores, para cada punto: qué pide, qué hace hoy
   (comprobado en el código), opciones con recomendación y decisión.
 
@@ -47,6 +49,36 @@ ingreso**, que es lo que genera el aviso de «ingresó» de madrugada.
 
 ---
 
+## W2 · El sitio publicado responde 429 «Just a moment…» y el ping no despierta la API
+
+**Qué se observó (05-11-2026).** El trabajo «Mantener activo» falló el 04-11 y el 05-11 cerca
+de las 19:00 de Lima con un **429** de `https://<proyecto>.pages.dev/api/v1/health`. Al
+comprobarlo, las tres rutas de la API a través del sitio devolvían la página «Just a moment…»
+de Cloudflare (`cf-mitigated: challenge`, también desde un navegador), mientras
+`https://<servicio>.onrender.com/api/v1/health` respondía 200. Unos 20 minutos después el sitio
+volvió a responder 200 solo.
+
+**Causa (comprobada).** La página del desafío lleva `cZone: <servicio>.onrender.com` y
+`cType: managed`: la emite la **Cloudflare de Render** (no la de Pages) contra la llamada que
+hace la función de Pages, que la reenviaba tal cual al navegador. Un `fetch` no puede resolver
+un desafío, así que, mientras dura, el sistema publicado no carga datos. Además, GitHub ejecuta
+los trabajos programados con horas de retraso y omite la mayoría (2 o 3 al día de los 60).
+
+**Opciones.**
+
+- A. No tocar nada y confiar en que es esporádico.
+- **B. (Recomendada)** El trabajo llama a Render **directamente** (variable `URL_API`, con
+  `URL_SITIO` de respaldo) y la función de Pages **reintenta** hasta tres veces ante el desafío
+  y, si persiste, responde con el error de la API (`api_no_disponible`) en vez del HTML; se
+  documenta un ping fiable (cron-job.org o UptimeRobot) hacia Render.
+- C. Que el navegador llame a Render directamente con CORS (cambia la decisión de mismo origen
+  de la Base §12.1) o un dominio propio (no cambia la Cloudflare de Render).
+
+**Decisión (05-11-2026):** opción **B**. Hecho en esta rama (`proxy.ts` con prueba en Vitest,
+`mantener-activo.yml`, `despliegue.md` «Problemas conocidos», `puesta-en-marcha.md`). Pendiente
+de la usuaria: crear `URL_API` en GitHub y el ping externo. La opción C queda como alternativa
+si el desafío se repite con frecuencia.
+
 ## Dudas respondidas sin cambios
 
 | N.º | Duda | Respuesta (regla vigente) |
@@ -60,4 +92,5 @@ ingreso**, que es lo que genera el aviso de «ingresó» de madrugada.
 | Punto | Estado |
 |---|---|
 | W1 | **Hecho** en F16a (N-202): migración `20261122100000`, franja en Registro manual, ayuda y pruebas |
+| W2 | **Hecho** en `fase-16/w2-demo`: reintento del proxy ante el desafío de Cloudflare, ping directo a Render, guía de despliegue |
 | D1 a D3 | Respondidas; la ayuda de Bloqueos y de Registro manual se aclaró en F16a |
