@@ -8,7 +8,7 @@ import { Campo } from '../../components/Campo'
 import { Cargando } from '../../components/Cargando'
 import { Insignia } from '../../components/Insignia'
 import { Selector } from '../../components/Selector'
-import { useConsulta } from '../../hooks/useConsulta'
+import { REFRESCO_AUTOMATICO_MS, useConsulta } from '../../hooks/useConsulta'
 import { plural } from '../../lib/plural'
 import { servicioVinculos } from '../../services/vinculos'
 import { ETIQUETA_PARENTESCO, type EstadoVinculo } from '../../types/familia'
@@ -47,8 +47,10 @@ export function SolicitudesApoderadosPage() {
     limite: POR_PAGINA,
     desplazamiento: pagina * POR_PAGINA,
   }
-  const bandeja = useConsulta(`vinculos:${JSON.stringify(filtros)}`, (senal) =>
-    servicioVinculos.listar(filtros, senal),
+  const bandeja = useConsulta(
+    `vinculos:${JSON.stringify(filtros)}`,
+    (senal) => servicioVinculos.listar(filtros, senal),
+    { refrescarCadaMs: REFRESCO_AUTOMATICO_MS },
   )
   const total = bandeja.datos?.total ?? 0
 

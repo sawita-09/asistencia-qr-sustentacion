@@ -8,7 +8,7 @@ import { Boton } from '../../components/Boton'
 import { Cargando } from '../../components/Cargando'
 import { Insignia } from '../../components/Insignia'
 import { TarjetaDato } from '../../components/TarjetaDato'
-import { useConsulta } from '../../hooks/useConsulta'
+import { REFRESCO_AUTOMATICO_MS, useConsulta } from '../../hooks/useConsulta'
 import { DialogoMotivo } from '../organizacion/DialogoMotivo'
 import { servicioFamilia } from '../../services/familia'
 import {
@@ -54,9 +54,13 @@ const TEXTO_CERRADA: Partial<Record<EstadoVinculo, string>> = {
  */
 export function MiFamiliaPage() {
   const cuenta = useCuenta()
-  const resumen = useConsulta('familia-resumen', (senal) => servicioFamilia.resumen(senal))
+  const resumen = useConsulta('familia-resumen', (senal) => servicioFamilia.resumen(senal), {
+    refrescarCadaMs: REFRESCO_AUTOMATICO_MS,
+  })
   // N-141: cada hijo aprobado con su estado de hoy.
-  const hijos = useConsulta('familia-hijos', (senal) => servicioFamilia.estudiantes(senal))
+  const hijos = useConsulta('familia-hijos', (senal) => servicioFamilia.estudiantes(senal), {
+    refrescarCadaMs: REFRESCO_AUTOMATICO_MS,
+  })
   const base = useLocation().pathname.startsWith('/mi-familia') ? '/mi-familia' : '/familia'
   const [agregando, setAgregando] = useState(false)
   const [retirando, setRetirando] = useState<Solicitud | null>(null)

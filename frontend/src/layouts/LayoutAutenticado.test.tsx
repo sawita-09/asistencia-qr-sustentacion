@@ -1,9 +1,10 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { ContextoSesion, type ValorSesion } from '../auth/contexto'
+import { REFRESCO_AUTOMATICO_MS } from '../hooks/useConsulta'
 import type { RolPersonal } from '../types/acceso'
 import { ADMIN } from '../features/organizacion/pruebas'
 import { servicioAlertas } from '../services/alertas'
@@ -106,6 +107,25 @@ describe('LayoutAutenticado', () => {
     const enlace = screen.getByRole('link', { name: /Incidencias/ })
     expect(await within(enlace).findByText('2')).toBeInTheDocument()
     expect(enlace).toHaveTextContent('Incidencias2 por asumir')
+  })
+
+  test('el contador de incidencias se actualiza solo, sin recargar (W21)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      vi.spyOn(servicioIncidencias, 'contador')
+        .mockResolvedValueOnce({ por_asumir: 0 })
+        .mockResolvedValue({ por_asumir: 1 })
+      como(['AUXILIAR'])
+      const enlace = screen.getByRole('link', { name: /Incidencias/ })
+      await waitFor(() => expect(servicioIncidencias.contador).toHaveBeenCalledTimes(1))
+      expect(within(enlace).queryByText('1')).not.toBeInTheDocument()
+
+      await act(async () => void (await vi.advanceTimersByTimeAsync(REFRESCO_AUTOMATICO_MS)))
+
+      expect(await within(enlace).findByText('1')).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   test('el administrador ve las solicitudes de apoderados pendientes (N-125)', async () => {

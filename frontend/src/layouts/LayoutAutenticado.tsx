@@ -7,7 +7,7 @@ import { BotonAyuda } from '../ayuda/BotonAyuda'
 import { Aviso } from '../components/Aviso'
 import { RecorridosDeCuenta } from '../ayuda/RecorridosDeCuenta'
 import { Escudo } from '../components/Escudo'
-import { useConsulta } from '../hooks/useConsulta'
+import { REFRESCO_AUTOMATICO_MS, useConsulta } from '../hooks/useConsulta'
 import { servicioAlertas } from '../services/alertas'
 import { servicioCorrecciones } from '../services/correcciones'
 import { servicioIncidencias } from '../services/incidencias'
@@ -45,11 +45,13 @@ export function LayoutAutenticado() {
     ...g,
     elementos: g.elementos.filter((e) => tieneAlgunRol(cuenta.roles, e.roles)),
   })).filter((g) => g.elementos.length > 0)
-  // N-93: incidencias que el auxiliar puede asumir; se revisa al cambiar de pantalla.
+  // N-93: incidencias que el auxiliar puede asumir; se revisa al cambiar de pantalla y, como
+  // los demás contadores, cada minuto en silencio (W21).
   const esAuxiliar = tieneAlgunRol(cuenta.roles, ['AUXILIAR']) && !sinConexion
   const porAsumir = useConsulta(
     `incidencias-contador:${ubicacion.pathname}:${esAuxiliar}`,
     (senal) => (esAuxiliar ? servicioIncidencias.contador(senal) : Promise.resolve(null)),
+    { refrescarCadaMs: REFRESCO_AUTOMATICO_MS },
   )
   // N-125: solicitudes de apoderados pendientes (administrador y auxiliar).
   const gestiona = tieneAlgunRol(cuenta.roles, ['ADMIN', 'AUXILIAR'])
@@ -57,12 +59,16 @@ export function LayoutAutenticado() {
   const solicitudes = useConsulta(
     `vinculos-contador:${ubicacion.pathname}:${consultaGestion}`,
     (senal) => (consultaGestion ? servicioVinculos.contador(senal) : Promise.resolve(null)),
+    { refrescarCadaMs: REFRESCO_AUTOMATICO_MS },
   )
   // N-180: casos en revisión abiertos (la bandeja ya los cuenta; se pide una sola fila).
-  const casos = useConsulta(`casos-contador:${ubicacion.pathname}:${consultaGestion}`, (senal) =>
-    consultaGestion
-      ? servicioCorrecciones.casos({ estado: 'ABIERTO', limite: 1, desplazamiento: 0 }, senal)
-      : Promise.resolve(null),
+  const casos = useConsulta(
+    `casos-contador:${ubicacion.pathname}:${consultaGestion}`,
+    (senal) =>
+      consultaGestion
+        ? servicioCorrecciones.casos({ estado: 'ABIERTO', limite: 1, desplazamiento: 0 }, senal)
+        : Promise.resolve(null),
+    { refrescarCadaMs: REFRESCO_AUTOMATICO_MS },
   )
   // N-205: alertas de asistencia abiertas (la bandeja ya las cuenta; se pide una sola fila).
   const alertas = useConsulta(
@@ -71,6 +77,7 @@ export function LayoutAutenticado() {
       consultaGestion
         ? servicioAlertas.listar({ estado: 'ABIERTA', limite: 1, desplazamiento: 0 }, senal)
         : Promise.resolve(null),
+    { refrescarCadaMs: REFRESCO_AUTOMATICO_MS },
   )
   const contadores = {
     incidencias: porAsumir.datos?.por_asumir ?? 0,
