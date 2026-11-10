@@ -82,9 +82,11 @@ bash supabase/demo/entorno_demo.sh apagar
   regularización, una suspensión vigente, una salida temporal con retorno, una permanencia, una
   incidencia pendiente de la tutora, una familia aprobada y las alertas ya calculadas (patrones
   conocidos en 3.º A: n.º 1 más faltas, n.º 2 racha, n.º 3 más tardanzas).
-- Carnets tecleables (como un lector USB): los tokens `E2E_TOKEN_QR` (1.º A n.º 1),
-  `E2E_TOKEN_QR_2` (1.º B n.º 1) y `E2E_TOKEN_QR_3` a `_5` (2.º A n.º 1 a 3) de
-  `/tmp/asistencia-qr-demo/entorno.env`.
+- Carnets con token conocido (en `/tmp/asistencia-qr-demo/entorno.env`): `E2E_TOKEN_QR`
+  (1.º A n.º 1), `E2E_TOKEN_QR_2` (1.º B n.º 1) y `E2E_TOKEN_QR_3` (2.º A n.º 1) se teclean como
+  un lector USB; `E2E_TOKEN_QR_4` y `_5` son de 1.º A n.º 3 y n.º 6, los dos carnets impresos del
+  guion de la demostración: como el token es fijo, la hoja impresa sigue valiendo aunque la pila se
+  vuelva a crear.
 - Comparte los contenedores con la pila e2e (`project_id` `asistencia-qr-e2e`): al levantar una,
   la base de la otra se reinicia. Tarda unos minutos (la historia recalcula cada día de cada
   estudiante). Nunca apunta a la nube.

@@ -186,11 +186,16 @@ begin
       insert into app.asignacion_estudiante (estudiante_id, aula_id, anio_id, vigencia, origen, registrada_por)
       values (v_est, r.id, v_anio_id, daterange(v_inicio, v_fin, '[]'), 'REGISTRO', v_admin)
       returning id into v_asig;
-      -- Carnets tecleables: 1.º A n.º 1, 1.º B n.º 1 y 2.º A n.º 1 a 3 (los demás, huellas al azar).
+      -- Carnets con token conocido (los demás, huellas al azar): 1.º A n.º 1, 1.º B n.º 1 y 2.º A
+      -- n.º 1 se teclean como un lector USB; 1.º A n.º 3 y n.º 6 (Daniela y Carlos, los carnets
+      -- impresos del guion) se leen con la cámara, y como el token es fijo la hoja impresa sigue
+      -- valiendo aunque se vuelva a crear la pila.
       v_token := case
         when r.grado = 1 and r.seccion = 'A' and i = 1 then v_tokens[1]
         when r.grado = 1 and r.seccion = 'B' and i = 1 then v_tokens[2]
-        when r.grado = 2 and r.seccion = 'A' and i <= 3 then v_tokens[2 + i]
+        when r.grado = 2 and r.seccion = 'A' and i = 1 then v_tokens[3]
+        when r.grado = 1 and r.seccion = 'A' and i = 3 then v_tokens[4]
+        when r.grado = 1 and r.seccion = 'A' and i = 6 then v_tokens[5]
         else gen_random_uuid()::text end;
       insert into app.credencial (estudiante_id, token_hash, lote_id, emitida_por, emitida_en)
       values (v_est, encode(sha256(convert_to(v_token, 'UTF8')), 'hex'), v_lote, v_admin, v_emision)
