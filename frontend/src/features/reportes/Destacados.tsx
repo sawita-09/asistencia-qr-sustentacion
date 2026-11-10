@@ -12,7 +12,7 @@ import {
   masTardanzas,
   mejorAsistencia,
   tardanzas,
-} from './destacados'
+} from './rankings'
 import { porcentajeLegible } from './formato'
 
 type Fila = { id: string; nombre: string; dato: string }

@@ -9,7 +9,7 @@ import {
   lectivosDelMes,
   semanasDelMes,
   type EstadoDia,
-} from '../organizacion/calendarioMensual'
+} from '../organizacion/diasDelMes'
 import { hoyIso } from '../organizacion/formato'
 
 const MESES = [

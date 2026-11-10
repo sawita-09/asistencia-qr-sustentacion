@@ -1,7 +1,9 @@
 /**
  * Vista mensual del calendario (solo presentación). Reproduce la precedencia de
  * la Base §7.2 (aula > grado > institución > patrón) para pintar cada día; la
- * autoridad sigue siendo app.dia_escolar en el servidor.
+ * autoridad sigue siendo app.dia_escolar en el servidor. (Se llama `diasDelMes` y no
+ * `calendarioMensual` porque Windows no distingue mayúsculas en los nombres de archivo y confundía
+ * este módulo con `CalendarioMensual.tsx`.)
  */
 import type { ExcepcionCalendario } from '../../types/organizacion'
 
