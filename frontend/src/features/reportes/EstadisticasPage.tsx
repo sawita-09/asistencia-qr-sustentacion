@@ -33,7 +33,7 @@ import {
   masFaltas,
   sinFaltas,
   useEstudiantesDeAulas,
-} from './destacados'
+} from './rankings'
 import { BarrasPorcentaje, DonaAsistencia, type FilaBarra } from './graficos'
 
 function Fila({ nombre, ruta, c }: { nombre: string; ruta?: string; c: Conteo | null }) {

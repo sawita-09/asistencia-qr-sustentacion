@@ -12,7 +12,7 @@ import {
   semanasDelMes,
   type EstadoDia,
   type Vista,
-} from './calendarioMensual'
+} from './diasDelMes'
 import { hoyIso } from './formato'
 
 const MESES = [
