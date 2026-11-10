@@ -150,6 +150,36 @@ desafío y, si persiste, responde `api_no_disponible` con «La API está despert
 vuelve a intentar en medio minuto». Regla operativa: mantener la API despierta (ping directo a
 Render + ping externo) y abrir `…onrender.com/api/v1/health` antes de usar el sistema.
 
+## W14 · Demostración en la laptop con Windows y portal de la familia (09 y 10-11-2026)
+
+La demostración al director (10-11-2026) se hizo en una laptop con Windows. Para eso:
+
+- La pila de pruebas y de demostración ya no necesita `psql` ni `python3` en el equipo (usa el
+  `psql` del contenedor y Node), y la semilla de demostración da tokens fijos a los cinco carnets
+  impresos del guion.
+- Windows reveló dos fallos que Linux no muestra: archivos cuyo nombre solo difiere en mayúsculas
+  (`destacados.ts` y `Destacados.tsx`, `calendarioMensual.ts` y `CalendarioMensual.tsx`) rompían la
+  compilación, y `ZoneInfo("America/Lima")` necesita el paquete `tzdata`. **Regla:** en una misma
+  carpeta no puede haber dos archivos que solo difieran en mayúsculas.
+- La usuaria pidió, con dos maquetas, que el portal de la familia dejara de verse «básico»: «Mi
+  familia» y la asistencia del estudiante se rediseñaron sin cambiar rutas ni datos de la API. El
+  rediseño completo (barra lateral, rutas) queda para después del piloto.
+
+## W15 a W21 · Observaciones de la usuaria antes del piloto (10-11-2026)
+
+Tras la demostración, la dirección pidió empezar la **prueba piloto** la semana del 16-11-2026.
+La usuaria pidió estos ajustes; se hacen en `fase-16/w15-ajustes-piloto`.
+
+| N.º | Observación | Solución |
+|---|---|---|
+| W15 | «Justificaciones» y «Suspensiones» sobran en el menú: ya se llega desde la ficha del estudiante y desde Inicio («Ver todas») | Quitarlas del menú; las pantallas y sus rutas se mantienen |
+| W16 | «Corregir asistencia» abre vacía (solo el buscador de estudiante) | Mostrar una lista de estudiantes filtrable por estado antes de buscar (por definir con la usuaria) |
+| W17 | En «Relación diaria» falta filtrar por estado en pantalla (ausentes, tardanzas…) sin descargar el Excel | Filtro por estado sobre la tabla |
+| W18 | «Auditoría» sobra en el menú; «Actividad» se queda | Quitarla del menú y enlazarla desde «Actividad» |
+| W19 | No se puede emitir de una vez los carnets de toda un aula si algunos estudiantes ya tienen carnet | Un solo paso: los que no tienen se emiten y los demás se reponen con el motivo (RF-QR-04) |
+| W20 | Al teclear una fecha, la pantalla «se buguea» | Mientras se teclea el año, el navegador entrega años intermedios (0002, 0020, 0202) y cada uno disparaba la consulta. El campo de fecha solo entrega fechas completas |
+| W21 | Hay que recargar para ver una incidencia nueva de un docente o una solicitud de un apoderado | Las bandejas, Inicio y los contadores del menú se actualizan solos cada minuto, sin contar como actividad de la sesión |
+
 ## Dudas respondidas sin cambios
 
 | N.º | Duda | Respuesta (regla vigente) |
@@ -168,4 +198,6 @@ Render + ping externo) y abrir `…onrender.com/api/v1/health` antes de usar el 
 | W11 | Sin cambio (por diseño); anotado en el guion |
 | W12 | **Hecho** en `fase-16/w2-demo`: `supabase/demo/` (semilla, script y nómina de demostración) |
 | W13 | **Hecho** en `fase-16/w13-api-despertando` (proxy, con prueba) |
+| W14 | **Hecho** en `fase-16/w14-demo-laptop` y `fase-16/w14-familia-portal` |
+| W15 a W21 | En curso en `fase-16/w15-ajustes-piloto` (W20 y W21 primero) |
 | D1 a D3 | Respondidas; la ayuda de Bloqueos y de Registro manual se aclaró en F16a |
