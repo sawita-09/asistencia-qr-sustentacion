@@ -199,5 +199,7 @@ La usuaria pidió estos ajustes; se hacen en `fase-16/w15-ajustes-piloto`.
 | W12 | **Hecho** en `fase-16/w2-demo`: `supabase/demo/` (semilla, script y nómina de demostración) |
 | W13 | **Hecho** en `fase-16/w13-api-despertando` (proxy, con prueba) |
 | W14 | **Hecho** en `fase-16/w14-demo-laptop` y `fase-16/w14-familia-portal` |
-| W15 a W21 | En curso en `fase-16/w15-ajustes-piloto` (W20 y W21 primero) |
+| W15 a W19 | Pendientes en `fase-16/w15-ajustes-piloto`: esperan las maquetas de la usuaria (W16 y W18, además, una decisión) |
+| W20 | **Hecho** en `fase-16/w15-ajustes-piloto`: `fechaTecleada.ts` en `Campo` y `EntradaFecha`, con pruebas de Vitest y una e2e en Chromium |
+| W21 | **Hecho** en `fase-16/w15-ajustes-piloto`: refresco silencioso cada minuto en `useConsulta` (menú, campana, Inicio, Incidencias, Solicitudes, Mi familia) |
 | D1 a D3 | Respondidas; la ayuda de Bloqueos y de Registro manual se aclaró en F16a |
