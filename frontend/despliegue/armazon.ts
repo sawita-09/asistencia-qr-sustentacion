@@ -15,7 +15,6 @@ export const MARCA_ARMAZON = 'const ARMAZON = null'
  * ayuda y el fondo del ingreso: sin red no sirven (ingresar exige conexión).
  */
 export const ARCHIVOS_PUBLICOS_DEL_ARMAZON = [
-  '/favicon.svg',
   '/manifest.webmanifest',
   '/iconos/apple-touch-icon.png',
   '/iconos/icono-192.png',
