@@ -85,6 +85,7 @@ export function PanelPermanencias({ version, alCompletar }: Props) {
           <Campo
             etiqueta="Día"
             type="date"
+            required
             value={fecha}
             onChange={(e) => setFecha(e.target.value)}
             className="sm:w-44"

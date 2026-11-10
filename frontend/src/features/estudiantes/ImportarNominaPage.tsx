@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { tieneAlgunRol, useCuenta } from '../../auth/contexto'
 import { Aviso } from '../../components/Aviso'
 import { Boton } from '../../components/Boton'
+import { EntradaFecha } from '../../components/EntradaFecha'
 import { EstadoComandoAviso } from '../../components/EstadoComandoAviso'
 import { Insignia } from '../../components/Insignia'
 import { Selector } from '../../components/Selector'
@@ -273,9 +274,8 @@ function Previsualizacion({
           <label htmlFor="fecha-general" className="text-sm font-medium text-texto">
             Fecha efectiva
           </label>
-          <input
+          <EntradaFecha
             id="fecha-general"
-            type="date"
             value={fechaGeneral}
             onChange={(ev) => setFechaGeneral(ev.target.value)}
             className="min-h-11 rounded-lg border border-borde bg-campo px-3 text-sm"
@@ -361,8 +361,7 @@ function Previsualizacion({
                   </td>
                   <td className="px-3 py-2">
                     {valida ? (
-                      <input
-                        type="date"
+                      <EntradaFecha
                         aria-label={`Fecha efectiva de la fila ${f.orden}`}
                         value={fechaDe(f.orden)}
                         onChange={(ev) =>

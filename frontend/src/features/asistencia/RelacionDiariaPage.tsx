@@ -91,6 +91,7 @@ export function RelacionDiariaPage() {
         <Campo
           etiqueta="Fecha"
           type="date"
+          required
           max={hoyIso()}
           min={gestiona ? undefined : hoyIso()}
           value={fecha}
