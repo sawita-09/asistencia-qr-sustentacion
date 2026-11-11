@@ -121,3 +121,16 @@ export type MesFamilia = {
   resumen_mes: Conteo
   resumen_anio: Conteo
 }
+
+/** Datos del apoderado (N-213). `correo_pendiente`: el nuevo, mientras no se confirme. */
+export type MisDatos = {
+  nombres: string
+  apellidos: string
+  correo: string | null
+  correo_pendiente: string | null
+  correo_editable: boolean
+  tipo_documento: 'DNI' | 'CE'
+  numero_documento: string
+  telefono: string
+  actualizado_en: string
+}

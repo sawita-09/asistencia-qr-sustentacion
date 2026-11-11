@@ -16,7 +16,7 @@ export function LayoutConfiguracion() {
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-5 lg:flex-row lg:items-start">
-      <aside className="flex flex-col gap-3 lg:sticky lg:top-24 lg:w-64 lg:shrink-0">
+      <aside className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-24 lg:w-64 lg:shrink-0">
         <nav
           aria-label="Configuración"
           className="rounded-xl border border-borde bg-superficie p-2"

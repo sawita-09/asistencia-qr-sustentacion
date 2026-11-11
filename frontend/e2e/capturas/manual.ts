@@ -1,4 +1,5 @@
 import { mkdirSync } from 'node:fs'
+import { dirname } from 'node:path'
 
 import { type Page } from '@playwright/test'
 
@@ -8,9 +9,9 @@ import { expect, ingresar, test } from '../apoyo'
  * Genera los PDF del manual de uso (F15e, N-189) desde la página /ayuda/manual de la pila
  * efímera, con el Chromium de Playwright. Se ejecuta aparte de la batería:
  *   npx playwright test --config e2e/capturas/playwright.config.ts manual.ts
- * Salida: /tmp/asistencia-qr-e2e/manual/*.pdf (no se versionan).
+ * Salida: /tmp/asistencia-qr-e2e/manual/*.pdf (o junto a E2E_ENTORNO; no se versionan).
  */
-const CARPETA = '/tmp/asistencia-qr-e2e/manual/'
+const CARPETA = `${dirname(process.env.E2E_ENTORNO ?? '/tmp/asistencia-qr-e2e/entorno.env')}/manual/`
 
 const PERFILES = [
   ['completo', 'manual-completo'],

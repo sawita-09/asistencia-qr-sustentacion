@@ -58,6 +58,7 @@ npx supabase db push                     # muestra las migraciones y pide confir
 | Confirmar correo | Activado |
 | Contraseña mínima | 8 caracteres, con letras y dígitos |
 | Cambio de contraseña seguro | Activado |
+| Cambio de correo seguro (*Secure email change*) | **Activado** (N-213): el enlace llega al correo actual y al nuevo, y el cambio se hace al abrir los dos |
 | Duración del JWT | 3600 s (1 hora) |
 | Vencimiento de los enlaces de correo (*Email OTP Expiration*) | **86400 s (24 horas)** (N-173): vale para invitaciones y para «olvidé mi contraseña»; cada enlace sigue siendo de un solo uso |
 | *Site URL* | La URL pública del frontend (`https://<proyecto>.pages.dev`, ver `despliegue.md`). Mientras no esté desplegado: `http://127.0.0.1:5173` |
@@ -75,6 +76,10 @@ npx supabase db push                     # muestra las migraciones y pide confir
 - **Reset password:**
   - asunto: «Recuperar contraseña — Sistema de asistencia Alfonso Ugarte»;
   - cuerpo: el contenido de `supabase/templates/recuperacion.html`.
+- **Change email address** (N-213, desde el 11-11-2026; sin ella el enlace del cambio de correo
+  del apoderado no abre `/confirmar-correo` y el cambio no se completa):
+  - asunto: «Confirma el cambio de correo — Sistema de asistencia Alfonso Ugarte»;
+  - cuerpo: el contenido de `supabase/templates/cambio_correo.html`.
 
 ### 3.4 SMTP propio (Brevo)
 

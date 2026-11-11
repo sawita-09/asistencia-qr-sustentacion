@@ -181,4 +181,51 @@ test.describe('Vínculos de apoderados (F11b)', () => {
     await expect(page.getByText(/debe aprobarla otra persona/)).toBeVisible()
     await expect(page.getByRole('button', { name: 'Aprobar' })).toHaveCount(0)
   })
+
+  test('la tutora aprueba la solicitud de su aula y no ve la de otra aula (N-210)', async ({
+    browser,
+  }) => {
+    const deSuAula = `Tutora${MARCA}`
+    const deOtraAula = `Otra${MARCA}`
+    // El docente de prueba es tutor de 1.º A: Benites (1.º A) es de su aula; Díaz (1.º B), no.
+    const correo = await registrarFamilia(deSuAula, {
+      estudiante: '90000002',
+      fecha_nacimiento: '2012-05-01',
+      grado: 1,
+      seccion: 'A',
+    })
+    await registrarFamilia(deOtraAula, {
+      estudiante: '90000004',
+      fecha_nacimiento: '2012-05-01',
+      grado: 1,
+      seccion: 'B',
+    })
+    const familia = await browser.newPage()
+    await activarFamilia(familia, correo)
+
+    const tutora = await browser.newPage()
+    await ingresar(tutora, 'docente')
+    await desplegarMenu(tutora, 'Comunidad educativa')
+    await tutora
+      .getByRole('navigation', { name: 'Principal' })
+      .getByRole('link', { name: /Solicitudes de apoderados/ })
+      .click()
+    const lista = tutora.getByRole('list', { name: 'Solicitudes' })
+    await expect(lista).toContainText(deSuAula)
+    await expect(lista).not.toContainText(deOtraAula)
+
+    await lista.getByRole('listitem').filter({ hasText: deSuAula }).getByRole('link').click()
+    await tutora.getByRole('button', { name: 'Aprobar' }).click()
+    const dialogo = tutora.getByRole('dialog', { name: 'Aprobar solicitud' })
+    await dialogo.getByLabel(/Cómo confirmaste/i).selectOption('LLAMADA')
+    await dialogo.getByRole('button', { name: 'Aprobar' }).click()
+    await expect(tutora.getByText('Solicitud aprobada.')).toBeVisible()
+
+    await familia.reload()
+    await expect(familia.getByRole('list', { name: 'Solicitudes' })).toContainText(
+      'Benites Prueba, Luis',
+    )
+    await familia.close()
+    await tutora.close()
+  })
 })

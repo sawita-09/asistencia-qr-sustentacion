@@ -102,3 +102,38 @@ describe('RelacionDiariaPage: filtro por estado en pantalla (W17)', () => {
     expect(servicioAsistencia.relacion).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('RelacionDiariaPage: buscador y tarjetas del celular (11-11-2026)', () => {
+  test('busca por nombre o documento sin tildes y cada tarjeta lleva a la ficha', async () => {
+    const fila = RELACION.filas[0]!
+    vi.mocked(servicioAsistencia.relacion).mockResolvedValue({
+      ...RELACION,
+      filas: [
+        fila,
+        {
+          ...fila,
+          estudiante_id: 'e-2',
+          apellidos: 'Peña',
+          nombres: 'José',
+          documento: { tipo: 'DNI', numero: '71234567' },
+        },
+      ],
+    })
+    const usuario = userEvent.setup()
+    renderizarAutenticado(<RelacionDiariaPage />)
+    const tarjetas = await screen.findByRole('list', { name: 'Estudiantes' })
+    expect(within(tarjetas).getByRole('link', { name: 'Ver detalle: Peña, José' })).toHaveAttribute(
+      'href',
+      '/estudiantes/e-2',
+    )
+
+    await usuario.type(screen.getByLabelText('Buscar'), 'pena')
+    expect(within(tarjetas).queryByText('Quispe, Ana')).toBeNull()
+    expect(within(tarjetas).getByText('Peña, José')).toBeInTheDocument()
+
+    await usuario.clear(screen.getByLabelText('Buscar'))
+    await usuario.type(screen.getByLabelText('Buscar'), '71234')
+    expect(within(tarjetas).getByText('Peña, José')).toBeInTheDocument()
+    expect(screen.getByText(/1 de 2/)).toBeInTheDocument()
+  })
+})

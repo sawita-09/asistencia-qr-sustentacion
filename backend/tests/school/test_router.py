@@ -294,6 +294,42 @@ def test_feriado_lleva_categoria_y_se_valida_la_forma(
     assert supabase.llamadas[0][1]["p_categoria"] == "FERIADO"
 
 
+def test_varios_dias_sin_clases_de_una_vez(cliente: TestClient, supabase: SupabaseFalso) -> None:
+    dia = {**EXCEPCION, "tipo": "NO_LECTIVO", "categoria": "VACACIONES", "hora_interrupcion": None}
+    supabase.respuestas["calendario_excepcion_crear_rango"] = {
+        "excepciones": [dia, {**dia, "fecha": "2026-04-07"}],
+        "dias": 2,
+        "casos_revision": 0,
+    }
+    cuerpo = {
+        "operation_id": OP,
+        "anio_id": ANIO["id"],
+        "desde": "2026-04-06",
+        "hasta": "2026-04-07",
+        "alcance": "INSTITUCION",
+        "categoria": "VACACIONES",
+        "motivo": "Semana sin clases",
+    }
+
+    respuesta = cliente.post("/api/v1/calendario/excepciones/rango", headers=CABECERAS, json=cuerpo)
+
+    assert respuesta.status_code == 201
+    assert respuesta.json()["dias"] == 2
+    assert len(respuesta.json()["excepciones"]) == 2
+    nombre, parametros, _ = supabase.llamadas[0]
+    assert nombre == "calendario_excepcion_crear_rango"
+    assert parametros["p_desde"] == "2026-04-06"
+    assert parametros["p_hasta"] == "2026-04-07"
+    assert parametros["p_categoria"] == "VACACIONES"
+    assert "p_tipo" not in parametros
+    invalida = cliente.post(
+        "/api/v1/calendario/excepciones/rango",
+        headers=CABECERAS,
+        json={**cuerpo, "categoria": "PUENTE"},
+    )
+    assert invalida.status_code == 422
+
+
 def test_eliminar_excepcion_y_consultar_dia(cliente: TestClient, supabase: SupabaseFalso) -> None:
     caso = "cccccccc-0000-0000-0000-000000000c02"
     supabase.respuestas["calendario_excepcion_eliminar"] = {**EXCEPCION, "caso_revision_id": caso}

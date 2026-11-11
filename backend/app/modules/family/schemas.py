@@ -108,6 +108,36 @@ class OperacionEntrada(_Entrada):
     operation_id: UUID
 
 
+class MisDatos(BaseModel):
+    """Datos del apoderado (N-213). El correo pendiente es el nuevo mientras no se confirme."""
+
+    nombres: str
+    apellidos: str
+    correo: str | None
+    correo_pendiente: str | None = None
+    correo_editable: bool
+    tipo_documento: str
+    numero_documento: str
+    telefono: str
+    actualizado_en: datetime
+
+
+class TelefonoEntrada(_Entrada):
+    operation_id: UUID
+    telefono: Texto
+
+
+class CorreccionApoderadoEntrada(_Entrada):
+    """N-213: nombres, apellidos y documento los corrige la institución, con motivo."""
+
+    operation_id: UUID
+    nombres: Nombre
+    apellidos: Nombre
+    tipo_documento: Literal["DNI", "CE"]
+    numero_documento: Texto
+    motivo: Motivo
+
+
 class AprobacionEntrada(_Entrada):
     operation_id: UUID
     verificacion: Verificacion

@@ -3,7 +3,7 @@
 ## Para qué sirve
 
 Genera los **carnets con QR** para marcar el ingreso y la salida, y produce el **PDF** para
-imprimir (tarjetas de 54 × 86 mm, nueve por hoja A4). Cada carnet lleva nombre, ID de
+imprimir (tarjetas horizontales de 86 × 54 mm, diez por hoja A4). Cada carnet lleva nombre, ID de
 estudiante, QR, logo y fecha de emisión; **no** lleva grado, DNI ni foto, y sirve de un año a
 otro.
 

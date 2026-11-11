@@ -1,0 +1,13 @@
+<h2>Confirmar el cambio de correo</h2>
+<p>Hola:</p>
+<p>
+  En tu cuenta del sistema de asistencia de la
+  <strong>I. E. N.º 88021 «Alfonso Ugarte»</strong> se pidió cambiar el correo
+  <strong>{{ .Email }}</strong> por <strong>{{ .NewEmail }}</strong>.
+</p>
+<p><a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=email_change">Confirmar el cambio</a></p>
+<p>
+  Enviamos un enlace como este a cada uno de los dos correos: el cambio se hace cuando se abren
+  los dos. El enlace es de un solo uso y vence en poco tiempo.
+</p>
+<p>Si no lo pediste, no abras el enlace y avisa a la institución: tu correo no cambia.</p>

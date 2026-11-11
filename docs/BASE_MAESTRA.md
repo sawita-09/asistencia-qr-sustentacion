@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.52 — 10 de noviembre de 2026**.
+Versión documental: **2.56 — 11 de noviembre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -204,7 +204,7 @@ Leyenda: **Sí** = permitido en su ámbito · **Hoy** = solo la fecha actual · 
 | **Resolver una incidencia** | Si también es auxiliar y **responsable actual** | Solo el **responsable actual** | No | No |
 | Reasignar una incidencia | Sí, con motivo | Solo el responsable actual, con motivo | No | No |
 | Exportar relación diaria y reporte mensual | Sí | Sí | No | No |
-| Aprobar, rechazar o revocar vínculos de apoderados | Sí | Sí | No | No |
+| Aprobar, rechazar o revocar vínculos de apoderados | Sí | Sí | Tutoría: solo los de su aula (N-210) | No |
 | Consultar auditoría | Institucional | Actividad propia | No | No |
 | Resumen de actividad de auxiliares | Todos | Propio | No | No |
 | Autorizar la limpieza de años cerrados | Sí | No | No | No |
@@ -326,7 +326,7 @@ Los identificadores son estables (los usa la Especificación). La columna **Cort
 |---|---|---|
 | RF-QR-01 | Token aleatorio de 128 bits o más, **solo con caracteres alfanuméricos en mayúscula** (compatible con lectores USB y cualquier distribución de teclado). En la base se guarda solo su huella SHA-256. | C1 |
 | RF-QR-02 | El carnet muestra **nombre completo, ID de estudiante, QR, identidad institucional (logo y nombre) y fecha de emisión**. No muestra grado, sección, DNI ni foto. Se reutiliza entre años mientras siga vigente. | C1 |
-| RF-QR-03 | Emisión individual y por lotes de aula. Exportación PDF individual o por aula (54 × 86 mm, 9 por hoja A4). El PDF lo descarga y custodia el personal; el servidor no lo guarda. | C1 |
+| RF-QR-03 | Emisión individual y por lotes de aula. Exportación PDF individual o por aula (86 × 54 mm horizontal, 10 por hoja A4; N-211). El PDF lo descarga y custodia el personal; el servidor no lo guarda. | C1 |
 | RF-QR-04 | Reposición individual o de estudiantes seleccionados de una misma aula, con motivo. Revoca solo esas credenciales. La concurrencia nunca deja dos activas. Reimprimir el PDF descargado no repone ni revoca. | C1 |
 | RF-QR-05 | Un escaneo repetido se informa y no revoca ni crea otro hecho. Resolver un token exige una sesión autorizada; no hay consulta pública. | C1 |
 
@@ -858,7 +858,7 @@ Se usará la **última versión estable** de cada pieza al crear el repositorio 
 | Frontend | React + TypeScript + Vite + Tailwind CSS + react-router + lucide-react (iconos). Lecturas con `useConsulta` y comandos con `useComando` (propios). TanStack Query **pospuesto** hasta que el número de consultas lo justifique |
 | Formularios y validación en el cliente | React Hook Form + Zod (solo validación de formato; la autoridad es el servidor) |
 | QR | `@zxing/browser` para la cámara; entrada por teclado para el lector USB; `qrcode` para generar |
-| PDF de carnets | **Decidido en F6:** generación en el servidor con **ReportLab** (QR integrado), 54 × 86 mm vertical, 9 por hoja A4 |
+| PDF de carnets | **Decidido en F6:** generación en el servidor con **ReportLab** (QR integrado), 54 × 86 mm vertical, 9 por hoja A4; **desde N-211** (11-11-2026), 86 × 54 mm horizontal, 10 por hoja A4 |
 | Excel | `openpyxl` en el backend (la plantilla oficial vive en el servidor) |
 | Backend | Python 3.13 + FastAPI + Pydantic v2 + httpx; **uv** para las dependencias con lockfile |
 | Lectura de PDF | pdfplumber |
@@ -1224,6 +1224,10 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-207 | **Cuándo se calcula e interruptor (decidido el 04-11-2026, F14, RF-ALE-06, ADR-09):** una tarea diaria de `pg_cron` a las **20:30 de Lima** (todos los días) ejecuta la detección sobre los años ACTIVOS con actor SISTEMA; también se ejecuta **bajo demanda** («Recalcular ahora», administrador y auxiliar, idempotente). Cada ejecución se registra (instante, origen, estudiantes y aulas evaluados, nuevas, actualizadas, caducadas, duración, error); dos ejecuciones a la vez se serializan; un fallo avisa a los administradores por la campana. Las alertas están **activas por defecto**; solo el administrador las desactiva o reactiva, con motivo y auditado; desactivadas, la tarea registra la ejecución como omitida y no cambia nada |
 | N-208 | **Conservación (decidido el 04-11-2026, F14, RF-ALE-07, precisa N-191):** las alertas de un año se borran con la limpieza del año (la vista previa las cuenta); las ejecuciones se conservan **90 días**. No se exportan ni entran al reporte oficial ni a las estadísticas. Las revisadas y descartadas quedan como historial mientras el año exista: sirven para medir cuántas alertas fueron útiles |
 | N-209 | **Diseño del carnet sin silueta (decidido el 10-11-2026, maqueta de la usuaria, cierra N-21):** como el carnet no lleva foto, tampoco lleva silueta. Vertical de 54 × 86 mm: encabezado azul con el escudo, «Institución Educativa N.º», el nombre de la institución, el lugar y «Carnet estudiantil»; franja roja y amarilla; nombres y apellidos, «Código de estudiante», el QR grande al centro, «Verificación del carnet», la fecha de emisión y el lema. Sigue sin grado, sección, documento ni foto (RF-QR-02). Los carnets ya impresos siguen valiendo: el diseño no cambia el QR |
+| N-210 | **La tutora resuelve los vínculos de su aula (decidido el 11-11-2026, pedido de la tutora del aula del piloto):** la tutora o el tutor ve, aprueba, rechaza y revoca las solicitudes de apoderados de los estudiantes de su aula de tutoría vigente, recibe en la campana el aviso de cada solicitud nueva de su aula y ve los apoderados en la ficha de sus estudiantes; las de otras aulas no existen para ella. El administrador y el auxiliar siguen resolviendo todas. Siguen N-118 (nadie resuelve su propia solicitud), N-121, N-127, N-128 y N-132. Razón: la tutora conoce a las familias y verifica mejor quién es el apoderado |
+| N-211 | **Carnet horizontal (decidido el 11-11-2026, diseño de la tutora del aula del piloto; precisa N-209):** 86 × 54 mm, 10 por hoja A4 (2 × 5, el tamaño de una tarjeta de crédito). A la izquierda, un panel azul con el escudo, «I.E. N.º», el lugar y «Carnet estudiantil»; a la derecha, «Institución educativa» y el nombre de la institución, nombres y apellidos, «Código de estudiante», la fecha de emisión, el QR (18 mm) con «Verificación del carnet» y el lema al pie; franjas rojas y amarillas arriba y en las esquinas inferiores. Sigue sin grado, sección, documento, foto ni silueta (RF-QR-02, N-209). Los carnets ya impresos siguen valiendo: el diseño no cambia el QR |
+| N-212 | **Varios días sin clases de una vez (decidido el 11-11-2026, pedido de la usuaria: «una semana no habrá clases»):** en «Nueva excepción», un día **no lectivo** (feriado, vacaciones o sin clases) puede marcarse para **varios días seguidos** con «Desde» y «Hasta»: se registra una excepción por cada día **de lunes a viernes** (sábados y domingos no se tocan), con el mismo alcance, categoría y motivo, **hasta 31 días seguidos**. **Todo o nada:** si un día no se puede (ya tiene una regla con el mismo alcance, queda fuera del año), no se guarda ninguno y el aviso nombra las fechas en conflicto. Cada día pasa por la misma regla que la excepción de un día (auditoría y caso en revisión por día si ya tenía registros, §7.2) y se elimina por separado. Jornadas especiales e interrupciones siguen siendo de un día |
+| N-213 | **Datos del apoderado (decidido el 11-11-2026, idea de un compañero aprobada por la usuaria; precisa N-98 y N-110):** en «Mis datos» el apoderado ve sus datos. **El celular** lo cambia él mismo (N-110). **El correo** lo cambia él mismo con confirmación: Auth envía un enlace al correo actual y otro al nuevo, y el cambio se hace al confirmar ambos; solo en una cuenta de familia (el correo de una cuenta del personal, N-117, lo administra la institución). **Nombres, apellidos y documento** los corrige la institución a pedido del apoderado, porque son lo que se verificó al aprobar el vínculo: el administrador, el auxiliar o la tutora del aula (el mismo ámbito que la solicitud, N-210), desde el detalle de una de sus solicitudes, con motivo y auditoría (dato anterior y nuevo). Nadie corrige los suyos (N-118) y los de una cuenta del personal solo el administrador |
 
 **Abiertos**
 
@@ -1235,7 +1239,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-21 | **Silueta por sexo en el carnet:** la Base no guarda el sexo del estudiante (N-02). Para imprimir una silueta de hombre y otra de mujer habría que guardarlo (la nómina lo trae; el registro manual tendría que pedirlo) | **Cerrado por N-209** (10-11-2026): el carnet ya no lleva silueta |
 | N-193 | **Datos de los estudiantes que ya no continúan (abierto el 29-10-2026):** la limpieza de un año (N-191) conserva la identidad de todos los estudiantes. Qué hacer con los datos personales de quienes ya no tienen asignación vigente ni la tendrán (retirados, trasladados, egresados) lo decide la institución al ratificar la política de conservación (N-09) | Se conservan |
 
-Los pendientes nuevos se registran aquí con el siguiente número (N-210…).
+Los pendientes nuevos se registran aquí con el siguiente número (N-214…).
 
 ## 19. Riesgos vigentes
 
@@ -1255,6 +1259,22 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-210…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.56 — 11 de noviembre de 2026
+
+- **N-213:** datos del apoderado: él cambia su celular y su correo (con confirmación); nombres, apellidos y documento los corrige la institución a su pedido (migración `20261127100000`). Precisa N-98 y N-110. Siguiente pendiente: **N-214**.
+
+### v2.55 — 11 de noviembre de 2026
+
+- **N-212:** varios días sin clases de una vez en el calendario (RPC `api.calendario_excepcion_crear_rango`, migración `20261126100000`). Siguiente pendiente: **N-213**.
+
+### v2.54 — 11 de noviembre de 2026
+
+- **N-211:** el carnet pasa al diseño horizontal de la tutora del aula del piloto (86 × 54 mm, 10 por hoja A4); precisa **N-209** y **RF-QR-03**. Siguiente pendiente: **N-212**.
+
+### v2.53 — 11 de noviembre de 2026
+
+- **N-210:** la tutora aprueba, rechaza y revoca los vínculos de apoderados de su aula de tutoría (matriz §5; migración `20261125100000`). Siguiente pendiente: **N-211**.
 
 ### v2.52 — 10 de noviembre de 2026
 

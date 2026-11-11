@@ -22,6 +22,7 @@ from app.modules.family.schemas import (
     DiaFamilia,
     HijoFamilia,
     MesFamilia,
+    MisDatos,
     OperacionEntrada,
     RegistroEntrada,
     RegistroResultado,
@@ -29,6 +30,7 @@ from app.modules.family.schemas import (
     Retiro,
     SolicitudEntrada,
     SolicitudResultado,
+    TelefonoEntrada,
 )
 
 router = APIRouter(prefix="/familia", tags=["familia"])
@@ -115,6 +117,26 @@ async def retirar_vinculo(
         request_id,
     )
     return Retiro.model_validate(resultado)
+
+
+@router.get("/mis-datos")
+async def mis_datos(cliente: Cliente, token: Token, request_id: RequestId) -> MisDatos:
+    """Los datos del apoderado (N-213)."""
+    return MisDatos.model_validate(await cliente.rpc("familia_mis_datos", {}, token, request_id))
+
+
+@router.post("/mis-datos/telefono")
+async def cambiar_telefono(
+    datos: TelefonoEntrada, cliente: Cliente, token: Token, request_id: RequestId
+) -> MisDatos:
+    """El apoderado cambia su celular (N-110, N-213); lo valida y normaliza SQL."""
+    resultado = await cliente.rpc(
+        "familia_telefono_cambiar",
+        {"p_operation_id": str(datos.operation_id), "p_telefono": datos.telefono},
+        token,
+        request_id,
+    )
+    return MisDatos.model_validate(resultado)
 
 
 @router.get("/estudiantes")

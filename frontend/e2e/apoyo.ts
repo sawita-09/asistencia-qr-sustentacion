@@ -215,9 +215,13 @@ export function primerDiaLectivo(mes: string): string {
 
 type Correo = { ID: string; To: { Address: string }[]; Subject: string }
 
-/** Último correo capturado por Mailpit para un destinatario (nunca sale un correo real). */
+/**
+ * Último correo capturado por Mailpit para un destinatario (nunca sale un correo real).
+ * Con `asunto`, espera a que llegue uno con ese asunto (y no toma uno anterior).
+ */
 export async function ultimoCorreoPara(
   destinatario: string,
+  asunto?: string,
 ): Promise<{ asunto: string; texto: string; enlaces: string[] }> {
   const contexto = await request.newContext({ baseURL: ENTORNO.correo })
   let elegido: Correo | undefined
@@ -226,7 +230,9 @@ export async function ultimoCorreoPara(
       async () => {
         const lista = await contexto.get('/api/v1/messages?limit=50')
         const cuerpo = (await lista.json()) as { messages: Correo[] }
-        elegido = cuerpo.messages.find((m) => m.To.some((t) => t.Address === destinatario))
+        elegido = cuerpo.messages.find(
+          (m) => m.To.some((t) => t.Address === destinatario) && (!asunto || m.Subject === asunto),
+        )
         return Boolean(elegido)
       },
       { timeout: 20_000, message: `debe llegar un correo a ${destinatario}` },

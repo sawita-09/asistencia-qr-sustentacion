@@ -107,8 +107,8 @@ export function CarnetsPage() {
             Carnets QR
           </h1>
           <p className="mt-1 text-sm text-texto-suave">
-            Tarjetas de 54 × 86 mm, nueve por hoja A4. Cada carnet lleva nombre, ID de estudiante y
-            un código QR único; nunca el documento ni el aula.
+            Tarjetas horizontales de 86 × 54 mm, diez por hoja A4. Cada carnet lleva nombre, ID de
+            estudiante y un código QR único; nunca el documento ni el aula.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -255,58 +255,60 @@ function TablaCarnets({
           </Boton>
         </div>
       </div>
-      <table className="w-full overflow-hidden rounded-lg border border-borde bg-superficie text-sm">
-        <thead className="bg-fondo text-left text-xs text-texto-suave uppercase">
-          <tr>
-            <th scope="col" className="px-3 py-3">
-              <span className="sr-only">Seleccionar</span>
-            </th>
-            <th scope="col" className="px-3 py-3 font-medium">
-              Estudiante
-            </th>
-            <th scope="col" className="px-3 py-3 font-medium">
-              ID
-            </th>
-            <th scope="col" className="px-3 py-3 font-medium">
-              Carnet
-            </th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-borde">
-          {filas.map((f) => (
-            <tr key={f.estudiante_id}>
-              <td className="px-3 py-2">
-                <input
-                  type="checkbox"
-                  className="size-4 accent-primario"
-                  checked={seleccion.includes(f.estudiante_id)}
-                  onChange={() => alAlternar(f.estudiante_id)}
-                  aria-label={`Seleccionar a ${f.nombres} ${f.apellidos}`}
-                />
-              </td>
-              <td className="px-3 py-2 font-medium text-texto">
-                {f.apellidos}, {f.nombres}
-              </td>
-              <td className="px-3 py-2 text-texto-suave">{f.codigo}</td>
-              <td className="px-3 py-2">
-                {f.credencial ? (
-                  <span className="flex flex-wrap items-center gap-2">
-                    <Insignia tono="exito">Activo</Insignia>
-                    <span className="text-xs text-texto-suave">
-                      emitido el {fechaDeInstanteLegible(f.credencial.emitida_en)}
-                      {f.total_emitidas > 1
-                        ? ` · ${plural(f.total_emitidas - 1, 'repuesto', 'repuestos')}`
-                        : ''}
-                    </span>
-                  </span>
-                ) : (
-                  <Insignia tono="aviso">Sin carnet</Insignia>
-                )}
-              </td>
+      <div className="overflow-x-auto rounded-lg border border-borde bg-superficie">
+        <table className="w-full text-sm">
+          <thead className="bg-fondo text-left text-xs text-texto-suave uppercase">
+            <tr>
+              <th scope="col" className="px-3 py-3">
+                <span className="sr-only">Seleccionar</span>
+              </th>
+              <th scope="col" className="px-3 py-3 font-medium">
+                Estudiante
+              </th>
+              <th scope="col" className="px-3 py-3 font-medium">
+                ID
+              </th>
+              <th scope="col" className="px-3 py-3 font-medium">
+                Carnet
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-borde">
+            {filas.map((f) => (
+              <tr key={f.estudiante_id}>
+                <td className="px-3 py-2">
+                  <input
+                    type="checkbox"
+                    className="size-4 accent-primario"
+                    checked={seleccion.includes(f.estudiante_id)}
+                    onChange={() => alAlternar(f.estudiante_id)}
+                    aria-label={`Seleccionar a ${f.nombres} ${f.apellidos}`}
+                  />
+                </td>
+                <td className="px-3 py-2 font-medium text-texto">
+                  {f.apellidos}, {f.nombres}
+                </td>
+                <td className="px-3 py-2 text-texto-suave">{f.codigo}</td>
+                <td className="px-3 py-2">
+                  {f.credencial ? (
+                    <span className="flex flex-wrap items-center gap-2">
+                      <Insignia tono="exito">Activo</Insignia>
+                      <span className="text-xs text-texto-suave">
+                        emitido el {fechaDeInstanteLegible(f.credencial.emitida_en)}
+                        {f.total_emitidas > 1
+                          ? ` · ${plural(f.total_emitidas - 1, 'repuesto', 'repuestos')}`
+                          : ''}
+                      </span>
+                    </span>
+                  ) : (
+                    <Insignia tono="aviso">Sin carnet</Insignia>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   )
 }

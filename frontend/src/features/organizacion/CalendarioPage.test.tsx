@@ -105,6 +105,55 @@ describe('CalendarioPage', () => {
     })
   })
 
+  test('marca una semana sin clases de una vez, solo de lunes a viernes (N-212)', async () => {
+    vi.spyOn(servicioOrganizacion, 'listarAnios').mockResolvedValue([ANIO_2026])
+    vi.spyOn(servicioOrganizacion, 'listarAulas').mockResolvedValue([AULA_1A])
+    vi.spyOn(servicioOrganizacion, 'listarCalendario').mockResolvedValue([])
+    const uno = vi.spyOn(servicioOrganizacion, 'crearExcepcionCalendario')
+    const rango = vi.spyOn(servicioOrganizacion, 'crearExcepcionesEnRango').mockResolvedValue({
+      excepciones: [],
+      dias: 5,
+      casos_revision: 0,
+    })
+    renderizarAutenticado(<CalendarioPage />)
+
+    await screen.findByText(/Sin excepciones/)
+    await userEvent.click(screen.getByRole('button', { name: 'Nueva excepción' }))
+    const dialogo = screen.getByRole('dialog')
+    await userEvent.clear(within(dialogo).getByLabelText('Fecha'))
+    await userEvent.type(within(dialogo).getByLabelText('Fecha'), '2026-11-16')
+    await userEvent.selectOptions(within(dialogo).getByLabelText('Categoría'), 'VACACIONES')
+    await userEvent.click(within(dialogo).getByLabelText(/Varios días seguidos/))
+    const hasta = within(dialogo).getByLabelText('Hasta')
+    await userEvent.clear(hasta)
+    await userEvent.type(hasta, '2026-12-20')
+    await userEvent.type(within(dialogo).getByLabelText('Motivo'), 'Semana de vacaciones')
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Registrar' }))
+    expect(
+      within(dialogo).getByText('Se pueden marcar hasta 31 días seguidos de una vez.'),
+    ).toBeInTheDocument()
+
+    await userEvent.clear(hasta)
+    await userEvent.type(hasta, '2026-11-22')
+    expect(within(dialogo).getByText(/Se marcarán 5 días de lunes a viernes\./)).toBeInTheDocument()
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Registrar' }))
+
+    expect(
+      await screen.findByText(/5 días sin clases registrados, del .* al .*\./),
+    ).toBeInTheDocument()
+    expect(uno).not.toHaveBeenCalled()
+    expect(rango.mock.calls[0]![1]).toEqual({
+      anio_id: 'anio-2026',
+      desde: '2026-11-16',
+      hasta: '2026-11-22',
+      alcance: 'INSTITUCION',
+      grado: null,
+      aula_id: null,
+      categoria: 'VACACIONES',
+      motivo: 'Semana de vacaciones',
+    })
+  })
+
   test('el mes se ve por colores y tocar un día abre la nueva excepción con esa fecha', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-07-15T15:00:00Z'))

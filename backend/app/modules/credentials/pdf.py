@@ -1,10 +1,11 @@
-"""Carnet QR en PDF: 54 x 86 mm vertical, 9 por hoja A4 (RF-QR-02, RF-QR-03).
+"""Carnet QR en PDF: 86 x 54 mm horizontal, 10 por hoja A4 (RF-QR-02, RF-QR-03).
 
 Muestra nombre completo, ID de estudiante, QR, identidad institucional y fecha
-de emisión. Nunca grado, sección, documento ni foto. Diseño de la maqueta de la
-usuaria del 10-11-2026 (N-209): fondo blanco, encabezado azul con el escudo, franja roja y
-amarilla, nombre y código al centro y el QR grande; sin silueta, porque el carnet
-no lleva foto.
+de emisión. Nunca grado, sección, documento ni foto. Diseño de la tutora del aula del
+piloto (N-211, 11-11-2026): panel azul a la izquierda con el escudo, el número y el
+lugar; a la derecha la institución, nombres y apellidos, el código, el QR con su
+verificación y el lema; franjas rojas y amarillas. Sin silueta, porque el carnet no
+lleva foto (N-209).
 """
 
 from dataclasses import dataclass
@@ -22,17 +23,18 @@ from reportlab.lib.units import mm
 from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfgen import canvas
 
-ANCHO, ALTO = 54 * mm, 86 * mm
-COLUMNAS, FILAS = 3, 3
-MARGEN_X, MARGEN_Y = 12 * mm, 13 * mm
-SEPARACION_X, SEPARACION_Y = 12 * mm, 6 * mm
+ANCHO, ALTO = 86 * mm, 54 * mm
+PANEL = 22 * mm
+COLUMNAS, FILAS = 2, 5
+MARGEN_X, MARGEN_Y = 14 * mm, 8.5 * mm
+SEPARACION_X, SEPARACION_Y = 10 * mm, 2.5 * mm
 
 AZUL = HexColor("#1B2F6E")
-AZUL_CLARO = HexColor("#34508F")
 ROJO = HexColor("#C8102E")
 AMARILLO = HexColor("#F2C300")
 GRIS = HexColor("#E6E9F0")
 GRIS_TEXTO = HexColor("#5A6478")
+FONDO_QR = HexColor("#F1F3F7")
 LEMA = "“Por la Senda del Saber y la Justicia, Ugartino Soy”"
 LUGAR = "NUEVO CHIMBOTE"
 ESCUDO = Path(__file__).parent / "recursos" / "escudo.png"
@@ -74,17 +76,34 @@ def _qr(c: canvas.Canvas, token: str, x: float, y: float, lado: float) -> None:
 
 
 def _espaciado(
-    c: canvas.Canvas, texto: str, cx: float, y: float, fuente: str, tamano: float, aire: float
+    c: canvas.Canvas,
+    texto: str,
+    x: float,
+    y: float,
+    fuente: str,
+    tamano: float,
+    aire: float,
+    centrado: bool = True,
 ) -> None:
-    """Texto centrado con letras separadas («CARNET ESTUDIANTIL»)."""
+    """Texto con letras separadas («CARNET ESTUDIANTIL»), centrado en x o desde x."""
     ancho = stringWidth(texto, fuente, tamano) + aire * (len(texto) - 1)
-    objeto = c.beginText(cx - ancho / 2, y)
+    objeto = c.beginText(x - ancho / 2 if centrado else x, y)
     objeto.setFont(fuente, tamano)
     objeto.setCharSpace(aire)
     objeto.textOut(texto)
     # El espaciado queda en el estado del PDF: se vuelve a cero para el texto que sigue.
     objeto.setCharSpace(0)
     c.drawText(objeto)
+
+
+def _franja(
+    c: canvas.Canvas, x: float, y: float, ancho: float, alto: float, rojo: float = 2 / 3
+) -> None:
+    """Franja roja y amarilla, los colores del escudo; `rojo` es la parte roja del ancho."""
+    c.setFillColor(ROJO)
+    c.rect(x, y, ancho * rojo, alto, stroke=0, fill=1)
+    c.setFillColor(AMARILLO)
+    c.rect(x + ancho * rojo, y, ancho * (1 - rojo), alto, stroke=0, fill=1)
 
 
 def _lema_en_lineas(ancho: float, tamano: float) -> list[str]:
@@ -97,8 +116,6 @@ def _lema_en_lineas(ancho: float, tamano: float) -> list[str]:
 
 def dibujar_carnet(c: canvas.Canvas, x: float, y: float, carnet: Carnet) -> None:
     arriba = y + ALTO
-    cx = x + ANCHO / 2
-    util = ANCHO - 6 * mm
     c.saveState()
     # Tarjeta y recorte a su contorno.
     c.setFillColor(white)
@@ -108,86 +125,105 @@ def dibujar_carnet(c: canvas.Canvas, x: float, y: float, carnet: Carnet) -> None
     p.roundRect(x, y, ANCHO, ALTO, 2.5 * mm)
     c.clipPath(p, stroke=0, fill=0)
 
-    # Encabezado azul: escudo, institución, lugar y «CARNET ESTUDIANTIL».
+    # Panel azul a la izquierda: escudo, número, lugar y «CARNET ESTUDIANTIL».
     c.setFillColor(AZUL)
-    c.rect(x, arriba - 25 * mm, ANCHO, 25 * mm, stroke=0, fill=1)
+    c.rect(x, y, PANEL, ALTO, stroke=0, fill=1)
+    px = x + PANEL / 2
     if ESCUDO.exists():
-        c.drawImage(str(ESCUDO), x + 3 * mm, arriba - 16 * mm, 12 * mm, 12 * mm, mask="auto")
-    texto_x = x + 17 * mm
+        c.drawImage(str(ESCUDO), px - 6.5 * mm, arriba - 17 * mm, 13 * mm, 13 * mm, mask="auto")
     c.setFillColor(white)
-    numero = (
-        f"INSTITUCIÓN EDUCATIVA N.º {carnet.numero_ie}"
-        if carnet.numero_ie
-        else "INSTITUCIÓN EDUCATIVA"
+    numero = f"I.E. N.º {carnet.numero_ie}" if carnet.numero_ie else "I.E."
+    c.setFont("Helvetica", _ajustar(numero, "Helvetica", 4.6, PANEL - 3 * mm, 3.4))
+    c.drawCentredString(px, arriba - 22.5 * mm, numero)
+    c.setFont("Helvetica", 4.2)
+    for i, linea in enumerate(LUGAR.split()):
+        c.drawCentredString(px, arriba - (25.6 + 2.2 * i) * mm, linea)
+    _franja(c, px - 3.5 * mm, arriba - 32.6 * mm, 7 * mm, 0.7 * mm)
+    c.setFillColor(white)
+    for i, linea in enumerate(("CARNET", "ESTUDIANTIL")):
+        _espaciado(c, linea, px, arriba - (38.5 + 2.5 * i) * mm, "Helvetica-Bold", 4.2, 0.5)
+
+    # Franjas con los colores del escudo: arriba del lado blanco y en las esquinas inferiores.
+    _franja(c, x + PANEL, arriba - 0.8 * mm, ANCHO - PANEL, 0.8 * mm, rojo=0.78)
+    _franja(c, x, y, PANEL, 1.1 * mm, rojo=0.65)
+    _franja(c, x + ANCHO - 14 * mm, y, 14 * mm, 1.1 * mm, rojo=0.5)
+
+    # Institución.
+    izq = x + PANEL + 3.5 * mm
+    der = x + ANCHO - 3.5 * mm
+    c.setFillColor(GRIS_TEXTO)
+    _espaciado(
+        c,
+        "INSTITUCIÓN EDUCATIVA",
+        izq,
+        arriba - 5.2 * mm,
+        "Helvetica-Bold",
+        3.8,
+        0.3,
+        centrado=False,
     )
-    c.setFont("Helvetica-Bold", _ajustar(numero, "Helvetica-Bold", 4.2, ANCHO - 19 * mm, 3.2))
-    c.drawString(texto_x, arriba - 5.5 * mm, numero)
-    palabras = (carnet.institucion or "ALFONSO UGARTE").upper().split()
-    mitad = len(palabras) // 2 or 1
-    lineas = [linea for linea in (" ".join(palabras[:mitad]), " ".join(palabras[mitad:])) if linea]
-    tamano = min(_ajustar(linea, "Helvetica-Bold", 12, ANCHO - 19 * mm, 7) for linea in lineas)
-    c.setFont("Helvetica-Bold", tamano)
-    for i, linea in enumerate(lineas):
-        c.drawString(texto_x, arriba - (10 + 4.3 * i) * mm, linea)
-    c.setFont("Helvetica", 4)
-    c.drawString(texto_x, arriba - (10 + 4.3 * len(lineas) - 0.9) * mm, LUGAR)
-    c.setFillColor(AZUL_CLARO)
-    c.roundRect(x + 3 * mm, arriba - 24 * mm, ANCHO - 6 * mm, 4.4 * mm, 1 * mm, stroke=0, fill=1)
-    c.setFillColor(white)
-    _espaciado(c, "CARNET ESTUDIANTIL", cx, arriba - 22.5 * mm, "Helvetica-Bold", 4.6, 0.9)
-
-    # Franja con los colores del escudo.
-    c.setFillColor(ROJO)
-    c.rect(x, arriba - 26.2 * mm, ANCHO * 0.7, 1.2 * mm, stroke=0, fill=1)
-    c.setFillColor(AMARILLO)
-    c.rect(x + ANCHO * 0.7, arriba - 26.2 * mm, ANCHO * 0.3, 1.2 * mm, stroke=0, fill=1)
-
-    # Nombres (fino) y apellidos (grueso), centrados.
+    institucion = (carnet.institucion or "ALFONSO UGARTE").upper()
     c.setFillColor(AZUL)
-    nombres = carnet.nombres.upper()
-    t = _ajustar(nombres, "Helvetica", 9, util, 5)
-    c.setFont("Helvetica", t)
-    c.drawCentredString(cx, arriba - 31.5 * mm, _recortar(nombres, "Helvetica", t, util))
-    apellidos = carnet.apellidos.upper()
-    t = _ajustar(apellidos, "Helvetica-Bold", 11, util, 5.5)
+    t = _ajustar(institucion, "Helvetica-Bold", 11, der - izq, 7)
     c.setFont("Helvetica-Bold", t)
-    c.drawCentredString(cx, arriba - 36 * mm, _recortar(apellidos, "Helvetica-Bold", t, util))
-
-    # Código de estudiante.
-    c.setFillColor(GRIS_TEXTO)
-    _espaciado(c, "CÓDIGO DE ESTUDIANTE", cx, arriba - 40 * mm, "Helvetica", 3.6, 0.5)
-    c.setFillColor(AZUL)
-    c.setFont("Helvetica-Bold", 9)
-    c.drawCentredString(cx, arriba - 44 * mm, carnet.codigo)
-
-    # QR grande en un recuadro blanco.
-    lado_caja, lado_qr = 22 * mm, 19.5 * mm
-    c.setFillColor(white)
-    c.setStrokeColor(GRIS)
-    c.roundRect(
-        cx - lado_caja / 2, arriba - 67.5 * mm, lado_caja, lado_caja, 2 * mm, stroke=1, fill=1
-    )
-    _qr(c, carnet.token, cx - lado_qr / 2, arriba - 67.5 * mm + (lado_caja - lado_qr) / 2, lado_qr)
-
-    # Verificación, emisión y lema.
-    c.setFillColor(AZUL)
-    c.setFont("Helvetica-Bold", 4.4)
-    c.drawCentredString(cx, arriba - 70.5 * mm, "VERIFICACIÓN DEL CARNET")
-    c.setFillColor(GRIS_TEXTO)
-    c.setFont("Helvetica", 4)
-    c.drawCentredString(cx, arriba - 73 * mm, "Escanea el código QR")
+    c.drawString(izq, arriba - 10 * mm, _recortar(institucion, "Helvetica-Bold", t, der - izq))
     c.setStrokeColor(GRIS)
     c.setLineWidth(0.4)
-    c.line(x + 4 * mm, arriba - 74.5 * mm, x + ANCHO - 4 * mm, arriba - 74.5 * mm)
-    emitido = carnet.emitido_en.astimezone(ZONA).strftime("%d/%m/%Y")
-    c.drawCentredString(cx, arriba - 77 * mm, f"Emitido: {emitido}")
-    c.setFont("Helvetica-Oblique", 3.8)
-    for i, linea in enumerate(_lema_en_lineas(util, 3.8)):
-        c.drawCentredString(cx, arriba - (80 + 2.3 * i) * mm, linea)
+    c.line(izq, arriba - 12.8 * mm, der, arriba - 12.8 * mm)
 
-    # Borde inferior azul.
+    # QR en un recuadro a la derecha, con la verificación debajo.
+    lado_caja, lado_qr = 20.5 * mm, 18 * mm
+    caja_x, caja_y = der - lado_caja, arriba - 35 * mm
+    c.setFillColor(FONDO_QR)
+    c.roundRect(caja_x, caja_y, lado_caja, lado_caja, 2 * mm, stroke=0, fill=1)
+    margen = (lado_caja - lado_qr) / 2
+    c.setFillColor(white)
+    c.rect(caja_x + margen, caja_y + margen, lado_qr, lado_qr, stroke=0, fill=1)
+    _qr(c, carnet.token, caja_x + margen, caja_y + margen, lado_qr)
+    qx = caja_x + lado_caja / 2
     c.setFillColor(AZUL)
-    c.rect(x, y, ANCHO, 1.2 * mm, stroke=0, fill=1)
+    c.setFont("Helvetica-Bold", 3.8)
+    c.drawCentredString(qx, arriba - 37.6 * mm, "VERIFICACIÓN DEL CARNET")
+    c.setFillColor(GRIS_TEXTO)
+    c.setFont("Helvetica", 3.6)
+    c.drawCentredString(qx, arriba - 39.9 * mm, "Escanea el código QR")
+
+    # Nombres (fino) y apellidos (grueso), código y emisión, a la izquierda del QR.
+    util = caja_x - 2.5 * mm - izq
+    c.setFillColor(AZUL)
+    nombres = carnet.nombres.upper()
+    t = _ajustar(nombres, "Helvetica", 9.5, util, 5)
+    c.setFont("Helvetica", t)
+    c.drawString(izq, arriba - 20.3 * mm, _recortar(nombres, "Helvetica", t, util))
+    apellidos = carnet.apellidos.upper()
+    t = _ajustar(apellidos, "Helvetica-Bold", 12.5, util, 5.5)
+    c.setFont("Helvetica-Bold", t)
+    c.drawString(izq, arriba - 25.3 * mm, _recortar(apellidos, "Helvetica-Bold", t, util))
+    c.setFillColor(GRIS_TEXTO)
+    _espaciado(
+        c,
+        "CÓDIGO DE ESTUDIANTE",
+        izq,
+        arriba - 30.3 * mm,
+        "Helvetica-Bold",
+        3.6,
+        0.3,
+        centrado=False,
+    )
+    c.setFillColor(AZUL)
+    c.setFont("Helvetica-Bold", 10)
+    c.drawString(izq, arriba - 34.6 * mm, carnet.codigo)
+    emitido = carnet.emitido_en.astimezone(ZONA).strftime("%d/%m/%Y")
+    c.setFillColor(GRIS_TEXTO)
+    c.setFont("Helvetica", 3.8)
+    c.drawString(izq, arriba - 39.9 * mm, f"Emitido: {emitido}")
+
+    # Lema al pie.
+    c.setStrokeColor(GRIS)
+    c.line(izq, arriba - 43.3 * mm, der, arriba - 43.3 * mm)
+    c.setFont("Helvetica-Oblique", 4)
+    for i, linea in enumerate(_lema_en_lineas(der - izq, 4)):
+        c.drawCentredString((izq + der) / 2, arriba - (48 + 2.3 * i) * mm, linea)
     c.restoreState()
 
 
@@ -202,7 +238,7 @@ def _marcas_de_corte(c: canvas.Canvas, x: float, y: float) -> None:
 
 
 def generar_pdf(carnets: list[Carnet]) -> bytes:
-    """Hoja A4 con hasta 9 carnets (3 x 3) y marcas de corte. Devuelve los bytes del PDF."""
+    """Hoja A4 con hasta 10 carnets (2 x 5) y marcas de corte. Devuelve los bytes del PDF."""
     salida = BytesIO()
     c = canvas.Canvas(salida, pagesize=A4)
     c.setTitle("Carnets")

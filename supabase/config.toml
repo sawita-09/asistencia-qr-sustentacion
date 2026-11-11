@@ -262,6 +262,12 @@ content_path = "./supabase/templates/invitacion.html"
 subject = "Recuperar contraseña — Sistema de asistencia Alfonso Ugarte"
 content_path = "./supabase/templates/recuperacion.html"
 
+# Cambio de correo del apoderado desde «Mis datos» (N-213): con double_confirm_changes
+# llega a los dos correos y el enlace abre /confirmar-correo.
+[auth.email.template.email_change]
+subject = "Confirma el cambio de correo — Sistema de asistencia Alfonso Ugarte"
+content_path = "./supabase/templates/cambio_correo.html"
+
 # Uncomment to customize notification email template
 # [auth.email.notification.password_changed]
 # enabled = true

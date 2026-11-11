@@ -74,3 +74,29 @@ export function filtrarPorEstado<T extends { estado: string }>(
       : (GRUPOS_DE_ESTADO.find((g) => g.valor === valor)?.estados ?? [valor])
   return filas.filter((f) => estados.includes(f.estado))
 }
+
+const sinTildes = (texto: string) =>
+  texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+
+/** ¿La fila coincide con lo buscado (apellidos, nombres, ID o documento)? Vacío: sí. */
+export function coincide(
+  fila: Pick<FilaRelacionBuscable, 'apellidos' | 'nombres' | 'codigo' | 'documento'>,
+  texto: string,
+): boolean {
+  const buscado = sinTildes(texto)
+  if (!buscado) return true
+  return sinTildes(
+    `${fila.apellidos} ${fila.nombres} ${fila.codigo} ${fila.documento?.numero ?? ''}`,
+  ).includes(buscado)
+}
+
+type FilaRelacionBuscable = {
+  apellidos: string
+  nombres: string
+  codigo: string
+  documento: { numero: string } | null
+}

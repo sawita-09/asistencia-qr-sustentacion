@@ -46,19 +46,27 @@ def test_huellas_deterministas_y_sin_token_en_claro() -> None:
     assert huella_lote(["a"]) != huella_lote(["a", "b"])
 
 
-def test_pdf_nueve_por_hoja_con_nombre_codigo_y_sin_datos_prohibidos() -> None:
-    pdf = generar_pdf([_carnet(i) for i in range(1, 11)])
+def test_pdf_diez_por_hoja_con_nombre_codigo_y_sin_datos_prohibidos() -> None:
+    pdf = generar_pdf([_carnet(i) for i in range(1, 12)])
     assert pdf.startswith(b"%PDF")
     with pdfplumber.open(BytesIO(pdf)) as doc:
         assert len(doc.pages) == 2
-        texto = doc.pages[0].extract_text() or ""
-    assert texto.count("EST-0000") == 9
+        pagina = doc.pages[0]
+        texto = pagina.extract_text() or ""
+        # N-211: horizontal, 86 x 54 mm (en puntos, 1 mm = 72 / 25,4).
+        tarjetas = [r for r in pagina.curves if abs(r["width"] - 243.78) < 1]
+        assert len(tarjetas) == 10
+        assert all(abs(r["height"] - 153.07) < 1 for r in tarjetas)
+    assert texto.count("EST-0000") == 10
     assert "QUISPE ROJAS" in texto
     assert "ANA LUCÍA" in texto
     assert "ALFONSO" in texto
     assert "20/10/2026" in texto
-    # N-209: diseño de la maqueta del 10-11-2026.
-    assert "CARNET ESTUDIANTIL" in texto
+    # N-211: diseño de la tutora del 11-11-2026.
+    assert "CARNET" in texto
+    assert "ESTUDIANTIL" in texto
+    assert "INSTITUCIÓN EDUCATIVA" in texto
+    assert "I.E. N.º 88021" in texto
     assert "CÓDIGO DE ESTUDIANTE" in texto
     assert "VERIFICACIÓN DEL CARNET" in texto
     # RF-QR-02: ni grado, ni sección, ni DNI; el token no va impreso en texto, solo en el QR.

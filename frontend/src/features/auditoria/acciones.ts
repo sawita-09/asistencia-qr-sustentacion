@@ -69,7 +69,7 @@ export const TEMAS: readonly TemaAuditoria[] = [
   {
     id: 'familias',
     etiqueta: 'Familias',
-    prefijos: ['familia', 'vinculo'],
+    prefijos: ['familia', 'vinculo', 'apoderado'],
     icono: Users,
     clase: 'bg-dia-feriado text-dia-feriado-texto',
   },
@@ -223,6 +223,8 @@ export const ACCIONES: Record<string, Accion> = {
   'vinculo.aprobar': { frase: 'aprobó el vínculo de un apoderado con', sobre: '' },
   'vinculo.rechazar': { frase: 'rechazó el vínculo de un apoderado con', sobre: '' },
   'vinculo.revocar': { frase: 'revocó el vínculo de un apoderado con', sobre: '' },
+  'apoderado.telefono_cambiar': { frase: 'cambió su celular de apoderado' },
+  'apoderado.datos_corregir': { frase: 'corrigió el nombre o el documento de un apoderado' },
   // Incidencias
   'incidencia.crear': { frase: 'reportó una incidencia', sobre: 'en' },
   'incidencia.editar': { frase: 'editó una incidencia', sobre: DE },

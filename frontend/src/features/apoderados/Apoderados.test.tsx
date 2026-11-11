@@ -218,6 +218,59 @@ describe('DetalleSolicitudPage', () => {
   })
 })
 
+describe('Corregir datos del apoderado (N-213)', () => {
+  test('corrige nombres, apellidos y documento con motivo', async () => {
+    vi.spyOn(servicioVinculos, 'detalle').mockResolvedValue(DETALLE)
+    const corregir = vi.spyOn(servicioVinculos, 'corregirApoderado').mockResolvedValue({
+      nombres: 'Rosa María',
+      apellidos: DETALLE.solicitante.apellidos,
+      correo: null,
+      correo_pendiente: null,
+      correo_editable: true,
+      tipo_documento: 'DNI',
+      numero_documento: '41234568',
+      telefono: DETALLE.solicitante.telefono,
+      actualizado_en: '2026-11-11T21:00:00Z',
+    })
+    renderizarDetalle()
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Corregir datos del apoderado' }),
+    )
+    const dialogo = screen.getByRole('dialog', { name: 'Corregir datos del apoderado' })
+    const numero = within(dialogo).getByLabelText('Número de documento')
+    await userEvent.clear(numero)
+    await userEvent.type(numero, '4123')
+    await userEvent.type(within(dialogo).getByLabelText('Motivo'), 'A pedido de la madre')
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Guardar corrección' }))
+    expect(within(dialogo).getByText('El DNI debe tener 8 dígitos.')).toBeInTheDocument()
+
+    await userEvent.clear(numero)
+    await userEvent.type(numero, '41234568')
+    const nombres = within(dialogo).getByLabelText('Nombres')
+    await userEvent.clear(nombres)
+    await userEvent.type(nombres, 'Rosa María')
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Guardar corrección' }))
+
+    expect(await screen.findByText('Datos del apoderado corregidos.')).toBeInTheDocument()
+    expect(corregir).toHaveBeenCalledWith(expect.any(String), 'v-1', {
+      nombres: 'Rosa María',
+      apellidos: DETALLE.solicitante.apellidos,
+      tipo_documento: 'DNI',
+      numero_documento: '41234568',
+      motivo: 'A pedido de la madre',
+    })
+  })
+
+  test('no aparece en su propia solicitud (N-118)', async () => {
+    vi.spyOn(servicioVinculos, 'detalle').mockResolvedValue({ ...DETALLE, propia: true })
+    renderizarDetalle()
+
+    expect(await screen.findByText(/debe aprobarla otra persona/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Corregir datos del apoderado' })).toBeNull()
+  })
+})
+
 describe('SeccionApoderados', () => {
   test('la ficha lista a los apoderados y revoca con motivo (N-129)', async () => {
     vi.spyOn(servicioVinculos, 'delEstudiante').mockResolvedValue([
