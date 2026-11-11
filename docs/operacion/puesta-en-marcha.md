@@ -147,6 +147,9 @@ En este orden, porque cada paso usa el anterior:
 
 ## H. Cierre del proyecto de prueba
 
+> Si antes de la instalación definitiva se hace una **prueba piloto en el proyecto de prueba**,
+> sus datos de desarrollo se quitan con [`vaciar-la-base.md`](vaciar-la-base.md).
+
 Cuando el sistema de la institución esté en uso y nada dependa de la prueba:
 
 - [ ] Confirmar con la institución que no hace falta ningún dato del proyecto de prueba.
