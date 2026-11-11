@@ -1,11 +1,4 @@
-import {
-  cerrarSesion,
-  expect,
-  registrarFamilia,
-  test,
-  activarFamilia,
-  ultimoCorreoPara,
-} from './apoyo'
+import { expect, registrarFamilia, test, activarFamilia, ultimoCorreoPara } from './apoyo'
 
 /**
  * «Mis datos» del apoderado (N-213): cambia su celular y su correo; el correo con el cambio
