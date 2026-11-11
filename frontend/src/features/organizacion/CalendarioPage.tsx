@@ -104,7 +104,7 @@ export function CalendarioPage() {
       {exito ? <Aviso tipo="exito">{exito}</Aviso> : null}
       {anios.error ? <Aviso tipo="error">{anios.error}</Aviso> : null}
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_minmax(0,22rem)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
         <section className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie p-4">
           <SelectorAnio anios={anios.anios} elegido={elegido} alElegir={anios.elegir} />
           {elegido && excepciones.datos ? (
@@ -159,56 +159,60 @@ export function CalendarioPage() {
                   : ''}
                 .
               </p>
-              <table className="w-full text-sm">
-                <thead className="text-left text-xs text-texto-suave uppercase">
-                  <tr>
-                    <th scope="col" className="py-2 pr-3 font-medium">
-                      Fecha
-                    </th>
-                    <th scope="col" className="py-2 pr-3 font-medium">
-                      Alcance
-                    </th>
-                    <th scope="col" className="py-2 pr-3 font-medium">
-                      Tipo
-                    </th>
-                    <th scope="col" className="py-2 pr-3 font-medium">
-                      Motivo
-                    </th>
-                    <th scope="col" className="py-2">
-                      <span className="sr-only">Acciones</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-borde">
-                  {visibles.slice(0, cantidad).map((e) => (
-                    <tr key={e.id}>
-                      <td className="py-2 pr-3 whitespace-nowrap">{fechaLegible(e.fecha)}</td>
-                      <td className="py-2 pr-3">{describirObjetivo(e)}</td>
-                      <td className="py-2 pr-3">
-                        <Insignia tono={e.tipo === 'NO_LECTIVO' ? 'neutro' : 'primario'}>
-                          {e.categoria
-                            ? ETIQUETA_CATEGORIA_CORTA[e.categoria]
-                            : ETIQUETA_TIPO_CALENDARIO[e.tipo]}
-                          {e.tipo === 'INTERRUPCION' ? ` · ${horaCorta(e.hora_interrupcion)}` : ''}
-                        </Insignia>
-                      </td>
-                      <td className="py-2 pr-3 text-texto-suave">{e.motivo}</td>
-                      <td className="py-2 text-right">
-                        {elegido?.estado !== 'CERRADO' ? (
-                          <button
-                            type="button"
-                            className="rounded-md px-2 py-1 text-xs font-medium text-peligro hover:bg-peligro-suave"
-                            onClick={() => setDialogo(e)}
-                            aria-label={`Eliminar la excepción del ${fechaLegible(e.fecha)}`}
-                          >
-                            Eliminar
-                          </button>
-                        ) : null}
-                      </td>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="text-left text-xs text-texto-suave uppercase">
+                    <tr>
+                      <th scope="col" className="py-2 pr-3 font-medium">
+                        Fecha
+                      </th>
+                      <th scope="col" className="py-2 pr-3 font-medium">
+                        Alcance
+                      </th>
+                      <th scope="col" className="py-2 pr-3 font-medium">
+                        Tipo
+                      </th>
+                      <th scope="col" className="py-2 pr-3 font-medium">
+                        Motivo
+                      </th>
+                      <th scope="col" className="py-2">
+                        <span className="sr-only">Acciones</span>
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-borde">
+                    {visibles.slice(0, cantidad).map((e) => (
+                      <tr key={e.id}>
+                        <td className="py-2 pr-3 whitespace-nowrap">{fechaLegible(e.fecha)}</td>
+                        <td className="py-2 pr-3">{describirObjetivo(e)}</td>
+                        <td className="py-2 pr-3">
+                          <Insignia tono={e.tipo === 'NO_LECTIVO' ? 'neutro' : 'primario'}>
+                            {e.categoria
+                              ? ETIQUETA_CATEGORIA_CORTA[e.categoria]
+                              : ETIQUETA_TIPO_CALENDARIO[e.tipo]}
+                            {e.tipo === 'INTERRUPCION'
+                              ? ` · ${horaCorta(e.hora_interrupcion)}`
+                              : ''}
+                          </Insignia>
+                        </td>
+                        <td className="py-2 pr-3 text-texto-suave">{e.motivo}</td>
+                        <td className="py-2 text-right">
+                          {elegido?.estado !== 'CERRADO' ? (
+                            <button
+                              type="button"
+                              className="rounded-md px-2 py-1 text-xs font-medium text-peligro hover:bg-peligro-suave"
+                              onClick={() => setDialogo(e)}
+                              aria-label={`Eliminar la excepción del ${fechaLegible(e.fecha)}`}
+                            >
+                              Eliminar
+                            </button>
+                          ) : null}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
               {visibles.length > cantidad ? (
                 <Boton
                   variante="secundario"

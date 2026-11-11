@@ -82,54 +82,56 @@ export function LotesImportadosPage() {
         </p>
       ) : datos ? (
         <section aria-label="Lotes importados" aria-busy={consulta.cargando}>
-          <table className="w-full overflow-hidden rounded-lg border border-borde bg-superficie text-sm">
-            <thead className="bg-fondo text-left text-xs text-texto-suave uppercase">
-              <tr>
-                <th scope="col" className="px-4 py-3 font-medium">
-                  Importado
-                </th>
-                <th scope="col" className="px-4 py-3 font-medium">
-                  Aula
-                </th>
-                <th scope="col" className="px-4 py-3 font-medium">
-                  Filas
-                </th>
-                <th scope="col" className="px-4 py-3 font-medium">
-                  Estado
-                </th>
-                <th scope="col" className="px-4 py-3 font-medium">
-                  <span className="sr-only">Acción</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-borde">
-              {datos.filas.map((lote) => (
-                <tr key={lote.id} aria-selected={elegido?.id === lote.id}>
-                  <td className="px-4 py-3">
-                    {instanteLegible(lote.creado_en)}
-                    <span className="block text-xs text-texto-suave">{lote.autor ?? '—'}</span>
-                  </td>
-                  <td className="px-4 py-3">{lote.aula}</td>
-                  <td className="px-4 py-3">
-                    {lote.registradas} registradas · {lote.incorporadas} incorporadas ·{' '}
-                    {lote.omitidas} omitidas
-                  </td>
-                  <td className="px-4 py-3">
-                    {lote.compensacion ? <Insignia tono="aviso">Compensado</Insignia> : '—'}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <Boton
-                      variante="secundario"
-                      onClick={() => setElegido(lote)}
-                      aria-label={`Revisar el lote de ${lote.aula} del ${instanteLegible(lote.creado_en)}`}
-                    >
-                      Revisar
-                    </Boton>
-                  </td>
+          <div className="overflow-x-auto rounded-lg border border-borde bg-superficie">
+            <table className="w-full text-sm">
+              <thead className="bg-fondo text-left text-xs text-texto-suave uppercase">
+                <tr>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Importado
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Aula
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Filas
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Estado
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    <span className="sr-only">Acción</span>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-borde">
+                {datos.filas.map((lote) => (
+                  <tr key={lote.id} aria-selected={elegido?.id === lote.id}>
+                    <td className="px-4 py-3">
+                      {instanteLegible(lote.creado_en)}
+                      <span className="block text-xs text-texto-suave">{lote.autor ?? '—'}</span>
+                    </td>
+                    <td className="px-4 py-3">{lote.aula}</td>
+                    <td className="px-4 py-3">
+                      {lote.registradas} registradas · {lote.incorporadas} incorporadas ·{' '}
+                      {lote.omitidas} omitidas
+                    </td>
+                    <td className="px-4 py-3">
+                      {lote.compensacion ? <Insignia tono="aviso">Compensado</Insignia> : '—'}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <Boton
+                        variante="secundario"
+                        onClick={() => setElegido(lote)}
+                        aria-label={`Revisar el lote de ${lote.aula} del ${instanteLegible(lote.creado_en)}`}
+                      >
+                        Revisar
+                      </Boton>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <nav
             aria-label="Paginación"
             className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm"
@@ -218,67 +220,69 @@ function RevisionLote({ lote, alCompensar }: { lote: LoteImportacion; alCompensa
             </Aviso>
           )}
 
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs text-texto-suave uppercase">
-              <tr>
-                <th scope="col" className="py-2 pr-3 font-medium">
-                  Estudiante
-                </th>
-                <th scope="col" className="py-2 pr-3 font-medium">
-                  Fila
-                </th>
-                <th scope="col" className="py-2 pr-3 font-medium">
-                  Asignación
-                </th>
-                <th scope="col" className="py-2 font-medium">
-                  Dependencias
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-borde">
-              {vista.filas.map((fila) => {
-                const d = fila.dependencias
-                const motivos = d ? motivosBloqueo(d) : []
-                return (
-                  <tr key={fila.orden}>
-                    <td className="py-2 pr-3">
-                      <Link
-                        to={`/estudiantes/${fila.estudiante.id}`}
-                        className="font-medium text-primario hover:underline"
-                      >
-                        {fila.estudiante.apellidos}, {fila.estudiante.nombres}
-                      </Link>
-                      <span className="block font-mono text-xs text-texto-suave">
-                        {fila.estudiante.codigo}
-                      </span>
-                    </td>
-                    <td className="py-2 pr-3">
-                      {fila.resultado === 'REGISTRADA' ? 'Registrado' : 'Incorporado'}
-                    </td>
-                    <td className="py-2 pr-3">
-                      {fila.asignacion
-                        ? `${fechaLegible(fila.asignacion.inicio)} – ${fechaLegible(fila.asignacion.fin)}`
-                        : 'Anulada'}
-                    </td>
-                    <td className="py-2">
-                      {motivos.length > 0 ? (
-                        <span className="flex flex-col gap-1">
-                          <Insignia tono="peligro">Bloquea</Insignia>
-                          {motivos.map((m) => (
-                            <span key={m}>{m}</span>
-                          ))}
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="text-left text-xs text-texto-suave uppercase">
+                <tr>
+                  <th scope="col" className="py-2 pr-3 font-medium">
+                    Estudiante
+                  </th>
+                  <th scope="col" className="py-2 pr-3 font-medium">
+                    Fila
+                  </th>
+                  <th scope="col" className="py-2 pr-3 font-medium">
+                    Asignación
+                  </th>
+                  <th scope="col" className="py-2 font-medium">
+                    Dependencias
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-borde">
+                {vista.filas.map((fila) => {
+                  const d = fila.dependencias
+                  const motivos = d ? motivosBloqueo(d) : []
+                  return (
+                    <tr key={fila.orden}>
+                      <td className="py-2 pr-3">
+                        <Link
+                          to={`/estudiantes/${fila.estudiante.id}`}
+                          className="font-medium text-primario hover:underline"
+                        >
+                          {fila.estudiante.apellidos}, {fila.estudiante.nombres}
+                        </Link>
+                        <span className="block font-mono text-xs text-texto-suave">
+                          {fila.estudiante.codigo}
                         </span>
-                      ) : d && d.dias_derivados > 0 ? (
-                        `Se quitarán ${d.dias_derivados} F del cierre`
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
+                      </td>
+                      <td className="py-2 pr-3">
+                        {fila.resultado === 'REGISTRADA' ? 'Registrado' : 'Incorporado'}
+                      </td>
+                      <td className="py-2 pr-3">
+                        {fila.asignacion
+                          ? `${fechaLegible(fila.asignacion.inicio)} – ${fechaLegible(fila.asignacion.fin)}`
+                          : 'Anulada'}
+                      </td>
+                      <td className="py-2">
+                        {motivos.length > 0 ? (
+                          <span className="flex flex-col gap-1">
+                            <Insignia tono="peligro">Bloquea</Insignia>
+                            {motivos.map((m) => (
+                              <span key={m}>{m}</span>
+                            ))}
+                          </span>
+                        ) : d && d.dias_derivados > 0 ? (
+                          `Se quitarán ${d.dias_derivados} F del cierre`
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
 
           {vista.compensable && !vista.compensacion ? (
             <Boton variante="peligro" className="self-start" onClick={() => setConfirmando(true)}>

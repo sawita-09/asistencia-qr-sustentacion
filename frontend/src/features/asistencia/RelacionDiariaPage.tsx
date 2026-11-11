@@ -1,4 +1,4 @@
-import { Download, ListChecks } from 'lucide-react'
+import { ChevronRight, Download, ListChecks, Search } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
@@ -7,6 +7,7 @@ import { Aviso } from '../../components/Aviso'
 import { Boton } from '../../components/Boton'
 import { Campo } from '../../components/Campo'
 import { Cargando } from '../../components/Cargando'
+import { EncabezadoPagina } from '../../components/EncabezadoPagina'
 import { FiltroPorEstado } from '../../components/FiltroPorEstado'
 import { Insignia } from '../../components/Insignia'
 import { Selector } from '../../components/Selector'
@@ -19,7 +20,13 @@ import { ETIQUETA_CLASIFICACION, type FilaRelacion } from '../../types/asistenci
 import { useAulas } from '../estudiantes/useAulas'
 import { hoyIso, instanteLegible } from '../organizacion/formato'
 import { useAnioElegido } from '../organizacion/useAnioElegido'
-import { filtrarPorEstado, opcionesPorEstado, textoIngreso, textoSalida } from './relacion'
+import {
+  coincide,
+  filtrarPorEstado,
+  opcionesPorEstado,
+  textoIngreso,
+  textoSalida,
+} from './relacion'
 
 const TONO: Record<string, 'exito' | 'aviso' | 'peligro' | 'neutro'> = {
   PUNTUAL: 'exito',
@@ -51,7 +58,10 @@ export function RelacionDiariaPage() {
   )
   const datos = relacion.datos
   const [estado, setEstado] = useState('TODOS')
-  const filas = datos ? filtrarPorEstado(datos.filas, estado) : []
+  const [buscar, setBuscar] = useState('')
+  const filas = datos
+    ? filtrarPorEstado(datos.filas, estado).filter((f) => coincide(f, buscar))
+    : []
 
   const [descargando, setDescargando] = useState(false)
   const [errorDescarga, setErrorDescarga] = useState<string | null>(null)
@@ -72,28 +82,24 @@ export function RelacionDiariaPage() {
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold text-texto">
-            <ListChecks className="size-6" aria-hidden="true" />
-            Relación diaria
-          </h1>
-          <p className="mt-1 text-sm text-texto-suave">
-            Antes del cierre, quien no ingresó aparece «sin ingreso registrado»; después, con falta.
-          </p>
-        </div>
-        <Boton
-          variante="secundario"
-          onClick={exportar}
-          disabled={!datos || datos.filas.length === 0}
-          cargando={descargando}
-        >
-          <Download className="size-4" aria-hidden="true" />
-          Descargar Excel
-        </Boton>
-      </div>
+      <EncabezadoPagina
+        Icono={ListChecks}
+        titulo="Relación diaria"
+        descripcion="La asistencia del día por aula o grado."
+        acciones={
+          <Boton
+            variante="secundario"
+            onClick={exportar}
+            disabled={!datos || datos.filas.length === 0}
+            cargando={descargando}
+          >
+            <Download className="size-4" aria-hidden="true" />
+            Descargar Excel
+          </Boton>
+        }
+      />
 
-      <div className="grid gap-3 rounded-lg border border-borde bg-superficie p-4 sm:grid-cols-2">
+      <div className="grid gap-3 rounded-xl border border-borde bg-superficie p-4 sm:grid-cols-2">
         <Campo
           etiqueta="Fecha"
           type="date"
@@ -131,17 +137,25 @@ export function RelacionDiariaPage() {
       ) : datos ? (
         <section aria-label="Relación diaria" className="flex flex-col gap-2">
           {datos.filas.length > 0 ? (
-            <div className="mb-2">
+            <div className="mb-2 flex flex-col gap-3">
               <FiltroPorEstado
                 etiqueta="Estado"
                 opciones={opcionesPorEstado(datos.filas, { elegido: estado })}
                 valor={estado}
                 alCambiar={setEstado}
               />
+              <Campo
+                etiqueta="Buscar"
+                icono={Search}
+                placeholder="Buscar por nombre, ID o documento"
+                value={buscar}
+                onChange={(e) => setBuscar(e.target.value)}
+                className="sm:max-w-sm"
+              />
             </div>
           ) : null}
           <p className="text-xs text-texto-suave">
-            {estado === 'TODOS'
+            {estado === 'TODOS' && !buscar
               ? plural(datos.filas.length, 'estudiante', 'estudiantes')
               : `${filas.length} de ${datos.filas.length}`}{' '}
             · aulas:{' '}
@@ -154,48 +168,70 @@ export function RelacionDiariaPage() {
             <p className="rounded-lg border border-dashed border-borde bg-superficie p-8 text-center text-sm text-texto-suave">
               {datos.filas.length === 0
                 ? 'No hay estudiantes para esa fecha y ese alcance.'
-                : 'Nadie con ese estado.'}
+                : buscar
+                  ? 'Nadie coincide con la búsqueda.'
+                  : 'Nadie con ese estado.'}
             </p>
           ) : (
-            <table className="w-full overflow-hidden rounded-lg border border-borde bg-superficie text-sm">
-              <thead className="bg-fondo text-left text-xs text-texto-suave uppercase">
-                <tr>
-                  <th scope="col" className="px-3 py-3 font-medium">
-                    ID
-                  </th>
-                  {gestiona ? (
-                    <th scope="col" className="px-3 py-3 font-medium">
-                      Documento
-                    </th>
-                  ) : null}
-                  <th scope="col" className="px-3 py-3 font-medium">
-                    Apellidos y nombres
-                  </th>
-                  <th scope="col" className="px-3 py-3 font-medium">
-                    Aula
-                  </th>
-                  <th scope="col" className="px-3 py-3 font-medium">
-                    Estado
-                  </th>
-                  <th scope="col" className="px-3 py-3 font-medium">
-                    Ingreso
-                  </th>
-                  <th scope="col" className="px-3 py-3 font-medium">
-                    Salida
-                  </th>
-                  {gestiona ? (
-                    <th scope="col" className="px-3 py-3">
-                      <span className="sr-only">Corregir</span>
-                    </th>
-                  ) : null}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-borde">
+            <>
+              {/* En el celular, una tarjeta por estudiante (maqueta de la usuaria, 11-11-2026). */}
+              <ul aria-label="Estudiantes" className="flex flex-col gap-3 md:hidden">
                 {filas.map((f) => (
-                  <Fila key={f.estudiante_id} f={f} fecha={datos.fecha} conDocumento={gestiona} />
+                  <TarjetaRelacion
+                    key={f.estudiante_id}
+                    f={f}
+                    fecha={datos.fecha}
+                    gestiona={gestiona}
+                  />
                 ))}
-              </tbody>
-            </table>
+              </ul>
+              <div className="hidden overflow-x-auto rounded-lg border border-borde bg-superficie md:block">
+                <table className="w-full text-sm">
+                  <thead className="bg-fondo text-left text-xs text-texto-suave uppercase">
+                    <tr>
+                      <th scope="col" className="px-3 py-3 font-medium">
+                        ID
+                      </th>
+                      {gestiona ? (
+                        <th scope="col" className="px-3 py-3 font-medium">
+                          Documento
+                        </th>
+                      ) : null}
+                      <th scope="col" className="px-3 py-3 font-medium">
+                        Apellidos y nombres
+                      </th>
+                      <th scope="col" className="px-3 py-3 font-medium">
+                        Aula
+                      </th>
+                      <th scope="col" className="px-3 py-3 font-medium">
+                        Estado
+                      </th>
+                      <th scope="col" className="px-3 py-3 font-medium">
+                        Ingreso
+                      </th>
+                      <th scope="col" className="px-3 py-3 font-medium">
+                        Salida
+                      </th>
+                      {gestiona ? (
+                        <th scope="col" className="px-3 py-3">
+                          <span className="sr-only">Corregir</span>
+                        </th>
+                      ) : null}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-borde">
+                    {filas.map((f) => (
+                      <Fila
+                        key={f.estudiante_id}
+                        f={f}
+                        fecha={datos.fecha}
+                        conDocumento={gestiona}
+                      />
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </section>
       ) : null}
@@ -244,5 +280,60 @@ function Fila({
         </td>
       ) : null}
     </tr>
+  )
+}
+
+/** Tarjeta de un estudiante en el celular: estado, ingreso, salida y a dónde ir. */
+function TarjetaRelacion({
+  f,
+  fecha,
+  gestiona,
+}: {
+  f: FilaRelacion
+  fecha: string
+  gestiona: boolean
+}) {
+  const nombre = `${f.apellidos}, ${f.nombres}`
+  return (
+    <li className="flex flex-col gap-3 rounded-xl border border-borde bg-superficie p-4 text-sm">
+      <div>
+        <p className="font-semibold text-texto">{nombre}</p>
+        <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-texto-suave">
+          {f.aula} · {f.codigo}
+          <Insignia tono={TONO[f.estado] ?? 'neutro'}>
+            {ETIQUETA_CLASIFICACION[f.estado] ?? f.estado}
+          </Insignia>
+        </p>
+      </div>
+      <dl className="grid grid-cols-2 gap-2 text-xs">
+        <div>
+          <dt className="text-texto-suave">Ingreso</dt>
+          <dd className="font-medium text-texto">{textoIngreso(f.ingreso) || '—'}</dd>
+        </div>
+        <div>
+          <dt className="text-texto-suave">Salida</dt>
+          <dd className="font-medium text-texto">{textoSalida(f.salida) || '—'}</dd>
+        </div>
+      </dl>
+      <div className="flex items-center justify-between border-t border-borde pt-3">
+        <Link
+          to={`/estudiantes/${f.estudiante_id}`}
+          className="inline-flex min-h-9 items-center gap-1 font-medium text-primario"
+          aria-label={`Ver detalle: ${nombre}`}
+        >
+          Ver detalle
+          <ChevronRight className="size-4" aria-hidden="true" />
+        </Link>
+        {gestiona ? (
+          <Link
+            to={`/asistencia/correccion?estudiante=${f.estudiante_id}&fecha=${fecha}`}
+            aria-label={`Corregir: ${nombre}`}
+            className="inline-flex min-h-9 items-center text-xs font-medium text-primario"
+          >
+            Corregir
+          </Link>
+        ) : null}
+      </div>
+    </li>
   )
 }

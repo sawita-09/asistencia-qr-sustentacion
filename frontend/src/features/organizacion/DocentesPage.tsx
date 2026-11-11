@@ -92,64 +92,66 @@ export function DocentesPage() {
           No hay asignaciones docentes con estos filtros.
         </p>
       ) : (
-        <table className="w-full overflow-hidden rounded-lg border border-borde bg-superficie text-sm">
-          <thead className="bg-fondo text-left text-xs text-texto-suave uppercase">
-            <tr>
-              <th scope="col" className="px-4 py-3 font-medium">
-                Docente
-              </th>
-              <th scope="col" className="px-4 py-3 font-medium">
-                Aula
-              </th>
-              <th scope="col" className="px-4 py-3 font-medium">
-                Tipo
-              </th>
-              <th scope="col" className="px-4 py-3 font-medium">
-                Vigencia
-              </th>
-              <th scope="col" className="px-4 py-3">
-                <span className="sr-only">Acciones</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-borde">
-            {(asignaciones.datos ?? []).map((a) => (
-              <tr key={a.id}>
-                <td className="px-4 py-3">
-                  <p className="font-medium text-texto">
-                    {a.cuenta.apellidos}, {a.cuenta.nombres}
-                  </p>
-                  <p className="text-xs break-all text-texto-suave">{a.cuenta.correo}</p>
-                </td>
-                <td className="px-4 py-3">{a.aula.nombre}</td>
-                <td className="px-4 py-3">
-                  <Insignia tono={a.tipo === 'TUTORIA' ? 'primario' : 'neutro'}>
-                    {ETIQUETA_TIPO_ASIGNACION[a.tipo]}
-                  </Insignia>
-                </td>
-                <td className="px-4 py-3 text-texto-suave">
-                  {fechaLegible(a.inicio)} – {fechaLegible(a.fin)}{' '}
-                  {a.vigente ? <Insignia tono="exito">Vigente</Insignia> : null}
-                  {a.motivo_termino ? (
-                    <p className="text-xs">Terminada: {a.motivo_termino}</p>
-                  ) : null}
-                </td>
-                <td className="px-4 py-3 text-right">
-                  {elegido?.estado !== 'CERRADO' ? (
-                    <button
-                      type="button"
-                      className="rounded-md px-2 py-1 text-xs font-medium text-primario hover:bg-primario-suave"
-                      onClick={() => setDialogo(a)}
-                      aria-label={`Terminar la asignación de ${a.cuenta.nombres} ${a.cuenta.apellidos} en ${a.aula.nombre}`}
-                    >
-                      Terminar antes
-                    </button>
-                  ) : null}
-                </td>
+        <div className="overflow-x-auto rounded-lg border border-borde bg-superficie">
+          <table className="w-full text-sm">
+            <thead className="bg-fondo text-left text-xs text-texto-suave uppercase">
+              <tr>
+                <th scope="col" className="px-4 py-3 font-medium">
+                  Docente
+                </th>
+                <th scope="col" className="px-4 py-3 font-medium">
+                  Aula
+                </th>
+                <th scope="col" className="px-4 py-3 font-medium">
+                  Tipo
+                </th>
+                <th scope="col" className="px-4 py-3 font-medium">
+                  Vigencia
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  <span className="sr-only">Acciones</span>
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-borde">
+              {(asignaciones.datos ?? []).map((a) => (
+                <tr key={a.id}>
+                  <td className="px-4 py-3">
+                    <p className="font-medium text-texto">
+                      {a.cuenta.apellidos}, {a.cuenta.nombres}
+                    </p>
+                    <p className="text-xs break-all text-texto-suave">{a.cuenta.correo}</p>
+                  </td>
+                  <td className="px-4 py-3">{a.aula.nombre}</td>
+                  <td className="px-4 py-3">
+                    <Insignia tono={a.tipo === 'TUTORIA' ? 'primario' : 'neutro'}>
+                      {ETIQUETA_TIPO_ASIGNACION[a.tipo]}
+                    </Insignia>
+                  </td>
+                  <td className="px-4 py-3 text-texto-suave">
+                    {fechaLegible(a.inicio)} – {fechaLegible(a.fin)}{' '}
+                    {a.vigente ? <Insignia tono="exito">Vigente</Insignia> : null}
+                    {a.motivo_termino ? (
+                      <p className="text-xs">Terminada: {a.motivo_termino}</p>
+                    ) : null}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    {elegido?.estado !== 'CERRADO' ? (
+                      <button
+                        type="button"
+                        className="rounded-md px-2 py-1 text-xs font-medium text-primario hover:bg-primario-suave"
+                        onClick={() => setDialogo(a)}
+                        aria-label={`Terminar la asignación de ${a.cuenta.nombres} ${a.cuenta.apellidos} en ${a.aula.nombre}`}
+                      >
+                        Terminar antes
+                      </button>
+                    ) : null}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
       {elegido ? (
