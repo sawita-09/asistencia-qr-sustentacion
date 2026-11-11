@@ -16,14 +16,17 @@ menú como **Mi familia**).
 
 ## Paso a paso
 
-1. En **Mis hijos** aparece cada estudiante vinculado con su aula; toca **Ver asistencia**.
-2. **Agregar estudiante**: completa los datos del estudiante y, la primera vez, **Tus datos de
+1. Arriba ves tres cifras de hoy: **Estudiantes vinculados**, **Con asistencia hoy** y **Sin
+   registro hoy** (sin registro no significa falta: el colegio lo confirma al cerrar el día).
+2. En **Mis hijos** hay una tarjeta por estudiante con su aula, el estado de hoy y las horas de
+   **Ingreso** y **Salida**; toca **Ver asistencia** para abrir su calendario.
+3. **Agregar estudiante**: completa los datos del estudiante y, la primera vez, **Tus datos de
    apoderado**; el colegio revisa la solicitud (hasta cinco días hábiles).
-3. En **Solicitudes** ves las pendientes, rechazadas o revocadas. Una pendiente se puede
-   **Retirar** si te equivocaste de datos; después la vuelves a enviar.
-4. **Avisos en este celular**: **Activar avisos** para recibir un aviso cuando tu hija o hijo
+4. En **Solicitudes de vinculación** ves las pendientes, rechazadas o revocadas. Una pendiente
+   se puede **Retirar** si te equivocaste de datos; después la vuelves a enviar.
+5. **Avisos en este celular**: **Activar avisos** para recibir un aviso cuando tu hija o hijo
    ingresa, falta, sale o se corrige su registro; **Desactivar** cuando quieras.
-5. **Cerrar sesión** al terminar: en ese momento este celular deja de recibir avisos.
+6. **Cerrar sesión** al terminar: en ese momento este celular deja de recibir avisos.
 
 ## Qué significa cada estado
 

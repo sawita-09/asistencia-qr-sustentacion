@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, describe, expect, test, vi } from 'vitest'
@@ -480,10 +480,13 @@ describe('Asistencia en la ficha', () => {
       'aria-pressed',
       'true',
     )
-    // Hasta ayer: lo registrado hoy no entra.
-    expect(estadisticas).toHaveBeenLastCalledWith(
-      { desde: '2026-10-01', hasta: '2026-10-20', alcance: 'AULA', aula_id: AULA_1A.id },
-      expect.anything(),
+    // Hasta ayer: lo registrado hoy no entra. La consulta sale cuando ya se conoce el aula:
+    // se espera a que ocurra en vez de mirarla en un instante fijo (prueba intermitente, P9).
+    await waitFor(() =>
+      expect(estadisticas).toHaveBeenLastCalledWith(
+        { desde: '2026-10-01', hasta: '2026-10-20', alcance: 'AULA', aula_id: AULA_1A.id },
+        expect.anything(),
+      ),
     )
     expect(await seccion.findByText('Aún no tiene registros en este periodo.')).toBeInTheDocument()
   })

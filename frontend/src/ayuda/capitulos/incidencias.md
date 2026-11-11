@@ -17,7 +17,8 @@ El auxiliar no crea incidencias.
    y hora, la **observación** y los **destinatarios** (uno, varios o todos los auxiliares
    activos). Si ya hay un caso abierto del mismo estudiante y fecha, se advierte, sin impedirlo.
 2. **Auxiliar:** en la lista (filtro **Estado** y **Ver**: para mí o todas), toca **Asumir**:
-   pasas a ser el **único responsable**.
+   pasas a ser el **único responsable**. La lista y el contador del menú se actualizan solos
+   cada minuto: una incidencia nueva aparece sin recargar.
 3. En el detalle, **Añadir información** (cualquiera de los implicados), **Resolver** con el
    **resultado** (solo el responsable), **Reasignar** con motivo (administrador o responsable).
 4. **Docente:** mientras está **pendiente** puede **Editar** o **Cancelar incidencia** con

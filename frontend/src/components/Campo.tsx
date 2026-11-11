@@ -1,6 +1,8 @@
 import { Eye, EyeOff, type LucideIcon } from 'lucide-react'
 import { useId, useState, type InputHTMLAttributes } from 'react'
 
+import { useFechaTecleada } from './fechaTecleada'
+
 type Props = InputHTMLAttributes<HTMLInputElement> & {
   etiqueta: string
   error?: string | null
@@ -11,11 +13,12 @@ type Props = InputHTMLAttributes<HTMLInputElement> & {
 
 /**
  * Campo de texto con etiqueta, ayuda y error accesibles. Si es de tipo
- * contraseña, incluye un botón para mostrarla u ocultarla.
+ * contraseña, incluye un botón para mostrarla u ocultarla. Si es de tipo fecha,
+ * solo entrega fechas completas y dentro de `min` y `max` (W20, `fechaTecleada.ts`).
  */
 export function Campo({
   etiqueta,
-  error,
+  error: errorDelDueno,
   ayuda,
   icono: Icono,
   id,
@@ -25,6 +28,8 @@ export function Campo({
 }: Props) {
   const generado = useId()
   const idCampo = id ?? generado
+  const fecha = useFechaTecleada(type === 'date', resto)
+  const error = errorDelDueno || fecha.error
   const idAyuda = ayuda ? `${idCampo}-ayuda` : undefined
   const idError = error ? `${idCampo}-error` : undefined
   const esContrasena = type === 'password'
@@ -46,6 +51,7 @@ export function Campo({
           id={idCampo}
           type={esContrasena && visible ? 'text' : type}
           {...resto}
+          {...fecha.props}
           aria-invalid={error ? true : undefined}
           aria-describedby={[idAyuda, idError].filter(Boolean).join(' ') || undefined}
           className={`min-h-11 w-full rounded-lg border bg-campo text-sm text-texto placeholder:text-texto-suave/70 focus:bg-superficie ${

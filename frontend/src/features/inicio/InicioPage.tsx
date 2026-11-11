@@ -15,7 +15,7 @@ import { Link } from 'react-router'
 
 import { tieneAlgunRol, useCuenta } from '../../auth/contexto'
 import { TarjetaDato } from '../../components/TarjetaDato'
-import { useConsulta } from '../../hooks/useConsulta'
+import { REFRESCO_AUTOMATICO_MS, useConsulta } from '../../hooks/useConsulta'
 import { servicioAlertas } from '../../services/alertas'
 import { servicioCorrecciones } from '../../services/correcciones'
 import { servicioMensual } from '../../services/mensual'
@@ -23,7 +23,7 @@ import { servicioOrganizacion } from '../../services/organizacion'
 import { servicioPersonal } from '../../services/personal'
 import { servicioReportes } from '../../services/reportes'
 import type { Personal } from '../../types/acceso'
-import { estadoDelDia } from '../organizacion/calendarioMensual'
+import { estadoDelDia } from '../organizacion/diasDelMes'
 import { fechaLegible, hoyIso, instanteLegible } from '../organizacion/formato'
 import { porcentajeLegible } from '../reportes/formato'
 import { anioPorDefecto } from '../organizacion/useAnioElegido'
@@ -93,38 +93,57 @@ export function InicioPage() {
   const contar = (rol: 'DOCENTE' | 'AUXILIAR') =>
     personal.datos ? cifra(personal.datos.filter((p) => p.roles.includes(rol)).length) : null
 
-  const asistencia = useConsulta(`inicio:asistencia:${operaAsistencia}:${hoy}`, (senal) =>
-    operaAsistencia
-      ? servicioReportes.estadisticas({ desde: hoy, hasta: hoy, alcance: 'SECUNDARIA' }, senal)
-      : Promise.resolve(null),
+  const asistencia = useConsulta(
+    `inicio:asistencia:${operaAsistencia}:${hoy}`,
+    (senal) =>
+      operaAsistencia
+        ? servicioReportes.estadisticas({ desde: hoy, hasta: hoy, alcance: 'SECUNDARIA' }, senal)
+        : Promise.resolve(null),
+    { refrescarCadaMs: REFRESCO_AUTOMATICO_MS },
   )
 
   const calendario = useConsulta(`inicio:calendario:${anio?.id ?? ''}`, (senal) =>
     anio ? servicioOrganizacion.listarCalendario(anio.id, senal) : Promise.resolve([]),
   )
-  const avisos = useConsulta('inicio:avisos', (senal) => servicioMensual.avisos(false, senal))
+  const avisos = useConsulta('inicio:avisos', (senal) => servicioMensual.avisos(false, senal), {
+    refrescarCadaMs: REFRESCO_AUTOMATICO_MS,
+  })
   // N-180: lo que hay que mirar hoy (administrador y auxiliar).
-  const suspendidos = useConsulta(`inicio:suspendidos:${operaAsistencia}:${hoy}`, (senal) =>
-    operaAsistencia ? servicioCorrecciones.suspensionesVigentes(hoy, senal) : Promise.resolve(null),
+  const suspendidos = useConsulta(
+    `inicio:suspendidos:${operaAsistencia}:${hoy}`,
+    (senal) =>
+      operaAsistencia
+        ? servicioCorrecciones.suspensionesVigentes(hoy, senal)
+        : Promise.resolve(null),
+    { refrescarCadaMs: REFRESCO_AUTOMATICO_MS },
   )
-  const casos = useConsulta(`inicio:casos:${operaAsistencia}`, (senal) =>
-    operaAsistencia
-      ? servicioCorrecciones.casos({ estado: 'ABIERTO', limite: 1, desplazamiento: 0 }, senal)
-      : Promise.resolve(null),
+  const casos = useConsulta(
+    `inicio:casos:${operaAsistencia}`,
+    (senal) =>
+      operaAsistencia
+        ? servicioCorrecciones.casos({ estado: 'ABIERTO', limite: 1, desplazamiento: 0 }, senal)
+        : Promise.resolve(null),
+    { refrescarCadaMs: REFRESCO_AUTOMATICO_MS },
   )
   // N-205: alertas de asistencia abiertas (solo si hay alguna).
-  const alertas = useConsulta(`inicio:alertas:${operaAsistencia}`, (senal) =>
-    operaAsistencia
-      ? servicioAlertas.listar({ estado: 'ABIERTA', limite: 1, desplazamiento: 0 }, senal)
-      : Promise.resolve(null),
+  const alertas = useConsulta(
+    `inicio:alertas:${operaAsistencia}`,
+    (senal) =>
+      operaAsistencia
+        ? servicioAlertas.listar({ estado: 'ABIERTA', limite: 1, desplazamiento: 0 }, senal)
+        : Promise.resolve(null),
+    { refrescarCadaMs: REFRESCO_AUTOMATICO_MS },
   )
-  const justificaciones = useConsulta(`inicio:justificaciones:${operaAsistencia}`, (senal) =>
-    operaAsistencia
-      ? servicioCorrecciones.justificacionesRecientes(
-          { estado: 'ACTIVA', limite: 5, desplazamiento: 0 },
-          senal,
-        )
-      : Promise.resolve(null),
+  const justificaciones = useConsulta(
+    `inicio:justificaciones:${operaAsistencia}`,
+    (senal) =>
+      operaAsistencia
+        ? servicioCorrecciones.justificacionesRecientes(
+            { estado: 'ACTIVA', limite: 5, desplazamiento: 0 },
+            senal,
+          )
+        : Promise.resolve(null),
+    { refrescarCadaMs: REFRESCO_AUTOMATICO_MS },
   )
 
   const sinDato = (error: string | null) => (error ? '—' : null)

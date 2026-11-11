@@ -11,7 +11,9 @@
 # NOMINA_PY (generador de la nómina PDF), DOMINIO_CORREO (correos de las cuentas, e2e.local),
 # TRABAJO (directorio), FECHA_DEMO y HORA_DEMO (solo las lee la semilla de demostración).
 # Después: cd frontend && npm run test:e2e   (lee /tmp/asistencia-qr-e2e/entorno.env)
-# Requiere Docker, la Supabase CLI fijada en package.json, uv y psql.
+# Requiere Docker, la Supabase CLI fijada en package.json, Node y uv. No hace falta psql ni
+# Python en el equipo: psql se ejecuta dentro del contenedor de la base y el JSON lo lee Node
+# (así corre también en Windows desde Git Bash, con Docker Desktop encendido).
 set -euo pipefail
 
 RAIZ="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -27,6 +29,16 @@ PUERTO_FRONTEND=5174
 DB_URL="postgresql://postgres:postgres@127.0.0.1:$PUERTO_DB/postgres"
 cd "$RAIZ"
 cli() { npx --no-install supabase --workdir "$TRABAJO" "$@"; }
+# psql del contenedor de la base (misma versión que el servidor; no depende del equipo).
+psql_e2e() {
+  docker exec -i -e PGPASSWORD=postgres supabase_db_asistencia-qr-e2e \
+    psql -X -U postgres -d postgres -h 127.0.0.1 "$@"
+}
+# Valor de un campo de un JSON leído por la entrada estándar (vacío si no existe).
+json_campo() {
+  node -e 'let d = ""; process.stdin.on("data", (c) => (d += c)).on("end", () => {
+    const v = JSON.parse(d)[process.argv[1]]; process.stdout.write((v ?? "") + "\n") })' "$1"
+}
 
 detener_procesos() {
   for nombre in backend frontend; do
@@ -82,7 +94,7 @@ else
   cli start >/dev/null
 fi
 ESTADO="$(cli status -o json)"
-leer() { printf '%s' "$ESTADO" | python3 -c "import sys, json; d = json.load(sys.stdin); print(d.get('$1', ''))"; }
+leer() { printf '%s' "$ESTADO" | json_campo "$1"; }
 PUBLICABLE="$(leer PUBLISHABLE_KEY)"; [[ -n "$PUBLICABLE" ]] || PUBLICABLE="$(leer ANON_KEY)"
 SECRETA="$(leer SECRET_KEY)"; [[ -n "$SECRETA" ]] || SECRETA="$(leer SERVICE_ROLE_KEY)"
 if [[ -z "$PUBLICABLE" || -z "$SECRETA" ]]; then
@@ -95,9 +107,10 @@ crear_usuario() {  # $1 correo, $2 contraseña → id
   curl -sS -X POST "http://127.0.0.1:$PUERTO_API/auth/v1/admin/users" \
     -H "apikey: $SECRETA" -H "Authorization: Bearer $SECRETA" -H "Content-Type: application/json" \
     -d "{\"email\": \"$1\", \"password\": \"$2\", \"email_confirm\": true}" \
-    | python3 -c "import sys, json; print(json.load(sys.stdin)['id'])"
+    | json_campo id
 }
 ADMIN_ID="$(crear_usuario "admin@$DOMINIO" 'AdminE2E2026')"
+[[ -n "$ADMIN_ID" ]] || { echo "Auth no devolvió el id del usuario admin (¿la pila no terminó de arrancar?)"; exit 1; }
 AUX_ID="$(crear_usuario "auxiliar@$DOMINIO" 'AuxiliarE2E2026')"
 DOC_ID="$(crear_usuario "docente@$DOMINIO" 'DocenteE2E2026')"
 # Usuario de Auth sin cuenta en el sistema: la API debe negarle todo.
@@ -109,11 +122,11 @@ E2E_TOKEN_QR_2="E2EQRTOKENPQRSTUVWXYZ2345"
 E2E_TOKEN_QR_3="E2EQRTOKENSINREDSOFIA0003"
 E2E_TOKEN_QR_4="E2EQRTOKENSINREDTOMAS0004"
 E2E_TOKEN_QR_5="E2EQRTOKENSINREDLUCIA0005"
-psql -X -q -v ON_ERROR_STOP=1 -At "$DB_URL" \
+psql_e2e -q -v ON_ERROR_STOP=1 -At \
   -v admin="$ADMIN_ID" -v aux="$AUX_ID" -v doc="$DOC_ID" -v fam="$FAM_ID" -v token_qr="$E2E_TOKEN_QR" -v token_qr_2="$E2E_TOKEN_QR_2" \
   -v token_qr_3="$E2E_TOKEN_QR_3" -v token_qr_4="$E2E_TOKEN_QR_4" -v token_qr_5="$E2E_TOKEN_QR_5" \
   -v fecha_demo="${FECHA_DEMO:-}" -v hora_demo="${HORA_DEMO:-}" \
-  -f "$SEMILLA"
+  -f - < "$SEMILLA"
 
 # Nómina PDF sintética (datos ficticios) para la importación: 1.º B del año actual,
 # dos estudiantes nuevos y uno que ya está en el aula (sale DUPLICADA).
@@ -123,9 +136,9 @@ psql -X -q -v ON_ERROR_STOP=1 -At "$DB_URL" \
 # seguir un momento sin ver las funciones nuevas (PGRST202). Se le pide recargar y
 # se espera a que su registro informe todas las funciones del esquema `api`.
 echo "== Caché de la API de datos"
-ESPERADAS="$(psql -X -At "$DB_URL" -c "select count(distinct p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'api'")"
+ESPERADAS="$(psql_e2e -At -c "select count(distinct p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'api'")"
 DESDE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-psql -X -q -At "$DB_URL" -c "notify pgrst, 'reload schema'"
+psql_e2e -q -At -c "notify pgrst, 'reload schema'"
 for intento in $(seq 1 30); do
   VISTAS="$(docker logs --since "$DESDE" supabase_rest_asistencia-qr-e2e 2>&1 \
     | grep -oE '[0-9]+ RPCs' | tail -1 | cut -d' ' -f1 || true)"

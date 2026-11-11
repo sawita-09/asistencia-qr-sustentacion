@@ -2,7 +2,7 @@
  * Textos y colores de lo que ve una familia (N-133 a N-137). Solo presentación: qué
  * se puede ver lo decide el servidor.
  */
-import type { DiaFamilia, EstadoDia, TipoMovimientoFamilia } from '../../types/familia'
+import type { DiaFamilia, EstadoDia, HijoFamilia, TipoMovimientoFamilia } from '../../types/familia'
 
 type Tono = 'exito' | 'aviso' | 'peligro' | 'primario' | 'neutro'
 
@@ -62,4 +62,56 @@ export function nombreMes(mes: string): string {
   const [a, m] = mes.split('-').map(Number)
   const texto = NOMBRE_MES.format(new Date(Date.UTC(a ?? 0, (m ?? 1) - 1, 1)))
   return texto.charAt(0).toUpperCase() + texto.slice(1)
+}
+
+/** Iniciales para el avatar: dos nombres → sus iniciales; uno → nombre y apellido. */
+export function iniciales(nombres: string, apellidos: string): string {
+  const partes = nombres.trim().split(/\s+/).filter(Boolean)
+  const primera = partes[0]?.charAt(0) ?? ''
+  const segunda = (partes[1] ?? apellidos.trim()).charAt(0)
+  return (primera + segunda).toUpperCase() || '·'
+}
+
+const FECHA_LARGA = new Intl.DateTimeFormat('es-PE', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+const FECHA_CORTA = new Intl.DateTimeFormat('es-PE', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+})
+
+function aFecha(iso: string): Date {
+  const [a, m, d] = iso.split('-').map(Number)
+  return new Date(Date.UTC(a ?? 0, (m ?? 1) - 1, d ?? 1, 12))
+}
+
+/** «Lunes, 9 de noviembre de 2026» a partir de «2026-11-09». */
+export function fechaLarga(iso: string): string {
+  const texto = FECHA_LARGA.format(aFecha(iso))
+  return texto.charAt(0).toUpperCase() + texto.slice(1)
+}
+
+/** «9 nov.» a partir de «2026-11-09». */
+export function fechaCorta(iso: string): string {
+  return FECHA_CORTA.format(aFecha(iso))
+}
+
+const PRESENTE: readonly EstadoDia[] = ['PUNTUAL', 'TARDANZA', 'TARDANZA_JUSTIFICADA', 'ASISTIO']
+
+/** Cifras de hoy para los indicadores de «Mi familia» (N-141). */
+export function cifrasHoy(hijos: readonly HijoFamilia[]): {
+  vinculados: number
+  presentes: number
+  sinRegistro: number
+} {
+  return {
+    vinculados: hijos.length,
+    presentes: hijos.filter((h) => PRESENTE.includes(h.hoy.estado)).length,
+    sinRegistro: hijos.filter((h) => h.hoy.estado === 'SIN_REGISTRO').length,
+  }
 }

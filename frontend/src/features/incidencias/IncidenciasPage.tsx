@@ -8,7 +8,7 @@ import { Boton } from '../../components/Boton'
 import { Cargando } from '../../components/Cargando'
 import { Insignia } from '../../components/Insignia'
 import { Selector } from '../../components/Selector'
-import { useConsulta } from '../../hooks/useConsulta'
+import { REFRESCO_AUTOMATICO_MS, useConsulta } from '../../hooks/useConsulta'
 import { servicioIncidencias } from '../../services/incidencias'
 import {
   ETIQUETA_ESTADO_INCIDENCIA,
@@ -47,8 +47,10 @@ export function IncidenciasPage() {
   const [mensaje, setMensaje] = useState<{ tipo: 'exito' | 'aviso'; texto: string } | null>(null)
 
   const filtros = { vista, estado: estado || undefined }
-  const lista = useConsulta(`incidencias:${vista}|${estado}`, (senal) =>
-    servicioIncidencias.listar(filtros, senal),
+  const lista = useConsulta(
+    `incidencias:${vista}|${estado}`,
+    (senal) => servicioIncidencias.listar(filtros, senal),
+    { refrescarCadaMs: REFRESCO_AUTOMATICO_MS },
   )
   const incidencias = lista.datos?.incidencias ?? []
 

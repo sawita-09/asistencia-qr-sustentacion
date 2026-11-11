@@ -1,6 +1,15 @@
 import { describe, expect, test } from 'vitest'
 
-import { moverMes, nombreMes, resumenDia } from './presentacion'
+import type { DiaFamilia, HijoFamilia } from '../../types/familia'
+import {
+  cifrasHoy,
+  fechaCorta,
+  fechaLarga,
+  iniciales,
+  moverMes,
+  nombreMes,
+  resumenDia,
+} from './presentacion'
 
 describe('presentación de la consulta de la familia', () => {
   test('resumenDia distingue «Aún sin registro» antes del cierre (N-136)', () => {
@@ -21,5 +30,44 @@ describe('presentación de la consulta de la familia', () => {
     expect(moverMes('2026-01-01', -1)).toBe('2025-12-01')
     expect(moverMes('2026-12-01', 1)).toBe('2027-01-01')
     expect(nombreMes('2026-10-01')).toBe('Octubre de 2026')
+  })
+})
+
+describe('tarjetas de «Mi familia»', () => {
+  const dia = (estado: DiaFamilia['estado'], extra: Partial<DiaFamilia> = {}): DiaFamilia => ({
+    fecha: '2026-11-09',
+    estado,
+    ...extra,
+  })
+  const hijo = (id: string, estado: DiaFamilia['estado']): HijoFamilia => ({
+    id,
+    codigo: `EST-${id}`,
+    apellidos: 'Guerrero Núñez',
+    nombres: 'Valeria',
+    parentesco: 'MADRE',
+    parentesco_otro: null,
+    aula: '1.º A',
+    hoy: dia(estado),
+  })
+
+  test('iniciales: dos nombres, o nombre y apellido', () => {
+    expect(iniciales('María Fernanda', 'Blas Rodríguez')).toBe('MF')
+    expect(iniciales('Valeria', 'Guerrero Núñez')).toBe('VG')
+    expect(iniciales('  ', '')).toBe('·')
+  })
+
+  test('fechas legibles en español', () => {
+    expect(fechaLarga('2026-11-09')).toBe('Lunes, 9 de noviembre de 2026')
+    expect(fechaCorta('2026-11-09')).toMatch(/^9 nov\.?$/)
+  })
+
+  test('cifras de hoy: presentes y sin registro', () => {
+    const cifras = cifrasHoy([
+      hijo('1', 'PUNTUAL'),
+      hijo('2', 'TARDANZA'),
+      hijo('3', 'SIN_REGISTRO'),
+    ])
+    expect(cifras).toEqual({ vinculados: 3, presentes: 2, sinRegistro: 1 })
+    expect(cifrasHoy([])).toEqual({ vinculados: 0, presentes: 0, sinRegistro: 0 })
   })
 })

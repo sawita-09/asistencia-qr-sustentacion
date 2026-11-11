@@ -65,7 +65,7 @@ test.describe('Arranque sin red (F12b-2)', () => {
     expect(guardadas).toContain('/')
     expect(guardadas.some((r) => r.startsWith('/assets/EscanerPage-'))).toBe(true)
     const permitidas =
-      /^\/($|assets\/[^/]+\.(js|css)$|iconos\/[^/]+\.png$|images\/logo-alfonso-ugarte\.png$|favicon\.svg$|manifest\.webmanifest$)/
+      /^\/($|assets\/[^/]+\.(js|css)$|iconos\/[^/]+\.png$|images\/logo-alfonso-ugarte\.png$|manifest\.webmanifest$)/
     expect(guardadas.filter((r) => !permitidas.test(r))).toEqual([])
 
     await context.setOffline(true)

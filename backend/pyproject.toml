@@ -11,6 +11,9 @@ dependencies = [
     "pydantic-settings>=2.16.0",
     "python-multipart>=0.0.32",
     "reportlab>=5.0.1",
+    # Base de datos de zonas horarias: Windows no trae la del sistema y sin ella falla
+    # ZoneInfo("America/Lima") al arrancar.
+    "tzdata>=2025.2",
     "uvicorn[standard]>=0.54.0",
 ]
 

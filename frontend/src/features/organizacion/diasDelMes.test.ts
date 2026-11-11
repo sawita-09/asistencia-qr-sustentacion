@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
 import type { ExcepcionCalendario } from '../../types/organizacion'
-import { estadoDelDia, lectivosDelMes, semanasDelMes } from './calendarioMensual'
+import { estadoDelDia, lectivosDelMes, semanasDelMes } from './diasDelMes'
 
 const ANIO = { inicio: '2026-03-16', fin: '2026-12-18' }
 const INSTITUCION = { tipo: 'INSTITUCION' } as const

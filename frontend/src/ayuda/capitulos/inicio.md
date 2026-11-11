@@ -10,6 +10,9 @@ Es el **resumen del día** y el punto de partida: de un vistazo ves cuánto se r
 quedó pendiente y los últimos avisos. Cada rol ve lo suyo: el docente, sus aulas; el auxiliar y
 el administrador, toda la secundaria.
 
+Las cifras, las cajas y los contadores del menú **se actualizan solos cada minuto** mientras
+tienes la pantalla abierta: no hace falta recargar para ver una incidencia o una solicitud nueva.
+
 ## Quién puede usarla
 
 Todo el personal. Las cajas con acciones (cerrar, casos, solicitudes) solo salen para el

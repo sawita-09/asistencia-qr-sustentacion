@@ -37,6 +37,7 @@ export function SuspendidosPage() {
         <Campo
           etiqueta="Fecha"
           type="date"
+          required
           value={fecha}
           onChange={(e) => setFecha(e.target.value)}
         />

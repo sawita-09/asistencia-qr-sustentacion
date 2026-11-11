@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 
 import { tieneAlgunRol, useCuenta } from '../auth/contexto'
-import { useConsulta } from '../hooks/useConsulta'
+import { REFRESCO_AUTOMATICO_MS, useConsulta } from '../hooks/useConsulta'
 import { ErrorApi } from '../services/api'
 import { servicioMensual } from '../services/mensual'
 import type { Aviso } from '../types/mensual'
@@ -37,17 +37,22 @@ export function PanelAvisos() {
   const [error, setError] = useState<string | null>(null)
   const contenedor = useRef<HTMLDivElement>(null)
   const boton = useRef<HTMLButtonElement>(null)
-  const avisos = useConsulta(`avisos-panel:${ubicacion.pathname}`, (senal) =>
-    servicioMensual.avisos(false, senal),
+  const avisos = useConsulta(
+    `avisos-panel:${ubicacion.pathname}`,
+    (senal) => servicioMensual.avisos(false, senal),
+    { refrescarCadaMs: REFRESCO_AUTOMATICO_MS },
   )
   const veMovimientos = tieneAlgunRol(useCuenta().roles, ['ADMIN', 'AUXILIAR'])
-  const fuera = useConsulta(`fuera-panel:${ubicacion.pathname}:${veMovimientos}`, (senal) =>
-    veMovimientos ? servicioMovimientos.fuera({}, senal) : Promise.resolve(null),
+  const fuera = useConsulta(
+    `fuera-panel:${ubicacion.pathname}:${veMovimientos}`,
+    (senal) => (veMovimientos ? servicioMovimientos.fuera({}, senal) : Promise.resolve(null)),
+    { refrescarCadaMs: REFRESCO_AUTOMATICO_MS },
   )
   const permanencias = useConsulta(
     `permanencias-panel:${ubicacion.pathname}:${veMovimientos}`,
     (senal) =>
       veMovimientos ? servicioMovimientos.permanencias(undefined, senal) : Promise.resolve(null),
+    { refrescarCadaMs: REFRESCO_AUTOMATICO_MS },
   )
   // Si alguna consulta falla, la campana sigue funcionando con los demás avisos.
   const vencidos = (fuera.datos?.filas ?? []).filter((f) => (f.minutos_retraso ?? 0) > 0).length

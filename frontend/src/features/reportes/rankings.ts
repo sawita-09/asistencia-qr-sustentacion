@@ -1,7 +1,8 @@
 /**
  * Rankings de estudiantes para las estadísticas (empates: orden alfabético) y
  * la consulta del detalle por estudiante de varias aulas: el servidor solo lo
- * da al consultar un aula.
+ * da al consultar un aula. (Se llama `rankings` y no `destacados` porque Windows no distingue
+ * mayúsculas en los nombres de archivo y confundía este módulo con `Destacados.tsx`.)
  */
 import { useConsulta } from '../../hooks/useConsulta'
 import { servicioReportes } from '../../services/reportes'

@@ -108,6 +108,7 @@ export function MovimientosPage() {
           <Campo
             etiqueta="Fecha"
             type="date"
+            required
             max={hoyIso()}
             value={fecha}
             onChange={(e) => {
