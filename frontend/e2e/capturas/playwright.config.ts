@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test'
 import { readFileSync } from 'node:fs'
+import { dirname } from 'node:path'
 
 /**
  * Toma las capturas de la ayuda (F15b, N-187) contra la pila efímera de
@@ -7,6 +8,7 @@ import { readFileSync } from 'node:fs'
  *   cd frontend && npx playwright test --config e2e/capturas/playwright.config.ts
  */
 const archivo = process.env.E2E_ENTORNO ?? '/tmp/asistencia-qr-e2e/entorno.env'
+const carpeta = dirname(archivo)
 try {
   for (const linea of readFileSync(archivo, 'utf8').split('\n')) {
     const [clave, ...resto] = linea.split('=')
@@ -26,7 +28,7 @@ export default defineConfig({
   timeout: 120_000,
   expect: { timeout: 10_000 },
   reporter: [['list']],
-  outputDir: '/tmp/asistencia-qr-e2e/capturas-resultados',
+  outputDir: `${carpeta}/capturas-resultados`,
   use: {
     baseURL: process.env.E2E_BASE_URL ?? 'http://127.0.0.1:5174',
     locale: 'es-PE',
