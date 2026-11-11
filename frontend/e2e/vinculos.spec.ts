@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 
 import {
+  desplegarMenu,
   activarFamilia,
   apiComo,
   cerrarSesion,
@@ -23,6 +24,7 @@ const MARCA = Date.now()
 
 /** Abre la solicitud de quien tenga esos apellidos en la bandeja. */
 async function abrirSolicitud(page: Page, apellidos: string) {
+  await desplegarMenu(page, 'Comunidad educativa')
   await page
     .getByRole('navigation', { name: 'Principal' })
     .getByRole('link', { name: /Solicitudes de apoderados/ })
@@ -54,6 +56,7 @@ test.describe('Vínculos de apoderados (F11b)', () => {
 
     const auxiliar = await browser.newPage()
     await ingresar(auxiliar, 'auxiliar')
+    await desplegarMenu(auxiliar, 'Comunidad educativa')
     await expect(auxiliar.getByRole('link', { name: /Solicitudes de apoderados/ })).toContainText(
       'pendientes',
     )

@@ -112,13 +112,14 @@ describe('RecorridoGuiado (RF-AYU-03)', () => {
     expect(alNecesitarMenu).not.toHaveBeenCalled()
 
     await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
-    expect(alNecesitarMenu).toHaveBeenLastCalledWith(true)
+    // Dice qué entrada señala, para desplegar su submenú (W15).
+    expect(alNecesitarMenu).toHaveBeenLastCalledWith(true, 'dos')
     expect(screen.getByRole('link', { name: 'Dos' })).toHaveAttribute('data-ayuda-actual', '')
     expect(screen.getByRole('button', { name: 'Uno' })).not.toHaveAttribute('data-ayuda-actual')
 
     // Sin elemento en pantalla: el paso se muestra igual, centrado, y se cierra el menú.
     await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
-    expect(alNecesitarMenu).toHaveBeenLastCalledWith(false)
+    expect(alNecesitarMenu).toHaveBeenLastCalledWith(false, undefined)
     expect(screen.getByRole('dialog', { name: 'Recorrido guiado' })).toHaveTextContent('Tercero')
   })
 })

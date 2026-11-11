@@ -1,5 +1,6 @@
-import { Activity } from 'lucide-react'
+import { Activity, ArrowRight, ScrollText } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router'
 
 import { Aviso } from '../../components/Aviso'
 import { Campo } from '../../components/Campo'
@@ -33,15 +34,26 @@ export function ActividadPage() {
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-5">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-semibold text-texto">
-          <Activity className="size-6" aria-hidden="true" />
-          Actividad
-        </h1>
-        <p className="mt-1 text-sm text-texto-suave">
-          Cuánto registró cada persona en el periodo. Es informativo: no mide ni califica el trabajo
-          de nadie.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-semibold text-texto">
+            <Activity className="size-6" aria-hidden="true" />
+            Actividad
+          </h1>
+          <p className="mt-1 text-sm text-texto-suave">
+            Cuánto registró cada persona en el periodo. Es informativo: no mide ni califica el
+            trabajo de nadie.
+          </p>
+        </div>
+        {/* W18: la auditoría (cada cambio, con quién y por qué) ya no está en el menú. */}
+        <Link
+          to="/reportes/auditoria"
+          className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-lg border border-borde bg-superficie px-4 text-sm font-medium text-texto hover:bg-primario-suave"
+        >
+          <ScrollText className="size-4" aria-hidden="true" />
+          Ver auditoría
+          <ArrowRight className="size-4" aria-hidden="true" />
+        </Link>
       </div>
       <section className="grid gap-3 rounded-lg border border-borde bg-superficie p-4 sm:grid-cols-2">
         <Campo

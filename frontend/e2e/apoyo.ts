@@ -120,6 +120,18 @@ export async function ingresar(page: Page, rol: Rol) {
 }
 
 /**
+ * Despliega un submenú del menú lateral (W15) si está plegado. El nombre del botón empieza por
+ * el del grupo y puede seguir con su contador («Seguimiento 8 por atender»).
+ */
+export async function desplegarMenu(page: Page, grupo: string) {
+  const boton = page
+    .getByRole('navigation', { name: 'Principal' })
+    .getByRole('button', { name: new RegExp(`^${grupo}`) })
+  if ((await boton.getAttribute('aria-expanded')) === 'false') await boton.click()
+  await expect(boton).toHaveAttribute('aria-expanded', 'true')
+}
+
+/**
  * Cierra la sesión desde el menú y espera a que termine. Si la prueba navega antes, el cierre no
  * llega al servidor y la página siguiente vuelve a entrar con la cuenta anterior.
  */

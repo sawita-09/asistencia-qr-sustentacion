@@ -1,4 +1,4 @@
-import { expect, hoyLima, ingresar, test } from './apoyo'
+import { desplegarMenu, expect, hoyLima, ingresar, test } from './apoyo'
 
 /**
  * Alertas tempranas de asistencia (F14: N-203 a N-207). La semilla deja en 3.º A una historia
@@ -34,6 +34,7 @@ test.describe.serial('Alertas de asistencia (F14)', () => {
     page,
   }) => {
     await ingresar(page, 'auxiliar')
+    await desplegarMenu(page, 'Seguimiento')
     await page
       .getByRole('navigation')
       .getByRole('link', { name: /Alertas de asistencia/ })

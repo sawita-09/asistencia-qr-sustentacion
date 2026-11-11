@@ -15,7 +15,7 @@ type Props = {
   cuenta: CuentaActual
   /** Pantalla de inicio del tipo de cuenta: el recorrido solo empieza ahí. */
   rutaInicio: '/' | '/familia'
-  alNecesitarMenu?: (abierto: boolean) => void
+  alNecesitarMenu?: (abierto: boolean, ancla?: string) => void
 }
 
 /**

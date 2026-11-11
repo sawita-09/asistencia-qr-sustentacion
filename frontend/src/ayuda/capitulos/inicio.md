@@ -45,5 +45,9 @@ administrador y el auxiliar.
 - **¿Qué era la cajita que apareció la primera vez?** El **recorrido guiado**: señala dónde
   está cada cosa y por dónde empezar. Se muestra una vez por equipo; en **Ayuda** → «Ver el
   recorrido otra vez» lo vuelves a ver.
-- **¿Dónde empiezo el día?** Menú **Asistencia → Escáner** para registrar los ingresos; al
-  terminar la jornada, **Cierre del día**.
+- **¿Dónde empiezo el día?** Menú **Control diario → Escáner** para registrar los ingresos; al
+  terminar la jornada, **Cierres y correcciones → Cierre del día**.
+- **¿Cómo está ordenado el menú?** Inicio e Incidencias van sueltas. Lo de cada día está en
+  **Control diario**; lo que hay que revisar, en **Seguimiento**; los cierres y correcciones, en
+  **Cierres y correcciones**; y en **Gestión**, los **Reportes** y la **Comunidad educativa**.
+  Toca un grupo para desplegarlo; el de la pantalla en la que estás se despliega solo.

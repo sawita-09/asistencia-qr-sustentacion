@@ -16,6 +16,7 @@ Administrador (todas las personas) y auxiliar (solo lo propio; también desde «
 2. Revisa la tabla por **Persona**. Los **procesos automáticos** (cierre y salida automáticos)
    aparecen en su propia fila.
 3. Para el detalle de una persona, abre su **ficha** desde Personal.
+4. Para ver **cada cambio** con quién lo hizo, cuándo y con qué motivo, toca **Ver auditoría**.
 
 ## Qué significa cada cifra
 
