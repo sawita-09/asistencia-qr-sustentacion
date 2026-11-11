@@ -144,7 +144,7 @@ describe('LayoutAutenticado', () => {
     )
   })
 
-  test('la tutora ve «Solicitudes de apoderados» con su contador; otro docente no (N-210)', async () => {
+  test('la tutora ve «Solicitudes de apoderados» con su contador (N-210)', async () => {
     vi.spyOn(servicioOrganizacion, 'misAsignacionesDocentes').mockResolvedValue([
       {
         id: 'asg-1',
@@ -160,7 +160,8 @@ describe('LayoutAutenticado', () => {
       name: /Solicitudes de apoderados/,
       hidden: true,
     })
-    expect(enlace).toHaveTextContent('2 pendientes')
+    // El contador llega después que la tutoría: se espera a que aparezca.
+    await waitFor(() => expect(enlace).toHaveTextContent('2 pendientes'))
     expect(contador).toHaveBeenCalled()
   })
 
