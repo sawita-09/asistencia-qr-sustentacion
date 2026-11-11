@@ -7,6 +7,7 @@ import { Aviso } from '../../components/Aviso'
 import { Boton } from '../../components/Boton'
 import { Campo } from '../../components/Campo'
 import { Cargando } from '../../components/Cargando'
+import { FiltroPorEstado } from '../../components/FiltroPorEstado'
 import { Insignia } from '../../components/Insignia'
 import { Selector } from '../../components/Selector'
 import { useConsulta } from '../../hooks/useConsulta'
@@ -18,7 +19,7 @@ import { ETIQUETA_CLASIFICACION, type FilaRelacion } from '../../types/asistenci
 import { useAulas } from '../estudiantes/useAulas'
 import { hoyIso, instanteLegible } from '../organizacion/formato'
 import { useAnioElegido } from '../organizacion/useAnioElegido'
-import { textoIngreso, textoSalida } from './relacion'
+import { filtrarPorEstado, opcionesPorEstado, textoIngreso, textoSalida } from './relacion'
 
 const TONO: Record<string, 'exito' | 'aviso' | 'peligro' | 'neutro'> = {
   PUNTUAL: 'exito',
@@ -28,7 +29,10 @@ const TONO: Record<string, 'exito' | 'aviso' | 'peligro' | 'neutro'> = {
   NO_LECTIVO: 'neutro',
 }
 
-/** Relación diaria (RF-ASI-11). ADMIN y AUXILIAR cualquier día; el docente solo hoy y sus aulas. */
+/**
+ * Relación diaria (RF-ASI-11). ADMIN y AUXILIAR cualquier día; el docente solo hoy y sus aulas.
+ * Se filtra por estado en pantalla (W17: ver solo faltas, tardanzas…) sin descargar el Excel.
+ */
 export function RelacionDiariaPage() {
   const cuenta = useCuenta()
   const gestiona = tieneAlgunRol(cuenta.roles, ['ADMIN', 'AUXILIAR'])
@@ -46,6 +50,8 @@ export function RelacionDiariaPage() {
     fecha ? servicioAsistencia.relacion(consulta, senal) : Promise.resolve(null),
   )
   const datos = relacion.datos
+  const [estado, setEstado] = useState('TODOS')
+  const filas = datos ? filtrarPorEstado(datos.filas, estado) : []
 
   const [descargando, setDescargando] = useState(false)
   const [errorDescarga, setErrorDescarga] = useState<string | null>(null)
@@ -124,16 +130,31 @@ export function RelacionDiariaPage() {
         <Cargando texto="Cargando la relación…" />
       ) : datos ? (
         <section aria-label="Relación diaria" className="flex flex-col gap-2">
+          {datos.filas.length > 0 ? (
+            <div className="mb-2">
+              <FiltroPorEstado
+                etiqueta="Estado"
+                opciones={opcionesPorEstado(datos.filas, { elegido: estado })}
+                valor={estado}
+                alCambiar={setEstado}
+              />
+            </div>
+          ) : null}
           <p className="text-xs text-texto-suave">
-            {plural(datos.filas.length, 'estudiante', 'estudiantes')} · aulas:{' '}
+            {estado === 'TODOS'
+              ? plural(datos.filas.length, 'estudiante', 'estudiantes')
+              : `${filas.length} de ${datos.filas.length}`}{' '}
+            · aulas:{' '}
             {datos.aulas
               .map((a) => `${a.aula}${a.cerrada ? ' (cerrada)' : a.lectivo ? '' : ' (no lectivo)'}`)
               .join(', ') || '—'}{' '}
             · generada el {instanteLegible(datos.generado_en)}
           </p>
-          {datos.filas.length === 0 ? (
+          {filas.length === 0 ? (
             <p className="rounded-lg border border-dashed border-borde bg-superficie p-8 text-center text-sm text-texto-suave">
-              No hay estudiantes para esa fecha y ese alcance.
+              {datos.filas.length === 0
+                ? 'No hay estudiantes para esa fecha y ese alcance.'
+                : 'Nadie con ese estado.'}
             </p>
           ) : (
             <table className="w-full overflow-hidden rounded-lg border border-borde bg-superficie text-sm">
@@ -170,7 +191,7 @@ export function RelacionDiariaPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-borde">
-                {datos.filas.map((f) => (
+                {filas.map((f) => (
                   <Fila key={f.estudiante_id} f={f} fecha={datos.fecha} conDocumento={gestiona} />
                 ))}
               </tbody>

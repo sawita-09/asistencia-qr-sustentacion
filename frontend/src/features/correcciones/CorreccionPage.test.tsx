@@ -2,10 +2,13 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
+import { servicioAsistencia } from '../../services/asistencia'
 import { servicioCorrecciones } from '../../services/correcciones'
+import { servicioOrganizacion } from '../../services/organizacion'
 import { servicioEstudiantes } from '../../services/estudiantes'
+import type { FilaRelacion } from '../../types/asistencia'
 import type { DiaEstudiante } from '../../types/correcciones'
-import { renderizarAutenticado } from '../organizacion/pruebas'
+import { ANIO_2026, AULA_1A, renderizarAutenticado } from '../organizacion/pruebas'
 import { CorreccionPage } from './CorreccionPage'
 
 const ESTUDIANTE = {
@@ -183,5 +186,105 @@ describe('Corregir asistencia con el estudiante ya elegido (N-178)', () => {
     expect(await screen.findByText('Quispe, Ana')).toBeInTheDocument()
     expect(screen.getByLabelText('Fecha')).toHaveValue('2026-10-15')
     expect(consulta.mock.calls[0]!.slice(0, 2)).toEqual(['e-1', '2026-10-15'])
+  })
+})
+
+const FILA: FilaRelacion = {
+  estudiante_id: 'e-1',
+  codigo: 'EST-000001',
+  apellidos: 'Quispe',
+  nombres: 'Ana',
+  documento: null,
+  aula_id: AULA_1A.id,
+  aula: '1.º A',
+  grado: 1,
+  seccion: 'A',
+  estado: 'FALTA',
+  origen: 'CIERRE',
+  ingreso: null,
+  salida: null,
+}
+
+describe('CorreccionPage: abre con la lista del día (W16)', () => {
+  function conLista() {
+    vi.spyOn(servicioOrganizacion, 'listarAnios').mockResolvedValue([ANIO_2026])
+    vi.spyOn(servicioOrganizacion, 'listarAulas').mockResolvedValue([AULA_1A])
+    return vi.spyOn(servicioAsistencia, 'relacion').mockResolvedValue({
+      fecha: '2026-10-20',
+      generado_en: '2026-10-20T15:00:00Z',
+      aulas: [],
+      filas: [
+        FILA,
+        { ...FILA, estudiante_id: 'e-2', apellidos: 'Rojas', nombres: 'Juan', estado: 'PUNTUAL' },
+        { ...FILA, estudiante_id: 'e-3', apellidos: 'Soto', nombres: 'Eva', estado: 'SIN_INGRESO' },
+      ],
+    })
+  }
+
+  test('muestra primero a quienes hay que revisar y se filtra por aula y por estado', async () => {
+    const relacion = conLista()
+    const usuario = userEvent.setup()
+    renderizarAutenticado(<CorreccionPage />)
+
+    const lista = await screen.findByRole('list', { name: 'Lista del día' })
+    expect(within(lista).getByText('Quispe, Ana')).toBeInTheDocument()
+    expect(within(lista).getByText('Soto, Eva')).toBeInTheDocument()
+    expect(within(lista).queryByText('Rojas, Juan')).toBeNull()
+    const estados = screen.getByRole('group', { name: 'Estado' })
+    expect(within(estados).getByRole('button', { name: 'Por revisar 2' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    // Solo la falta (o la tardanza) se justifica; todos se pueden corregir.
+    expect(screen.getByRole('button', { name: 'Justificar: Quispe, Ana' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Justificar: Soto, Eva' })).toBeNull()
+
+    await usuario.click(within(estados).getByRole('button', { name: 'Todos 3' }))
+    expect(within(lista).getByText('Rojas, Juan')).toBeInTheDocument()
+
+    await usuario.selectOptions(
+      await screen.findByLabelText('Aula o grado'),
+      await screen.findByRole('option', { name: 'Aula 1.º A' }),
+    )
+    expect(relacion).toHaveBeenLastCalledWith(
+      expect.objectContaining({ aula_id: AULA_1A.id }),
+      expect.anything(),
+    )
+  })
+
+  test('«Justificar» abre el registro con la fecha de la lista', async () => {
+    conLista()
+    vi.spyOn(servicioCorrecciones, 'justificaciones').mockResolvedValue([])
+    const usuario = userEvent.setup()
+    renderizarAutenticado(<CorreccionPage />, undefined, '/asistencia/correccion?fecha=2026-10-20')
+
+    await usuario.click(await screen.findByRole('button', { name: 'Justificar: Quispe, Ana' }))
+
+    const dialogo = await screen.findByRole('dialog', { name: 'Registrar justificación' })
+    expect(within(dialogo).getByLabelText('Desde')).toHaveValue('2026-10-20')
+    expect(within(dialogo).getByLabelText('Hasta')).toHaveValue('2026-10-20')
+  })
+
+  test('«Corregir» abre el día del estudiante y «Volver a la lista» regresa', async () => {
+    conLista()
+    vi.spyOn(servicioEstudiantes, 'obtener').mockResolvedValue({
+      ...ESTUDIANTE,
+      creado_en: null,
+      documentos: null,
+      asignaciones: null,
+      casos_abiertos: 0,
+    })
+    const consultaDia = vi.spyOn(servicioCorrecciones, 'dia').mockResolvedValue(dia())
+    const usuario = userEvent.setup()
+    renderizarAutenticado(<CorreccionPage />, undefined, '/asistencia/correccion?fecha=2026-10-20')
+
+    await usuario.click(await screen.findByRole('button', { name: 'Corregir: Quispe, Ana' }))
+
+    expect(await screen.findByText('Quispe, Ana')).toBeInTheDocument()
+    expect(await screen.findByText('Registros del día')).toBeInTheDocument()
+    expect(consultaDia).toHaveBeenLastCalledWith('e-1', '2026-10-20', expect.anything())
+
+    await usuario.click(screen.getByRole('button', { name: 'Volver a la lista' }))
+    expect(await screen.findByRole('list', { name: 'Lista del día' })).toBeInTheDocument()
   })
 })

@@ -72,3 +72,33 @@ describe('RelacionDiariaPage: Excel por hojas (N-183)', () => {
     expect(guardar).toHaveBeenCalledWith(expect.any(Blob), 'relacion-diaria-2026-10-20.xlsx')
   })
 })
+
+describe('RelacionDiariaPage: filtro por estado en pantalla (W17)', () => {
+  test('muestra cuántos hay de cada estado y filtra sin pedir otra vez al servidor', async () => {
+    const fila = RELACION.filas[0]!
+    vi.mocked(servicioAsistencia.relacion).mockResolvedValue({
+      ...RELACION,
+      filas: [
+        fila,
+        { ...fila, estudiante_id: 'e-2', apellidos: 'Rojas', nombres: 'Juan', estado: 'PUNTUAL' },
+        { ...fila, estudiante_id: 'e-3', apellidos: 'Soto', nombres: 'Eva', estado: 'TARDANZA' },
+      ],
+    })
+    const usuario = userEvent.setup()
+    renderizarAutenticado(<RelacionDiariaPage />)
+    const estados = await screen.findByRole('group', { name: 'Estado' })
+    expect(within(estados).getByRole('button', { name: 'Todos 3' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(within(estados).getByRole('button', { name: 'Falta 1' })).toBeInTheDocument()
+    expect(within(estados).queryByRole('button', { name: /Sin ingreso/ })).toBeNull()
+
+    await usuario.click(within(estados).getByRole('button', { name: 'Tardanza 1' }))
+
+    expect(screen.getByRole('row', { name: /Soto, Eva/ })).toBeInTheDocument()
+    expect(screen.queryByRole('row', { name: /Quispe, Ana/ })).toBeNull()
+    expect(screen.getByText(/1 de 3/)).toBeInTheDocument()
+    expect(servicioAsistencia.relacion).toHaveBeenCalledTimes(1)
+  })
+})
