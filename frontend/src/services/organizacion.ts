@@ -35,6 +35,22 @@ export type DatosExcepcionCalendario = {
   motivo: string
   categoria?: CategoriaNoLectivo | null
 }
+/** Varios días sin clases de una vez (N-212): siempre «No lectivo», de lunes a viernes. */
+export type DatosExcepcionesRango = {
+  anio_id: string
+  desde: string
+  hasta: string
+  alcance: Alcance
+  grado?: number | null
+  aula_id?: string | null
+  categoria?: CategoriaNoLectivo | null
+  motivo: string
+}
+export type ResultadoExcepcionesRango = {
+  excepciones: ExcepcionCalendario[]
+  dias: number
+  casos_revision: number
+}
 export type DatosExcepcionHorario = ValoresHorario & {
   anio_id: string
   fecha: string
@@ -124,6 +140,12 @@ export const servicioOrganizacion = {
     solicitar<ExcepcionCalendario>(
       'POST',
       '/calendario/excepciones',
+      conOperacion(operationId, datos),
+    ),
+  crearExcepcionesEnRango: (operationId: string, datos: DatosExcepcionesRango) =>
+    solicitar<ResultadoExcepcionesRango>(
+      'POST',
+      '/calendario/excepciones/rango',
       conOperacion(operationId, datos),
     ),
   eliminarExcepcionCalendario: (operationId: string, id: string, motivo: string) =>

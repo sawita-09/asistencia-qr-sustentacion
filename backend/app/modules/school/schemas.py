@@ -136,6 +136,26 @@ class ExcepcionCalendarioEntrada(_Entrada):
     categoria: CategoriaNoLectivo | None = None
 
 
+class ExcepcionesRangoEntrada(_Entrada):
+    """Varios días sin clases de una vez (N-212): de lunes a viernes entre desde y hasta."""
+
+    operation_id: UUID
+    anio_id: UUID
+    desde: date
+    hasta: date
+    alcance: Alcance
+    grado: Grado | None = None
+    aula_id: UUID | None = None
+    categoria: CategoriaNoLectivo | None = None
+    motivo: Motivo
+
+
+class ExcepcionesRango(BaseModel):
+    excepciones: list[ExcepcionCalendario]
+    dias: int
+    casos_revision: int
+
+
 class EliminarEntrada(_Entrada):
     operation_id: UUID
     motivo: Motivo

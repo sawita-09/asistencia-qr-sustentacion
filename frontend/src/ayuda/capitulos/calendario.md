@@ -12,10 +12,15 @@ Administrador y auxiliar.
 
 ## Paso a paso
 
-1. **Nueva excepción**: **Tipo** (feriado, vacaciones, sin clases, jornada especial,
-   interrupción), **Categoría**, **Desde** y **Hasta**, **Alcance** (institución, grado o
+1. **Nueva excepción**: **Fecha**, **Tipo** (no lectivo, jornada especial o interrupción),
+   **Categoría** (feriado, vacaciones o sin clases), **Alcance** (institución, grado o
    **Aula**) y **Motivo**; toca **Registrar**. Una interrupción lleva además la **Hora de la
    interrupción**.
+   - **Varios días sin clases de una vez** (por ejemplo, una semana): en un día no lectivo marca
+     **Varios días seguidos** y elige **Desde** y **Hasta**. Se registra cada día de lunes a
+     viernes (los sábados y domingos no se tocan), hasta 31 días seguidos. Si un día ya tiene una
+     regla con el mismo alcance, no se guarda ninguno y el aviso dice qué fecha es: elimínala o
+     cambia las fechas. Después, cada día aparece en la lista y se elimina por separado.
 2. **¿Cómo queda un día?**: elige una **Fecha** y **Consultar** para ver si es lectivo y por qué.
 3. **Eliminar** una excepción registrada por error, con motivo.
 4. El filtro **Qué excepciones ver** limita la lista por tipo o alcance.

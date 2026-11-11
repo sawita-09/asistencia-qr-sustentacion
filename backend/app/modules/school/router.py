@@ -27,6 +27,8 @@ from app.modules.school.schemas import (
     EstadoAulaEntrada,
     ExcepcionCalendario,
     ExcepcionCalendarioEntrada,
+    ExcepcionesRango,
+    ExcepcionesRangoEntrada,
     ExcepcionHorario,
     ExcepcionHorarioEntrada,
     FechasAnioEntrada,
@@ -352,6 +354,32 @@ async def crear_excepcion_calendario(
         request_id,
     )
     return ExcepcionCalendario.model_validate(resultado)
+
+
+@router.post(
+    "/calendario/excepciones/rango", status_code=status.HTTP_201_CREATED, tags=["calendario"]
+)
+async def crear_excepciones_en_rango(
+    datos: ExcepcionesRangoEntrada, cliente: Cliente, token: Token, request_id: RequestId
+) -> ExcepcionesRango:
+    """Varios días sin clases de una vez (N-212). Todo o nada: lo garantiza la RPC."""
+    resultado = await cliente.rpc(
+        "calendario_excepcion_crear_rango",
+        _parametros(
+            p_operation_id=datos.operation_id,
+            p_anio_id=datos.anio_id,
+            p_desde=datos.desde,
+            p_hasta=datos.hasta,
+            p_alcance=datos.alcance,
+            p_grado=datos.grado,
+            p_aula_id=datos.aula_id,
+            p_categoria=datos.categoria,
+            p_motivo=datos.motivo,
+        ),
+        token,
+        request_id,
+    )
+    return ExcepcionesRango.model_validate(resultado)
 
 
 @router.post("/calendario/excepciones/{excepcion_id}/eliminar", tags=["calendario"])
