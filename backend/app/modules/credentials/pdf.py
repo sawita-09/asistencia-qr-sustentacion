@@ -2,7 +2,7 @@
 
 Muestra nombre completo, ID de estudiante, QR, identidad institucional y fecha
 de emisión. Nunca grado, sección, documento ni foto. Diseño de la maqueta de la
-usuaria del 10-11-2026 (N-209): encabezado azul con el escudo, franja roja y
+usuaria del 10-11-2026 (N-209): fondo blanco, encabezado azul con el escudo, franja roja y
 amarilla, nombre y código al centro y el QR grande; sin silueta, porque el carnet
 no lleva foto.
 """
@@ -31,7 +31,6 @@ AZUL = HexColor("#1B2F6E")
 AZUL_CLARO = HexColor("#34508F")
 ROJO = HexColor("#C8102E")
 AMARILLO = HexColor("#F2C300")
-CREMA = HexColor("#FBF8F1")
 GRIS = HexColor("#E6E9F0")
 GRIS_TEXTO = HexColor("#5A6478")
 LEMA = "“Por la Senda del Saber y la Justicia, Ugartino Soy”"
@@ -102,7 +101,7 @@ def dibujar_carnet(c: canvas.Canvas, x: float, y: float, carnet: Carnet) -> None
     util = ANCHO - 6 * mm
     c.saveState()
     # Tarjeta y recorte a su contorno.
-    c.setFillColor(CREMA)
+    c.setFillColor(white)
     c.setStrokeColor(GRIS)
     c.roundRect(x, y, ANCHO, ALTO, 2.5 * mm, stroke=1, fill=1)
     p = c.beginPath()
