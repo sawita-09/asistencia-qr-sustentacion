@@ -22,15 +22,16 @@ administrador y el auxiliar.
 
 1. Arriba, el **saludo** y la fecha escolar de hoy. Si hoy no hay clases, lo dice.
 2. **Resumen**: estudiantes matriculados (o «de tus aulas» si eres docente), docentes y
-   auxiliares registrados y la **asistencia de hoy** (ingresos registrados frente a los que
-   faltan).
-3. **Para revisar hoy**: cajas de **Suspendidos hoy**, **Casos por revisar**, **Alertas de
-   asistencia** (patrones de faltas o tardanzas que conviene revisar) y solicitudes de
-   apoderados pendientes. Toca una caja para abrir su lista.
-4. **Últimas justificaciones** y **Últimos avisos** (por ejemplo, aulas con cierre pendiente o
-   un mes cerrado), con **Ver todas** y **Ver todos**.
+   auxiliares registrados, la **asistencia de hoy** (ingresos registrados frente a los que
+   faltan) y **Suspendidos hoy**. Toca una caja para abrir su lista.
+3. **Para revisar hoy** (solo si hay algo): **Casos por revisar** y **Alertas de asistencia**
+   (patrones de faltas o tardanzas que conviene revisar).
+4. **Accesos rápidos**: lo que más se usa cada día (**Escáner**, **Registro manual** y
+   **Movimientos**; el docente ve **Relación diaria**, **Incidencias** y **Estudiantes**).
 5. El **calendario** del mes marca los días lectivos, feriados y vacaciones; **Ver calendario**
    abre la configuración completa.
+6. Al lado, **Últimos avisos** (por ejemplo, aulas con cierre pendiente o un mes cerrado) y
+   **Últimas justificaciones**, con **Ver todos** y **Ver todas**.
 
 ## Qué significa cada estado
 

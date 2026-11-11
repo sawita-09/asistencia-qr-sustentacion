@@ -86,7 +86,7 @@ export function CalendarioResumen({ anio, excepciones, ruta }: Props) {
             <span
               key={d.fecha}
               title={ETIQUETA_ESTADO_DIA[d.estado]}
-              className={`flex aspect-square items-center justify-center rounded text-xs font-medium ${
+              className={`flex aspect-square max-h-12 items-center sm:aspect-auto sm:h-10 justify-center rounded text-xs font-medium ${
                 CLASE_ESTADO_DIA[d.estado]
               } ${d.fecha === hoy ? 'ring-2 ring-primario ring-offset-1' : ''}`}
             >

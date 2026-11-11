@@ -70,7 +70,8 @@ describe('PanelPermanencias', () => {
       .mockResolvedValue(PERMANENCIA as Permanencia)
     renderizarAutenticado(<PanelPermanencias version={0} alCompletar={vi.fn()} />)
 
-    expect(await screen.findByText('Ensayo del desfile · hasta las 17:30')).toBeInTheDocument()
+    expect(await screen.findByText('Ensayo del desfile')).toBeInTheDocument()
+    expect(screen.getByText('Hasta las 17:30')).toBeInTheDocument()
     expect(screen.getByText(/Responsable: Prof\. Rivas · autorizó Director/)).toBeInTheDocument()
     expect(screen.getByText('Vencida')).toBeInTheDocument()
     // Quien fue quitado no aparece.
