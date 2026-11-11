@@ -149,7 +149,7 @@ test.describe('Incidencias docentes (F10e)', () => {
 
     await ingresar(page, 'auxiliar')
     await page.goto('/incidencias')
-    await expect(page.getByRole('heading', { name: 'Incidencias' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Incidencias', level: 1 })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Reportar incidencia' })).toHaveCount(0)
   })
 })
