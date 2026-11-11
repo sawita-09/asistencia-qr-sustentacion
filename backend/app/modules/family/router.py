@@ -16,7 +16,7 @@ from app.core.config import get_settings
 from app.core.security import RequestId, Token
 from app.core.supabase import SupabaseClient, get_supabase
 from app.modules.family import service
-from app.modules.family.captcha import Captcha, huella_conexion, ip_cliente
+from app.modules.family.captcha import SIN_PROXY, Captcha, huella_conexion, ip_cliente
 from app.modules.family.schemas import (
     AvisoPrivacidad,
     DiaFamilia,
@@ -54,9 +54,10 @@ async def registrar(
     request_id: RequestId,
 ) -> RegistroResultado:
     """Registro público del apoderado con el primer hijo (N-98 a N-101). Público."""
-    ip = ip_cliente(request)
-    await captcha.verificar(datos.captcha, ip, request_id)
     settings = get_settings()
+    ip = ip_cliente(request, settings)
+    # A Turnstile solo se le pasa una IP real (opcional para Cloudflare).
+    await captcha.verificar(datos.captcha, None if ip == SIN_PROXY else ip, request_id)
     resultado = await service.registrar(
         cliente,
         request_id,

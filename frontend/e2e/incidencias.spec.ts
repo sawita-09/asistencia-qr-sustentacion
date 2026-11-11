@@ -37,7 +37,10 @@ test.describe('Incidencias docentes (F10e)', () => {
     // Docente: reporta a «Benites Prueba, Luis» para todos los auxiliares.
     const docente = await browser.newPage()
     await ingresar(docente, 'docente')
-    await docente.getByRole('link', { name: 'Incidencias' }).click()
+    await docente
+      .getByRole('navigation', { name: 'Principal' })
+      .getByRole('link', { name: 'Incidencias' })
+      .click()
     await docente.getByRole('button', { name: 'Reportar incidencia' }).click()
     const formulario = docente.getByRole('dialog', { name: 'Reportar incidencia' })
     await formulario.getByLabel('Aula').selectOption({ label: '1.º A' })

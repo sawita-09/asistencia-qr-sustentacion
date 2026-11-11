@@ -1,14 +1,26 @@
-import { MessageSquareWarning, Plus } from 'lucide-react'
+import {
+  ArrowRight,
+  Clock,
+  MessageSquareText,
+  MessageSquareWarning,
+  Plus,
+  School,
+  Search,
+} from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
 import { tieneAlgunRol, useCuenta } from '../../auth/contexto'
 import { Aviso } from '../../components/Aviso'
 import { Boton } from '../../components/Boton'
+import { Campo } from '../../components/Campo'
 import { Cargando } from '../../components/Cargando'
+import { EncabezadoPagina, TituloSeccion } from '../../components/EncabezadoPagina'
+import { FiltroPorEstado } from '../../components/FiltroPorEstado'
 import { Insignia } from '../../components/Insignia'
 import { Selector } from '../../components/Selector'
 import { REFRESCO_AUTOMATICO_MS, useConsulta } from '../../hooks/useConsulta'
+import { plural } from '../../lib/plural'
 import { servicioIncidencias } from '../../services/incidencias'
 import {
   ETIQUETA_ESTADO_INCIDENCIA,
@@ -21,13 +33,16 @@ import {
 import { DialogoMotivo } from '../organizacion/DialogoMotivo'
 import { fechaLegible } from '../organizacion/formato'
 import { DialogoIncidencia } from './DialogoIncidencia'
-import { TONO_ESTADO } from './reglas'
+import { coincide, TONO_ESTADO } from './reglas'
 
 /**
  * Incidencias docentes (§6.12): el docente reporta y sigue sus casos; el
  * auxiliar atiende los que recibe; el administrador ve todos y reasigna
  * (matriz §5). Las acciones de cada caso las indica el servidor.
+ * Diseño de la maqueta de la usuaria (10-11-2026): estado en botones, buscador por estudiante
+ * o descripción (sobre lo ya cargado) y tarjetas con quién reporta y quién atiende.
  */
+
 export function IncidenciasPage() {
   const { roles } = useCuenta()
   const vistas = (
@@ -52,7 +67,8 @@ export function IncidenciasPage() {
     (senal) => servicioIncidencias.listar(filtros, senal),
     { refrescarCadaMs: REFRESCO_AUTOMATICO_MS },
   )
-  const incidencias = lista.datos?.incidencias ?? []
+  const [buscar, setBuscar] = useState('')
+  const incidencias = (lista.datos?.incidencias ?? []).filter((i) => coincide(i, buscar))
 
   function creada(resultado: ResultadoIncidencia) {
     const avisos = resultado.advertencias.map((a) => a.mensaje).join(' ')
@@ -67,105 +83,98 @@ export function IncidenciasPage() {
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold text-texto">
-            <MessageSquareWarning className="size-6" aria-hidden="true" />
-            Incidencias
-          </h1>
-          <p className="mt-1 text-sm text-texto-suave">
-            Situaciones que un docente comunica a los auxiliares. No cambian la asistencia ni se
-            envían a las familias.
-          </p>
-        </div>
-        {esDocente ? (
-          <Boton onClick={() => setNueva(true)} className="shrink-0">
-            <Plus className="size-4" aria-hidden="true" />
-            Reportar incidencia
-          </Boton>
-        ) : null}
-      </div>
+      <EncabezadoPagina
+        Icono={MessageSquareWarning}
+        titulo="Incidencias"
+        descripcion="Situaciones que un docente comunica a los auxiliares."
+        acciones={
+          esDocente ? (
+            <Boton onClick={() => setNueva(true)}>
+              <Plus className="size-4" aria-hidden="true" />
+              Reportar incidencia
+            </Boton>
+          ) : null
+        }
+      />
+      <Aviso tipo="info">No cambian la asistencia ni se envían a las familias.</Aviso>
 
-      <div className="grid gap-4 rounded-lg border border-borde bg-superficie p-4 sm:grid-cols-2">
-        {vistas.length > 1 ? (
-          <Selector
-            etiqueta="Ver"
-            value={vista}
-            onChange={(e) => setVista(e.target.value as VistaIncidencias)}
-          >
-            {vistas.map((v) => (
-              <option key={v} value={v}>
-                {ETIQUETA_VISTA[v]}
-              </option>
-            ))}
-          </Selector>
-        ) : null}
-        <Selector
+      <section
+        aria-label="Filtros"
+        className="flex flex-col gap-4 rounded-xl border border-borde bg-superficie p-4 lg:flex-row lg:items-end lg:justify-between"
+      >
+        <FiltroPorEstado
           etiqueta="Estado"
-          value={estado}
-          onChange={(e) => setEstado(e.target.value as EstadoIncidencia | '')}
-        >
-          <option value="">Todos</option>
-          {(Object.keys(ETIQUETA_ESTADO_INCIDENCIA) as EstadoIncidencia[]).map((e) => (
-            <option key={e} value={e}>
-              {ETIQUETA_ESTADO_INCIDENCIA[e]}
-            </option>
-          ))}
-        </Selector>
-      </div>
+          opciones={[
+            { valor: '', texto: 'Todos' },
+            ...(Object.keys(ETIQUETA_ESTADO_INCIDENCIA) as EstadoIncidencia[]).map((e) => ({
+              valor: e,
+              texto: ETIQUETA_ESTADO_INCIDENCIA[e],
+            })),
+          ]}
+          valor={estado}
+          alCambiar={(valor) => setEstado(valor as EstadoIncidencia | '')}
+        />
+        <div className="flex flex-col gap-3 sm:flex-row lg:w-auto">
+          {vistas.length > 1 ? (
+            <Selector
+              etiqueta="Ver"
+              value={vista}
+              onChange={(e) => setVista(e.target.value as VistaIncidencias)}
+              className="sm:w-44"
+            >
+              {vistas.map((v) => (
+                <option key={v} value={v}>
+                  {ETIQUETA_VISTA[v]}
+                </option>
+              ))}
+            </Selector>
+          ) : null}
+          <Campo
+            etiqueta="Buscar incidencia"
+            icono={Search}
+            placeholder="Estudiante o descripción"
+            value={buscar}
+            onChange={(e) => setBuscar(e.target.value)}
+            className="sm:w-64"
+          />
+        </div>
+      </section>
 
       {mensaje ? <Aviso tipo={mensaje.tipo}>{mensaje.texto}</Aviso> : null}
       {lista.error ? <Aviso tipo="error">{lista.error}</Aviso> : null}
       {lista.cargando && !lista.datos ? <Cargando texto="Cargando incidencias…" /> : null}
-      {lista.datos && incidencias.length === 0 ? (
-        <p className="rounded-lg border border-borde bg-superficie p-4 text-sm text-texto-suave">
-          No hay incidencias{estado ? ' con ese estado' : ''}.
-        </p>
-      ) : null}
 
-      {incidencias.length > 0 ? (
-        <ul className="flex flex-col gap-3" aria-label="Incidencias">
-          {incidencias.map((i) => (
-            <li
-              key={i.id}
-              className="flex flex-col gap-2 rounded-lg border border-borde bg-superficie p-4 text-sm"
-            >
-              <div className="flex flex-wrap items-center gap-2">
-                <Insignia tono={TONO_ESTADO[i.estado]}>
-                  {ETIQUETA_ESTADO_INCIDENCIA[i.estado]}
-                </Insignia>
-                <span className="font-semibold text-texto">
-                  {i.aula.nombre} · {i.curso}
-                </span>
-                <span className="text-xs text-texto-suave">
-                  {fechaLegible(i.fecha)}, {i.hora.slice(0, 5)}
-                </span>
-              </div>
-              <p className="text-texto">
-                {i.estudiantes.map((e) => `${e.apellidos}, ${e.nombres}`).join(' · ')}
-              </p>
-              <p className="line-clamp-2 whitespace-pre-line text-texto-suave">{i.observacion}</p>
-              <p className="text-xs text-texto-suave">
-                {vista !== 'PROPIAS' ? `Reporta: ${i.autor.nombre ?? '—'}` : null}
-                {vista !== 'PROPIAS' && i.responsable ? ' · ' : null}
-                {i.responsable ? `Responsable: ${i.responsable.nombre ?? '—'}` : null}
-              </p>
-              <div className="flex flex-wrap justify-end gap-2">
-                {i.acciones?.asumir ? (
-                  <Boton variante="secundario" onClick={() => setAsumiendo(i)}>
-                    Asumir
-                  </Boton>
-                ) : null}
-                <Link
-                  to={`/incidencias/${i.id}`}
-                  className="inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-medium text-primario hover:underline"
-                >
-                  Ver detalle
-                </Link>
-              </div>
-            </li>
-          ))}
-        </ul>
+      {lista.datos ? (
+        <section aria-labelledby="titulo-incidencias" className="flex flex-col gap-3">
+          <TituloSeccion
+            id="titulo-incidencias"
+            titulo="Incidencias registradas"
+            total={plural(incidencias.length, 'resultado', 'resultados')}
+          />
+          {incidencias.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-borde bg-superficie p-6 text-center text-sm text-texto-suave">
+              {buscar
+                ? 'Ninguna incidencia coincide con la búsqueda.'
+                : `No hay incidencias${estado ? ' con ese estado' : ''}.`}
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-3" aria-label="Incidencias">
+              {incidencias.map((i) => (
+                <TarjetaIncidencia
+                  key={i.id}
+                  incidencia={i}
+                  conAutor={vista !== 'PROPIAS'}
+                  alAsumir={() => setAsumiendo(i)}
+                />
+              ))}
+            </ul>
+          )}
+          {incidencias.length > 0 ? (
+            <p className="text-xs text-texto-suave">
+              Mostrando {plural(incidencias.length, 'incidencia', 'incidencias')}
+            </p>
+          ) : null}
+        </section>
       ) : null}
 
       {nueva ? <DialogoIncidencia alCerrar={() => setNueva(false)} alCompletar={creada} /> : null}
@@ -185,5 +194,71 @@ export function IncidenciasPage() {
         />
       ) : null}
     </div>
+  )
+}
+
+function TarjetaIncidencia({
+  incidencia: i,
+  conAutor,
+  alAsumir,
+}: {
+  incidencia: Incidencia
+  conAutor: boolean
+  alAsumir: () => void
+}) {
+  return (
+    <li className="flex flex-col gap-3 rounded-xl border border-borde bg-superficie p-4 text-sm sm:p-5">
+      <div className="flex flex-wrap items-center gap-2">
+        <Insignia tono={TONO_ESTADO[i.estado]}>{ETIQUETA_ESTADO_INCIDENCIA[i.estado]}</Insignia>
+        <span className="inline-flex items-center gap-1.5 rounded bg-fondo px-2 py-0.5 text-xs font-medium text-texto">
+          <School className="size-3.5 text-texto-suave" aria-hidden="true" />
+          {i.aula.nombre} · {i.curso}
+        </span>
+        <span className="ml-auto inline-flex items-center gap-1.5 text-xs text-texto-suave">
+          <Clock className="size-3.5" aria-hidden="true" />
+          {fechaLegible(i.fecha)}, {i.hora.slice(0, 5)}
+        </span>
+      </div>
+      <p className="text-base font-semibold text-texto">
+        {i.estudiantes.map((e) => `${e.apellidos}, ${e.nombres}`).join(' · ')}
+      </p>
+      <p className="flex items-start gap-2 rounded-lg bg-fondo px-3 py-2 text-texto">
+        <MessageSquareText className="mt-0.5 size-4 shrink-0 text-texto-suave" aria-hidden="true" />
+        <span className="line-clamp-2 whitespace-pre-line">{i.observacion}</span>
+      </p>
+      <div className="flex flex-col gap-3 border-t border-borde pt-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-wrap gap-x-10 gap-y-2">
+          {conAutor ? <Dato titulo="Reporta" valor={i.autor.nombre ?? '—'} /> : null}
+          {i.responsable ? <Dato titulo="Responsable" valor={i.responsable.nombre ?? '—'} /> : null}
+        </div>
+        <div className="flex flex-wrap justify-end gap-2">
+          {i.acciones?.asumir ? (
+            <Boton variante="secundario" onClick={alAsumir}>
+              Asumir
+            </Boton>
+          ) : null}
+          <Link
+            to={`/incidencias/${i.id}`}
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primario px-4 text-sm font-medium text-sobre-primario hover:bg-primario/90"
+          >
+            Ver detalle
+            <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
+        </div>
+      </div>
+    </li>
+  )
+}
+
+/** «REPORTA / Nombre»: el texto completo para un lector de pantalla es «Reporta: Nombre». */
+function Dato({ titulo, valor }: { titulo: string; valor: string }) {
+  return (
+    <p className="flex flex-col">
+      <span className="text-[11px] font-semibold tracking-wide text-texto-suave uppercase">
+        {titulo}
+        <span className="sr-only">: </span>
+      </span>
+      <span className="font-medium text-texto">{valor}</span>
+    </p>
   )
 }

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
 import type { CasoIncidencia } from '../../types/incidencias'
-import { describirEvento, horaActual, restarDias, validarCaso } from './reglas'
+import { coincide, describirEvento, horaActual, restarDias, validarCaso } from './reglas'
 
 const CASO: CasoIncidencia = {
   estudiantes: ['e-1'],
@@ -47,5 +47,21 @@ describe('reglas de incidencias', () => {
         creado_en: '2026-10-22T15:00:00Z',
       }),
     ).toBe('Auxiliar Uno la reasignó a Auxiliar Dos.')
+  })
+})
+
+describe('buscar incidencias (maqueta del 10-11-2026)', () => {
+  const incidencia = {
+    estudiantes: [{ id: 'e', codigo: 'EST-1', apellidos: 'Peña Ríos', nombres: 'José' }],
+    curso: 'Matemática',
+    observacion: 'No se encuentra en el aula.',
+  }
+  test('busca en estudiantes, curso y observación, sin importar tildes ni mayúsculas', () => {
+    expect(coincide(incidencia, 'pena')).toBe(true)
+    expect(coincide(incidencia, 'JOSE')).toBe(true)
+    expect(coincide(incidencia, 'matematica')).toBe(true)
+    expect(coincide(incidencia, 'en el aula')).toBe(true)
+    expect(coincide(incidencia, 'tardanza')).toBe(false)
+    expect(coincide(incidencia, '  ')).toBe(true)
   })
 })

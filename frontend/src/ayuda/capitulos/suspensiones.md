@@ -13,14 +13,15 @@ administrador.
 
 ## Paso a paso
 
-1. Busca al estudiante (o entra desde su **ficha**).
-2. Toca **Registrar suspensión** e indica **Desde**, **Hasta**, el **Motivo** y la
+1. Al entrar ves a quiénes **rige una suspensión** en la fecha elegida (hoy, de inicio), con
+   filtro por **Aula**. Es la misma lista de la caja **Suspendidos hoy** de Inicio.
+2. Toca **Registrar suspensión**, elige el **Aula** y toca al estudiante (o escribe su nombre o
+   ID); también se registra desde su **ficha**. Indica **Desde**, **Hasta**, el **Motivo** y la
    **Referencia** (n.º de resolución o acta).
 3. Durante la suspensión, en los días exigibles sin ingreso: **J** si hay justificación válida;
    si no, **F** al cierre. La justificación no levanta la suspensión.
 4. Si termina antes, el administrador la **levanta**; si un día concreto debe asistir, **autoriza
-   una excepción**.
-5. **Suspendidos hoy** (caja de Inicio) lista a quiénes rige ese día.
+   una excepción**. Las dos cosas se hacen en la **ficha** (su nombre en la lista).
 
 ## Qué significa cada estado
 

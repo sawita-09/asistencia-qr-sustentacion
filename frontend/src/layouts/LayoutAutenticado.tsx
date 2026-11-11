@@ -1,5 +1,5 @@
-import { ChevronsLeft, ChevronsRight, IdCard, LogOut, Menu, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { ChevronDown, ChevronsLeft, ChevronsRight, IdCard, LogOut, Menu, X } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 
 import { tieneAlgunRol, useCuenta, useSesion, useSinConexion } from '../auth/contexto'
@@ -13,7 +13,7 @@ import { servicioCorrecciones } from '../services/correcciones'
 import { servicioIncidencias } from '../services/incidencias'
 import { servicioVinculos } from '../services/vinculos'
 import { ETIQUETA_ROL } from '../types/acceso'
-import { GRUPOS_MENU } from './menu'
+import { entradaActual, esSubmenu, menuPara, type ElementoMenu, type Submenu } from './menu'
 import { PanelAvisos } from './PanelAvisos'
 
 const CLAVE_CONTRAIDO = 'menu-contraido'
@@ -41,10 +41,15 @@ export function LayoutAutenticado() {
   const [menuAbierto, setMenuAbierto] = useState(false)
   // En la computadora el menú se puede contraer a solo iconos; se recuerda en este equipo.
   const [contraido, setContraido] = useState(leerContraido)
-  const grupos = GRUPOS_MENU.map((g) => ({
-    ...g,
-    elementos: g.elementos.filter((e) => tieneAlgunRol(cuenta.roles, e.roles)),
-  })).filter((g) => g.elementos.length > 0)
+  const secciones = menuPara((roles) => tieneAlgunRol(cuenta.roles, roles))
+  // Submenús desplegados a mano (W15). El de la pantalla actual se despliega solo.
+  const [desplegados, setDesplegados] = useState<ReadonlySet<string>>(() => new Set())
+  // El recorrido guiado despliega el submenú de la entrada que señala (`menu:<ruta>`).
+  const [rutaSenalada, setRutaSenalada] = useState<string | null>(null)
+  const alNecesitarMenu = useCallback((abierto: boolean, ancla?: string) => {
+    setMenuAbierto(abierto)
+    setRutaSenalada(abierto && ancla?.startsWith('menu:') ? ancla.slice('menu:'.length) : null)
+  }, [])
   // N-93: incidencias que el auxiliar puede asumir; se revisa al cambiar de pantalla y, como
   // los demás contadores, cada minuto en silencio (W21).
   const esAuxiliar = tieneAlgunRol(cuenta.roles, ['AUXILIAR']) && !sinConexion
@@ -85,6 +90,8 @@ export function LayoutAutenticado() {
     casos: casos.datos?.abiertos ?? 0,
     alertas: alertas.datos?.abiertas ?? 0,
   }
+  const numeroDe = (elemento: ElementoMenu) =>
+    elemento.contador ? contadores[elemento.contador] : 0
   const SENTIDO_CONTADOR = {
     incidencias: 'por asumir',
     vinculos: 'pendientes',
@@ -168,71 +175,53 @@ export function LayoutAutenticado() {
           </button>
         </div>
 
-        <nav aria-label="Principal" className="flex flex-1 flex-col gap-3">
-          {grupos.map((grupo) => (
-            <div
-              key={grupo.titulo ?? grupo.elementos[0]?.ruta}
-              className={grupo.titulo ? `rounded-xl bg-fondo p-2 ${contraido ? 'md:p-1' : ''}` : ''}
-            >
-              {grupo.titulo ? (
+        <nav aria-label="Principal" className="flex flex-1 flex-col gap-4">
+          {secciones.map((seccion) => (
+            <div key={seccion.titulo ?? entradaClave(seccion.entradas[0])}>
+              {seccion.titulo ? (
                 <p
-                  className={`px-2 pt-1 pb-1.5 text-[11px] font-semibold tracking-wide text-texto-suave uppercase ${soloAbierto}`}
+                  className={`px-3 pb-1.5 text-[11px] font-semibold tracking-wide text-texto-suave uppercase ${soloAbierto}`}
                 >
-                  {grupo.titulo}
+                  {seccion.titulo}
                 </p>
               ) : null}
               <ul className="flex flex-col gap-0.5">
-                {grupo.elementos.map(({ ruta, texto, Icono, activoEn, contador }) => {
-                  const numero = contador ? contadores[contador] : 0
-                  return (
-                    <li key={ruta}>
-                      <NavLink
-                        to={ruta}
-                        end={ruta === '/'}
-                        data-ayuda={`menu:${ruta}`}
-                        title={
-                          contraido ? (numero > 0 ? `${texto} (${numero})` : texto) : undefined
+                {seccion.entradas.map((entrada) =>
+                  esSubmenu(entrada) ? (
+                    <li key={entrada.titulo}>
+                      <GrupoDelMenu
+                        grupo={entrada}
+                        ruta={ubicacion.pathname}
+                        contraido={contraido}
+                        desplegado={
+                          entrada.elementos.some((e) => e.ruta === rutaSenalada) ||
+                          desplegados.has(entrada.titulo) ||
+                          entrada.elementos.some((e) => entradaActual(e, ubicacion.pathname))
                         }
-                        className={({ isActive }) =>
-                          `flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-sm ${
-                            contraido ? 'md:justify-center md:px-0' : ''
-                          } ${
-                            isActive || activoEn?.includes(ubicacion.pathname)
-                              ? 'bg-primario font-semibold text-sobre-primario'
-                              : 'text-texto hover:bg-primario-suave'
-                          }`
+                        alAlternar={() =>
+                          setDesplegados((previos) => {
+                            const nuevos = new Set(previos)
+                            if (nuevos.has(entrada.titulo)) nuevos.delete(entrada.titulo)
+                            else nuevos.add(entrada.titulo)
+                            return nuevos
+                          })
                         }
-                      >
-                        {({ isActive: actual }) => {
-                          const isActive = actual || Boolean(activoEn?.includes(ubicacion.pathname))
-                          return (
-                            <>
-                              <Icono className="size-4 shrink-0" aria-hidden="true" />
-                              <span className={`flex-1 ${textoOculto}`}>{texto}</span>
-                              {numero > 0 ? (
-                                <span
-                                  className={`rounded-full bg-acento-amarillo px-2 text-xs font-semibold text-texto ${soloAbierto}`}
-                                >
-                                  {numero}
-                                  <span className="sr-only">
-                                    {' '}
-                                    {contador ? SENTIDO_CONTADOR[contador] : ''}
-                                  </span>
-                                </span>
-                              ) : null}
-                              {isActive ? (
-                                <span
-                                  aria-hidden="true"
-                                  className={`size-2 rounded-full bg-acento-amarillo ${soloAbierto}`}
-                                />
-                              ) : null}
-                            </>
-                          )
-                        }}
-                      </NavLink>
+                        numeroDe={numeroDe}
+                        sentido={SENTIDO_CONTADOR}
+                      />
                     </li>
-                  )
-                })}
+                  ) : (
+                    <li key={entrada.ruta}>
+                      <EnlaceDelMenu
+                        elemento={entrada}
+                        ruta={ubicacion.pathname}
+                        contraido={contraido}
+                        numero={numeroDe(entrada)}
+                        sentido={entrada.contador ? SENTIDO_CONTADOR[entrada.contador] : ''}
+                      />
+                    </li>
+                  ),
+                )}
               </ul>
             </div>
           ))}
@@ -344,7 +333,7 @@ export function LayoutAutenticado() {
           <Outlet />
         </main>
         {/* Recorrido guiado al primer ingreso (N-188); en el celular abre el menú para señalarlo. */}
-        <RecorridosDeCuenta cuenta={cuenta} rutaInicio="/" alNecesitarMenu={setMenuAbierto} />
+        <RecorridosDeCuenta cuenta={cuenta} rutaInicio="/" alNecesitarMenu={alNecesitarMenu} />
 
         {/* Pie común: siempre al fondo, aunque el contenido sea corto. */}
         <footer className="flex flex-col gap-1 border-t border-borde px-4 py-3 text-xs text-texto-suave sm:flex-row sm:items-center sm:justify-between md:px-8">
@@ -356,5 +345,163 @@ export function LayoutAutenticado() {
         </footer>
       </div>
     </div>
+  )
+}
+
+const entradaClave = (entrada: ElementoMenu | Submenu | undefined) =>
+  entrada ? ('ruta' in entrada ? entrada.ruta : entrada.titulo) : ''
+
+type Sentidos = Record<NonNullable<ElementoMenu['contador']>, string>
+
+function Contador({
+  numero,
+  sentido,
+  oculto,
+}: {
+  numero: number
+  sentido: string
+  oculto: string
+}) {
+  if (numero <= 0) return null
+  return (
+    <span
+      className={`rounded-full bg-acento-amarillo px-2 text-xs font-semibold text-texto ${oculto}`}
+    >
+      {numero}
+      <span className="sr-only"> {sentido}</span>
+    </span>
+  )
+}
+
+/** Enlace del menú: suelto (con icono) o dentro de un submenú (con sangría, sin icono). */
+function EnlaceDelMenu({
+  elemento,
+  ruta,
+  contraido,
+  numero,
+  sentido,
+  enGrupo = false,
+}: {
+  elemento: ElementoMenu
+  ruta: string
+  contraido: boolean
+  numero: number
+  sentido: string
+  enGrupo?: boolean
+}) {
+  const { ruta: destino, texto, Icono } = elemento
+  const actual = entradaActual(elemento, ruta)
+  const soloAbierto = contraido ? 'md:hidden' : ''
+  const textoOculto = contraido ? 'md:sr-only' : ''
+  // Contraído (solo iconos), las pantallas de un submenú se ven como iconos sueltos.
+  const conIcono = !enGrupo || contraido
+  return (
+    <NavLink
+      to={destino}
+      end={destino === '/'}
+      data-ayuda={`menu:${destino}`}
+      aria-current={actual ? 'page' : undefined}
+      title={contraido ? (numero > 0 ? `${texto} (${numero})` : texto) : undefined}
+      className={`flex items-center gap-2.5 rounded-lg text-sm ${
+        enGrupo ? 'min-h-9 pr-3 pl-3' : 'min-h-10 px-3'
+      } ${contraido ? 'md:justify-center md:px-0' : ''} ${
+        actual
+          ? 'bg-primario font-semibold text-sobre-primario'
+          : 'text-texto hover:bg-primario-suave'
+      }`}
+    >
+      {conIcono ? (
+        <Icono
+          className={`size-4 shrink-0 ${enGrupo ? 'hidden md:block' : ''} ${
+            enGrupo && !contraido ? 'md:hidden' : ''
+          }`}
+          aria-hidden="true"
+        />
+      ) : null}
+      <span className={`flex-1 ${textoOculto}`}>{texto}</span>
+      <Contador numero={numero} sentido={sentido} oculto={soloAbierto} />
+      {actual ? (
+        <span
+          aria-hidden="true"
+          className={`size-2 rounded-full bg-acento-amarillo ${soloAbierto}`}
+        />
+      ) : null}
+    </NavLink>
+  )
+}
+
+/**
+ * Submenú desplegable (W15). El botón muestra la suma de sus contadores; contraído el menú,
+ * el botón se oculta y sus pantallas se ven como iconos.
+ */
+function GrupoDelMenu({
+  grupo,
+  ruta,
+  contraido,
+  desplegado,
+  alAlternar,
+  numeroDe,
+  sentido,
+}: {
+  grupo: Submenu
+  ruta: string
+  contraido: boolean
+  desplegado: boolean
+  alAlternar: () => void
+  numeroDe: (elemento: ElementoMenu) => number
+  sentido: Sentidos
+}) {
+  const id = `submenu-${grupo.titulo.toLowerCase().replace(/[^a-z]+/g, '-')}`
+  const total = grupo.elementos.reduce((suma, e) => suma + numeroDe(e), 0)
+  const contieneActual = grupo.elementos.some((e) => entradaActual(e, ruta))
+  const { Icono } = grupo
+  return (
+    <>
+      <button
+        type="button"
+        onClick={alAlternar}
+        aria-expanded={desplegado}
+        aria-controls={id}
+        className={`flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm hover:bg-primario-suave ${
+          contieneActual ? 'font-semibold text-primario' : 'text-texto'
+        } ${contraido ? 'md:hidden' : ''}`}
+      >
+        <Icono className="size-4 shrink-0" aria-hidden="true" />
+        <span className="flex-1">{grupo.titulo}</span>
+        {total > 0 ? (
+          <span className="rounded-full bg-acento-amarillo px-2 text-xs font-semibold text-texto">
+            {total}
+            <span className="sr-only"> por atender</span>
+          </span>
+        ) : null}
+        <ChevronDown
+          className={`size-4 shrink-0 text-texto-suave transition-transform motion-reduce:transition-none ${
+            desplegado ? 'rotate-180' : ''
+          }`}
+          aria-hidden="true"
+        />
+      </button>
+      <ul
+        id={id}
+        aria-label={grupo.titulo}
+        hidden={!desplegado && !contraido}
+        className={`mt-0.5 flex flex-col gap-0.5 ${
+          contraido ? 'md:ml-0 md:border-l-0 md:pl-0' : ''
+        } ml-5 border-l border-borde pl-2 ${!desplegado && contraido ? 'max-md:hidden' : ''}`}
+      >
+        {grupo.elementos.map((elemento) => (
+          <li key={elemento.ruta}>
+            <EnlaceDelMenu
+              elemento={elemento}
+              ruta={ruta}
+              contraido={contraido}
+              numero={numeroDe(elemento)}
+              sentido={elemento.contador ? sentido[elemento.contador] : ''}
+              enGrupo
+            />
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }

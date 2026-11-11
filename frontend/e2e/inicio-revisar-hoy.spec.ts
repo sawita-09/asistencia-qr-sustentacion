@@ -66,7 +66,7 @@ test.describe.serial('Inicio: para revisar hoy (F13c-2)', () => {
     await expect(recientes).toContainText('2.º A')
 
     await suspendidos.click()
-    await expect(page.getByRole('heading', { name: 'Suspendidos' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Suspensiones' })).toBeVisible()
     const fila = page.getByRole('row', { name: new RegExp(`${APELLIDOS}, Tomás`) })
     await expect(fila).toContainText('Acta E2E Inicio')
     await fila.getByRole('link', { name: `${APELLIDOS}, Tomás` }).click()
@@ -74,7 +74,7 @@ test.describe.serial('Inicio: para revisar hoy (F13c-2)', () => {
 
     await page.goto('/')
     await page.getByRole('link', { name: 'Ver todas' }).click()
-    await expect(page.getByRole('heading', { name: 'Todas las justificaciones' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Justificaciones' })).toBeVisible()
     await page.getByLabel('Aula').selectOption({ label: '1.º A' })
     await expect(page.getByRole('row', { name: new RegExp(APELLIDOS) })).toHaveCount(0)
     await page.getByLabel('Aula').selectOption({ label: '2.º A' })

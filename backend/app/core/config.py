@@ -33,6 +33,12 @@ class Settings(BaseSettings):
     # Para desarrollo local sirve la clave de prueba de Cloudflare que siempre aprueba.
     turnstile_secret_key: SecretStr = SecretStr("")
 
+    # Secreto compartido con la función de Cloudflare Pages (hallazgo P1). Con él, la API solo
+    # cree la IP que manda el sitio (X-Cliente-IP) si llega también X-Proxy-Secreto; quien llame
+    # a Render directamente no puede inventar su IP para esquivar el límite del registro de
+    # familias (N-112). Vacío: se cree la cabecera, como antes (desarrollo y pruebas).
+    proxy_secreto: SecretStr = SecretStr("")
+
     # Clave pública VAPID de los avisos Web Push (F11e). Es pública: el navegador la usa
     # para suscribirse. Sin ella, los avisos figuran como no disponibles (como N-119).
     vapid_public_key: str = ""

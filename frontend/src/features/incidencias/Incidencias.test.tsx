@@ -154,7 +154,7 @@ describe('IncidenciasPage', () => {
       .mockResolvedValue({ ...INCIDENCIA, estado: 'EN_ATENCION' })
     renderizarAutenticado(<IncidenciasPage />, como(['AUXILIAR']))
 
-    expect(await screen.findByText('Reporta: Docente Uno')).toBeInTheDocument()
+    expect(await screen.findByRole('listitem')).toHaveTextContent('Reporta: Docente Uno')
     expect(screen.queryByRole('button', { name: 'Reportar incidencia' })).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Asumir' }))
     const dialogo = screen.getByRole('dialog', { name: 'Asumir la incidencia' })

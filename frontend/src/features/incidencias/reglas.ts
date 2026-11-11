@@ -3,7 +3,12 @@
  * la aplica el servidor (N-84 a N-96); aquí solo se evita enviar lo que de
  * seguro se rechazará y se explica el historial.
  */
-import type { CasoIncidencia, EstadoIncidencia, EventoIncidencia } from '../../types/incidencias'
+import type {
+  CasoIncidencia,
+  EstadoIncidencia,
+  EventoIncidencia,
+  Incidencia,
+} from '../../types/incidencias'
 
 export const TONO_ESTADO: Record<EstadoIncidencia, 'aviso' | 'primario' | 'exito' | 'neutro'> = {
   PENDIENTE: 'aviso',
@@ -75,3 +80,30 @@ export function describirEvento(evento: EventoIncidencia): string {
       return `${quien} la canceló.`
   }
 }
+
+/** ¿La incidencia menciona ese texto en sus estudiantes, curso u observación? */
+export function coincide(
+  incidencia: {
+    estudiantes: readonly Pick<Incidencia['estudiantes'][number], 'apellidos' | 'nombres'>[]
+    curso: string
+    observacion: string
+  },
+  texto: string,
+): boolean {
+  const buscado = normalizar(texto)
+  if (!buscado) return true
+  return normalizar(
+    [
+      ...incidencia.estudiantes.map((e) => `${e.apellidos} ${e.nombres}`),
+      incidencia.curso,
+      incidencia.observacion,
+    ].join(' '),
+  ).includes(buscado)
+}
+
+const normalizar = (texto: string) =>
+  texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()

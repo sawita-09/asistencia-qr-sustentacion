@@ -3,12 +3,11 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { servicioCorrecciones } from '../../services/correcciones'
-import { servicioEstudiantes } from '../../services/estudiantes'
 import type { Suspension } from '../../types/correcciones'
 import type { CuentaActual } from '../../types/acceso'
 import { hoyIso } from '../organizacion/formato'
 import { ADMIN, renderizarAutenticado } from '../organizacion/pruebas'
-import { SuspensionesPage } from './SuspensionesPage'
+import { PanelSuspensiones } from './PanelSuspensiones'
 
 const ESTUDIANTE = {
   id: 'e-1',
@@ -42,21 +41,14 @@ const SUSPENSION: Suspension = {
 }
 
 async function elegirEstudiante(cuenta: CuentaActual = ADMIN) {
-  vi.spyOn(servicioEstudiantes, 'buscar').mockResolvedValue({
-    total: 1,
-    limite: 8,
-    desplazamiento: 0,
-    fecha: HOY,
-    filas: [ESTUDIANTE],
-  })
-  renderizarAutenticado(<SuspensionesPage />, cuenta)
-  await userEvent.type(screen.getByLabelText('Estudiante'), 'qui')
-  await userEvent.click(await screen.findByRole('button', { name: /Quispe, Ana/ }))
+  // El panel es el de la ficha: la pantalla con buscador se retiró (W15).
+  renderizarAutenticado(<PanelSuspensiones estudiante={ESTUDIANTE} />, cuenta)
+  await screen.findByRole('button', { name: /Registrar/ })
 }
 
 afterEach(() => vi.restoreAllMocks())
 
-describe('SuspensionesPage', () => {
+describe('PanelSuspensiones', () => {
   test('el auxiliar registra una suspensión y se le avisa del caso en revisión', async () => {
     vi.spyOn(servicioCorrecciones, 'suspensiones').mockResolvedValue([])
     const suspender = vi.spyOn(servicioCorrecciones, 'suspender').mockResolvedValue({
@@ -108,32 +100,5 @@ describe('SuspensionesPage', () => {
 
     expect(levantar).toHaveBeenCalledWith(expect.any(String), 's-1', HOY, 'Apelación aceptada')
     expect(await screen.findByText('Suspensión levantada.')).toBeInTheDocument()
-  })
-})
-
-describe('Suspensiones con el estudiante ya elegido (N-178)', () => {
-  test('llega desde la ficha con «?estudiante=»', async () => {
-    vi.spyOn(servicioEstudiantes, 'obtener').mockResolvedValue({
-      id: 'e-9',
-      codigo: 'EST-000009',
-      apellidos: 'Zapata',
-      nombres: 'Elena',
-      aula: null,
-      proxima_aula: null,
-      fecha_nacimiento: null,
-      documento: null,
-      creado_en: null,
-      documentos: null,
-      asignaciones: null,
-      casos_abiertos: 0,
-    })
-    const lista = vi.spyOn(servicioCorrecciones, 'suspensiones').mockResolvedValue([])
-    renderizarAutenticado(
-      <SuspensionesPage />,
-      undefined,
-      '/asistencia/suspensiones?estudiante=e-9',
-    )
-    expect(await screen.findByText('Zapata, Elena')).toBeInTheDocument()
-    expect(lista.mock.calls[0]![0]).toBe('e-9')
   })
 })

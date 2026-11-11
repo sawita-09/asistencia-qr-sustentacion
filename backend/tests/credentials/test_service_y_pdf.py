@@ -57,6 +57,10 @@ def test_pdf_nueve_por_hoja_con_nombre_codigo_y_sin_datos_prohibidos() -> None:
     assert "ANA LUCÍA" in texto
     assert "ALFONSO" in texto
     assert "20/10/2026" in texto
+    # N-209: diseño de la maqueta del 10-11-2026.
+    assert "CARNET ESTUDIANTIL" in texto
+    assert "CÓDIGO DE ESTUDIANTE" in texto
+    assert "VERIFICACIÓN DEL CARNET" in texto
     # RF-QR-02: ni grado, ni sección, ni DNI; el token no va impreso en texto, solo en el QR.
     assert "DNI" not in texto
     assert "A" * LONGITUD_TOKEN not in texto

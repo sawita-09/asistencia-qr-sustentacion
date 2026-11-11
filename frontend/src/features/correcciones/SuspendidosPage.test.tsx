@@ -9,34 +9,34 @@ import { SuspendidosPage } from './SuspendidosPage'
 
 const hoy = hoyIso()
 
+const FILA = {
+  id: 'sus-1',
+  estudiante_id: 'e-1',
+  desde: hoy,
+  hasta: hoy,
+  hasta_efectivo: hoy,
+  referencia: 'Resolución 12',
+  motivo: 'Falta grave',
+  creada_en: '2026-10-20T13:00:00Z',
+  creada_por: 'Luis Benites',
+  levantada_desde: null,
+  levantada_en: null,
+  motivo_levantamiento: null,
+  excepciones: [],
+  estudiante: {
+    id: 'e-1',
+    codigo: 'EST-000001',
+    apellidos: 'Quispe',
+    nombres: 'Ana',
+    aula: '1.º A',
+  },
+}
+
 beforeEach(() => {
   vi.spyOn(servicioCorrecciones, 'suspensionesVigentes').mockResolvedValue({
     fecha: hoy,
     total: 1,
-    filas: [
-      {
-        id: 'sus-1',
-        estudiante_id: 'e-1',
-        desde: hoy,
-        hasta: hoy,
-        hasta_efectivo: hoy,
-        referencia: 'Resolución 12',
-        motivo: 'Falta grave',
-        creada_en: '2026-10-20T13:00:00Z',
-        creada_por: 'Luis Benites',
-        levantada_desde: null,
-        levantada_en: null,
-        motivo_levantamiento: null,
-        excepciones: [],
-        estudiante: {
-          id: 'e-1',
-          codigo: 'EST-000001',
-          apellidos: 'Quispe',
-          nombres: 'Ana',
-          aula: '1.º A',
-        },
-      },
-    ],
+    filas: [FILA],
   })
 })
 afterEach(() => vi.restoreAllMocks())
@@ -58,5 +58,34 @@ describe('SuspendidosPage (N-180)', () => {
       '2026-10-05',
       expect.anything(),
     )
+  })
+
+  test('filtra por aula entre las aulas de la lista (W15)', async () => {
+    vi.mocked(servicioCorrecciones.suspensionesVigentes).mockResolvedValue({
+      fecha: hoy,
+      total: 2,
+      filas: [
+        { ...FILA, id: 'sus-1' },
+        {
+          ...FILA,
+          id: 'sus-2',
+          estudiante_id: 'e-2',
+          estudiante: {
+            id: 'e-2',
+            codigo: 'EST-000002',
+            apellidos: 'Rojas',
+            nombres: 'Juan',
+            aula: '2.º B',
+          },
+        },
+      ],
+    })
+    renderizarAutenticado(<SuspendidosPage />)
+    expect(await screen.findByRole('row', { name: /Rojas, Juan/ })).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Aula'), { target: { value: '1.º A' } })
+
+    expect(screen.getByRole('row', { name: /Quispe, Ana/ })).toBeInTheDocument()
+    expect(screen.queryByRole('row', { name: /Rojas, Juan/ })).toBeNull()
   })
 })

@@ -10,6 +10,8 @@ editar ni borrar: es la evidencia de lo ocurrido.
 
 Administrador (todo) y auxiliar (solo lo que hizo él, también desde «Mi ficha»).
 
+Se abre desde **Reportes → Actividad → Ver auditoría** o desde «Mi ficha».
+
 ## Paso a paso
 
 1. En **Filtros**, elige el **Tema** (asistencia, estudiantes, personal, organización, familia…),

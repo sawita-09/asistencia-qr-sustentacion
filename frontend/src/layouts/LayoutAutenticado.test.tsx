@@ -14,7 +14,11 @@ import { servicioMensual } from '../services/mensual'
 import { servicioVinculos } from '../services/vinculos'
 import { LayoutAutenticado } from './LayoutAutenticado'
 
-function como(roles: RolPersonal[], estado: 'autenticado' | 'sin_conexion' = 'autenticado') {
+function como(
+  roles: RolPersonal[],
+  estado: 'autenticado' | 'sin_conexion' = 'autenticado',
+  ruta = '/estudiantes',
+) {
   const valor: ValorSesion = {
     sesion: { estado, cuenta: { ...ADMIN, roles } },
     ingresar: vi.fn(),
@@ -24,7 +28,7 @@ function como(roles: RolPersonal[], estado: 'autenticado' | 'sin_conexion' = 'au
   }
   return render(
     <ContextoSesion.Provider value={valor}>
-      <MemoryRouter initialEntries={['/estudiantes']}>
+      <MemoryRouter initialEntries={[ruta]}>
         <Routes>
           <Route element={<LayoutAutenticado />}>
             <Route path="*" element={<p>Contenido</p>} />
@@ -35,10 +39,16 @@ function como(roles: RolPersonal[], estado: 'autenticado' | 'sin_conexion' = 'au
   )
 }
 
+const menu = () => within(screen.getByRole('navigation', { name: 'Principal' }))
+/** Todos los enlaces del menú, también los de submenús plegados (siguen en el documento). */
 const enlaces = () =>
-  within(screen.getByRole('navigation', { name: 'Principal' }))
-    .getAllByRole('link')
+  menu()
+    .getAllByRole('link', { hidden: true })
     .map((enlace) => enlace.textContent)
+const submenus = () =>
+  menu()
+    .getAllByRole('button')
+    .map((boton) => boton.textContent)
 
 describe('LayoutAutenticado', () => {
   afterEach(() => {
@@ -46,9 +56,16 @@ describe('LayoutAutenticado', () => {
     localStorage.clear()
   })
 
-  test('el administrador ve todos los grupos del menú', () => {
+  test('el administrador ve todos los grupos del menú, agrupados en submenús (W15)', () => {
     como(['ADMIN'])
 
+    expect(submenus()).toEqual([
+      'Control diario',
+      'Seguimiento',
+      'Cierres y correcciones',
+      'Reportes',
+      'Comunidad educativa',
+    ])
     expect(enlaces()).toEqual([
       'Inicio',
       'Incidencias',
@@ -56,18 +73,17 @@ describe('LayoutAutenticado', () => {
       'Registro manual',
       'Movimientos',
       'Pendientes de salida',
-      'Cierre del día',
-      'Cierre mensual',
-      'Corregir asistencia',
+      'Relación diaria',
       'Justificaciones',
       'Suspensiones',
       'Casos en revisión',
       'Alertas de asistencia',
-      'Relación diaria',
+      'Cierre del día',
+      'Corregir asistencia',
+      'Cierre mensual',
       'Reporte mensual',
       'Estadísticas',
       'Actividad',
-      'Auditoría',
       'Estudiantes',
       'Carnets QR',
       'Solicitudes de apoderados',
@@ -77,25 +93,72 @@ describe('LayoutAutenticado', () => {
       'Mi familia',
       'Ayuda',
     ])
+    // W18: «Auditoría» se abre desde «Actividad», no desde el menú.
+    expect(menu().queryByRole('link', { name: 'Auditoría', hidden: true })).toBeNull()
+    expect(screen.getByText('Asistencia')).toBeInTheDocument()
+    expect(screen.getByText('Gestión')).toBeInTheDocument()
     // Organización escolar e institución van dentro de Configuración (submenú propio).
     expect(screen.queryByText('Organización escolar')).toBeNull()
   })
 
-  test('el docente solo ve lo suyo y no aparecen grupos vacíos', () => {
+  test('el submenú de la pantalla actual viene desplegado; los demás se despliegan al tocarlos', async () => {
+    const usuario = userEvent.setup()
+    como(['AUXILIAR'])
+
+    // La pantalla de prueba es /estudiantes: su grupo está desplegado.
+    expect(menu().getByRole('button', { name: 'Comunidad educativa' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    expect(menu().getByRole('link', { name: 'Estudiantes' })).toBeVisible()
+    const control = menu().getByRole('button', { name: 'Control diario' })
+    expect(control).toHaveAttribute('aria-expanded', 'false')
+    expect(menu().queryByRole('link', { name: 'Escáner' })).toBeNull()
+
+    await usuario.click(control)
+    expect(control).toHaveAttribute('aria-expanded', 'true')
+    expect(menu().getByRole('link', { name: 'Escáner' })).toBeVisible()
+
+    await usuario.click(control)
+    expect(menu().queryByRole('link', { name: 'Escáner' })).toBeNull()
+  })
+
+  test('el recorrido guiado despliega solo el submenú de la entrada que señala', async () => {
+    localStorage.clear()
+    como(['AUXILIAR'], 'autenticado', '/')
+
+    const recorrido = await screen.findByRole('dialog', { name: 'Recorrido guiado' })
+    const usuario = userEvent.setup()
+    // Paso 1: Inicio (suelta). Paso 2: Escáner, dentro de «Control diario».
+    await usuario.click(within(recorrido).getByRole('button', { name: 'Siguiente' }))
+    expect(menu().getByRole('button', { name: 'Control diario' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    expect(menu().getByRole('link', { name: 'Escáner' })).toHaveAttribute('data-ayuda-actual', '')
+    expect(menu().getByRole('button', { name: 'Comunidad educativa' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+  })
+
+  test('el docente solo ve lo suyo: un grupo de una sola pantalla va como enlace directo', () => {
     como(['DOCENTE'])
 
     // Estadísticas: el tutor ve las de sus tutorías (Base §5).
     expect(enlaces()).toEqual([
       'Inicio',
       'Incidencias',
-      'Alertas de asistencia',
       'Relación diaria',
+      'Alertas de asistencia',
       'Estadísticas',
       'Estudiantes',
       'Carnets QR',
       'Mi familia',
       'Ayuda',
     ])
+    expect(submenus()).toEqual(['Comunidad educativa'])
+    expect(menu().getByRole('link', { name: 'Relación diaria' })).toBeVisible()
     expect(screen.queryByText('Organización escolar')).toBeNull()
     expect(screen.queryByText('Configuración')).toBeNull()
   })
@@ -145,10 +208,16 @@ describe('LayoutAutenticado', () => {
       desplazamiento: 0,
       filas: [],
     })
+    const usuario = userEvent.setup()
     como(['AUXILIAR'])
 
+    // Plegado, el submenú «Seguimiento» muestra la suma de lo que hay por atender.
+    const grupo = menu().getByRole('button', { name: /Seguimiento/ })
+    expect(await within(grupo).findByText('4')).toBeInTheDocument()
+    expect(grupo).toHaveTextContent('4 por atender')
+    await usuario.click(grupo)
     const enlace = screen.getByRole('link', { name: /Casos en revisión/ })
-    expect(await within(enlace).findByText('4')).toBeInTheDocument()
+    expect(within(enlace).getByText('4')).toBeInTheDocument()
     expect(enlace).toHaveTextContent('4 abiertos')
   })
 
@@ -160,7 +229,7 @@ describe('LayoutAutenticado', () => {
       desplazamiento: 0,
       filas: [],
     })
-    como(['ADMIN'])
+    como(['ADMIN'], undefined, '/asistencia/alertas')
 
     const enlace = screen.getByRole('link', { name: /Alertas de asistencia/ })
     expect(await within(enlace).findByText('5')).toBeInTheDocument()

@@ -199,7 +199,12 @@ La usuaria pidió estos ajustes; se hacen en `fase-16/w15-ajustes-piloto`.
 | W12 | **Hecho** en `fase-16/w2-demo`: `supabase/demo/` (semilla, script y nómina de demostración) |
 | W13 | **Hecho** en `fase-16/w13-api-despertando` (proxy, con prueba) |
 | W14 | **Hecho** en `fase-16/w14-demo-laptop` y `fase-16/w14-familia-portal` |
-| W15 a W19 | Pendientes en `fase-16/w15-ajustes-piloto`: esperan las maquetas de la usuaria (W16 y W18, además, una decisión) |
+| W15 | **Hecho** (cambiado por la usuaria el 10-11): el menú se agrupa en submenús según sus maquetas y Justificaciones y Suspensiones quedan dentro de «Seguimiento»; al entrar abren su **lista** (con filtro por aula) y se registra eligiendo al estudiante por aula. Las pantallas con solo buscador se retiraron |
+| W16 | **Hecho**: Corregir asistencia abre con la lista del día (fecha, aula o grado), filtro por estado que empieza en «Por revisar», y «Corregir» o «Justificar» en cada fila |
+| W17 | **Hecho**: filtro por estado en pantalla en la Relación diaria |
+| W18 | **Hecho**: Auditoría fuera del menú, «Ver auditoría» en Actividad |
+| W19 | **Hecho**: «Seleccionar toda el aula» y «Reponer y emitir» con selección mixta (el servidor ya lo admitía) |
+| Maquetas | Escáner, Incidencias y Alertas rediseñados según las maquetas de la usuaria (10-11) |
 | W20 | **Hecho** en `fase-16/w15-ajustes-piloto`: `fechaTecleada.ts` en `Campo` y `EntradaFecha`, con pruebas de Vitest y una e2e en Chromium |
 | W21 | **Hecho** en `fase-16/w15-ajustes-piloto`: refresco silencioso cada minuto en `useConsulta` (menú, campana, Inicio, Incidencias, Solicitudes, Mi familia) |
 | D1 a D3 | Respondidas; la ayuda de Bloqueos y de Registro manual se aclaró en F16a |

@@ -3,10 +3,9 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { servicioCorrecciones } from '../../services/correcciones'
-import { servicioEstudiantes } from '../../services/estudiantes'
 import type { Justificacion } from '../../types/correcciones'
 import { renderizarAutenticado } from '../organizacion/pruebas'
-import { JustificacionesPage } from './JustificacionesPage'
+import { PanelJustificaciones } from './PanelJustificaciones'
 
 const ESTUDIANTE = {
   id: 'e-1',
@@ -33,21 +32,14 @@ const JUSTIFICACION: Justificacion = {
 }
 
 async function elegirEstudiante() {
-  vi.spyOn(servicioEstudiantes, 'buscar').mockResolvedValue({
-    total: 1,
-    limite: 8,
-    desplazamiento: 0,
-    fecha: '2026-10-20',
-    filas: [ESTUDIANTE],
-  })
-  renderizarAutenticado(<JustificacionesPage />)
-  await userEvent.type(screen.getByLabelText('Estudiante'), 'qui')
-  await userEvent.click(await screen.findByRole('button', { name: /Quispe, Ana/ }))
+  // El panel es el de la ficha: la pantalla con buscador se retiró (W15).
+  renderizarAutenticado(<PanelJustificaciones estudiante={ESTUDIANTE} />)
+  await screen.findByRole('button', { name: /Registrar/ })
 }
 
 afterEach(() => vi.restoreAllMocks())
 
-describe('JustificacionesPage', () => {
+describe('PanelJustificaciones', () => {
   test('registra un rango (el servidor omite los días sin clases) e informa los omitidos', async () => {
     vi.spyOn(servicioCorrecciones, 'justificaciones').mockResolvedValue([])
     const justificar = vi.spyOn(servicioCorrecciones, 'justificar').mockResolvedValue({
@@ -113,32 +105,5 @@ describe('JustificacionesPage', () => {
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Anular justificación' }))
     expect(anular).toHaveBeenCalledWith(expect.any(String), 'j-1', 'Registrada por error')
     expect(await screen.findByText('Justificación anulada.')).toBeInTheDocument()
-  })
-})
-
-describe('Justificaciones con el estudiante ya elegido (N-178)', () => {
-  test('llega desde la ficha con «?estudiante=»', async () => {
-    vi.spyOn(servicioEstudiantes, 'obtener').mockResolvedValue({
-      id: 'e-9',
-      codigo: 'EST-000009',
-      apellidos: 'Zapata',
-      nombres: 'Elena',
-      aula: null,
-      proxima_aula: null,
-      fecha_nacimiento: null,
-      documento: null,
-      creado_en: null,
-      documentos: null,
-      asignaciones: null,
-      casos_abiertos: 0,
-    })
-    const lista = vi.spyOn(servicioCorrecciones, 'justificaciones').mockResolvedValue([])
-    renderizarAutenticado(
-      <JustificacionesPage />,
-      undefined,
-      '/asistencia/justificaciones?estudiante=e-9',
-    )
-    expect(await screen.findByText('Zapata, Elena')).toBeInTheDocument()
-    expect(lista.mock.calls[0]![0]).toBe('e-9')
   })
 })

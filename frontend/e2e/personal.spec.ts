@@ -1,4 +1,12 @@
-import { cerrarSesion, expect, ingresar, saludo, test, ultimoCorreoPara } from './apoyo'
+import {
+  cerrarSesion,
+  desplegarMenu,
+  expect,
+  ingresar,
+  saludo,
+  test,
+  ultimoCorreoPara,
+} from './apoyo'
 
 test.describe('Invitación durable y activación (RF-ACC-04)', () => {
   test('el administrador invita; la persona activa su cuenta desde el correo e ingresa', async ({
@@ -40,6 +48,7 @@ test.describe('Invitación durable y activación (RF-ACC-04)', () => {
     await page.getByRole('button', { name: 'Activar cuenta' }).click()
     await expect(page.getByRole('heading', { name: saludo('Nuevo') })).toBeVisible()
     const menu = page.getByRole('navigation', { name: 'Principal' })
+    await desplegarMenu(page, 'Control diario')
     await expect(menu.getByRole('link', { name: 'Escáner' })).toBeVisible()
     await expect(menu.getByRole('link', { name: 'Personal' })).toHaveCount(0)
   })

@@ -44,7 +44,9 @@ describe('AlertasPage', () => {
       desplazamiento: 0,
     })
     // Última evaluación, con sus cifras.
-    expect(screen.getByText(/612 estudiantes/)).toBeInTheDocument()
+    const calculo = screen.getByRole('region', { name: 'Estado del cálculo' })
+    expect(within(calculo).getByText('612')).toBeInTheDocument()
+    expect(within(calculo).getByText('Estudiantes evaluados')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Marcar revisada' }))
     const dialogo = screen.getByRole('dialog', { name: 'Marcar la alerta como revisada' })

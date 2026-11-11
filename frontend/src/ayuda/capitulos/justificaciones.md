@@ -13,16 +13,18 @@ Administrador y auxiliar.
 
 ## Paso a paso
 
-1. Busca al estudiante (o entra desde su **ficha**, desde el **registro manual** o desde la caja
-   de Inicio).
-2. Toca **Registrar justificación** e indica **Desde** y **Hasta** (una o varias fechas), el
+1. Al entrar ves la **lista de justificaciones** (vigentes primero), con filtros por estado,
+   fechas y **Aula**. La registrada más recientemente va primero.
+2. Toca **Registrar justificación**, elige el **Aula** y toca al estudiante (o escribe su nombre
+   o ID). También se justifica desde **Corregir asistencia** (botón **Justificar** en quien tiene
+   falta o tardanza), desde su **ficha** y desde el **registro manual**.
+3. Indica **Desde** y **Hasta** (una o varias fechas), el
    **alcance** (**falta**, **tardanza** o **ambas**) y la **Referencia** (n.º de oficio,
    constancia o certificado).
-3. Guarda: las F y T de esas fechas cambian al instante, **sea cual sea su origen** (cierre
+4. Guarda: las F y T de esas fechas cambian al instante, **sea cual sea su origen** (cierre
    diario, manual o regularización).
-4. Para deshacerla, **Anular** con motivo: revierte el efecto.
-5. **Todas las justificaciones** (desde Inicio → Ver todas) lista las últimas registradas, con
-   quién la registró.
+5. Para deshacerla, abre la **ficha** del estudiante (su nombre en la lista) y toca **Anular**
+   con motivo: revierte el efecto.
 
 ## Qué significa cada estado
 

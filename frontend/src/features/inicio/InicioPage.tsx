@@ -1,11 +1,18 @@
 import {
+  ArrowLeftRight,
+  ArrowRight,
+  Backpack,
   Ban,
   Bell,
   CalendarDays,
   ChartColumn,
+  ClipboardPen,
   FileCheck,
   GraduationCap,
   Inbox,
+  ListChecks,
+  MessageSquareWarning,
+  ScanLine,
   Siren,
   UserCheck,
   Users,
@@ -187,7 +194,7 @@ export function InicioPage() {
       <section
         aria-label="Resumen"
         data-ayuda="pantalla:inicio:resumen"
-        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+        className={`grid gap-4 sm:grid-cols-2 ${esAdmin ? 'lg:grid-cols-5' : 'lg:grid-cols-3'}`}
       >
         <TarjetaDato
           titulo={operaAsistencia ? 'Estudiantes matriculados' : 'Estudiantes de tus aulas'}
@@ -252,21 +259,25 @@ export function InicioPage() {
             }
           />
         ) : null}
+        {operaAsistencia ? (
+          <div data-ayuda="pantalla:inicio:revisar" className="flex">
+            <TarjetaDato
+              titulo="Suspendidos hoy"
+              Icono={Ban}
+              ruta="/asistencia/suspensiones"
+              valor={
+                suspendidos.datos ? cifra(suspendidos.datos.total) : sinDato(suspendidos.error)
+              }
+              detalle="Suspensiones que rigen hoy"
+            />
+          </div>
+        ) : null}
       </section>
 
-      {operaAsistencia ? (
-        <section
-          aria-label="Para revisar hoy"
-          data-ayuda="pantalla:inicio:revisar"
-          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
-        >
-          <TarjetaDato
-            titulo="Suspendidos hoy"
-            Icono={Ban}
-            ruta="/asistencia/suspendidos"
-            valor={suspendidos.datos ? cifra(suspendidos.datos.total) : sinDato(suspendidos.error)}
-            detalle="Suspensiones que rigen hoy"
-          />
+      {operaAsistencia &&
+      ((casos.datos && casos.datos.abiertos > 0) ||
+        (alertas.datos && alertas.datos.abiertas > 0)) ? (
+        <section aria-label="Para revisar hoy" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {casos.datos && casos.datos.abiertos > 0 ? (
             <TarjetaDato
               titulo="Casos por revisar"
@@ -288,117 +299,9 @@ export function InicioPage() {
         </section>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_minmax(0,22rem)]">
-        <section
-          aria-labelledby="titulo-avisos-inicio"
-          data-ayuda="pantalla:inicio:avisos"
-          className="flex flex-col gap-3 rounded-xl border border-borde bg-superficie p-4"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <h2
-              id="titulo-avisos-inicio"
-              className="flex items-center gap-2 text-base font-semibold text-texto"
-            >
-              <Bell className="size-4 text-primario" aria-hidden="true" />
-              Últimos avisos
-            </h2>
-            <Link
-              to="/avisos"
-              className="rounded text-sm font-semibold text-primario hover:underline"
-            >
-              Ver todos
-            </Link>
-          </div>
-          {avisos.error ? <p className="text-sm text-peligro">{avisos.error}</p> : null}
-          {!avisos.datos && !avisos.error ? (
-            <p className="text-sm text-texto-suave">Cargando avisos…</p>
-          ) : null}
-          {avisos.datos && avisos.datos.avisos.length === 0 ? (
-            <p className="rounded-lg bg-fondo p-4 text-sm text-texto-suave">
-              No tienes avisos. Aquí aparecerán, por ejemplo, los cierres de mes.
-            </p>
-          ) : null}
-          {avisos.datos && avisos.datos.avisos.length > 0 ? (
-            <ul className="flex flex-col gap-2">
-              {avisos.datos.avisos.slice(0, 4).map((a) => (
-                <li
-                  key={a.id}
-                  className={`rounded-lg border p-3 text-sm ${
-                    a.leido_en ? 'border-borde' : 'border-primario/40 bg-primario-suave'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <p className={a.leido_en ? 'text-texto' : 'font-semibold text-texto'}>
-                      {a.titulo}
-                    </p>
-                    {a.leido_en ? null : (
-                      <span className="shrink-0 rounded bg-primario px-1.5 py-0.5 text-[11px] font-semibold text-sobre-primario">
-                        Nuevo
-                      </span>
-                    )}
-                  </div>
-                  <p className="mt-1 text-xs text-texto-suave">{instanteLegible(a.creado_en)}</p>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </section>
+      <AccesosRapidos accesos={operaAsistencia ? ACCESOS_AUXILIAR : ACCESOS_DOCENTE} />
 
-        {operaAsistencia ? (
-          <section
-            aria-labelledby="titulo-justificaciones-inicio"
-            className="flex flex-col gap-3 rounded-xl border border-borde bg-superficie p-4 lg:col-span-2"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <h2
-                id="titulo-justificaciones-inicio"
-                className="flex items-center gap-2 text-base font-semibold text-texto"
-              >
-                <FileCheck className="size-4 text-primario" aria-hidden="true" />
-                Últimas justificaciones
-              </h2>
-              <Link
-                to="/asistencia/justificaciones/lista"
-                className="rounded text-sm font-semibold text-primario hover:underline"
-              >
-                Ver todas
-              </Link>
-            </div>
-            {justificaciones.error ? (
-              <p className="text-sm text-peligro">{justificaciones.error}</p>
-            ) : null}
-            {!justificaciones.datos && !justificaciones.error ? (
-              <p className="text-sm text-texto-suave">Cargando justificaciones…</p>
-            ) : null}
-            {justificaciones.datos && justificaciones.datos.filas.length === 0 ? (
-              <p className="rounded-lg bg-fondo p-4 text-sm text-texto-suave">
-                No hay justificaciones vigentes registradas.
-              </p>
-            ) : null}
-            {justificaciones.datos && justificaciones.datos.filas.length > 0 ? (
-              <ul className="divide-y divide-borde text-sm">
-                {justificaciones.datos.filas.map((j) => (
-                  <li key={j.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                    <span>
-                      <Link
-                        to={`/estudiantes/${j.estudiante.id}`}
-                        className="font-medium text-primario hover:underline"
-                      >
-                        {j.estudiante.apellidos}, {j.estudiante.nombres}
-                      </Link>
-                      <span className="text-texto-suave">
-                        {j.estudiante.aula ? ` · ${j.estudiante.aula}` : ''} ·{' '}
-                        {ETIQUETA_ALCANCE[j.alcance]} · {resumenFechas(j.fechas, fechaLegible)}
-                      </span>
-                    </span>
-                    <span className="text-xs text-texto-suave">{instanteLegible(j.creada_en)}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </section>
-        ) : null}
-
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
         {anio && calendario.datos ? (
           <CalendarioResumen
             anio={anio}
@@ -406,7 +309,196 @@ export function InicioPage() {
             ruta={operaAsistencia ? '/organizacion/calendario' : undefined}
           />
         ) : null}
+        {anio && calendario.datos ? null : <div className="hidden lg:block" />}
+        <div className="flex flex-col gap-4">
+          <section
+            aria-labelledby="titulo-avisos-inicio"
+            data-ayuda="pantalla:inicio:avisos"
+            className="flex flex-col gap-3 rounded-xl border border-borde bg-superficie p-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2
+                id="titulo-avisos-inicio"
+                className="flex items-center gap-2 text-base font-semibold text-texto"
+              >
+                <Bell className="size-4 text-primario" aria-hidden="true" />
+                Últimos avisos
+              </h2>
+              <Link
+                to="/avisos"
+                className="rounded text-sm font-semibold text-primario hover:underline"
+              >
+                Ver todos
+              </Link>
+            </div>
+            {avisos.error ? <p className="text-sm text-peligro">{avisos.error}</p> : null}
+            {!avisos.datos && !avisos.error ? (
+              <p className="text-sm text-texto-suave">Cargando avisos…</p>
+            ) : null}
+            {avisos.datos && avisos.datos.avisos.length === 0 ? (
+              <p className="rounded-lg bg-fondo p-4 text-sm text-texto-suave">
+                No tienes avisos. Aquí aparecerán, por ejemplo, los cierres de mes.
+              </p>
+            ) : null}
+            {avisos.datos && avisos.datos.avisos.length > 0 ? (
+              <ul className="flex flex-col gap-2">
+                {avisos.datos.avisos.slice(0, 4).map((a) => (
+                  <li
+                    key={a.id}
+                    className={`rounded-lg border p-3 text-sm ${
+                      a.leido_en ? 'border-borde' : 'border-primario/40 bg-primario-suave'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <p className={a.leido_en ? 'text-texto' : 'font-semibold text-texto'}>
+                        {a.titulo}
+                      </p>
+                      {a.leido_en ? null : (
+                        <span className="shrink-0 rounded bg-primario px-1.5 py-0.5 text-[11px] font-semibold text-sobre-primario">
+                          Nuevo
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 text-xs text-texto-suave">{instanteLegible(a.creado_en)}</p>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </section>
+
+          {operaAsistencia ? (
+            <section
+              aria-labelledby="titulo-justificaciones-inicio"
+              className="flex flex-col gap-3 rounded-xl border border-borde bg-superficie p-4"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h2
+                  id="titulo-justificaciones-inicio"
+                  className="flex items-center gap-2 text-base font-semibold text-texto"
+                >
+                  <FileCheck className="size-4 text-primario" aria-hidden="true" />
+                  Últimas justificaciones
+                </h2>
+                <Link
+                  to="/asistencia/justificaciones"
+                  className="rounded text-sm font-semibold text-primario hover:underline"
+                >
+                  Ver todas
+                </Link>
+              </div>
+              {justificaciones.error ? (
+                <p className="text-sm text-peligro">{justificaciones.error}</p>
+              ) : null}
+              {!justificaciones.datos && !justificaciones.error ? (
+                <p className="text-sm text-texto-suave">Cargando justificaciones…</p>
+              ) : null}
+              {justificaciones.datos && justificaciones.datos.filas.length === 0 ? (
+                <p className="rounded-lg bg-fondo p-4 text-sm text-texto-suave">
+                  No hay justificaciones vigentes registradas.
+                </p>
+              ) : null}
+              {justificaciones.datos && justificaciones.datos.filas.length > 0 ? (
+                <ul className="divide-y divide-borde text-sm">
+                  {justificaciones.datos.filas.map((j) => (
+                    <li
+                      key={j.id}
+                      className="flex flex-wrap items-center justify-between gap-2 py-2"
+                    >
+                      <span>
+                        <Link
+                          to={`/estudiantes/${j.estudiante.id}`}
+                          className="font-medium text-primario hover:underline"
+                        >
+                          {j.estudiante.apellidos}, {j.estudiante.nombres}
+                        </Link>
+                        <span className="text-texto-suave">
+                          {j.estudiante.aula ? ` · ${j.estudiante.aula}` : ''} ·{' '}
+                          {ETIQUETA_ALCANCE[j.alcance]} · {resumenFechas(j.fechas, fechaLegible)}
+                        </span>
+                      </span>
+                      <span className="text-xs text-texto-suave">
+                        {instanteLegible(j.creada_en)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </section>
+          ) : null}
+        </div>
       </div>
     </div>
+  )
+}
+
+type Acceso = { ruta: string; titulo: string; detalle: string; Icono: typeof Ban }
+
+const ACCESOS_AUXILIAR: readonly Acceso[] = [
+  {
+    ruta: '/asistencia/escaner',
+    titulo: 'Escáner',
+    detalle: 'Registrar ingreso o salida',
+    Icono: ScanLine,
+  },
+  {
+    ruta: '/asistencia/manual',
+    titulo: 'Registro manual',
+    detalle: 'Registrar asistencia',
+    Icono: ClipboardPen,
+  },
+  {
+    ruta: '/asistencia/movimientos',
+    titulo: 'Movimientos',
+    detalle: 'Salidas, retornos y permanencias',
+    Icono: ArrowLeftRight,
+  },
+]
+
+const ACCESOS_DOCENTE: readonly Acceso[] = [
+  {
+    ruta: '/asistencia/relacion',
+    titulo: 'Relación diaria',
+    detalle: 'La asistencia de hoy de tus aulas',
+    Icono: ListChecks,
+  },
+  {
+    ruta: '/incidencias',
+    titulo: 'Incidencias',
+    detalle: 'Reportar una situación a los auxiliares',
+    Icono: MessageSquareWarning,
+  },
+  { ruta: '/estudiantes', titulo: 'Estudiantes', detalle: 'Fichas de tus aulas', Icono: Backpack },
+]
+
+/** Accesos rápidos de la maqueta de la usuaria (10-11-2026): lo que más se usa cada día. */
+function AccesosRapidos({ accesos }: { accesos: readonly Acceso[] }) {
+  return (
+    <section aria-labelledby="titulo-accesos" className="flex flex-col gap-3">
+      <h2 id="titulo-accesos" className="text-base font-semibold text-texto">
+        Accesos rápidos
+      </h2>
+      <ul className="grid gap-3 sm:grid-cols-3">
+        {accesos.map(({ ruta, titulo, detalle, Icono }) => (
+          <li key={ruta}>
+            <Link
+              to={ruta}
+              className="flex items-center gap-3 rounded-xl border border-borde bg-superficie p-4 hover:border-primario hover:bg-primario-suave/40"
+            >
+              <span
+                aria-hidden="true"
+                className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-primario-suave text-primario"
+              >
+                <Icono className="size-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold text-texto">{titulo}</span>
+                <span className="block text-xs text-texto-suave">{detalle}</span>
+              </span>
+              <ArrowRight className="size-4 shrink-0 text-texto-suave" aria-hidden="true" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

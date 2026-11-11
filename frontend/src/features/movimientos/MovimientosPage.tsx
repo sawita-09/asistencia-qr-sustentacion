@@ -1,10 +1,11 @@
-import { ArrowLeftRight } from 'lucide-react'
+import { ArrowLeftRight, Clock, LogOut } from 'lucide-react'
 import { useId, useState } from 'react'
 
 import { Aviso } from '../../components/Aviso'
 import { Boton } from '../../components/Boton'
 import { Campo } from '../../components/Campo'
 import { Cargando } from '../../components/Cargando'
+import { EncabezadoPagina } from '../../components/EncabezadoPagina'
 import { Insignia } from '../../components/Insignia'
 import { useConsulta } from '../../hooks/useConsulta'
 import { servicioCorrecciones } from '../../services/correcciones'
@@ -72,18 +73,13 @@ export function MovimientosPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-5">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-semibold text-texto">
-          <ArrowLeftRight className="size-6" aria-hidden="true" />
-          Movimientos
-        </h1>
-        <p className="mt-1 text-sm text-texto-suave">
-          Salidas antes de hora, salidas temporales, retornos y permanencias después de la salida.
-          Cada salida necesita el motivo y quién la autoriza. Ningún movimiento cambia la
-          clasificación del ingreso.
-        </p>
-      </div>
+    <div className="mx-auto flex max-w-5xl flex-col gap-5">
+      <EncabezadoPagina
+        Icono={ArrowLeftRight}
+        titulo="Movimientos"
+        descripcion="Salidas antes de hora, salidas temporales, retornos y permanencias después de la salida. Cada salida necesita el motivo y quién la autoriza."
+      />
+      <Aviso tipo="info">Ningún movimiento cambia la clasificación del ingreso.</Aviso>
 
       {mensaje ? <Aviso tipo="exito">{mensaje}</Aviso> : null}
 
@@ -91,7 +87,7 @@ export function MovimientosPage() {
       <section
         aria-labelledby="titulo-estudiante"
         data-ayuda="pantalla:movimientos:buscador"
-        className="flex flex-col gap-4 rounded-lg border border-borde bg-superficie p-4"
+        className="flex flex-col gap-4 rounded-xl border border-borde bg-superficie p-4 sm:p-5"
       >
         <h2 id="titulo-estudiante" className="text-base font-semibold text-texto">
           Registrar un movimiento
@@ -146,10 +142,10 @@ export function MovimientosPage() {
         >
           {(
             [
-              ['fuera', fueraAhora > 0 ? `Fuera ahora (${fueraAhora})` : 'Fuera ahora'],
-              ['permanencias', 'Permanencias'],
+              ['fuera', fueraAhora > 0 ? `Fuera ahora (${fueraAhora})` : 'Fuera ahora', LogOut],
+              ['permanencias', 'Permanencias', Clock],
             ] as const
-          ).map(([clave, texto]) => (
+          ).map(([clave, texto, Icono]) => (
             <button
               key={clave}
               id={`${idPestanas}-${clave}`}
@@ -159,12 +155,13 @@ export function MovimientosPage() {
               aria-controls={`${idPestanas}-panel`}
               tabIndex={pestana === clave ? 0 : -1}
               onClick={() => setPestana(clave)}
-              className={`-mb-px min-h-11 border-b-2 px-3 text-sm font-medium ${
+              className={`-mb-px inline-flex min-h-11 items-center gap-2 rounded-t-lg border-b-2 px-4 text-sm font-medium ${
                 pestana === clave
-                  ? 'border-primario text-primario'
+                  ? 'border-primario bg-primario-suave text-primario'
                   : 'border-transparent text-texto-suave hover:text-texto'
               }`}
             >
+              <Icono className="size-4" aria-hidden="true" />
               {texto}
             </button>
           ))}

@@ -12,11 +12,16 @@ Administrador y auxiliar.
 
 ## Paso a paso
 
-1. Busca al estudiante y elige la **Fecha**. También llegas desde la **ficha del estudiante** y
-   desde **Corregir** en la relación diaria.
-2. Revisa **Registros del día** (ingresos, salidas y movimientos), la **clasificación vigente**
+1. Al entrar ves la **lista del día**: elige la **Fecha** y el **Aula o grado**. Arriba, los
+   botones de **Estado** filtran la lista; empieza en **Por revisar** (falta, tardanza, sin
+   ingreso o pendiente), con cuántos hay de cada uno.
+2. En la fila del estudiante toca **Corregir** para ver y corregir su día, o **Justificar** si
+   tiene falta o tardanza (abre el registro de la justificación con esa fecha). Si ya sabes su
+   nombre o ID, escríbelo en **Estudiante**. También llegas desde la **ficha del estudiante** y
+   desde **Corregir** en la relación diaria. **Volver a la lista** regresa a la lista del día.
+3. Revisa **Registros del día** (ingresos, salidas y movimientos), la **clasificación vigente**
    y las **Justificaciones que cubren la fecha**.
-3. Elige la acción:
+4. Elige la acción:
    - **Regularizar**: fija la clasificación (**Puntual**, **Tardanza**, **Falta**, **Justificada**
      o **Tardanza justificada**) con **fundamento**. J y U exigen una justificación ya
      registrada para esa fecha.
@@ -24,7 +29,7 @@ Administrador y auxiliar.
      queda pendiente de decidir puntual o tardanza (hay que regularizarlo antes del cierre
      mensual).
    - **Anular el ingreso**: si se registró por error, con motivo.
-4. En **Regularizaciones** queda el historial de correcciones del día.
+5. En **Regularizaciones** queda el historial de correcciones del día.
 
 ## Qué significa cada estado
 

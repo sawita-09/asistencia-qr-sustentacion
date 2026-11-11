@@ -47,6 +47,13 @@ async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
         logging.getLogger(__name__).error(
             "Configuración: falta TURNSTILE_SECRET_KEY. El registro de familias no está disponible."
         )
+    # P1: sin el secreto compartido con el sitio, la IP del registro de familias se toma de una
+    # cabecera que cualquiera puede mandar llamando a Render directamente.
+    if settings.app_env == "production" and not settings.proxy_secreto.get_secret_value().strip():
+        logging.getLogger(__name__).warning(
+            "Configuración: falta PROXY_SECRETO. El límite por conexión del registro de familias"
+            " se puede esquivar llamando a la API directamente."
+        )
     # Un solo cliente HTTP compartido; la identidad va en cada petición, nunca en el cliente.
     async with httpx.AsyncClient(timeout=settings.supabase_timeout_segundos) as http:
         app.state.http = http

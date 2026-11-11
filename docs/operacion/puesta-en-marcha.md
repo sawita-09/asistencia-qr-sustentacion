@@ -32,6 +32,7 @@ Tiempo estimado: una jornada para las fases A a E, más la carga de datos (fase 
 | Turnstile *Site Key* | Cloudflare (`VITE_TURNSTILE_SITE_KEY`, es pública) | — |
 | Clave **privada** VAPID y `DESPACHO_TOKEN` | Secretos de la Edge Function (y el token también en Vault) | Render, Cloudflare, repositorio |
 | Clave **pública** VAPID | Render (`VAPID_PUBLIC_KEY`, es pública) | — |
+| `PROXY_SECRETO` (sitio ↔ API) | Render y Cloudflare Pages (cifrada), el mismo valor; copia en el gestor | Repositorio, `VITE_…` |
 
 ## A. Cuentas y accesos
 

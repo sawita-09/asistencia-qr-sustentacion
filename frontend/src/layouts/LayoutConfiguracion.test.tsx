@@ -78,6 +78,9 @@ describe('LayoutConfiguracion', () => {
 
     const principal = within(screen.getByRole('navigation', { name: 'Principal' }))
     expect(principal.getByRole('link', { name: 'Configuración' })).toHaveClass('bg-primario')
-    expect(principal.getByRole('link', { name: 'Estudiantes' })).not.toHaveClass('bg-primario')
+    // «Estudiantes» está en un submenú plegado: sigue en el documento, oculto.
+    expect(principal.getByRole('link', { name: 'Estudiantes', hidden: true })).not.toHaveClass(
+      'bg-primario',
+    )
   })
 })

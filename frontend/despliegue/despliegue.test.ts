@@ -69,6 +69,22 @@ describe('reenvío de /api al backend (Base §12.1)', () => {
     expect((enviar.mock.calls[1]![1].headers as Headers).get('x-cliente-ip')).toBeNull()
   })
 
+  test('con PROXY_SECRETO lo envía a la API y descarta el que mande el navegador (P1)', async () => {
+    const enviar = vi.fn().mockResolvedValue(new Response('{}'))
+    const solicitud = () =>
+      new Request('https://sitio.pages.dev/api/v1/familia/registro', {
+        headers: { 'CF-Connecting-IP': '190.12.34.56', 'X-Proxy-Secreto': 'inventado' },
+      })
+
+    await reenviarAlBackend(solicitud(), 'https://api.onrender.com', enviar, undefined, 'del-sitio')
+    await reenviarAlBackend(solicitud(), 'https://api.onrender.com', enviar)
+
+    const con = enviar.mock.calls[0]![1].headers as Headers
+    expect(con.get('x-proxy-secreto')).toBe('del-sitio')
+    expect(con.get('x-cliente-ip')).toBe('190.12.34.56')
+    expect((enviar.mock.calls[1]![1].headers as Headers).get('x-proxy-secreto')).toBeNull()
+  })
+
   test('sin backend configurado o si no responde, contesta con el formato de error de la API', async () => {
     const sinConfigurar = await reenviarAlBackend(
       new Request('https://s.dev/api/v1/health'),

@@ -130,4 +130,31 @@ describe('CarnetsPage', () => {
     expect(await screen.findByText(AVISO_SIN_PDF)).toBeInTheDocument()
     expect(guardar).not.toHaveBeenCalled()
   })
+
+  test('se selecciona toda el aula y se repone en un paso aunque alguien no tenga carnet (W19)', async () => {
+    preparar()
+    const emitir = vi.spyOn(servicioCarnets, 'emitir').mockResolvedValue({
+      blob: new Blob(['%PDF']),
+      nombre: 'carnets.pdf',
+      carnets: 2,
+    })
+    renderizarAutenticado(<CarnetsPage />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Seleccionar toda el aula' }))
+    // Mezcla: la emisión sola no sirve; la reposición cubre a los dos.
+    expect(screen.getByRole('button', { name: 'Emitir carnets (1)' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Reponer y emitir (2)' }))
+    const dialogo = screen.getByRole('dialog')
+    expect(dialogo).toHaveTextContent('1 estudiante tiene carnet: el anterior deja de valer')
+    expect(dialogo).toHaveTextContent('1 estudiante no tiene carnet: se le emite el primero')
+    await userEvent.type(within(dialogo).getByLabelText('Motivo'), 'Cambio de diseño del carnet')
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Reponer y descargar' }))
+
+    await screen.findByText(new RegExp(AVISO_PDF.slice(0, 20)))
+    expect(emitir.mock.calls[0]![1]).toEqual({
+      estudiantes: expect.arrayContaining(['e-1', 'e-2']),
+      reposicion: true,
+      motivo: 'Cambio de diseño del carnet',
+    })
+  })
 })

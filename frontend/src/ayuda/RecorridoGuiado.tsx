@@ -8,8 +8,11 @@ type Props = {
   pasos: readonly PasoRecorrido[]
   alTerminar: () => void
   alCerrar: () => void
-  /** Antes de señalar un paso del menú (en el celular lo abre); al terminar lo cierra. */
-  alNecesitarMenu?: (abierto: boolean) => void
+  /**
+   * Antes de señalar un paso del menú (en el celular lo abre; `ancla` dice qué entrada, para
+   * desplegar su submenú); al terminar lo cierra.
+   */
+  alNecesitarMenu?: (abierto: boolean, ancla?: string) => void
 }
 
 type Marco = { top: number; left: number; width: number; height: number }
@@ -31,16 +34,17 @@ export function RecorridoGuiado({ pasos, alTerminar, alCerrar, alNecesitarMenu }
   const idTitulo = useId()
   const paso = pasos[indice]
   const ultimo = indice === pasos.length - 1
-  // Solo se avisa al marco cuando cambia la necesidad del menú (abrirlo o cerrarlo).
-  const menuAbierto = useRef(false)
+  // Solo se avisa al marco cuando cambia lo que se señala del menú (abrirlo, otra entrada, cerrarlo).
+  const senalado = useRef<string | null>(null)
 
   // Abre el menú si el paso lo necesita y marca el elemento señalado.
   useLayoutEffect(() => {
     if (!paso) return
     const necesita = paso.menu === true
-    if (necesita !== menuAbierto.current) {
-      menuAbierto.current = necesita
-      alNecesitarMenu?.(necesita)
+    const ancla = necesita ? paso.ancla : null
+    if (ancla !== senalado.current) {
+      senalado.current = ancla
+      alNecesitarMenu?.(necesita, ancla ?? undefined)
     }
     // Señala el elemento y lo mide; si la pantalla termina de cargar o se vuelve a montar con
     // el recorrido abierto, el observador lo vuelve a encontrar y a marcar.
@@ -50,8 +54,12 @@ export function RecorridoGuiado({ pasos, alTerminar, alCerrar, alNecesitarMenu }
         setMarco(null)
         return
       }
+      const fuera = (r: DOMRect) => r.bottom > window.innerHeight || r.top < 0
       if (!e.hasAttribute('data-ayuda-actual')) {
         e.setAttribute('data-ayuda-actual', '')
+        e.scrollIntoView?.({ block: 'nearest' })
+      } else if (fuera(e.getBoundingClientRect())) {
+        // Un submenú que se despliega después puede empujarlo fuera de la vista.
         e.scrollIntoView?.({ block: 'nearest' })
       }
       const r = e.getBoundingClientRect()
@@ -67,7 +75,13 @@ export function RecorridoGuiado({ pasos, alTerminar, alCerrar, alNecesitarMenu }
     const tardio = window.setTimeout(medir, 250)
     window.addEventListener('resize', medir)
     const observador = new MutationObserver(medir)
-    observador.observe(document.body, { childList: true, subtree: true })
+    // `hidden`: un submenú del menú lateral que se despliega para este paso.
+    observador.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['hidden'],
+    })
     return () => {
       window.clearTimeout(tardio)
       window.removeEventListener('resize', medir)

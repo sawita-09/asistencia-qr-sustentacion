@@ -1,4 +1,4 @@
-import { Clock } from 'lucide-react'
+import { Clock, Plus, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 
 import { Aviso } from '../../components/Aviso'
@@ -6,6 +6,7 @@ import { Boton } from '../../components/Boton'
 import { Campo } from '../../components/Campo'
 import { Insignia } from '../../components/Insignia'
 import { useConsulta } from '../../hooks/useConsulta'
+import { plural } from '../../lib/plural'
 import { servicioMovimientos } from '../../services/movimientos'
 import type { EstadoEnPermanencia, PermanenciaDelDia } from '../../types/movimientos'
 import { fechaLegible, horaCorta, hoyIso } from '../organizacion/formato'
@@ -66,7 +67,7 @@ export function PanelPermanencias({ version, alCompletar }: Props) {
   return (
     <section
       aria-labelledby="titulo-permanencias"
-      className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie p-4"
+      className="flex flex-col gap-4 rounded-xl border border-borde bg-superficie p-4 sm:p-5"
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -74,7 +75,7 @@ export function PanelPermanencias({ version, alCompletar }: Props) {
             id="titulo-permanencias"
             className="flex items-center gap-2 text-base font-semibold text-texto"
           >
-            <Clock className="size-5" aria-hidden="true" />
+            <Clock className="size-5 text-primario" aria-hidden="true" />
             Permanencias autorizadas
           </h2>
           <p className="text-xs text-texto-suave">
@@ -90,7 +91,10 @@ export function PanelPermanencias({ version, alCompletar }: Props) {
             onChange={(e) => setFecha(e.target.value)}
             className="sm:w-44"
           />
-          <Boton onClick={() => setAbierto({ tipo: 'nueva' })}>Nueva permanencia</Boton>
+          <Boton onClick={() => setAbierto({ tipo: 'nueva' })}>
+            <Plus className="size-4" aria-hidden="true" />
+            Nueva permanencia
+          </Boton>
         </div>
       </div>
       {lista.error ? <Aviso tipo="error">{lista.error}</Aviso> : null}
@@ -99,71 +103,104 @@ export function PanelPermanencias({ version, alCompletar }: Props) {
       ) : null}
       {permanencias.length > 0 ? (
         <ul className="flex flex-col gap-3">
-          {permanencias.map((p) => (
-            <li key={p.id} className="flex flex-col gap-2 rounded border border-borde p-3 text-sm">
-              <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
-                <div>
-                  <p className="font-medium text-texto">
-                    {p.motivo} · hasta las {horaCorta(p.hora_limite)}
-                  </p>
-                  <p className="text-xs text-texto-suave">
-                    Responsable: {p.responsable}
-                    {p.responsable_cuenta?.nombre && p.responsable_cuenta.nombre !== p.responsable
-                      ? ` (${p.responsable_cuenta.nombre})`
-                      : ''}{' '}
-                    · autorizó {p.autoriza}
-                    {p.hasta !== p.desde
-                      ? ` · del ${fechaLegible(p.desde)} al ${fechaLegible(p.hasta)}`
-                      : ''}
-                  </p>
+          {permanencias.map((p) => {
+            const presentes = p.estudiantes.filter((e) => !e.quitado_en)
+            return (
+              <li
+                key={p.id}
+                className="flex flex-col gap-3 rounded-xl border border-borde p-4 text-sm"
+              >
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0">
+                    <p className="text-base font-semibold text-texto">{p.motivo}</p>
+                    <p className="text-xs text-texto-suave">
+                      Responsable: {p.responsable}
+                      {p.responsable_cuenta?.nombre && p.responsable_cuenta.nombre !== p.responsable
+                        ? ` (${p.responsable_cuenta.nombre})`
+                        : ''}{' '}
+                      · autorizó {p.autoriza}
+                      {p.hasta !== p.desde
+                        ? ` · del ${fechaLegible(p.desde)} al ${fechaLegible(p.hasta)}`
+                        : ''}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-primario-suave px-3 text-xs font-medium text-primario">
+                      <Clock className="size-3.5" aria-hidden="true" />
+                      Hasta las {horaCorta(p.hora_limite)}
+                    </span>
+                    <Boton
+                      variante="secundario"
+                      className="min-h-9 text-peligro!"
+                      onClick={() => setAbierto({ tipo: 'anular', permanencia: p })}
+                    >
+                      <Trash2 className="size-4" aria-hidden="true" />
+                      Anular
+                    </Boton>
+                  </div>
                 </div>
-                <Boton
-                  variante="secundario"
-                  onClick={() => setAbierto({ tipo: 'anular', permanencia: p })}
-                >
-                  Anular
-                </Boton>
-              </div>
-              <ul className="divide-y divide-borde">
-                {p.estudiantes
-                  .filter((e) => !e.quitado_en)
-                  .map((e) => {
-                    const estado = p.situacion.find((s) => s.estudiante_id === e.estudiante_id)
-                    const nombre = `${e.apellidos}, ${e.nombres}`
-                    return (
-                      <li
-                        key={e.estudiante_id}
-                        className="flex items-center justify-between gap-2 py-1.5"
-                      >
-                        <span className="flex flex-wrap items-center gap-2">
-                          {nombre}
-                          <span className="text-xs text-texto-suave">{estado?.aula ?? ''}</span>
-                          {estado ? (
-                            <Insignia tono={TONO[estado.estado]}>
-                              {ETIQUETA_EN_PERMANENCIA[estado.estado]}
-                            </Insignia>
-                          ) : null}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setAbierto({
-                              tipo: 'quitar',
-                              permanencia: p,
-                              estudiante: { estudiante_id: e.estudiante_id, nombre },
-                            })
-                          }
-                          className="rounded text-xs font-medium text-primario underline-offset-2 hover:underline"
-                          aria-label={`Quitar a ${nombre}`}
-                        >
-                          Quitar
-                        </button>
-                      </li>
-                    )
-                  })}
-              </ul>
-            </li>
-          ))}
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead className="text-left text-[11px] font-semibold tracking-wide text-texto-suave uppercase">
+                      <tr className="border-b border-borde">
+                        <th scope="col" className="py-2 pr-3 font-semibold">
+                          Estudiante
+                        </th>
+                        <th scope="col" className="px-3 py-2 font-semibold">
+                          Grado y aula
+                        </th>
+                        <th scope="col" className="px-3 py-2 font-semibold">
+                          Estado de ingreso
+                        </th>
+                        <th scope="col" className="py-2 pl-3 text-right font-semibold">
+                          Acción
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-borde">
+                      {presentes.map((e) => {
+                        const estado = p.situacion.find((s) => s.estudiante_id === e.estudiante_id)
+                        const nombre = `${e.apellidos}, ${e.nombres}`
+                        return (
+                          <tr key={e.estudiante_id}>
+                            <td className="py-2 pr-3 font-medium text-texto">{nombre}</td>
+                            <td className="px-3 py-2 text-texto-suave">{estado?.aula ?? '—'}</td>
+                            <td className="px-3 py-2">
+                              {estado ? (
+                                <Insignia tono={TONO[estado.estado]}>
+                                  {ETIQUETA_EN_PERMANENCIA[estado.estado]}
+                                </Insignia>
+                              ) : null}
+                            </td>
+                            <td className="py-2 pl-3 text-right">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setAbierto({
+                                    tipo: 'quitar',
+                                    permanencia: p,
+                                    estudiante: { estudiante_id: e.estudiante_id, nombre },
+                                  })
+                                }
+                                className="inline-flex items-center gap-1 rounded text-xs font-medium text-peligro underline-offset-2 hover:underline"
+                                aria-label={`Quitar a ${nombre}`}
+                              >
+                                <X className="size-3.5" aria-hidden="true" />
+                                Quitar
+                              </button>
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="text-xs text-texto-suave">
+                  {plural(presentes.length, 'estudiante autorizado', 'estudiantes autorizados')}
+                </p>
+              </li>
+            )
+          })}
         </ul>
       ) : null}
 
