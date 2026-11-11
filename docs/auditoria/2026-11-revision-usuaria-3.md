@@ -203,7 +203,8 @@ La usuaria pidió estos ajustes; se hacen en `fase-16/w15-ajustes-piloto`.
 | W16 | **Hecho**: Corregir asistencia abre con la lista del día (fecha, aula o grado), filtro por estado que empieza en «Por revisar», y «Corregir» o «Justificar» en cada fila |
 | W17 | **Hecho**: filtro por estado en pantalla en la Relación diaria |
 | W18 | **Hecho**: Auditoría fuera del menú, «Ver auditoría» en Actividad |
-| W19 | Pendiente en `fase-16/w15-ajustes-piloto` |
+| W19 | **Hecho**: «Seleccionar toda el aula» y «Reponer y emitir» con selección mixta (el servidor ya lo admitía) |
+| Maquetas | Escáner, Incidencias y Alertas rediseñados según las maquetas de la usuaria (10-11) |
 | W20 | **Hecho** en `fase-16/w15-ajustes-piloto`: `fechaTecleada.ts` en `Campo` y `EntradaFecha`, con pruebas de Vitest y una e2e en Chromium |
 | W21 | **Hecho** en `fase-16/w15-ajustes-piloto`: refresco silencioso cada minuto en `useConsulta` (menú, campana, Inicio, Incidencias, Solicitudes, Mi familia) |
 | D1 a D3 | Respondidas; la ayuda de Bloqueos y de Registro manual se aclaró en F16a |
