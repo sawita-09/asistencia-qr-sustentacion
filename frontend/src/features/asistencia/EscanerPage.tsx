@@ -3,17 +3,20 @@ import {
   CameraOff,
   Clock,
   CloudOff,
+  ListChecks,
   LogIn,
   LogOut,
   ScanLine,
   Send,
   SwitchCamera,
+  Usb,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { useCuenta } from '../../auth/contexto'
 import { Aviso } from '../../components/Aviso'
 import { Boton } from '../../components/Boton'
+import { EncabezadoPagina } from '../../components/EncabezadoPagina'
 import { Insignia } from '../../components/Insignia'
 import { useConsulta } from '../../hooks/useConsulta'
 import { plural } from '../../lib/plural'
@@ -130,45 +133,35 @@ export function EscanerPage() {
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-5">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-semibold text-texto">
-          <ScanLine className="size-6" aria-hidden="true" />
-          Escáner
-        </h1>
-        <p className="mt-1 text-sm text-texto-suave">
-          Elige el modo y acerca el carnet a la cámara o usa el lector USB. La hora y la
-          clasificación las decide el servidor.
-        </p>
-      </div>
+      <EncabezadoPagina
+        Icono={ScanLine}
+        titulo="Escáner"
+        descripcion="Elige el modo y acerca el carnet a la cámara o usa el lector USB. La hora y la clasificación las decide el servidor."
+      />
 
       {horario.datos ? (
         <section
           aria-label="Horario de hoy"
           data-ayuda="pantalla:escaner:horario"
-          className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-borde bg-superficie px-4 py-2 text-sm"
+          className="flex flex-col gap-3 rounded-xl border border-borde bg-superficie p-4 text-sm"
         >
-          <Clock className="size-4 text-primario" aria-hidden="true" />
-          <span>
-            <span className="text-texto-suave">Apertura</span> {horaCorta(horario.datos.apertura)}
-          </span>
-          <span>
-            <span className="text-texto-suave">Entrada</span> {horaCorta(horario.datos.entrada)}
-          </span>
-          <span className="font-medium text-texto">
-            <span className="font-normal text-texto-suave">Puntual hasta</span>{' '}
-            {sumarMinutos(horario.datos.entrada, horario.datos.tolerancia_minutos)}
-          </span>
-          <span>
-            <span className="text-texto-suave">Límite del QR</span>{' '}
-            {horaCorta(horario.datos.limite_qr)}
-          </span>
-          <span>
-            <span className="text-texto-suave">Salida</span>{' '}
-            {horaCorta(horario.datos.salida_regular)}
-          </span>
-          <span className="text-xs text-texto-suave">
-            Horario general; un aula con horario especial puede diferir.
-          </span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="flex items-center gap-2 font-semibold text-texto">
+              <Clock className="size-4 text-primario" aria-hidden="true" />
+              Horario general
+            </p>
+            <p className="text-xs text-texto-suave">Un aula con horario especial puede diferir.</p>
+          </div>
+          <div className="grid grid-cols-2 gap-y-3 sm:grid-cols-5 sm:divide-x sm:divide-borde">
+            <Hora texto="Apertura" valor={horaCorta(horario.datos.apertura)} />
+            <Hora texto="Entrada" valor={horaCorta(horario.datos.entrada)} />
+            <Hora
+              texto="Puntual hasta"
+              valor={sumarMinutos(horario.datos.entrada, horario.datos.tolerancia_minutos)}
+            />
+            <Hora texto="Límite del QR" valor={horaCorta(horario.datos.limite_qr)} />
+            <Hora texto="Salida" valor={horaCorta(horario.datos.salida_regular)} />
+          </div>
         </section>
       ) : null}
 
@@ -184,42 +177,56 @@ export function EscanerPage() {
         <LecturasVencidas vencidos={vencidos} alDescartar={descartarVencido} />
       ) : null}
 
-      <div
-        className="flex flex-wrap items-center gap-2"
-        role="group"
-        aria-label="Modo"
-        data-ayuda="pantalla:escaner:modo"
-      >
-        <Boton
-          variante={modo === 'INGRESO' ? 'primario' : 'secundario'}
-          onClick={() => setModo('INGRESO')}
-          aria-pressed={modo === 'INGRESO'}
+      <section className="flex flex-col gap-3 rounded-xl border border-borde bg-superficie p-4 md:flex-row md:items-center">
+        <Paso numero={1} titulo="Elige el modo" detalle="Antes de leer un carnet" />
+        <div
+          className="flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label="Modo"
+          data-ayuda="pantalla:escaner:modo"
         >
-          <LogIn className="size-4" aria-hidden="true" />
-          Ingreso
-        </Boton>
-        <Boton
-          variante={modo === 'SALIDA' ? 'primario' : 'secundario'}
-          onClick={() => setModo('SALIDA')}
-          aria-pressed={modo === 'SALIDA'}
-        >
-          <LogOut className="size-4" aria-hidden="true" />
-          Salida
-        </Boton>
-        {modo ? (
-          <Insignia tono="primario">Modo {modo === 'INGRESO' ? 'ingreso' : 'salida'}</Insignia>
-        ) : (
-          <span className="text-sm text-aviso">Elige Ingreso o Salida para empezar.</span>
-        )}
-      </div>
+          <Boton
+            variante={modo === 'INGRESO' ? 'primario' : 'secundario'}
+            onClick={() => setModo('INGRESO')}
+            aria-pressed={modo === 'INGRESO'}
+            className="min-w-32"
+          >
+            <LogIn className="size-4" aria-hidden="true" />
+            Ingreso
+          </Boton>
+          <Boton
+            variante={modo === 'SALIDA' ? 'primario' : 'secundario'}
+            onClick={() => setModo('SALIDA')}
+            aria-pressed={modo === 'SALIDA'}
+            className="min-w-32"
+          >
+            <LogOut className="size-4" aria-hidden="true" />
+            Salida
+          </Boton>
+        </div>
+        <div className="md:ml-auto">
+          {modo ? (
+            <Insignia tono="primario">Modo {modo === 'INGRESO' ? 'ingreso' : 'salida'}</Insignia>
+          ) : (
+            <p className="rounded-lg bg-fondo px-3 py-2 text-sm text-aviso">
+              Elige Ingreso o Salida para empezar.
+            </p>
+          )}
+        </div>
+      </section>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,22rem)_1fr]">
+      <div className="grid gap-4 lg:grid-cols-2">
         <section
           aria-label="Cámara"
           data-ayuda="pantalla:escaner:camara"
-          className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie p-4"
+          className="flex flex-col gap-3 rounded-xl border border-borde bg-superficie p-4"
         >
-          <h2 className="text-base font-semibold text-texto">Cámara</h2>
+          <div className="flex items-center justify-between gap-2">
+            <Paso numero={2} titulo="Cámara" />
+            <Insignia tono={camaraActiva ? 'exito' : 'neutro'}>
+              {camaraActiva ? 'Encendida' : 'Apagada'}
+            </Insignia>
+          </div>
           {camaras.length > 1 ? (
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
               <span className="text-texto-suave">
@@ -245,10 +252,21 @@ export function EscanerPage() {
           ) : null}
           <video
             ref={video}
-            className={`aspect-square w-full rounded-md bg-texto object-cover ${camaraActiva ? '' : 'hidden'}`}
+            className={`aspect-square w-full rounded-lg bg-texto object-cover ${camaraActiva ? '' : 'hidden'}`}
             muted
             playsInline
           />
+          {camaraActiva ? null : (
+            <div className="flex flex-col items-center justify-center gap-2 rounded-lg bg-fondo px-4 py-10 text-center">
+              <span className="inline-flex size-12 items-center justify-center rounded-xl bg-superficie text-texto-suave">
+                <Camera className="size-6" aria-hidden="true" />
+              </span>
+              <p className="font-semibold text-texto">Cámara apagada</p>
+              <p className="text-xs text-texto-suave">
+                {modo ? 'Toca «Encender cámara».' : 'Elige Ingreso o Salida para empezar.'}
+              </p>
+            </div>
+          )}
           <Boton
             variante="secundario"
             disabled={!modo}
@@ -265,33 +283,51 @@ export function EscanerPage() {
             {camaraActiva ? 'Detener cámara' : 'Encender cámara'}
           </Boton>
           {errorCamara ? <Aviso tipo="error">{errorCamara}</Aviso> : null}
-          <p className="text-xs text-texto-suave">
-            Lector USB: solo apunta al carnet; el código llega como si se escribiera y termina con
-            Enter.
-          </p>
+          <div className="flex items-start gap-2 border-t border-borde pt-3 text-xs text-texto-suave">
+            <Usb className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <p>
+              <span className="block font-semibold text-texto">Lector USB</span>
+              Solo apunta al carnet; el código llega como si se escribiera y termina con Enter.
+            </p>
+          </div>
         </section>
 
         <section
-          className="flex flex-col gap-3"
+          className="flex flex-col gap-3 rounded-xl border border-borde bg-superficie p-4"
           aria-live="polite"
           data-ayuda="pantalla:escaner:lecturas"
         >
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-texto">
+              <ListChecks className="size-4 text-primario" aria-hidden="true" />
+              Lecturas
+            </h2>
+            <div className="flex items-center gap-2">
+              <Insignia tono="primario">{plural(escaneos.length, 'lectura', 'lecturas')}</Insignia>
+              {escaneos.length > 0 ? (
+                <Boton variante="texto" className="min-h-8 px-2 text-xs" onClick={limpiar}>
+                  Limpiar
+                </Boton>
+              ) : null}
+            </div>
+          </div>
           {ignorado ? <Aviso tipo="aviso">{ignorado}</Aviso> : null}
           {ultimo ? (
             <TarjetaEscaneo escaneo={ultimo} grande />
           ) : (
-            <p className="rounded-lg border border-dashed border-borde bg-superficie p-8 text-center text-sm text-texto-suave">
-              Todavía no hay lecturas.
-            </p>
+            <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-lg px-4 py-10 text-center">
+              <span className="inline-flex size-12 items-center justify-center rounded-xl bg-fondo text-texto-suave">
+                <ScanLine className="size-6" aria-hidden="true" />
+              </span>
+              <p className="font-semibold text-texto">Todavía no hay lecturas.</p>
+              <p className="text-xs text-texto-suave">
+                Los resultados aparecerán aquí al leer un carnet.
+              </p>
+            </div>
           )}
           {escaneos.length > 1 ? (
             <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-texto">Últimas lecturas</h2>
-                <Boton variante="texto" className="min-h-8 px-2 text-xs" onClick={limpiar}>
-                  Limpiar
-                </Boton>
-              </div>
+              <h3 className="text-sm font-semibold text-texto">Últimas lecturas</h3>
               <ul className="flex flex-col gap-2">
                 {escaneos.slice(1).map((e) => (
                   <li key={e.id}>
@@ -302,6 +338,34 @@ export function EscanerPage() {
             </div>
           ) : null}
         </section>
+      </div>
+    </div>
+  )
+}
+
+/** Hora del horario general: el texto arriba y la hora grande (el espacio separa ambas). */
+function Hora({ texto, valor }: { texto: string; valor: string }) {
+  return (
+    <p className="flex flex-col px-0 sm:px-4 sm:first:pl-0">
+      <span className="text-xs text-texto-suave">{texto}</span>{' '}
+      <span className="text-2xl font-semibold text-texto">{valor}</span>
+    </p>
+  )
+}
+
+/** Paso numerado de la maqueta («1 Elige el modo»). */
+function Paso({ numero, titulo, detalle }: { numero: number; titulo: string; detalle?: string }) {
+  return (
+    <div className="flex items-start gap-3">
+      <span
+        aria-hidden="true"
+        className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-primario-suave text-sm font-semibold text-primario"
+      >
+        {numero}
+      </span>
+      <div>
+        <h2 className="text-base font-semibold text-texto">{titulo}</h2>
+        {detalle ? <p className="text-xs text-texto-suave">{detalle}</p> : null}
       </div>
     </div>
   )

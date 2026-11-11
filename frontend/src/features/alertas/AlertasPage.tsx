@@ -1,4 +1,4 @@
-import { Siren } from 'lucide-react'
+import { ArrowRight, Check, RefreshCw, Siren } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
@@ -6,6 +6,7 @@ import { tieneAlgunRol, useCuenta } from '../../auth/contexto'
 import { Aviso } from '../../components/Aviso'
 import { Boton } from '../../components/Boton'
 import { Cargando } from '../../components/Cargando'
+import { EncabezadoPagina, TituloSeccion } from '../../components/EncabezadoPagina'
 import { EstadoComandoAviso } from '../../components/EstadoComandoAviso'
 import { Insignia } from '../../components/Insignia'
 import { Selector } from '../../components/Selector'
@@ -47,7 +48,8 @@ type Accion = { tipo: 'revisar' | 'descartar'; alerta: Alerta } | { tipo: 'confi
  * Bandeja de alertas tempranas de asistencia (F14, RF-ALE-04): patrones que el
  * sistema detecta frente a la línea base de cada estudiante y de su aula, para que
  * una persona los revise. Administrador y auxiliar actúan; el tutor solo lee las
- * de sus aulas (N-205).
+ * de sus aulas (N-205). Diseño de la maqueta de la usuaria (10-11-2026): cifras de la última
+ * evaluación, filtros y tarjetas con las acciones a la vista.
  */
 export function AlertasPage() {
   const cuenta = useCuenta()
@@ -109,46 +111,50 @@ export function AlertasPage() {
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-5">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-semibold text-texto">
-          <Siren className="size-6" aria-hidden="true" />
-          Alertas de asistencia
-          {bandeja.datos && bandeja.datos.abiertas > 0 ? (
+      <EncabezadoPagina
+        Icono={Siren}
+        titulo="Alertas de asistencia"
+        insignia={
+          bandeja.datos && bandeja.datos.abiertas > 0 ? (
             <Insignia tono="aviso">
               {plural(bandeja.datos.abiertas, 'abierta', 'abiertas')}
             </Insignia>
-          ) : null}
-        </h1>
-        <p className="mt-1 text-sm text-texto-suave">
-          Patrones de faltas y tardanzas que se salen de lo habitual en cada estudiante o en su
-          aula. Son avisos para que una persona revise: no cambian la asistencia, no son una sanción
-          y la familia no los ve.
-        </p>
-      </div>
+          ) : null
+        }
+        descripcion="Patrones de faltas y tardanzas que se salen de lo habitual en cada estudiante o en su aula."
+      />
+      <Aviso tipo="info">
+        Son avisos para que una persona revise: no cambian la asistencia, no son una sanción y la
+        familia no los ve.
+      </Aviso>
 
       <section
         aria-label="Estado del cálculo"
-        className="flex flex-col gap-2 rounded-lg border border-borde bg-superficie p-4 text-sm"
+        className="flex flex-col gap-3 rounded-xl border border-borde bg-superficie p-4 text-sm"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-texto">
-            {calculo.error
-              ? calculo.error
-              : !calculo.datos
-                ? 'Cargando el estado del cálculo…'
-                : ultima
-                  ? `Última evaluación: ${instanteLegible(ultima.instante)} · ${ultima.estudiantes} estudiantes y ${ultima.aulas} aulas evaluados · ${ultima.nuevas} nuevas · ${ultima.caducadas} caducadas${
-                      ultima.estado === 'FALLO'
-                        ? ' · falló'
-                        : ultima.estado === 'OMITIDA'
-                          ? ' · omitida'
-                          : ''
-                    }`
-                  : 'Todavía no se ejecutó ningún cálculo. Se hace cada noche a las 20:30.'}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+            <span className="font-semibold text-texto">Última evaluación</span>
+            <span className="text-texto-suave">
+              {calculo.error
+                ? calculo.error
+                : !calculo.datos
+                  ? 'Cargando el estado del cálculo…'
+                  : ultima
+                    ? `${instanteLegible(ultima.instante)}${
+                        ultima.estado === 'FALLO'
+                          ? ' · falló'
+                          : ultima.estado === 'OMITIDA'
+                            ? ' · omitida'
+                            : ''
+                      }`
+                    : 'Todavía no se ejecutó ningún cálculo. Se hace cada noche a las 20:30.'}
+            </span>
           </p>
           <div className="flex flex-wrap gap-2">
             {actua ? (
               <Boton variante="secundario" cargando={recalculo.ocupado} onClick={recalcular}>
+                <RefreshCw className="size-4" aria-hidden="true" />
                 Recalcular ahora
               </Boton>
             ) : null}
@@ -159,6 +165,14 @@ export function AlertasPage() {
             ) : null}
           </div>
         </div>
+        {ultima ? (
+          <dl className="grid grid-cols-2 gap-y-3 sm:grid-cols-4 sm:divide-x sm:divide-borde">
+            <Cifra valor={ultima.estudiantes} texto="Estudiantes evaluados" />
+            <Cifra valor={ultima.aulas} texto="Aulas evaluadas" />
+            <Cifra valor={ultima.nuevas} texto="Nuevas" />
+            <Cifra valor={ultima.caducadas} texto="Caducadas" />
+          </dl>
+        ) : null}
         {calculo.datos && !activa ? (
           <Aviso tipo="aviso">
             Las alertas están desactivadas
@@ -172,7 +186,7 @@ export function AlertasPage() {
 
       <section
         aria-label="Filtros"
-        className="grid gap-3 rounded-lg border border-borde bg-superficie p-4 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid gap-3 rounded-xl border border-borde bg-superficie p-4 sm:grid-cols-2 lg:grid-cols-4"
       >
         <Selector
           etiqueta="Estado"
@@ -231,75 +245,46 @@ export function AlertasPage() {
       {mensaje ? <Aviso tipo="exito">{mensaje}</Aviso> : null}
       {bandeja.error ? <Aviso tipo="error">{bandeja.error}</Aviso> : null}
       {bandeja.cargando && !bandeja.datos ? <Cargando texto="Cargando alertas…" /> : null}
-      {bandeja.datos && bandeja.datos.filas.length === 0 ? (
-        <p className="rounded-lg border border-borde bg-superficie p-4 text-sm text-texto-suave">
-          {estado === 'ABIERTA' && !tipo && !nivel && !aulaId && !estudianteId
-            ? 'No hay alertas abiertas.'
-            : 'No hay alertas con esos filtros.'}
-        </p>
-      ) : null}
-      {bandeja.datos && bandeja.datos.filas.length > 0 ? (
-        <ul className="flex flex-col gap-3">
-          {bandeja.datos.filas.map((a) => (
-            <li
-              key={a.id}
-              className="flex flex-col gap-2 rounded-lg border border-borde bg-superficie p-4 text-sm"
-            >
-              <div className="flex flex-wrap items-center gap-2">
-                <Insignia tono={TONO_NIVEL[a.nivel]}>{ETIQUETA_NIVEL_ALERTA[a.nivel]}</Insignia>
-                <Insignia tono={TONO_ESTADO[a.estado]}>{ETIQUETA_ESTADO_ALERTA[a.estado]}</Insignia>
-                <span className="font-semibold text-texto">{ETIQUETA_TIPO_ALERTA[a.tipo]}</span>
-                <span className="text-xs text-texto-suave">
-                  {fechaLegible(a.desde)} a {fechaLegible(a.hasta)} · detectada{' '}
-                  {instanteLegible(a.detectada_en)}
-                </span>
-              </div>
-              {a.estudiante ? (
-                <p>
-                  <Link
-                    to={`/estudiantes/${a.estudiante.id}`}
-                    className="font-medium text-primario hover:underline"
-                  >
-                    {a.estudiante.apellidos}, {a.estudiante.nombres}
-                  </Link>{' '}
-                  <span className="text-texto-suave">
-                    · {a.estudiante.codigo} · {a.aula.nombre}
-                  </span>
-                </p>
-              ) : (
-                <p className="font-medium text-texto">{a.aula.nombre}</p>
-              )}
-              <p className="text-texto">{a.explicacion}</p>
-              {a.cerrada_en ? (
-                <p className="text-xs text-texto-suave">{describirCierre(a)}</p>
-              ) : null}
-              <div className="flex flex-wrap items-center justify-end gap-2">
-                <Link
-                  to={`/asistencia/alertas/${a.id}`}
-                  className="rounded px-2 py-1 text-sm font-medium text-primario hover:underline"
-                >
-                  Ver detalle
-                </Link>
-                {actua && a.estado === 'ABIERTA' ? (
-                  <>
-                    <Boton
-                      variante="secundario"
-                      onClick={() => setAccion({ tipo: 'revisar', alerta: a })}
-                    >
-                      Marcar revisada
-                    </Boton>
-                    <Boton
-                      variante="secundario"
-                      onClick={() => setAccion({ tipo: 'descartar', alerta: a })}
-                    >
-                      Descartar
-                    </Boton>
-                  </>
-                ) : null}
-              </div>
-            </li>
-          ))}
-        </ul>
+      {bandeja.datos ? (
+        <section aria-labelledby="titulo-alertas" className="flex flex-col gap-3">
+          <TituloSeccion
+            id="titulo-alertas"
+            titulo={estado === 'ABIERTA' ? 'Alertas para revisar' : 'Alertas'}
+            total={
+              estado === 'ABIERTA'
+                ? plural(total, 'abierta', 'abiertas')
+                : plural(total, 'alerta', 'alertas')
+            }
+          />
+          {bandeja.datos.filas.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-borde bg-superficie p-6 text-center text-sm text-texto-suave">
+              {estado === 'ABIERTA' && !tipo && !nivel && !aulaId && !estudianteId
+                ? 'No hay alertas abiertas.'
+                : 'No hay alertas con esos filtros.'}
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {bandeja.datos.filas.map((a) => (
+                <TarjetaAlerta
+                  key={a.id}
+                  alerta={a}
+                  actua={actua}
+                  alRevisar={() => setAccion({ tipo: 'revisar', alerta: a })}
+                  alDescartar={() => setAccion({ tipo: 'descartar', alerta: a })}
+                />
+              ))}
+            </ul>
+          )}
+          {bandeja.datos.filas.length > 0 ? (
+            <p className="text-xs text-texto-suave">
+              Mostrando {pagina * POR_PAGINA + 1}
+              {bandeja.datos.filas.length > 1
+                ? ` a ${pagina * POR_PAGINA + bandeja.datos.filas.length}`
+                : ''}{' '}
+              de {plural(total, 'alerta', 'alertas')}
+            </p>
+          ) : null}
+        </section>
       ) : null}
 
       {total > POR_PAGINA ? (
@@ -351,6 +336,84 @@ export function AlertasPage() {
         />
       ) : null}
     </div>
+  )
+}
+
+function Cifra({ valor, texto }: { valor: number; texto: string }) {
+  return (
+    <div className="flex flex-col-reverse px-0 sm:px-4 sm:first:pl-0">
+      <dt className="text-xs text-texto-suave">{texto}</dt>
+      <dd className="text-2xl font-semibold text-texto">{valor}</dd>
+    </div>
+  )
+}
+
+function TarjetaAlerta({
+  alerta: a,
+  actua,
+  alRevisar,
+  alDescartar,
+}: {
+  alerta: Alerta
+  actua: boolean
+  alRevisar: () => void
+  alDescartar: () => void
+}) {
+  return (
+    <li className="flex flex-col gap-3 rounded-xl border border-borde bg-superficie p-4 text-sm sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-base font-semibold text-texto">{ETIQUETA_TIPO_ALERTA[a.tipo]}</p>
+          {a.estudiante ? (
+            <p className="mt-0.5">
+              <Link
+                to={`/estudiantes/${a.estudiante.id}`}
+                className="font-medium text-primario hover:underline"
+              >
+                {a.estudiante.apellidos}, {a.estudiante.nombres}
+              </Link>{' '}
+              <span className="text-texto-suave">
+                · {a.estudiante.codigo} · {a.aula.nombre}
+              </span>
+            </p>
+          ) : (
+            <p className="mt-0.5 font-medium text-texto">{a.aula.nombre}</p>
+          )}
+        </div>
+        <div className="flex flex-col items-end gap-1">
+          <div className="flex gap-2">
+            <Insignia tono={TONO_NIVEL[a.nivel]}>{ETIQUETA_NIVEL_ALERTA[a.nivel]}</Insignia>
+            <Insignia tono={TONO_ESTADO[a.estado]}>{ETIQUETA_ESTADO_ALERTA[a.estado]}</Insignia>
+          </div>
+          <span className="text-xs text-texto-suave">
+            {fechaLegible(a.desde)} a {fechaLegible(a.hasta)} · detectada{' '}
+            {instanteLegible(a.detectada_en)}
+          </span>
+        </div>
+      </div>
+      <p className="text-texto">{a.explicacion}</p>
+      {a.cerrada_en ? <p className="text-xs text-texto-suave">{describirCierre(a)}</p> : null}
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <Link
+          to={`/asistencia/alertas/${a.id}`}
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-borde bg-superficie px-4 text-sm font-medium text-texto hover:bg-primario-suave"
+        >
+          Ver detalle
+          <ArrowRight className="size-4" aria-hidden="true" />
+        </Link>
+        {actua && a.estado === 'ABIERTA' ? (
+          <>
+            <Boton onClick={alRevisar}>
+              <Check className="size-4" aria-hidden="true" />
+              Marcar revisada
+            </Boton>
+            <Boton variante="secundario" onClick={alDescartar} className="text-peligro!">
+              Descartar
+            </Boton>
+          </>
+        ) : null}
+      </div>
+    </li>
   )
 }
 
