@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.50 — 5 de noviembre de 2026**.
+Versión documental: **2.52 — 10 de noviembre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -1223,6 +1223,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-206 | **Ciclo de vida (decidido el 04-11-2026, F14, RF-ALE-04):** estados `ABIERTA` → `REVISADA` o `DESCARTADA` (persona) o `CADUCADA` (sistema: «ya no se cumple», «sin asignación», «aula inhabilitada», «año no activo»). **Una sola abierta por tipo y estudiante (o aula):** mientras siga abierta, cada cálculo actualiza sus cifras y su periodo en vez de crear otra. **Silencio:** no se abre otra del mismo tipo para la misma persona o aula mientras su periodo se superponga con el de una ya revisada o descartada. Revisar o descartar una alerta que ya no está abierta se rechaza (`alerta_ya_cerrada`) |
 | N-207 | **Cuándo se calcula e interruptor (decidido el 04-11-2026, F14, RF-ALE-06, ADR-09):** una tarea diaria de `pg_cron` a las **20:30 de Lima** (todos los días) ejecuta la detección sobre los años ACTIVOS con actor SISTEMA; también se ejecuta **bajo demanda** («Recalcular ahora», administrador y auxiliar, idempotente). Cada ejecución se registra (instante, origen, estudiantes y aulas evaluados, nuevas, actualizadas, caducadas, duración, error); dos ejecuciones a la vez se serializan; un fallo avisa a los administradores por la campana. Las alertas están **activas por defecto**; solo el administrador las desactiva o reactiva, con motivo y auditado; desactivadas, la tarea registra la ejecución como omitida y no cambia nada |
 | N-208 | **Conservación (decidido el 04-11-2026, F14, RF-ALE-07, precisa N-191):** las alertas de un año se borran con la limpieza del año (la vista previa las cuenta); las ejecuciones se conservan **90 días**. No se exportan ni entran al reporte oficial ni a las estadísticas. Las revisadas y descartadas quedan como historial mientras el año exista: sirven para medir cuántas alertas fueron útiles |
+| N-209 | **Diseño del carnet sin silueta (decidido el 10-11-2026, maqueta de la usuaria, cierra N-21):** como el carnet no lleva foto, tampoco lleva silueta. Vertical de 54 × 86 mm: encabezado azul con el escudo, «Institución Educativa N.º», el nombre de la institución, el lugar y «Carnet estudiantil»; franja roja y amarilla; nombres y apellidos, «Código de estudiante», el QR grande al centro, «Verificación del carnet», la fecha de emisión y el lema. Sigue sin grado, sección, documento ni foto (RF-QR-02). Los carnets ya impresos siguen valiendo: el diseño no cambia el QR |
 
 **Abiertos**
 
@@ -1231,10 +1232,10 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-15 | **Logo institucional** (RF-ORG-05): dónde guardarlo sin Storage en el plan gratuito (archivo estático en el frontend, como el escudo actual, o en la base de datos) | El carnet y los reportes usan el escudo del repositorio (`frontend/public/images`). La configuración institucional edita solo texto |
 | N-19 | **Filas repetidas en la nómina** (**ratificado el 20-10-2026**): una fila **idéntica** a otra se cuenta una vez y se informa en la vista previa; el mismo documento con datos distintos **rechaza** la nómina | Decidido: así funciona el lector |
 | N-20 | **Documento ya registrado con otro nombre o fecha de nacimiento** (**ratificado el 20-10-2026**): la fila queda **en conflicto** y no se importa; se revisa en la ficha (corrección con motivo) y se vuelve a importar. Nunca se une ni se corrige solo | Decidido: así funciona la importación |
-| N-21 | **Silueta por sexo en el carnet:** la Base no guarda el sexo del estudiante (N-02). Para imprimir una silueta de hombre y otra de mujer habría que guardarlo (la nómina lo trae; el registro manual tendría que pedirlo) | El carnet lleva una **silueta neutra** |
+| N-21 | **Silueta por sexo en el carnet:** la Base no guarda el sexo del estudiante (N-02). Para imprimir una silueta de hombre y otra de mujer habría que guardarlo (la nómina lo trae; el registro manual tendría que pedirlo) | **Cerrado por N-209** (10-11-2026): el carnet ya no lleva silueta |
 | N-193 | **Datos de los estudiantes que ya no continúan (abierto el 29-10-2026):** la limpieza de un año (N-191) conserva la identidad de todos los estudiantes. Qué hacer con los datos personales de quienes ya no tienen asignación vigente ni la tendrán (retirados, trasladados, egresados) lo decide la institución al ratificar la política de conservación (N-09) | Se conservan |
 
-Los pendientes nuevos se registran aquí con el siguiente número (N-209…).
+Los pendientes nuevos se registran aquí con el siguiente número (N-210…).
 
 ## 19. Riesgos vigentes
 
@@ -1254,6 +1255,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-209…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.52 — 10 de noviembre de 2026
+
+- Ajustes de la usuaria antes de la prueba piloto (W14 a W21 en `docs/auditoria/2026-11-revision-usuaria-3.md`): **N-209**, el carnet sigue su nueva maqueta y deja la silueta (cierra **N-21**). Los demás cambios son de presentación (menú agrupado, listas en Justificaciones, Suspensiones y Corregir asistencia, filtros, actualización automática, fechas tecleadas) y no cambian reglas. La v2.51 queda para la rama de manuales (`fase-16/manual-tecnico`, §14). Siguiente pendiente: **N-210**.
 
 ### v2.50 — 5 de noviembre de 2026
 

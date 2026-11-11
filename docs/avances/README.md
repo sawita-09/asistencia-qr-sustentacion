@@ -109,7 +109,7 @@ parten de `main`.
 ### 3. Decisiones abiertas de la usuaria
 
 - ADR-13 (D06, validación de formularios): aprobarla o elegir la adopción gradual.
-- N-15 (logo), N-21 (silueta por sexo), N-193 (datos de estudiantes que no continúan), N-166
+- N-15 (logo), N-193 (datos de estudiantes que no continúan), N-166
   (IA).
 - «Quién autoriza» obligatorio en la permanencia; botón «Probarlo en este celular» para los
   avisos.
