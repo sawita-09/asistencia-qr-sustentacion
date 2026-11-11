@@ -14,12 +14,15 @@ Administrador, auxiliar y docente (el docente solo consulta).
 ## Paso a paso
 
 1. Elige el **Aula**. La lista muestra cada estudiante y si tiene carnet vigente.
-2. Marca a quienes necesitan carnet (**Seleccionar los que no tienen carnet** los marca de una
-   vez; **Quitar selección** limpia).
-3. Toca **Reponer y descargar**: se emiten los carnets y se descarga el PDF. Guárdalo e
-   imprímelo; el servidor **no** lo conserva.
-4. Para un carnet **perdido o dañado**, marca solo a ese estudiante y repite: el QR anterior
-   deja de funcionar al instante.
+2. Marca a quienes necesitan carnet: **Seleccionar los que no tienen carnet** o **Seleccionar
+   toda el aula** los marcan de una vez; **Quitar selección** limpia.
+3. Si nadie de la selección tiene carnet, toca **Emitir carnets**. Si alguno ya tiene, toca
+   **Reponer** (o **Reponer y emitir**, si hay de los dos): pide un **motivo**, reemplaza los
+   carnets anteriores y emite el primero a quien no tenía. Así se rehace toda un aula en un solo
+   paso.
+4. Se descarga el PDF. Guárdalo e imprímelo; el servidor **no** lo conserva.
+5. Para un carnet **perdido o dañado**, marca solo a ese estudiante y toca **Reponer**: el QR
+   anterior deja de funcionar al instante.
 
 ## Qué significa cada estado
 

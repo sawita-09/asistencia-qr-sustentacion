@@ -1,4 +1,4 @@
-import { IdCard, ListChecks, Printer, RefreshCw, X } from 'lucide-react'
+import { CheckCheck, IdCard, ListChecks, Printer, RefreshCw, X } from 'lucide-react'
 import { useState } from 'react'
 
 import { tieneAlgunRol, useCuenta } from '../../auth/contexto'
@@ -20,6 +20,7 @@ import { DialogoMotivo } from '../organizacion/DialogoMotivo'
 import { fechaDeInstanteLegible } from '../organizacion/formato'
 import { SelectorAnio } from '../organizacion/SelectorAnio'
 import { useAnioElegido } from '../organizacion/useAnioElegido'
+import { descripcionReposicion } from './reposicion'
 
 export const AVISO_PDF =
   'El PDF se descargó a tu computadora. Guárdalo: el servidor no conserva los carnets. Reimprimirlo no repone ni revoca nada.'
@@ -29,7 +30,10 @@ export const AVISO_SIN_PDF =
 /**
  * Carnets QR por aula (RF-QR-03, RF-QR-04). ADMIN y AUXILIAR en todas las aulas;
  * el docente solo en sus aulas de tutoría. El servidor lo exige.
+ * W19: se puede seleccionar toda el aula y reponer en un solo paso aunque algunos aún no
+ * tengan carnet (a ellos se les emite el primero); el motivo es obligatorio igual.
  */
+
 export function CarnetsPage() {
   const cuenta = useCuenta()
   const esTutor = !tieneAlgunRol(cuenta.roles, ['ADMIN', 'AUXILIAR'])
@@ -127,7 +131,9 @@ export function CarnetsPage() {
             disabled={seleccionadas.length === 0}
           >
             <RefreshCw className="size-4" aria-hidden="true" />
-            Reponer ({seleccionadas.length})
+            {conCarnet.length > 0 && sinCarnet.length > 0
+              ? `Reponer y emitir (${seleccionadas.length})`
+              : `Reponer (${seleccionadas.length})`}
           </Boton>
         </div>
       </div>
@@ -172,6 +178,7 @@ export function CarnetsPage() {
           alSeleccionarSinCarnet={() =>
             setSeleccion(filas.filter((f) => !f.credencial).map((f) => f.estudiante_id))
           }
+          alSeleccionarTodos={() => setSeleccion(filas.map((f) => f.estudiante_id))}
           alLimpiar={() => setSeleccion([])}
         />
       )}
@@ -179,7 +186,7 @@ export function CarnetsPage() {
       <DialogoMotivo
         abierto={reponiendo}
         titulo={`Reponer ${plural(seleccionadas.length, 'carnet', 'carnets')}`}
-        descripcion="Los carnets anteriores de estos estudiantes dejan de valer de inmediato. Se descarga un PDF nuevo."
+        descripcion={descripcionReposicion(conCarnet.length, sinCarnet.length)}
         textoBoton="Reponer y descargar"
         peligro
         ejecutar={(operationId, motivo) =>
@@ -201,12 +208,14 @@ function TablaCarnets({
   seleccion,
   alAlternar,
   alSeleccionarSinCarnet,
+  alSeleccionarTodos,
   alLimpiar,
 }: {
   filas: FilaCarnets[]
   seleccion: string[]
   alAlternar: (id: string) => void
   alSeleccionarSinCarnet: () => void
+  alSeleccionarTodos: () => void
   alLimpiar: () => void
 }) {
   const sinCarnet = filas.filter((f) => !f.credencial).length
@@ -217,6 +226,15 @@ function TablaCarnets({
           {filas.length} estudiantes · {sinCarnet} sin carnet · {seleccion.length} seleccionados
         </span>
         <div className="flex flex-wrap gap-2">
+          <Boton
+            variante="secundario"
+            className="min-h-9 px-3 text-xs"
+            onClick={alSeleccionarTodos}
+            disabled={seleccion.length === filas.length}
+          >
+            <CheckCheck className="size-4" aria-hidden="true" />
+            Seleccionar toda el aula
+          </Boton>
           <Boton
             variante="secundario"
             className="min-h-9 px-3 text-xs"
