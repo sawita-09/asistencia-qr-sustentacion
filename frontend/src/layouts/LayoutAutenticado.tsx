@@ -8,6 +8,7 @@ import { Aviso } from '../components/Aviso'
 import { RecorridosDeCuenta } from '../ayuda/RecorridosDeCuenta'
 import { Escudo } from '../components/Escudo'
 import { REFRESCO_AUTOMATICO_MS, useConsulta } from '../hooks/useConsulta'
+import { useMisTutorias } from '../hooks/useMisTutorias'
 import { servicioAlertas } from '../services/alertas'
 import { servicioCorrecciones } from '../services/correcciones'
 import { servicioIncidencias } from '../services/incidencias'
@@ -41,7 +42,10 @@ export function LayoutAutenticado() {
   const [menuAbierto, setMenuAbierto] = useState(false)
   // En la computadora el menú se puede contraer a solo iconos; se recuerda en este equipo.
   const [contraido, setContraido] = useState(leerContraido)
-  const secciones = menuPara((roles) => tieneAlgunRol(cuenta.roles, roles))
+  // N-210: la tutora ve «Solicitudes de apoderados» de su aula.
+  const tutorias = useMisTutorias()
+  const esTutor = (tutorias?.length ?? 0) > 0
+  const secciones = menuPara((roles) => tieneAlgunRol(cuenta.roles, roles), esTutor)
   // Submenús desplegados a mano (W15). El de la pantalla actual se despliega solo.
   const [desplegados, setDesplegados] = useState<ReadonlySet<string>>(() => new Set())
   // El recorrido guiado despliega el submenú de la entrada que señala (`menu:<ruta>`).
@@ -61,9 +65,10 @@ export function LayoutAutenticado() {
   // N-125: solicitudes de apoderados pendientes (administrador y auxiliar).
   const gestiona = tieneAlgunRol(cuenta.roles, ['ADMIN', 'AUXILIAR'])
   const consultaGestion = gestiona && !sinConexion
+  const consultaSolicitudes = (gestiona || esTutor) && !sinConexion
   const solicitudes = useConsulta(
-    `vinculos-contador:${ubicacion.pathname}:${consultaGestion}`,
-    (senal) => (consultaGestion ? servicioVinculos.contador(senal) : Promise.resolve(null)),
+    `vinculos-contador:${ubicacion.pathname}:${consultaSolicitudes}`,
+    (senal) => (consultaSolicitudes ? servicioVinculos.contador(senal) : Promise.resolve(null)),
     { refrescarCadaMs: REFRESCO_AUTOMATICO_MS },
   )
   // N-180: casos en revisión abiertos (la bandeja ya los cuenta; se pide una sola fila).

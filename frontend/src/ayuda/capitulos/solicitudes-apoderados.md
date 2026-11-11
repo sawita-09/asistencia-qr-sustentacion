@@ -12,7 +12,10 @@ Saber el ID no da acceso: alguien del colegio debe comprobar que es el apoderado
 
 ## Quién puede usarla
 
-Administrador y auxiliar. Cada solicitud nueva avisa en la **campana**.
+Administrador y auxiliar, de todas las aulas. La **tutora o el tutor**, solo las de los
+estudiantes de su aula de tutoría: ella conoce a las familias y puede confirmar mejor quién es
+quién. Cada solicitud nueva avisa en la **campana** (a la tutora, solo las de su aula). Nadie
+aprueba su propia solicitud.
 
 ## Paso a paso
 

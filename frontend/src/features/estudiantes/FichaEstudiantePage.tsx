@@ -16,6 +16,7 @@ import { Boton } from '../../components/Boton'
 import { Cargando } from '../../components/Cargando'
 import { Insignia } from '../../components/Insignia'
 import { useConsulta } from '../../hooks/useConsulta'
+import { useMisTutorias } from '../../hooks/useMisTutorias'
 import { servicioCorrecciones } from '../../services/correcciones'
 import { servicioEstudiantes } from '../../services/estudiantes'
 import {
@@ -63,6 +64,8 @@ export function FichaEstudiantePage() {
   const { id = '' } = useParams()
   const cuenta = useCuenta()
   const gestiona = tieneAlgunRol(cuenta.roles, ['ADMIN', 'AUXILIAR'])
+  // N-210: la tutora ve y revoca los apoderados de los estudiantes de su aula.
+  const tutorias = useMisTutorias()
   const consulta = useConsulta(`estudiante-${id}`, (senal) =>
     servicioEstudiantes.obtener(id, senal),
   )
@@ -156,6 +159,10 @@ export function FichaEstudiantePage() {
       {gestiona ? <AlertasDelEstudiante estudianteId={estudiante.id} /> : null}
 
       {vigente ? <AsistenciaEstudiante estudianteId={estudiante.id} asignacion={vigente} /> : null}
+
+      {!gestiona && estudiante.aula && tutorias?.includes(estudiante.aula.id) ? (
+        <SeccionApoderados estudianteId={estudiante.id} estudianteNombres={estudiante.nombres} />
+      ) : null}
 
       {gestiona ? (
         <>

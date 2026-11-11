@@ -117,6 +117,9 @@ export default function App() {
                 {/* F14 (N-205): el tutor solo lee las de sus aulas; la RPC lo decide. */}
                 <Route path="/asistencia/alertas" element={<AlertasPage />} />
                 <Route path="/asistencia/alertas/:id" element={<DetalleAlertaPage />} />
+                {/* N-210: la tutora resuelve las de su aula; la RPC aplica el ámbito. */}
+                <Route path="/apoderados/solicitudes" element={<SolicitudesApoderadosPage />} />
+                <Route path="/apoderados/solicitudes/:id" element={<DetalleSolicitudPage />} />
               </Route>
               <Route element={<RutaProtegida roles={['ADMIN', 'AUXILIAR']} />}>
                 {/* N-175: el administrador abre cualquier ficha; el auxiliar, la suya. */}
@@ -167,8 +170,6 @@ export default function App() {
                   element={<Redirigir a="/asistencia/justificaciones" />}
                 />
                 <Route path="/asistencia/casos" element={<CasosRevisionPage />} />
-                <Route path="/apoderados/solicitudes" element={<SolicitudesApoderadosPage />} />
-                <Route path="/apoderados/solicitudes/:id" element={<DetalleSolicitudPage />} />
               </Route>
               {/* Configuración: submenú propio; cada sección conserva sus permisos. */}
               <Route element={<LayoutConfiguracion />}>

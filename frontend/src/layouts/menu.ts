@@ -42,6 +42,8 @@ export type ElementoMenu = {
   activoEn?: readonly string[]
   /** Número que se muestra junto al texto (N-93 incidencias por asumir, N-125 solicitudes). */
   contador?: 'incidencias' | 'vinculos' | 'casos' | 'alertas'
+  /** Para quien solo es docente, la entrada exige una tutoría vigente (N-210). */
+  requiereTutoria?: boolean
 }
 
 /** Submenú que se despliega (W15): agrupa pantallas de un mismo trabajo. */
@@ -225,7 +227,9 @@ export const SECCIONES_MENU: SeccionMenu[] = [
             ruta: '/apoderados/solicitudes',
             texto: 'Solicitudes de apoderados',
             Icono: UserCheck,
-            roles: ['ADMIN', 'AUXILIAR'],
+            // N-210: también la tutora, solo las de su aula.
+            roles: ['ADMIN', 'AUXILIAR', 'DOCENTE'],
+            requiereTutoria: true,
             contador: 'vinculos',
           },
           { ruta: '/personal', texto: 'Personal', Icono: Users, roles: ['ADMIN'] },
@@ -263,12 +267,18 @@ export const SECCIONES_MENU: SeccionMenu[] = [
  * un submenú con una sola pantalla se muestra como enlace directo (decisión 4 del 10-11-2026:
  * al docente le quedan grupos de un solo elemento).
  */
-export function menuPara(tiene: (roles: ElementoMenu['roles']) => boolean): SeccionMenu[] {
+export function menuPara(
+  tiene: (roles: ElementoMenu['roles']) => boolean,
+  esTutor = false,
+): SeccionMenu[] {
+  // Administrador y auxiliar no necesitan tutoría; quien solo es docente, sí (N-210).
+  const gestiona = tiene(['ADMIN', 'AUXILIAR'])
+  const ve = (e: ElementoMenu) => tiene(e.roles) && (!e.requiereTutoria || gestiona || esTutor)
   return SECCIONES_MENU.map((seccion) => ({
     ...seccion,
     entradas: seccion.entradas.flatMap((entrada): EntradaMenu[] => {
-      if (!esSubmenu(entrada)) return tiene(entrada.roles) ? [entrada] : []
-      const elementos = entrada.elementos.filter((e) => tiene(e.roles))
+      if (!esSubmenu(entrada)) return ve(entrada) ? [entrada] : []
+      const elementos = entrada.elementos.filter(ve)
       if (elementos.length === 0) return []
       if (elementos.length === 1) return elementos
       return [{ ...entrada, elementos }]

@@ -18,7 +18,8 @@ function enlaceWhatsApp(telefono: string, estudianteNombres: string): string {
 }
 
 /**
- * Apoderados de un estudiante en su ficha (N-129): administrador y auxiliar.
+ * Apoderados de un estudiante en su ficha (N-129): administrador, auxiliar y la tutora de su
+ * aula (N-210).
  * Con el vínculo aprobado, «WhatsApp» abre el chat desde el celular de quien lo
  * toca (mejor uno institucional); el sistema no ve ni guarda el mensaje (N-179).
  */

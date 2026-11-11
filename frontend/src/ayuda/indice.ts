@@ -222,7 +222,7 @@ export const CAPITULOS: readonly Capitulo[] = [
     id: 'solicitudes-apoderados',
     titulo: 'Solicitudes de apoderados',
     grupo: 'Comunidad educativa',
-    roles: AA,
+    roles: AAD,
     rutas: ['/apoderados/solicitudes', '/apoderados/solicitudes/:id'],
     clave: true,
   },

@@ -6,11 +6,13 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import { ContextoSesion, type ValorSesion } from '../auth/contexto'
 import { REFRESCO_AUTOMATICO_MS } from '../hooks/useConsulta'
 import type { RolPersonal } from '../types/acceso'
+import type { AsignacionDocente } from '../types/organizacion'
 import { ADMIN } from '../features/organizacion/pruebas'
 import { servicioAlertas } from '../services/alertas'
 import { servicioCorrecciones } from '../services/correcciones'
 import { servicioIncidencias } from '../services/incidencias'
 import { servicioMensual } from '../services/mensual'
+import { servicioOrganizacion } from '../services/organizacion'
 import { servicioVinculos } from '../services/vinculos'
 import { LayoutAutenticado } from './LayoutAutenticado'
 
@@ -140,6 +142,38 @@ describe('LayoutAutenticado', () => {
       'aria-expanded',
       'false',
     )
+  })
+
+  test('la tutora ve «Solicitudes de apoderados» con su contador; otro docente no (N-210)', async () => {
+    vi.spyOn(servicioOrganizacion, 'misAsignacionesDocentes').mockResolvedValue([
+      {
+        id: 'asg-1',
+        tipo: 'TUTORIA',
+        vigente: true,
+        aula: { id: 'aula-1a', nombre: '1.º A' },
+      } as unknown as AsignacionDocente,
+    ])
+    const contador = vi.spyOn(servicioVinculos, 'contador').mockResolvedValue({ pendientes: 2 })
+    como(['DOCENTE'])
+
+    const enlace = await menu().findByRole('link', {
+      name: /Solicitudes de apoderados/,
+      hidden: true,
+    })
+    expect(enlace).toHaveTextContent('2 pendientes')
+    expect(contador).toHaveBeenCalled()
+  })
+
+  test('un docente sin tutoría no ve «Solicitudes de apoderados»', async () => {
+    vi.spyOn(servicioOrganizacion, 'misAsignacionesDocentes').mockResolvedValue([])
+    const contador = vi.spyOn(servicioVinculos, 'contador')
+    como(['DOCENTE'])
+
+    await waitFor(() => expect(servicioOrganizacion.misAsignacionesDocentes).toHaveBeenCalled())
+    expect(
+      menu().queryByRole('link', { name: /Solicitudes de apoderados/, hidden: true }),
+    ).toBeNull()
+    expect(contador).not.toHaveBeenCalled()
   })
 
   test('el docente solo ve lo suyo: un grupo de una sola pantalla va como enlace directo', () => {
