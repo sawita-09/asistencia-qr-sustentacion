@@ -20,7 +20,7 @@ import {
 import { DialogoMotivo } from '../organizacion/DialogoMotivo'
 import { fechaLegible, instanteLegible } from '../organizacion/formato'
 
-type Accion = 'aprobar' | 'rechazar' | 'revocar'
+type Accion = 'aprobar' | 'rechazar' | 'revocar' | 'corregir'
 
 const IDENTIFICADO_CON: Record<string, string> = {
   DNI: 'DNI',
@@ -105,6 +105,11 @@ export function DetalleSolicitudPage() {
             {v.acciones.revocar ? (
               <Boton variante="peligro" onClick={() => setAccion('revocar')}>
                 Revocar vínculo
+              </Boton>
+            ) : null}
+            {!v.propia ? (
+              <Boton variante="secundario" onClick={() => setAccion('corregir')}>
+                Corregir datos del apoderado
               </Boton>
             ) : null}
           </div>
@@ -232,6 +237,9 @@ function Dialogos({
   const [verificacion, setVerificacion] = useState<Verificacion | ''>('')
   const [otro, setOtro] = useState('')
   const nombre = `${detalle.estudiante.apellidos}, ${detalle.estudiante.nombres}`
+  if (accion === 'corregir') {
+    return <DialogoCorregirApoderado detalle={detalle} cerrar={cerrar} hecho={hecho} />
+  }
 
   if (accion === 'aprobar') {
     return (
@@ -309,6 +317,83 @@ function Dialogos({
     )
   }
   return null
+}
+
+/**
+ * N-213: nombres, apellidos y documento del apoderado los corrige la institución a su
+ * pedido (él solo cambia su celular y su correo). Quién puede lo decide SQL.
+ */
+function DialogoCorregirApoderado({
+  detalle,
+  cerrar,
+  hecho,
+}: {
+  detalle: DetalleVinculo
+  cerrar: () => void
+  hecho: (texto: string) => void
+}) {
+  const s = detalle.solicitante
+  const [nombres, setNombres] = useState(s.nombres)
+  const [apellidos, setApellidos] = useState(s.apellidos)
+  const [tipo, setTipo] = useState<'DNI' | 'CE'>(s.tipo_documento === 'CE' ? 'CE' : 'DNI')
+  const [numero, setNumero] = useState(s.numero_documento)
+
+  return (
+    <DialogoMotivo
+      abierto
+      titulo="Corregir datos del apoderado"
+      descripcion="Corrige solo lo que el apoderado pidió y comprobaste con su documento. El celular y el correo los cambia él desde «Mis datos»."
+      textoBoton="Guardar corrección"
+      validar={() => {
+        if (!nombres.trim() || !apellidos.trim()) return 'Indica los nombres y los apellidos.'
+        const n = numero.replace(/\s/g, '')
+        if (tipo === 'DNI' && !/^\d{8}$/.test(n)) return 'El DNI debe tener 8 dígitos.'
+        if (tipo === 'CE' && !/^[0-9A-Za-z]{9,12}$/.test(n))
+          return 'El carné de extranjería debe tener de 9 a 12 letras o dígitos.'
+        return null
+      }}
+      ejecutar={(op, motivo) =>
+        servicioVinculos.corregirApoderado(op, detalle.id, {
+          nombres: nombres.trim(),
+          apellidos: apellidos.trim(),
+          tipo_documento: tipo,
+          numero_documento: numero.replace(/\s/g, ''),
+          motivo,
+        })
+      }
+      alCerrar={cerrar}
+      alCompletar={() => hecho('Datos del apoderado corregidos.')}
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Campo
+          etiqueta="Nombres"
+          value={nombres}
+          onChange={(e) => setNombres(e.target.value)}
+          maxLength={100}
+        />
+        <Campo
+          etiqueta="Apellidos"
+          value={apellidos}
+          onChange={(e) => setApellidos(e.target.value)}
+          maxLength={100}
+        />
+        <Selector
+          etiqueta="Documento"
+          value={tipo}
+          onChange={(e) => setTipo(e.target.value as 'DNI' | 'CE')}
+        >
+          <option value="DNI">DNI</option>
+          <option value="CE">Carné de extranjería</option>
+        </Selector>
+        <Campo
+          etiqueta="Número de documento"
+          value={numero}
+          onChange={(e) => setNumero(e.target.value)}
+          maxLength={20}
+        />
+      </div>
+    </DialogoMotivo>
+  )
 }
 
 function Bloque({ titulo, children }: { titulo: string; children: ReactNode }) {

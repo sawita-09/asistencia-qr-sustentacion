@@ -8,12 +8,14 @@ import { AyudaPage } from './ayuda/AyudaPage'
 import { ManualPage } from './ayuda/ManualPage'
 import { IngresarPage } from './features/acceso/IngresarPage'
 import { NuevaContrasenaPage } from './features/acceso/NuevaContrasenaPage'
+import { ConfirmarCorreoPage } from './features/acceso/ConfirmarCorreoPage'
 import { RecuperarPage } from './features/acceso/RecuperarPage'
 import { DetalleSolicitudPage } from './features/apoderados/DetalleSolicitudPage'
 import { SolicitudesApoderadosPage } from './features/apoderados/SolicitudesApoderadosPage'
 import { AsistenciaHijoPage } from './features/familia/AsistenciaHijoPage'
 import { LayoutFamilia } from './features/familia/LayoutFamilia'
 import { MiFamiliaPage } from './features/familia/MiFamiliaPage'
+import { MisDatosPage } from './features/familia/MisDatosPage'
 import { RegistroPage } from './features/familia/RegistroPage'
 import { CierrePage } from './features/asistencia/CierrePage'
 import { RegistroManualPage } from './features/asistencia/RegistroManualPage'
@@ -74,6 +76,7 @@ export default function App() {
           {/* Los enlaces de correo crean una sesión: estas rutas no redirigen. */}
           <Route path="/activar" element={<NuevaContrasenaPage variante="activar" />} />
           <Route path="/restablecer" element={<NuevaContrasenaPage variante="restablecer" />} />
+          <Route path="/confirmar-correo" element={<ConfirmarCorreoPage />} />
           {/* Guía pública para las familias (RF-AYU-02): con o sin sesión. */}
           <Route path="/ayuda/familias" element={<AyudaFamiliasPage />} />
           <Route path="/ayuda/familias/manual" element={<ManualPage modo="publico" />} />
@@ -84,6 +87,7 @@ export default function App() {
             <Route element={<LayoutFamilia />}>
               <Route path="/familia" element={<MiFamiliaPage />} />
               <Route path="/familia/estudiantes/:id" element={<AsistenciaHijoPage />} />
+              <Route path="/familia/mis-datos" element={<MisDatosPage />} />
               <Route path="/familia/ayuda" element={<AyudaPage base="/familia/ayuda" />} />
               <Route path="/familia/ayuda/manual" element={<ManualPage modo="familia" />} />
               <Route path="/familia/ayuda/:id" element={<AyudaPage base="/familia/ayuda" />} />
@@ -97,6 +101,7 @@ export default function App() {
               {/* El personal que también es apoderado (N-117). */}
               <Route path="/mi-familia" element={<MiFamiliaPage />} />
               <Route path="/mi-familia/estudiantes/:id" element={<AsistenciaHijoPage />} />
+              <Route path="/mi-familia/mis-datos" element={<MisDatosPage />} />
               {/* Manual de uso dentro del sistema (RF-AYU-01). */}
               <Route path="/ayuda" element={<AyudaPage base="/ayuda" />} />
               <Route path="/ayuda/manual" element={<ManualPage modo="personal" />} />

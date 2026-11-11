@@ -26,7 +26,14 @@ menú como **Mi familia**).
    se puede **Retirar** si te equivocaste de datos; después la vuelves a enviar.
 5. **Avisos en este celular**: **Activar avisos** para recibir un aviso cuando tu hija o hijo
    ingresa, falta, sale o se corrige su registro; **Desactivar** cuando quieras.
-6. **Cerrar sesión** al terminar: en ese momento este celular deja de recibir avisos.
+6. **Mis datos**: ves tus nombres, apellidos, documento, celular y correo.
+   - **Celular**: escribe el nuevo y toca **Guardar celular**.
+   - **Correo**: escribe el **Correo nuevo** y toca **Cambiar correo**. Te llega un enlace al
+     correo actual y otro al nuevo: el cambio se hace cuando abres los dos. Después ingresas con
+     el correo nuevo y tu misma contraseña.
+   - **Nombres, apellidos o documento** mal escritos: pide a la tutora o al auxiliar que los
+     corrija (son los datos con los que el colegio verificó que eres el apoderado).
+7. **Cerrar sesión** al terminar: en ese momento este celular deja de recibir avisos.
 
 ## Qué significa cada estado
 

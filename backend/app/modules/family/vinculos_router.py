@@ -15,8 +15,10 @@ from app.modules.family.schemas import (
     AprobacionEntrada,
     BandejaVinculos,
     CierreEntrada,
+    CorreccionApoderadoEntrada,
     DetalleVinculo,
     EstadoVinculo,
+    MisDatos,
     Vinculo,
 )
 
@@ -140,3 +142,30 @@ async def revocar(
 ) -> Vinculo:
     """Revoca un vínculo aprobado con motivo interno; el acceso se corta ya (invariante 9)."""
     return await _cerrar("vinculo_revocar", vinculo_id, datos, cliente, token, request_id)
+
+
+@router.post("/{vinculo_id}/corregir-apoderado")
+async def corregir_apoderado(
+    vinculo_id: UUID,
+    datos: CorreccionApoderadoEntrada,
+    cliente: Cliente,
+    token: Token,
+    request_id: RequestId,
+) -> MisDatos:
+    """Corrige nombres, apellidos y documento del apoderado de esta solicitud, con motivo
+    (N-213). Quién puede y sobre qué solicitudes lo decide SQL (N-118, N-210)."""
+    resultado = await cliente.rpc(
+        "apoderado_datos_corregir",
+        {
+            "p_operation_id": str(datos.operation_id),
+            "p_vinculo_id": str(vinculo_id),
+            "p_nombres": datos.nombres,
+            "p_apellidos": datos.apellidos,
+            "p_tipo_documento": datos.tipo_documento,
+            "p_numero_documento": datos.numero_documento,
+            "p_motivo": datos.motivo,
+        },
+        token,
+        request_id,
+    )
+    return MisDatos.model_validate(resultado)

@@ -28,7 +28,7 @@ export function errorDelEnlace(fragmento: string): string | null {
   return 'El enlace no es válido. Solicita uno nuevo.'
 }
 
-export type TipoEnlace = 'invite' | 'recovery'
+export type TipoEnlace = 'invite' | 'recovery' | 'email_change'
 
 /**
  * Código de un solo uso que traen los enlaces de invitación y recuperación

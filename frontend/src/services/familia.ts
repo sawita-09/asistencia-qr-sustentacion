@@ -1,4 +1,5 @@
 import type {
+  MisDatos,
   AvisoPrivacidad,
   DatosEstudiante,
   DatosRegistro,
@@ -38,6 +39,13 @@ export const servicioFamilia = {
     solicitar<DiaFamilia>('GET', `/familia/estudiantes/${encodeURIComponent(estudianteId)}/dia`, {
       consulta: { fecha },
       senal,
+    }),
+  /** Los datos del apoderado (N-213). */
+  misDatos: (senal?: AbortSignal) => solicitar<MisDatos>('GET', '/familia/mis-datos', { senal }),
+  /** El apoderado cambia su celular (N-110, N-213). */
+  cambiarTelefono: (operationId: string, telefono: string) =>
+    solicitar<MisDatos>('POST', '/familia/mis-datos/telefono', {
+      cuerpo: { operation_id: operationId, telefono },
     }),
   /** El apoderado retira su solicitud o su vínculo (N-122). */
   retirar: (operationId: string, id: string) =>

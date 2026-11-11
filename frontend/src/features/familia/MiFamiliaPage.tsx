@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarCheck, CircleDashed, Plus, Users } from 'lucide-react'
+import { ArrowRight, CalendarCheck, CircleDashed, Plus, UserRound, Users } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router'
 
@@ -81,15 +81,23 @@ export function MiFamiliaPage() {
             Hola, {cuenta.nombres}. Aquí sigues la asistencia de tus hijas e hijos en el colegio.
           </p>
         </div>
-        <Boton
-          onClick={() => setAgregando(true)}
-          className="shrink-0"
-          disabled={!resumen.datos}
-          data-ayuda="pantalla:mi-familia:agregar"
-        >
-          <Plus className="size-4" aria-hidden="true" />
-          Agregar estudiante
-        </Boton>
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <Link
+            to={`${base}/mis-datos`}
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-borde bg-superficie px-4 text-sm font-medium text-texto hover:bg-fondo"
+          >
+            <UserRound className="size-4" aria-hidden="true" />
+            Mis datos
+          </Link>
+          <Boton
+            onClick={() => setAgregando(true)}
+            disabled={!resumen.datos}
+            data-ayuda="pantalla:mi-familia:agregar"
+          >
+            <Plus className="size-4" aria-hidden="true" />
+            Agregar estudiante
+          </Boton>
+        </div>
       </div>
 
       {mensaje ? <Aviso tipo="exito">{mensaje}</Aviso> : null}

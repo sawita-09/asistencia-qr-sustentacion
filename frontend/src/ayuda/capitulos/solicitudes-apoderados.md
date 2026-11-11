@@ -29,6 +29,10 @@ aprueba su propia solicitud.
 4. **Aprobar**: indica **¿Cómo confirmaste que es el apoderado?** y, si quieres, una nota.
    **Rechazar**: con un motivo interno (el solicitante solo ve que fue rechazada).
 5. Un vínculo aprobado se puede **Revocar** después (aquí o en la ficha del estudiante).
+6. **Corregir datos del apoderado**: si el apoderado pide corregir sus **nombres**, **apellidos**
+   o su **documento**, compruébalo con su documento y corrígelo aquí con un **Motivo** (queda en la
+   auditoría con el dato anterior). El celular y el correo los cambia él desde **Mis datos**. No
+   puedes corregir los tuyos; los de alguien del personal los corrige el administrador.
 
 ## Qué significa cada estado
 

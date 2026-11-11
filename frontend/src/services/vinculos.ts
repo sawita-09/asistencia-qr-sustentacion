@@ -1,4 +1,4 @@
-import type { EstadoVinculo } from '../types/familia'
+import type { EstadoVinculo, MisDatos } from '../types/familia'
 import type {
   ApoderadoDeEstudiante,
   BandejaVinculos,
@@ -7,6 +7,14 @@ import type {
   Vinculo,
 } from '../types/vinculos'
 import { solicitar } from './api'
+
+export type DatosCorreccionApoderado = {
+  nombres: string
+  apellidos: string
+  tipo_documento: 'DNI' | 'CE'
+  numero_documento: string
+  motivo: string
+}
 
 const base = (id: string) => `/vinculos/${encodeURIComponent(id)}`
 
@@ -49,5 +57,10 @@ export const servicioVinculos = {
   revocar: (operationId: string, id: string, motivo: string) =>
     solicitar<Vinculo>('POST', `${base(id)}/revocar`, {
       cuerpo: { operation_id: operationId, motivo },
+    }),
+  /** Corrige nombres, apellidos y documento del apoderado de la solicitud (N-213). */
+  corregirApoderado: (operationId: string, id: string, datos: DatosCorreccionApoderado) =>
+    solicitar<MisDatos>('POST', `${base(id)}/corregir-apoderado`, {
+      cuerpo: { operation_id: operationId, ...datos },
     }),
 }

@@ -44,7 +44,7 @@ export const CAPITULOS: readonly Capitulo[] = [
     roles: null,
     familia: true,
     publico: true,
-    rutas: ['/ingresar', '/recuperar', '/activar', '/restablecer'],
+    rutas: ['/ingresar', '/recuperar', '/activar', '/restablecer', '/confirmar-correo'],
   },
   {
     id: 'inicio',
@@ -321,7 +321,7 @@ export const CAPITULOS: readonly Capitulo[] = [
     roles: [],
     familia: true,
     publico: true,
-    rutas: ['/mi-familia', '/familia'],
+    rutas: ['/mi-familia', '/familia', '/mi-familia/mis-datos', '/familia/mis-datos'],
     clave: true,
   },
   {

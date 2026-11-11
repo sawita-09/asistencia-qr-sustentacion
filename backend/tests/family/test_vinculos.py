@@ -213,3 +213,72 @@ def test_detalle_contador_ficha_y_retiro(cliente: TestClient, supabase: Supabase
     )
     assert retiro.json() == {"id": VIN, "estado": "RETIRADO"}
     assert supabase.llamadas[-1][1] == {"p_operation_id": OP, "p_vinculo_id": VIN}
+
+
+MIS_DATOS: dict[str, Any] = {
+    "nombres": "Rosa",
+    "apellidos": "Prueba",
+    "correo": "rosa@familia.pe",
+    "correo_pendiente": None,
+    "correo_editable": True,
+    "tipo_documento": "DNI",
+    "numero_documento": "41234567",
+    "telefono": "923456789",
+    "actualizado_en": "2026-11-11T21:00:00+00:00",
+}
+
+
+def test_el_apoderado_ve_sus_datos_y_cambia_su_celular(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    supabase.respuestas["familia_mis_datos"] = MIS_DATOS
+    supabase.respuestas["familia_telefono_cambiar"] = MIS_DATOS
+
+    datos = cliente.get("/api/v1/familia/mis-datos", headers=CABECERAS)
+    assert datos.status_code == 200
+    assert datos.json()["correo_editable"] is True
+
+    cambio = cliente.post(
+        "/api/v1/familia/mis-datos/telefono",
+        headers=CABECERAS,
+        json={"operation_id": OP, "telefono": "923 456 789"},
+    )
+    assert cambio.status_code == 200
+    assert supabase.llamadas[-1][1] == {"p_operation_id": OP, "p_telefono": "923 456 789"}
+    # El nombre y el documento no se cambian por aquí (N-213).
+    extra = cliente.post(
+        "/api/v1/familia/mis-datos/telefono",
+        headers=CABECERAS,
+        json={"operation_id": OP, "telefono": "923456789", "numero_documento": "1"},
+    )
+    assert extra.status_code == 422
+
+
+def test_la_institucion_corrige_nombre_y_documento_con_motivo(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    supabase.respuestas["apoderado_datos_corregir"] = {**MIS_DATOS, "vinculo_id": VIN}
+    cuerpo = {
+        "operation_id": OP,
+        "nombres": "Rosa María",
+        "apellidos": "Prueba Díaz",
+        "tipo_documento": "DNI",
+        "numero_documento": "41234568",
+        "motivo": "A pedido de la madre",
+    }
+
+    respuesta = cliente.post(
+        f"/api/v1/vinculos/{VIN}/corregir-apoderado", headers=CABECERAS, json=cuerpo
+    )
+
+    assert respuesta.status_code == 200
+    nombre, parametros, _ = supabase.llamadas[0]
+    assert nombre == "apoderado_datos_corregir"
+    assert parametros["p_vinculo_id"] == VIN
+    assert parametros["p_motivo"] == "A pedido de la madre"
+    sin_motivo = cliente.post(
+        f"/api/v1/vinculos/{VIN}/corregir-apoderado",
+        headers=CABECERAS,
+        json={**cuerpo, "motivo": ""},
+    )
+    assert sin_motivo.status_code == 422
