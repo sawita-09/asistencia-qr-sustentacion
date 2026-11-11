@@ -71,8 +71,22 @@ def get_captcha(request: Request) -> VerificadorCaptcha:
 Captcha = Annotated[VerificadorCaptcha, Depends(get_captcha)]
 
 
-def ip_cliente(request: Request) -> str | None:
-    """IP del visitante: la pone el proxy de Pages desde CF-Connecting-IP (X-Cliente-IP)."""
+# Quien llama a la API sin pasar por el sitio comparte una sola «conexión» para los límites.
+SIN_PROXY = "sin-proxy"
+
+
+def ip_cliente(request: Request, settings: Settings) -> str | None:
+    """IP del visitante: la pone el proxy de Pages desde CF-Connecting-IP (X-Cliente-IP).
+
+    Con PROXY_SECRETO configurado (hallazgo P1), la cabecera solo se cree si llega también
+    X-Proxy-Secreto con ese valor. Si no, la llamada no vino del sitio: devuelve SIN_PROXY, de
+    modo que todas esas llamadas comparten el límite por conexión y nadie puede inventar su IP.
+    """
+    secreto = settings.proxy_secreto.get_secret_value().strip()
+    if secreto:
+        recibido = (request.headers.get("x-proxy-secreto") or "").strip()
+        if not hmac.compare_digest(recibido.encode(), secreto.encode()):
+            return SIN_PROXY
     cabecera = (request.headers.get("x-cliente-ip") or "").strip()
     if cabecera:
         return cabecera[:64]

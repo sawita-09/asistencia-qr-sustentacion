@@ -52,6 +52,7 @@ export async function reenviarAlBackend(
   backendUrl: string | undefined,
   enviar: Enviar = fetch,
   esperar: Esperar = esperarDeVerdad,
+  secretoProxy?: string,
 ): Promise<Response> {
   if (!backendUrl) {
     return errorJson(
@@ -71,6 +72,10 @@ export async function reenviarAlBackend(
   cabeceras.delete('X-Cliente-IP')
   const ip = solicitud.headers.get('CF-Connecting-IP')
   if (ip) cabeceras.set('X-Cliente-IP', ip)
+  // P1: el secreto compartido (variable PROXY_SECRETO de Pages y de Render) prueba a la API
+  // que la IP la puso el sitio. El que mande el navegador se descarta siempre.
+  cabeceras.delete('X-Proxy-Secreto')
+  if (secretoProxy) cabeceras.set('X-Proxy-Secreto', secretoProxy)
   const conCuerpo = solicitud.method !== 'GET' && solicitud.method !== 'HEAD'
   const cuerpo = conCuerpo ? await solicitud.arrayBuffer() : undefined
   let hibernada = false

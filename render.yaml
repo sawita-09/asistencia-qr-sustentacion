@@ -45,3 +45,6 @@ services:
       # los avisos figuran como no disponibles y el resto funciona.
       - key: VAPID_PUBLIC_KEY
         sync: false
+      # Secreto compartido con la función de Pages (hallazgo P1): el mismo valor en ambos.
+      - key: PROXY_SECRETO
+        sync: false

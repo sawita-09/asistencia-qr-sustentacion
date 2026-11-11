@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.core.config import Settings
 from app.core.errors import ApiError
-from app.modules.family.captcha import Turnstile, huella_conexion
+from app.modules.family.captcha import SIN_PROXY, Turnstile, huella_conexion, ip_cliente
 from tests.conftest import CABECERAS, CaptchaFalso, SupabaseFalso
 
 OP = "99999999-0000-0000-0000-000000000a01"
@@ -252,3 +252,59 @@ def test_sin_clave_de_turnstile_la_api_arranca_y_solo_el_registro_falla(
             assert respuesta.json()["error"]["codigo"] == "configuracion_incompleta"
     finally:
         get_settings.cache_clear()
+
+
+def _peticion(cabeceras: dict[str, str]) -> Any:
+    """Petición mínima de Starlette para probar `ip_cliente` sin levantar la app."""
+    from starlette.requests import Request
+
+    return Request(
+        {
+            "type": "http",
+            "headers": [(k.lower().encode(), v.encode()) for k, v in cabeceras.items()],
+            "client": ("10.0.0.9", 1234),
+        }
+    )
+
+
+def test_sin_secreto_de_proxy_se_cree_la_ip_del_sitio_como_antes() -> None:
+    ajustes = Settings(proxy_secreto="")
+    assert ip_cliente(_peticion({"X-Cliente-IP": "190.12.34.56"}), ajustes) == "190.12.34.56"
+    assert ip_cliente(_peticion({}), ajustes) == "10.0.0.9"
+
+
+def test_con_secreto_solo_se_cree_la_ip_que_llega_con_el_secreto() -> None:
+    """P1: quien llama a Render directamente no puede inventar su IP."""
+    ajustes = Settings(proxy_secreto="secreto-del-sitio")
+    con_secreto = {"X-Cliente-IP": "190.12.34.56", "X-Proxy-Secreto": "secreto-del-sitio"}
+    assert ip_cliente(_peticion(con_secreto), ajustes) == "190.12.34.56"
+    for cabeceras in (
+        {"X-Cliente-IP": "1.2.3.4"},
+        {"X-Cliente-IP": "1.2.3.4", "X-Proxy-Secreto": "otro"},
+        {"X-Proxy-Secreto": ""},
+        {},
+    ):
+        assert ip_cliente(_peticion(cabeceras), ajustes) == SIN_PROXY
+    # Todas las llamadas directas comparten una sola huella: el límite por conexión las alcanza.
+    assert huella_conexion(SIN_PROXY, ajustes) == huella_conexion(SIN_PROXY, ajustes)
+    assert huella_conexion(SIN_PROXY, ajustes) != huella_conexion("1.2.3.4", ajustes)
+
+
+def test_registro_llamado_directo_no_pasa_una_ip_inventada_al_captcha(
+    cliente: TestClient,
+    supabase: SupabaseFalso,
+    captcha: CaptchaFalso,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """P1: con PROXY_SECRETO, una IP sin el secreto no llega a Turnstile ni a la huella."""
+    from app.modules.family import router as modulo
+
+    ajustes = Settings(proxy_secreto="secreto-del-sitio", supabase_secret_key="sb_secret_prueba")  # type: ignore[arg-type]  # noqa: S106 (ficticia)
+    monkeypatch.setattr(modulo, "get_settings", lambda: ajustes)
+    supabase.respuestas["familia_registro_reservar"] = {"estado": "NO_VERIFICADO"}
+    respuesta = cliente.post(
+        "/api/v1/familia/registro", json=REGISTRO, headers={"X-Cliente-IP": "1.2.3.4"}
+    )
+    assert respuesta.status_code == 422  # la respuesta de la reserva da igual aquí
+    assert captcha.verificados == [("token-del-widget", None)]
+    assert supabase.llamadas[0][1]["p_huella_conexion"] == huella_conexion(SIN_PROXY, ajustes)

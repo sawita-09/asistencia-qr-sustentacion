@@ -49,6 +49,7 @@ Navegador ──► Supabase Auth (solo para iniciar sesión)
    | `FRONTEND_URL` | por ahora `https://example.invalid`; se corrige en el paso 3 |
    | `TURNSTILE_SECRET_KEY` | CAPTCHA del registro de familias: ver `registro-familias.md` (puede quedar vacía; solo ese registro responde «no disponible») |
    | `VAPID_PUBLIC_KEY` | clave **pública** de los avisos al celular: ver `web-push.md` (puede quedar vacía; los avisos figuran como no disponibles) |
+   | `PROXY_SECRETO` | un valor largo al azar, **el mismo** que en Cloudflare (paso 2). Con él, la API solo cree la IP que manda el sitio: quien llame a Render directamente no esquiva el límite del registro de familias. Generarlo con `openssl rand -hex 32`. Vacío: funciona, pero el log avisa al arrancar |
 
 3. *Apply*. Cuando termine, abre `https://<servicio>.onrender.com/api/v1/health`: debe
    responder `{"status":"ok", …}`. La primera vez de cada mañana puede tardar un minuto
@@ -80,6 +81,7 @@ Navegador ──► Supabase Auth (solo para iniciar sesión)
    | `VITE_SUPABASE_PUBLISHABLE_KEY` | la clave publicable (es pública: va dentro del sitio) |
    | `BACKEND_URL` | `https://<servicio>.onrender.com` (sin barra final) |
    | `VITE_TURNSTILE_SITE_KEY` | clave pública del CAPTCHA (ver `registro-familias.md`) |
+   | `PROXY_SECRETO` | el mismo valor que en Render, como variable **cifrada** (*Encrypt*). Lo lee la función de `/api`, no el sitio |
 
 4. *Save and Deploy*. Anota la URL: `https://<proyecto>.pages.dev`.
 
