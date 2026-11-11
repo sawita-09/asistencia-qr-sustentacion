@@ -8,9 +8,13 @@ on:
 permissions:
   contents: read
 
+# Un grupo por PR y otro por rama. En un PR, un push nuevo cancela la verificación anterior;
+# las de main nunca se cancelan. Con un grupo por referencia, si un PR se fusionaba antes de
+# que arrancara su verificación, GitHub la lanzaba ya con la referencia de main y cancelaba la
+# de main (pasó con los PR #45 y #47).
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   backend:
