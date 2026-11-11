@@ -124,6 +124,19 @@ Navegador ──► Supabase Auth (solo para iniciar sesión)
 - [ ] El escáner pide permiso de cámara (Chrome o Edge) y lee un carnet.
 - [ ] Un reporte mensual se descarga en Excel.
 
+## Agregar `PROXY_SECRETO` a una instalación que ya funciona
+
+En este orden, para que el registro de familias no se corte en ningún momento:
+
+1. Genera el valor: `openssl rand -hex 32`. Guárdalo en el gestor.
+2. **Primero Cloudflare Pages:** *Settings → Variables and Secrets* → `PROXY_SECRETO`
+   (*Encrypt*) y vuelve a desplegar. La API todavía no lo exige: no cambia nada.
+3. **Después Render:** *Environment* → `PROXY_SECRETO` con el mismo valor. Render reinicia la
+   API y desde entonces solo cree la IP que llega con el secreto.
+
+Al revés (primero Render), mientras el sitio no mande el secreto, todas las familias
+compartirían un solo límite por conexión y podrían ver «demasiados intentos».
+
 ## Actualizaciones
 
 - Cada fusión en `main` vuelve a desplegar Render y Cloudflare solos (unos minutos).
