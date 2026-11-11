@@ -234,7 +234,7 @@ describe('InicioPage', () => {
     renderizarAutenticado(<InicioPage />, { ...ADMIN, roles: ['AUXILIAR'] })
     expect(await screen.findByRole('link', { name: /Suspendidos hoy\s*2/ })).toHaveAttribute(
       'href',
-      '/asistencia/suspendidos',
+      '/asistencia/suspensiones',
     )
     expect(await screen.findByRole('link', { name: /Casos por revisar\s*3/ })).toHaveAttribute(
       'href',
@@ -261,7 +261,7 @@ describe('InicioPage', () => {
     )
     expect(within(recientes).getByRole('link', { name: 'Ver todas' })).toHaveAttribute(
       'href',
-      '/asistencia/justificaciones/lista',
+      '/asistencia/justificaciones',
     )
     expect(servicioCorrecciones.justificacionesRecientes).toHaveBeenCalledWith(
       expect.objectContaining({ estado: 'ACTIVA', limite: 5 }),

@@ -263,7 +263,7 @@ export function InicioPage() {
           <TarjetaDato
             titulo="Suspendidos hoy"
             Icono={Ban}
-            ruta="/asistencia/suspendidos"
+            ruta="/asistencia/suspensiones"
             valor={suspendidos.datos ? cifra(suspendidos.datos.total) : sinDato(suspendidos.error)}
             detalle="Suspensiones que rigen hoy"
           />
@@ -358,7 +358,7 @@ export function InicioPage() {
                 Últimas justificaciones
               </h2>
               <Link
-                to="/asistencia/justificaciones/lista"
+                to="/asistencia/justificaciones"
                 className="rounded text-sm font-semibold text-primario hover:underline"
               >
                 Ver todas

@@ -23,10 +23,9 @@ import { CasosRevisionPage } from './features/correcciones/CasosRevisionPage'
 import { AlertasPage } from './features/alertas/AlertasPage'
 import { DetalleAlertaPage } from './features/alertas/DetalleAlertaPage'
 import { CorreccionPage } from './features/correcciones/CorreccionPage'
-import { JustificacionesPage } from './features/correcciones/JustificacionesPage'
+import { ListaOFicha, Redirigir } from './features/correcciones/redirecciones'
 import { ListaJustificacionesPage } from './features/correcciones/ListaJustificacionesPage'
 import { SuspendidosPage } from './features/correcciones/SuspendidosPage'
-import { SuspensionesPage } from './features/correcciones/SuspensionesPage'
 import { EstudiantesPage } from './features/estudiantes/EstudiantesPage'
 import { ImportarNominaPage } from './features/estudiantes/ImportarNominaPage'
 import { SinAsignacionPage } from './features/estudiantes/SinAsignacionPage'
@@ -141,13 +140,31 @@ export default function App() {
                 <Route path="/reportes/actividad" element={<ActividadPage />} />
                 <Route path="/reportes/auditoria" element={<AuditoriaPage />} />
                 <Route path="/asistencia/correccion" element={<CorreccionPage />} />
-                <Route path="/asistencia/justificaciones" element={<JustificacionesPage />} />
-                <Route path="/asistencia/suspensiones" element={<SuspensionesPage />} />
-                {/* N-180: listas de toda la institución, desde las cajas de Inicio. */}
-                <Route path="/asistencia/suspendidos" element={<SuspendidosPage />} />
+                {/* W15: el menú y las cajas de Inicio abren las listas (N-180); se registra
+                    eligiendo al estudiante por aula o desde su ficha. */}
+                <Route
+                  path="/asistencia/justificaciones"
+                  element={
+                    <ListaOFicha>
+                      <ListaJustificacionesPage />
+                    </ListaOFicha>
+                  }
+                />
+                <Route
+                  path="/asistencia/suspensiones"
+                  element={
+                    <ListaOFicha>
+                      <SuspendidosPage />
+                    </ListaOFicha>
+                  }
+                />
+                <Route
+                  path="/asistencia/suspendidos"
+                  element={<Redirigir a="/asistencia/suspensiones" />}
+                />
                 <Route
                   path="/asistencia/justificaciones/lista"
-                  element={<ListaJustificacionesPage />}
+                  element={<Redirigir a="/asistencia/justificaciones" />}
                 />
                 <Route path="/asistencia/casos" element={<CasosRevisionPage />} />
                 <Route path="/apoderados/solicitudes" element={<SolicitudesApoderadosPage />} />

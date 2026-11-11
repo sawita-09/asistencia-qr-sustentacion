@@ -133,7 +133,6 @@ export const SECCIONES_MENU: SeccionMenu[] = [
             texto: 'Suspensiones',
             Icono: Ban,
             roles: ['ADMIN', 'AUXILIAR'],
-            activoEn: ['/asistencia/suspendidos'],
           },
           {
             ruta: '/asistencia/casos',

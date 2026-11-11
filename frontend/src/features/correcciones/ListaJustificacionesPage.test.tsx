@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { servicioCorrecciones } from '../../services/correcciones'
+import { servicioEstudiantes } from '../../services/estudiantes'
 import { servicioOrganizacion } from '../../services/organizacion'
 import { ANIO_2026, AULA_1A, renderizarAutenticado } from '../organizacion/pruebas'
 import { ListaJustificacionesPage } from './ListaJustificacionesPage'
@@ -60,5 +61,43 @@ describe('ListaJustificacionesPage (N-180)', () => {
       expect.objectContaining({ estado: 'TODAS', aula_id: AULA_1A.id, desplazamiento: 0 }),
       expect.anything(),
     )
+  })
+
+  test('«Registrar justificación» elige al estudiante por aula y abre el registro (W15)', async () => {
+    const buscar = vi.spyOn(servicioEstudiantes, 'buscar').mockResolvedValue({
+      total: 1,
+      limite: 100,
+      desplazamiento: 0,
+      fecha: '2026-11-10',
+      filas: [
+        {
+          id: 'e-7',
+          codigo: 'EST-000007',
+          apellidos: 'Ramos',
+          nombres: 'Luis',
+          aula: { id: AULA_1A.id, nombre: '1.º A', anio: 2026, asignacion_id: 's-7' },
+          proxima_aula: null,
+          fecha_nacimiento: null,
+          documento: null,
+        },
+      ],
+    })
+    vi.spyOn(servicioCorrecciones, 'justificaciones').mockResolvedValue([])
+    const usuario = userEvent.setup()
+    renderizarAutenticado(<ListaJustificacionesPage />)
+
+    await usuario.click(await screen.findByRole('button', { name: 'Registrar justificación' }))
+    const eleccion = screen.getByRole('dialog', { name: '¿A quién justificas?' })
+    expect(within(eleccion).getByText('Elige un aula o escribe al menos dos letras.')).toBeVisible()
+    await within(eleccion).findByRole('option', { name: '1.º A' })
+    await usuario.selectOptions(within(eleccion).getByLabelText('Aula'), AULA_1A.id)
+    expect(buscar).toHaveBeenLastCalledWith(
+      expect.objectContaining({ aula_id: AULA_1A.id, limite: 100 }),
+      expect.anything(),
+    )
+    await usuario.click(await within(eleccion).findByRole('button', { name: /Ramos, Luis/ }))
+
+    expect(await screen.findByRole('dialog', { name: 'Registrar justificación' })).toBeVisible()
+    expect(screen.queryByRole('dialog', { name: '¿A quién justificas?' })).toBeNull()
   })
 })

@@ -1,4 +1,4 @@
-import { FileCheck } from 'lucide-react'
+import { FileCheck, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
@@ -12,17 +12,21 @@ import { useConsulta } from '../../hooks/useConsulta'
 import { plural } from '../../lib/plural'
 import { servicioCorrecciones, type FiltrosJustificaciones } from '../../services/correcciones'
 import { ETIQUETA_ALCANCE } from '../../types/correcciones'
+import type { EstudianteResumen } from '../../types/estudiantes'
+import { DialogoElegirEstudiante } from '../estudiantes/DialogoElegirEstudiante'
 import { useAulas } from '../estudiantes/useAulas'
 import { fechaLegible, instanteLegible } from '../organizacion/formato'
 import { useAnioElegido } from '../organizacion/useAnioElegido'
+import { DialogoJustificar } from './PanelJustificaciones'
 import { resumenFechas } from './reglas'
 
 const POR_PAGINA = 20
 
 /**
- * Todas las justificaciones de la institución (N-180): «Ver todas» desde Inicio.
- * Vigentes por defecto; filtros por estado, fecha justificada y aula. Para
- * registrar o anular, se va a la ficha del estudiante. Administrador y auxiliar.
+ * Justificaciones de la institución (N-180; desde el menú, W15): vigentes por defecto, con
+ * filtros por estado, fecha justificada y aula. «Registrar justificación» deja elegir al
+ * estudiante por aula, sin buscarlo por su nombre (pedido de la usuaria, 10-11-2026); anular
+ * se hace en su ficha. Administrador y auxiliar.
  */
 export function ListaJustificacionesPage() {
   const anios = useAnioElegido()
@@ -44,6 +48,9 @@ export function ListaJustificacionesPage() {
     servicioCorrecciones.justificacionesRecientes(filtros, senal),
   )
   const total = lista.datos?.total ?? 0
+  const [eligiendo, setEligiendo] = useState(false)
+  const [justificando, setJustificando] = useState<EstudianteResumen | null>(null)
+  const [mensaje, setMensaje] = useState<string | null>(null)
 
   function filtrar(cambio: () => void) {
     cambio()
@@ -52,16 +59,52 @@ export function ListaJustificacionesPage() {
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-5">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-semibold text-texto">
-          <FileCheck className="size-6" aria-hidden="true" />
-          Todas las justificaciones
-        </h1>
-        <p className="mt-1 text-sm text-texto-suave">
-          La registrada más recientemente primero. Para registrar o anular una, abre la ficha del
-          estudiante.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-semibold text-texto">
+            <FileCheck className="size-6" aria-hidden="true" />
+            Justificaciones
+          </h1>
+          <p className="mt-1 text-sm text-texto-suave">
+            La registrada más recientemente primero. Para anular una, abre la ficha del estudiante.
+          </p>
+        </div>
+        <Boton
+          onClick={() => {
+            setMensaje(null)
+            setEligiendo(true)
+          }}
+          className="self-start"
+        >
+          <Plus className="size-4" aria-hidden="true" />
+          Registrar justificación
+        </Boton>
       </div>
+      {mensaje ? <Aviso tipo="exito">{mensaje}</Aviso> : null}
+      <DialogoElegirEstudiante
+        titulo="¿A quién justificas?"
+        abierto={eligiendo}
+        alCerrar={() => setEligiendo(false)}
+        alElegir={(e) => {
+          setEligiendo(false)
+          setJustificando(e)
+        }}
+      />
+      {justificando ? (
+        <DialogoJustificar
+          key={justificando.id}
+          estudiante={justificando}
+          abierto
+          alCerrar={() => setJustificando(null)}
+          alCompletar={(resultado) => {
+            setMensaje(
+              `Justificación registrada para ${justificando.apellidos}, ${justificando.nombres}: ${plural(resultado.justificacion.fechas.length, 'día', 'días')} de clases.`,
+            )
+            setJustificando(null)
+            lista.recargar()
+          }}
+        />
+      ) : null}
       <section
         aria-label="Filtros"
         className="grid gap-3 rounded-lg border border-borde bg-superficie p-4 sm:grid-cols-2 lg:grid-cols-4"

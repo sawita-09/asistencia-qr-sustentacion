@@ -214,7 +214,7 @@ export function PanelSuspensiones({
   )
 }
 
-function DialogoSuspender({
+export function DialogoSuspender({
   estudiante,
   abierto,
   alCerrar,

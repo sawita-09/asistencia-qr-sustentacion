@@ -1,52 +1,123 @@
-import { Ban } from 'lucide-react'
+import { Ban, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
 import { Aviso } from '../../components/Aviso'
+import { Boton } from '../../components/Boton'
 import { Campo } from '../../components/Campo'
 import { Cargando } from '../../components/Cargando'
+import { Selector } from '../../components/Selector'
 import { useConsulta } from '../../hooks/useConsulta'
 import { servicioCorrecciones } from '../../services/correcciones'
+import type { EstudianteResumen } from '../../types/estudiantes'
+import { DialogoElegirEstudiante } from '../estudiantes/DialogoElegirEstudiante'
 import { fechaLegible, hoyIso } from '../organizacion/formato'
+import { DialogoSuspender } from './PanelSuspensiones'
 
 /**
- * Suspendidos de un día en toda la institución (N-180): la caja «Suspendidos
- * hoy» de Inicio lleva aquí y de aquí se va a cada ficha, donde se levanta o se
- * autoriza una excepción. Administrador y auxiliar.
+ * Suspensiones que rigen un día en toda la institución (N-180; desde el menú y desde la caja
+ * «Suspendidos hoy» de Inicio, W15), con filtro por aula. «Registrar suspensión» deja elegir al
+ * estudiante por aula. Para levantarla o autorizar una excepción, se abre su ficha.
+ * Administrador y auxiliar.
  */
 export function SuspendidosPage() {
   const [fecha, setFecha] = useState(hoyIso())
   const lista = useConsulta(`suspendidos:${fecha}`, (senal) =>
     fecha ? servicioCorrecciones.suspensionesVigentes(fecha, senal) : Promise.resolve(null),
   )
-  const filas = lista.datos?.filas ?? []
+  const todas = lista.datos?.filas ?? []
+  const [aula, setAula] = useState('')
+  const aulas = [...new Set(todas.map((s) => s.estudiante.aula).filter((a): a is string => !!a))]
+  aulas.sort((a, b) => a.localeCompare(b, 'es'))
+  const filas = aula ? todas.filter((s) => s.estudiante.aula === aula) : todas
+  const [eligiendo, setEligiendo] = useState(false)
+  const [suspendiendo, setSuspendiendo] = useState<EstudianteResumen | null>(null)
+  const [mensaje, setMensaje] = useState<{ texto: string; caso: boolean } | null>(null)
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-5">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-semibold text-texto">
-          <Ban className="size-6" aria-hidden="true" />
-          Suspendidos
-        </h1>
-        <p className="mt-1 text-sm text-texto-suave">
-          Estudiantes con una suspensión que rige ese día. Para levantarla o autorizar una
-          excepción, abre la ficha del estudiante.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-semibold text-texto">
+            <Ban className="size-6" aria-hidden="true" />
+            Suspensiones
+          </h1>
+          <p className="mt-1 text-sm text-texto-suave">
+            Estudiantes con una suspensión que rige ese día. Para levantarla o autorizar una
+            excepción, abre la ficha del estudiante.
+          </p>
+        </div>
+        <Boton
+          onClick={() => {
+            setMensaje(null)
+            setEligiendo(true)
+          }}
+          className="self-start"
+        >
+          <Plus className="size-4" aria-hidden="true" />
+          Registrar suspensión
+        </Boton>
       </div>
+      {mensaje ? (
+        <Aviso tipo="exito">
+          {mensaje.texto}
+          {mensaje.caso
+            ? ' Ya había asistencia registrada en esas fechas: no se cambió y se abrió un caso en revisión.'
+            : ''}
+        </Aviso>
+      ) : null}
+      <DialogoElegirEstudiante
+        titulo="¿A quién suspendes?"
+        abierto={eligiendo}
+        alCerrar={() => setEligiendo(false)}
+        alElegir={(e) => {
+          setEligiendo(false)
+          setSuspendiendo(e)
+        }}
+      />
+      {suspendiendo ? (
+        <DialogoSuspender
+          key={suspendiendo.id}
+          estudiante={suspendiendo}
+          abierto
+          alCerrar={() => setSuspendiendo(null)}
+          alCompletar={(resultado) => {
+            setMensaje({
+              texto: `Suspensión registrada para ${suspendiendo.apellidos}, ${suspendiendo.nombres}.`,
+              caso: Boolean(resultado.caso_revision_id),
+            })
+            setSuspendiendo(null)
+            lista.recargar()
+          }}
+        />
+      ) : null}
       <div className="grid gap-3 rounded-lg border border-borde bg-superficie p-4 sm:grid-cols-2">
         <Campo
           etiqueta="Fecha"
           type="date"
           required
           value={fecha}
-          onChange={(e) => setFecha(e.target.value)}
+          onChange={(e) => {
+            setFecha(e.target.value)
+            setAula('')
+          }}
         />
+        <Selector etiqueta="Aula" value={aula} onChange={(e) => setAula(e.target.value)}>
+          <option value="">Todas las aulas</option>
+          {aulas.map((a) => (
+            <option key={a} value={a}>
+              {a}
+            </option>
+          ))}
+        </Selector>
       </div>
       {lista.error ? <Aviso tipo="error">{lista.error}</Aviso> : null}
       {lista.cargando && !lista.datos ? <Cargando texto="Cargando…" /> : null}
       {lista.datos && filas.length === 0 ? (
         <p className="rounded-lg border border-borde bg-superficie p-4 text-sm text-texto-suave">
-          Nadie está suspendido el {fechaLegible(fecha)}.
+          {aula
+            ? `Nadie de ${aula} está suspendido el ${fechaLegible(fecha)}.`
+            : `Nadie está suspendido el ${fechaLegible(fecha)}.`}
         </p>
       ) : null}
       {filas.length > 0 ? (

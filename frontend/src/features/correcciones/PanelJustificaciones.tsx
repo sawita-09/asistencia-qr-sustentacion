@@ -26,7 +26,7 @@ import { fechasDelRango, MAXIMO_FECHAS, resumenFechas } from './reglas'
 
 /**
  * Justificaciones de un estudiante (RF-JUS-01/02): la lista, registrar y
- * anular. Lo usan la pantalla Justificaciones y la ficha del estudiante (N-178).
+ * anular. Lo usa la ficha del estudiante (N-178); la pantalla con buscador se retiró (W15).
  */
 export function PanelJustificaciones({
   estudiante,
