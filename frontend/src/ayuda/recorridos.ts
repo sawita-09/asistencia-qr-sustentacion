@@ -93,7 +93,7 @@ export const RECORRIDOS: Record<RecorridoId, readonly PasoRecorrido[]> = {
     menu(
       '/carnets',
       'Carnets QR',
-      'Genera los carnets por aula, descarga el PDF (nueve por hoja) e imprímelos. Reponer uno anula el QR anterior.',
+      'Genera los carnets por aula, descarga el PDF (diez por hoja) e imprímelos. Reponer uno anula el QR anterior.',
     ),
     AYUDA,
   ],
