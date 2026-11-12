@@ -8,6 +8,7 @@ import { contenidoDeCapitulo } from './contenido'
 import { capituloDeRuta } from './indice'
 import { Markdown } from './Markdown'
 import { RecorridoGuiado } from './RecorridoGuiado'
+import { pasosVisibles, type PasoRecorrido } from './recorridos'
 import { recorridoDePantalla } from './recorridosPantalla'
 
 const CLASE =
@@ -20,7 +21,8 @@ const CLASE =
 export function BotonAyuda({ base }: { base: '/ayuda' | '/familia/ayuda' }) {
   const { pathname } = useLocation()
   const [abierto, setAbierto] = useState(false)
-  const [recorriendo, setRecorriendo] = useState(false)
+  // Los pasos del recorrido en marcha (sin los opcionales cuya zona no está en la pantalla).
+  const [recorriendo, setRecorriendo] = useState<PasoRecorrido[] | null>(null)
   const capitulo = capituloDeRuta(pathname)
   // Nivel 2 (N-188): solo las pantallas clave tienen recorrido propio, a demanda.
   const recorrido = recorridoDePantalla(pathname)
@@ -44,11 +46,11 @@ export function BotonAyuda({ base }: { base: '/ayuda' | '/familia/ayuda' }) {
       >
         <CircleHelp className="size-5" aria-hidden="true" />
       </button>
-      {recorriendo && recorrido ? (
+      {recorriendo ? (
         <RecorridoGuiado
-          pasos={recorrido}
-          alTerminar={() => setRecorriendo(false)}
-          alCerrar={() => setRecorriendo(false)}
+          pasos={recorriendo}
+          alTerminar={() => setRecorriendo(null)}
+          alCerrar={() => setRecorriendo(null)}
         />
       ) : null}
       <Dialogo abierto={abierto} titulo="Ayuda" alCerrar={() => setAbierto(false)} amplio>
@@ -60,7 +62,7 @@ export function BotonAyuda({ base }: { base: '/ayuda' | '/familia/ayuda' }) {
             <Boton
               onClick={() => {
                 setAbierto(false)
-                setRecorriendo(true)
+                setRecorriendo(pasosVisibles(recorrido))
               }}
             >
               Recorrer esta pantalla

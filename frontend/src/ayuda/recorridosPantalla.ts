@@ -23,11 +23,15 @@ export const RECORRIDOS_PANTALLA: Record<string, readonly PasoRecorrido[]> = {
       'Resumen',
       'Estudiantes matriculados, personal registrado y la asistencia de hoy: cuántos ingresaron frente a cuántos faltan por registrar.',
     ),
-    paso(
-      'pantalla:inicio:revisar',
-      'Para revisar hoy',
-      'Suspendidos hoy, casos por revisar y solicitudes de apoderados pendientes. Toca una caja para abrir su lista.',
-    ),
+    {
+      ...paso(
+        'pantalla:inicio:revisar',
+        'Para revisar hoy',
+        'Suspendidos hoy, casos por revisar y solicitudes de apoderados pendientes. Toca una caja para abrir su lista.',
+      ),
+      // El docente no tiene esta zona.
+      opcional: true,
+    },
     paso(
       'pantalla:inicio:avisos',
       'Últimos avisos',

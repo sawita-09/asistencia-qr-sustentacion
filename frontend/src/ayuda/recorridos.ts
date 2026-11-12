@@ -10,6 +10,18 @@ export type PasoRecorrido = {
   texto: string
   /** El ancla está en el menú lateral: en el celular hay que abrirlo antes. */
   menu?: boolean
+  /**
+   * La zona solo existe para algunos roles: si no está en la pantalla, el paso se omite en
+   * lugar de mostrarse centrado (por ejemplo, «Para revisar hoy» para un docente).
+   */
+  opcional?: boolean
+}
+
+/** Los pasos que se muestran ahora: los opcionales, solo si su zona está en la pantalla. */
+export function pasosVisibles(pasos: readonly PasoRecorrido[]): PasoRecorrido[] {
+  return pasos.filter(
+    (p) => !p.opcional || document.querySelector(`[data-ayuda="${p.ancla}"]`) !== null,
+  )
 }
 
 const menu = (ruta: string, titulo: string, texto: string): PasoRecorrido => ({

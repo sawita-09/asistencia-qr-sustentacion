@@ -179,6 +179,7 @@ La usuaria pidió estos ajustes; se hacen en `fase-16/w15-ajustes-piloto`.
 | W19 | No se puede emitir de una vez los carnets de toda un aula si algunos estudiantes ya tienen carnet | Un solo paso: los que no tienen se emiten y los demás se reponen con el motivo (RF-QR-04) |
 | W20 | Al teclear una fecha, la pantalla «se buguea» | Mientras se teclea el año, el navegador entrega años intermedios (0002, 0020, 0202) y cada uno disparaba la consulta. El campo de fecha solo entrega fechas completas |
 | W21 | Hay que recargar para ver una incidencia nueva de un docente o una solicitud de un apoderado | Las bandejas, Inicio y los contadores del menú se actualizan solos cada minuto, sin contar como actividad de la sesión |
+| W22 | El recorrido guiado «a veces se buguea» (11-11) | Auditoría con Playwright de los 292 pasos de todos los recorridos, por rol y en cuatro tamaños de pantalla. Cuatro fallos: (1) la cajita quedaba fuera de la pantalla cuando el elemento señalado era alto (la lista de Estudiantes, el calendario de Inicio) y no se podía pulsar «Siguiente»; (2) al desplazar la página, el marco amarillo no seguía al elemento; (3) el «?» de Importar nóminas abría el capítulo y el recorrido de la ficha del estudiante (`/estudiantes/importar` coincidía con `/estudiantes/:id`); (4) a un docente se le mostraba el paso «Para revisar hoy», que su Inicio no tiene |
 
 ## Dudas respondidas sin cambios
 
@@ -207,4 +208,5 @@ La usuaria pidió estos ajustes; se hacen en `fase-16/w15-ajustes-piloto`.
 | Maquetas | Escáner, Incidencias y Alertas rediseñados según las maquetas de la usuaria (10-11) |
 | W20 | **Hecho** en `fase-16/w15-ajustes-piloto`: `fechaTecleada.ts` en `Campo` y `EntradaFecha`, con pruebas de Vitest y una e2e en Chromium |
 | W21 | **Hecho** en `fase-16/w15-ajustes-piloto`: refresco silencioso cada minuto en `useConsulta` (menú, campana, Inicio, Incidencias, Solicitudes, Mi familia) |
+| W22 | **Hecho** en `fase-16/w17-capturas-manual`: `posicionRecorrido.ts` (debajo, encima, al costado o pegada abajo, siempre dentro de la pantalla), el marco sigue al desplazamiento y la página solo se reubica al empezar el paso, `capituloDeRuta` prefiere la dirección fija, pasos `opcional`. Pruebas de Vitest y dos e2e que fallan con el código anterior. Quedan centrados, a propósito, los pasos de zonas que aparecen después de una acción (Movimientos sin estudiante elegido, vista previa de la nómina, deshacer un cierre) |
 | D1 a D3 | Respondidas; la ayuda de Bloqueos y de Registro manual se aclaró en F16a |

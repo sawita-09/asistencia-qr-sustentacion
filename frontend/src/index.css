@@ -84,6 +84,13 @@
     outline: 3px solid var(--color-primario);
     outline-offset: 2px;
   }
+
+  /* Recorrido guiado (RF-AYU-03): al traer a la vista el elemento señalado, que no quede
+     debajo de la barra superior fija ni pegado al borde. */
+  [data-ayuda-actual] {
+    scroll-margin-top: 5rem;
+    scroll-margin-bottom: 1rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

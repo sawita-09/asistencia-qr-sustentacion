@@ -136,3 +136,23 @@ describe('qué recorridos ve cada cuenta', () => {
     expect(recorridosPendientes(cuenta)).toEqual([])
   })
 })
+
+describe('pasos opcionales (zonas que solo tienen algunos roles)', () => {
+  test('un paso opcional se omite si su zona no está en la pantalla', async () => {
+    const { pasosVisibles } = await import('./recorridos')
+    const pasos = [
+      { ancla: 'fija', titulo: 'Fija', texto: 'Siempre se muestra, aunque vaya centrada.' },
+      { ancla: 'solo-auxiliar', titulo: 'Opcional', texto: 'Solo si existe.', opcional: true },
+    ]
+    expect(pasosVisibles(pasos).map((p) => p.titulo)).toEqual(['Fija'])
+
+    const zona = document.createElement('div')
+    zona.setAttribute('data-ayuda', 'solo-auxiliar')
+    document.body.append(zona)
+    try {
+      expect(pasosVisibles(pasos).map((p) => p.titulo)).toEqual(['Fija', 'Opcional'])
+    } finally {
+      zona.remove()
+    }
+  })
+})
