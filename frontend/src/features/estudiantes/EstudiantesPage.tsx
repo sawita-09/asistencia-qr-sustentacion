@@ -94,7 +94,7 @@ export function EstudiantesPage() {
           <p className="mt-1 text-sm text-texto-suave">
             {gestiona
               ? 'Cada estudiante tiene un ID propio que no cambia con el aula, el año ni el documento.'
-              : 'Estudiantes de tus aulas asignadas hoy.'}
+              : 'Estudiantes de tus aulas asignadas.'}
           </p>
         </div>
         {gestiona ? (
@@ -277,7 +277,7 @@ export function EstudiantesPage() {
               ? 'Ningún estudiante coincide con la búsqueda.'
               : gestiona
                 ? 'Todavía no hay estudiantes registrados.'
-                : 'No tienes estudiantes en aulas asignadas hoy.'}
+                : 'No tienes estudiantes en tus aulas asignadas.'}
           </p>
         ) : datos ? (
           <div

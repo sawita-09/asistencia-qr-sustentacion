@@ -165,6 +165,46 @@ describe('LayoutAutenticado', () => {
     expect(contador).toHaveBeenCalled()
   })
 
+  test('la tutora la ve antes del primer día, cuando su tutoría aún no está vigente (N-215)', async () => {
+    vi.spyOn(servicioOrganizacion, 'misAsignacionesDocentes').mockResolvedValue([
+      {
+        id: 'asg-1',
+        tipo: 'TUTORIA',
+        vigente: false,
+        vigente_al_empezar: true,
+        aula: { id: 'aula-5a', nombre: '5.º A' },
+      } as unknown as AsignacionDocente,
+    ])
+    vi.spyOn(servicioVinculos, 'contador').mockResolvedValue({ pendientes: 1 })
+    como(['DOCENTE'])
+
+    const enlace = await menu().findByRole('link', {
+      name: /Solicitudes de apoderados/,
+      hidden: true,
+    })
+    await waitFor(() => expect(enlace).toHaveTextContent('1 pendiente'))
+  })
+
+  test('una tutoría que empieza después del primer día todavía no la muestra', async () => {
+    vi.spyOn(servicioOrganizacion, 'misAsignacionesDocentes').mockResolvedValue([
+      {
+        id: 'asg-1',
+        tipo: 'TUTORIA',
+        vigente: false,
+        vigente_al_empezar: false,
+        aula: { id: 'aula-5c', nombre: '5.º C' },
+      } as unknown as AsignacionDocente,
+    ])
+    const contador = vi.spyOn(servicioVinculos, 'contador')
+    como(['DOCENTE'])
+
+    await waitFor(() => expect(servicioOrganizacion.misAsignacionesDocentes).toHaveBeenCalled())
+    expect(
+      menu().queryByRole('link', { name: /Solicitudes de apoderados/, hidden: true }),
+    ).toBeNull()
+    expect(contador).not.toHaveBeenCalled()
+  })
+
   test('un docente sin tutoría no ve «Solicitudes de apoderados»', async () => {
     vi.spyOn(servicioOrganizacion, 'misAsignacionesDocentes').mockResolvedValue([])
     const contador = vi.spyOn(servicioVinculos, 'contador')

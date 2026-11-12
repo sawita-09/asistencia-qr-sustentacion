@@ -190,7 +190,7 @@ describe('EstudiantesPage', () => {
     const tabla = await screen.findByRole('table')
     expect(within(tabla).queryByRole('columnheader', { name: 'Documento' })).toBeNull()
     expect(screen.queryByRole('button', { name: /Registrar estudiante/ })).toBeNull()
-    expect(screen.getByText('Estudiantes de tus aulas asignadas hoy.')).toBeInTheDocument()
+    expect(screen.getByText('Estudiantes de tus aulas asignadas.')).toBeInTheDocument()
   })
 })
 

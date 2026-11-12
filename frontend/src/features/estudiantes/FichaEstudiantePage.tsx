@@ -160,7 +160,8 @@ export function FichaEstudiantePage() {
 
       {vigente ? <AsistenciaEstudiante estudianteId={estudiante.id} asignacion={vigente} /> : null}
 
-      {!gestiona && estudiante.aula && tutorias?.includes(estudiante.aula.id) ? (
+      {/* La tutora, también antes del primer día: vale el aula próxima (N-215). */}
+      {!gestiona && tutorias?.includes((estudiante.aula ?? estudiante.proxima_aula)?.id ?? '') ? (
         <SeccionApoderados estudianteId={estudiante.id} estudianteNombres={estudiante.nombres} />
       ) : null}
 

@@ -545,3 +545,18 @@ def test_terminar_asignacion_y_listados(cliente: TestClient, supabase: SupabaseF
     mias = cliente.get("/api/v1/asignaciones-docentes/mias", headers=CABECERAS)
     assert mias.status_code == 200
     assert mias.json() == []
+
+
+def test_mis_asignaciones_dicen_si_rigen_al_empezar(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    # N-215: antes del primer día la tutoría no está vigente, pero ya rige para las solicitudes.
+    supabase.respuestas["mis_asignaciones_docentes"] = [
+        {**ASIGNACION, "vigente": False, "vigente_al_empezar": True},
+        {**ASIGNACION, "vigente": False},
+    ]
+
+    mias = cliente.get("/api/v1/asignaciones-docentes/mias", headers=CABECERAS)
+
+    assert mias.status_code == 200
+    assert [a["vigente_al_empezar"] for a in mias.json()] == [True, False]

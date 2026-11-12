@@ -42,7 +42,8 @@ export function CarnetsPage() {
   const tutorias = useConsulta('mis-tutorias', async (senal) =>
     esTutor
       ? (await servicioOrganizacion.misAsignacionesDocentes(senal))
-          .filter((a) => a.tipo === 'TUTORIA' && a.vigente)
+          // Antes del primer día del año cuentan las tutorías que regirán ese día (N-216).
+          .filter((a) => a.tipo === 'TUTORIA' && (a.vigente || a.vigente_al_empezar))
           .map((a) => a.aula.id)
       : [],
   )

@@ -223,6 +223,8 @@ export type AsignacionDocente = {
   inicio: string
   fin: string
   vigente: boolean
+  /** N-215: vigente hoy o, si el año todavía no empieza, su primer día. */
+  vigente_al_empezar?: boolean
   motivo_termino: string | null
   creada_en: string
 }
