@@ -215,6 +215,16 @@ describe('InicioPage', () => {
     await within(tarjeta).findByText('120 puntuales · 8 tardanzas · 0 sin registrar')
   })
 
+  test('con un solo puntual y una sola tardanza, el detalle va en singular', async () => {
+    vi.mocked(servicioReportes.estadisticas).mockResolvedValue({
+      ...ESTADISTICAS,
+      total: { ...ESTADISTICAS.total, puntuales: 1, tardanzas: 1 },
+    })
+    renderizarAutenticado(<InicioPage />)
+    const tarjeta = await screen.findByRole('link', { name: /Asistencia de hoy/ })
+    await within(tarjeta).findByText(/^1 puntual · 1 tardanza · /)
+  })
+
   test('el docente no consulta personal ni estadísticas y ve solo sus estudiantes', async () => {
     renderizarAutenticado(<InicioPage />, { ...ADMIN, roles: ['DOCENTE'] })
 
