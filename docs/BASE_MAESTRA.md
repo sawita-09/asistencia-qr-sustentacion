@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.57 — 11 de noviembre de 2026**.
+Versión documental: **2.58 — 12 de noviembre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -1229,6 +1229,8 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-212 | **Varios días sin clases de una vez (decidido el 11-11-2026, pedido de la usuaria: «una semana no habrá clases»):** en «Nueva excepción», un día **no lectivo** (feriado, vacaciones o sin clases) puede marcarse para **varios días seguidos** con «Desde» y «Hasta»: se registra una excepción por cada día **de lunes a viernes** (sábados y domingos no se tocan), con el mismo alcance, categoría y motivo, **hasta 31 días seguidos**. **Todo o nada:** si un día no se puede (ya tiene una regla con el mismo alcance, queda fuera del año), no se guarda ninguno y el aviso nombra las fechas en conflicto. Cada día pasa por la misma regla que la excepción de un día (auditoría y caso en revisión por día si ya tenía registros, §7.2) y se elimina por separado. Jornadas especiales e interrupciones siguen siendo de un día |
 | N-213 | **Datos del apoderado (decidido el 11-11-2026, idea de un compañero aprobada por la usuaria; precisa N-98 y N-110):** en «Mis datos» el apoderado ve sus datos. **El celular** lo cambia él mismo (N-110). **El correo** lo cambia él mismo con confirmación: Auth envía un enlace al correo actual y otro al nuevo, y el cambio se hace al confirmar ambos; solo en una cuenta de familia (el correo de una cuenta del personal, N-117, lo administra la institución). **Nombres, apellidos y documento** los corrige la institución a pedido del apoderado, porque son lo que se verificó al aprobar el vínculo: el administrador, el auxiliar o la tutora del aula (el mismo ámbito que la solicitud, N-210), desde el detalle de una de sus solicitudes, con motivo y auditoría (dato anterior y nuevo). Nadie corrige los suyos (N-118) y los de una cuenta del personal solo el administrador |
 | N-214 | **Carnets antes del primer día (decidido el 11-11-2026, al preparar el piloto; precisa RF-QR-02 y RF-QR-03):** la pantalla de Carnets lista a los estudiantes con asignación al aula **vigente o próxima** (que todavía no empieza), para imprimir los carnets antes del primer día de clases con la nómina ya cargada. La emisión ya lo admitía; faltaba el listado, que solo mostraba a los vigentes del día. Un estudiante retirado o trasladado sigue sin aparecer. El carnet no sirve para registrar asistencia hasta que empiece la asignación |
+| N-215 | **Solicitudes de apoderados antes del primer día (decidido el 12-11-2026, al preparar el piloto; precisa N-99, N-127 y N-210):** con la nómina cargada para un año que todavía no empieza, el apoderado ya puede registrarse y solicitar el vínculo: el aula del estudiante es la **vigente o, si no tiene, la próxima** (la asignación que aún no empieza), en un año no cerrado. La solicitud la resuelven el administrador, el auxiliar o la tutora; para la tutora cuentan sus tutorías vigentes hoy o, **si el año del aula todavía no empieza, las que rigen su primer día** (un tutor que recibe el aula después todavía no tiene bandeja). El apoderado aprobado ve a su hijo con el aula que tendrá y sin asistencia hasta que empiece. No cambia la asistencia (migración `20261129100000`) |
+| N-216 | **El docente antes del primer día (decidido el 12-11-2026, al preparar el piloto; precisa RF-EST-07, RF-QR-03 y N-214):** con la nómina cargada para un año que todavía no empieza, el docente ya ve en «Estudiantes» y en la ficha a los estudiantes de las aulas que tendrá **el primer día del año** (sin datos sensibles, como siempre), y la tutora lista, emite y repone los carnets de su aula de tutoría. Quien recibe un aula después del primer día todavía no ve nada. Con el año ya empezado el docente ve lo mismo que antes: sus aulas vigentes hoy. La relación diaria, las incidencias, las alertas y las estadísticas no cambian: dependen de la fecha de cada registro y antes del primer día no hay nada que mostrar (migración `20261129100100`) |
 
 **Abiertos**
 
@@ -1240,7 +1242,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-21 | **Silueta por sexo en el carnet:** la Base no guarda el sexo del estudiante (N-02). Para imprimir una silueta de hombre y otra de mujer habría que guardarlo (la nómina lo trae; el registro manual tendría que pedirlo) | **Cerrado por N-209** (10-11-2026): el carnet ya no lleva silueta |
 | N-193 | **Datos de los estudiantes que ya no continúan (abierto el 29-10-2026):** la limpieza de un año (N-191) conserva la identidad de todos los estudiantes. Qué hacer con los datos personales de quienes ya no tienen asignación vigente ni la tendrán (retirados, trasladados, egresados) lo decide la institución al ratificar la política de conservación (N-09) | Se conservan |
 
-Los pendientes nuevos se registran aquí con el siguiente número (N-214…).
+Los pendientes nuevos se registran aquí con el siguiente número (N-217…).
 
 ## 19. Riesgos vigentes
 
@@ -1260,6 +1262,11 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-214…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.58 — 12 de noviembre de 2026
+
+- **N-215:** antes del primer día del año, el apoderado ya puede solicitar el vínculo (cuenta el aula próxima del estudiante) y lo resuelven el administrador, el auxiliar o la tutora que tendrá el aula ese primer día (migración `20261129100000`; el menú de la tutora usa el dato nuevo «vigente_al_empezar»). Lo detectó la responsable al crear la cuenta de la tutora del piloto, con inicio el 13-11.
+- **N-216:** antes del primer día del año, el docente ve a los estudiantes de las aulas que tendrá ese día y la tutora gestiona los carnets de su aula (migración `20261129100100`). Siguiente pendiente: **N-217**.
 
 ### v2.57 — 11 de noviembre de 2026
 
