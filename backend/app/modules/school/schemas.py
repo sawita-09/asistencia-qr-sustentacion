@@ -330,6 +330,9 @@ class AsignacionDocente(BaseModel):
     inicio: date
     fin: date
     vigente: bool
+    # N-215: vigente hoy o, si el año todavía no empieza, su primer día. Por defecto falso para
+    # que la API siga respondiendo si la base aún no tiene la migración que lo agrega.
+    vigente_al_empezar: bool = False
     motivo_termino: str | None
     creada_en: datetime
 

@@ -6,7 +6,8 @@ import * as archivos from '../../lib/archivos'
 import { servicioCarnets } from '../../services/carnets'
 import { servicioOrganizacion } from '../../services/organizacion'
 import type { FilaCarnets } from '../../types/carnets'
-import { ANIO_2026, AULA_1A, renderizarAutenticado } from '../organizacion/pruebas'
+import type { AsignacionDocente } from '../../types/organizacion'
+import { ADMIN, ANIO_2026, AULA_1A, renderizarAutenticado } from '../organizacion/pruebas'
 import { AVISO_PDF, AVISO_SIN_PDF, CarnetsPage } from './CarnetsPage'
 
 const SIN: FilaCarnets = {
@@ -85,6 +86,23 @@ describe('CarnetsPage', () => {
     expect(operationId).toMatch(/^[0-9a-f-]{36}$/)
     expect(datos).toEqual({ estudiantes: ['e-1'], reposicion: false })
     expect(guardar).toHaveBeenCalledWith(expect.any(Blob), 'carnets-20261020.pdf')
+  })
+
+  test('la tutora ve su aula antes del primer día, cuando su tutoría aún no está vigente (N-216)', async () => {
+    preparar()
+    vi.spyOn(servicioOrganizacion, 'misAsignacionesDocentes').mockResolvedValue([
+      {
+        id: 'asg-1',
+        tipo: 'TUTORIA',
+        vigente: false,
+        vigente_al_empezar: true,
+        aula: { id: AULA_1A.id, nombre: AULA_1A.nombre },
+      } as unknown as AsignacionDocente,
+    ])
+    renderizarAutenticado(<CarnetsPage />, { ...ADMIN, roles: ['DOCENTE'] })
+
+    expect(await screen.findByText('Quispe, Ana')).toBeInTheDocument()
+    expect(servicioCarnets.listar).toHaveBeenCalledWith(AULA_1A.id, expect.anything())
   })
 
   test('con un estudiante que ya tiene carnet solo se puede reponer, con motivo', async () => {

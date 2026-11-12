@@ -6,11 +6,13 @@ import { afterEach, beforeEach, describe, expect, test, vi, type MockInstance } 
 import { ContextoSesion, type ValorSesion } from '../../auth/contexto'
 import { servicioCorrecciones } from '../../services/correcciones'
 import { servicioEstudiantes } from '../../services/estudiantes'
+import { servicioOrganizacion } from '../../services/organizacion'
 import { servicioReportes } from '../../services/reportes'
 import { servicioVinculos } from '../../services/vinculos'
 import type { CuentaActual, RolPersonal } from '../../types/acceso'
 import type { CasoRevision, Suspension } from '../../types/correcciones'
 import type { EstudianteDetalle } from '../../types/estudiantes'
+import type { AsignacionDocente } from '../../types/organizacion'
 import type { ApoderadoDeEstudiante } from '../../types/vinculos'
 import { hoyIso } from '../organizacion/formato'
 import { ADMIN } from '../organizacion/pruebas'
@@ -174,6 +176,32 @@ describe('La ficha del estudiante como centro (N-178)', () => {
     expect(screen.queryByRole('region', { name: 'Casos en revisión' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Corregir asistencia' })).toBeNull()
     expect(screen.queryByText(/Suspendido/)).toBeNull()
+  })
+
+  test('la tutora ve a los apoderados antes del primer día, con el aula próxima (N-215)', async () => {
+    vi.spyOn(servicioEstudiantes, 'obtener').mockResolvedValue({
+      ...FICHA,
+      proxima_aula: {
+        id: 'aula-5a',
+        nombre: '5.º A',
+        anio: 2026,
+        asignacion_id: 'asg-e',
+        desde: '2026-11-13',
+      },
+    } as EstudianteDetalle)
+    vi.spyOn(servicioOrganizacion, 'misAsignacionesDocentes').mockResolvedValue([
+      {
+        id: 'asg-1',
+        tipo: 'TUTORIA',
+        vigente: false,
+        vigente_al_empezar: true,
+        aula: { id: 'aula-5a', nombre: '5.º A' },
+      } as unknown as AsignacionDocente,
+    ])
+    como(['DOCENTE'])
+
+    const apoderados = await screen.findByRole('region', { name: 'Apoderados' })
+    expect(await within(apoderados).findByText(/Rosa Rojas/)).toBeInTheDocument()
   })
 })
 
