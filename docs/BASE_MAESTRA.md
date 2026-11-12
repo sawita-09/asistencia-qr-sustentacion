@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.56 — 11 de noviembre de 2026**.
+Versión documental: **2.57 — 11 de noviembre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -1228,6 +1228,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-211 | **Carnet horizontal (decidido el 11-11-2026, diseño de la tutora del aula del piloto; precisa N-209):** 86 × 54 mm, 10 por hoja A4 (2 × 5, el tamaño de una tarjeta de crédito). A la izquierda, un panel azul con el escudo, «I.E. N.º», el lugar y «Carnet estudiantil»; a la derecha, «Institución educativa» y el nombre de la institución, nombres y apellidos, «Código de estudiante», la fecha de emisión, el QR (18 mm) con «Verificación del carnet» y el lema al pie; franjas rojas y amarillas arriba y en las esquinas inferiores. Sigue sin grado, sección, documento, foto ni silueta (RF-QR-02, N-209). Los carnets ya impresos siguen valiendo: el diseño no cambia el QR |
 | N-212 | **Varios días sin clases de una vez (decidido el 11-11-2026, pedido de la usuaria: «una semana no habrá clases»):** en «Nueva excepción», un día **no lectivo** (feriado, vacaciones o sin clases) puede marcarse para **varios días seguidos** con «Desde» y «Hasta»: se registra una excepción por cada día **de lunes a viernes** (sábados y domingos no se tocan), con el mismo alcance, categoría y motivo, **hasta 31 días seguidos**. **Todo o nada:** si un día no se puede (ya tiene una regla con el mismo alcance, queda fuera del año), no se guarda ninguno y el aviso nombra las fechas en conflicto. Cada día pasa por la misma regla que la excepción de un día (auditoría y caso en revisión por día si ya tenía registros, §7.2) y se elimina por separado. Jornadas especiales e interrupciones siguen siendo de un día |
 | N-213 | **Datos del apoderado (decidido el 11-11-2026, idea de un compañero aprobada por la usuaria; precisa N-98 y N-110):** en «Mis datos» el apoderado ve sus datos. **El celular** lo cambia él mismo (N-110). **El correo** lo cambia él mismo con confirmación: Auth envía un enlace al correo actual y otro al nuevo, y el cambio se hace al confirmar ambos; solo en una cuenta de familia (el correo de una cuenta del personal, N-117, lo administra la institución). **Nombres, apellidos y documento** los corrige la institución a pedido del apoderado, porque son lo que se verificó al aprobar el vínculo: el administrador, el auxiliar o la tutora del aula (el mismo ámbito que la solicitud, N-210), desde el detalle de una de sus solicitudes, con motivo y auditoría (dato anterior y nuevo). Nadie corrige los suyos (N-118) y los de una cuenta del personal solo el administrador |
+| N-214 | **Carnets antes del primer día (decidido el 11-11-2026, al preparar el piloto; precisa RF-QR-02 y RF-QR-03):** la pantalla de Carnets lista a los estudiantes con asignación al aula **vigente o próxima** (que todavía no empieza), para imprimir los carnets antes del primer día de clases con la nómina ya cargada. La emisión ya lo admitía; faltaba el listado, que solo mostraba a los vigentes del día. Un estudiante retirado o trasladado sigue sin aparecer. El carnet no sirve para registrar asistencia hasta que empiece la asignación |
 
 **Abiertos**
 
@@ -1259,6 +1260,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-214…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.57 — 11 de noviembre de 2026
+
+- **N-214:** el listado de carnets del aula incluye a los estudiantes cuya asignación todavía no empieza, para imprimirlos antes del primer día (migración `20261128100000`). Lo detectó la responsable al cargar el aula del piloto con inicio el 13-11. Siguiente pendiente: **N-215**.
 
 ### v2.56 — 11 de noviembre de 2026
 
