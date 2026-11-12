@@ -82,6 +82,10 @@ describe('RegistroPage', () => {
     })
     expect(await screen.findByText('rosa@familia.pe')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Revisa tu correo' })).toBeInTheDocument()
+    // Si el correo no llega (spam o casilla llena), se dice qué revisar y que no cambie de correo.
+    expect(
+      screen.getByText(/Correo no deseado.*espacio libre.*usa el mismo correo/),
+    ).toBeInTheDocument()
   })
 
   test('datos que no coinciden: mensaje genérico y el nuevo intento es otra operación', async () => {
