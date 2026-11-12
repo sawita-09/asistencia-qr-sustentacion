@@ -210,6 +210,75 @@ test.describe('Ayuda en la aplicación (F15a, RF-AYU-01, RF-AYU-02)', () => {
       await expect(page.getByRole('button', { name: 'Recorrer esta pantalla' })).toHaveCount(0)
     })
 
+    test('en una laptop, la cajita nunca sale de la pantalla y el marco sigue al desplazar', async ({
+      page,
+    }) => {
+      // Pantalla baja, como una laptop con la barra del navegador: aquí la cajita quedaba
+      // fuera en «Estudiantes» (lista más alta que la pantalla) y no se podía avanzar.
+      await page.setViewportSize({ width: 1366, height: 625 })
+      await ingresar(page, 'auxiliar')
+      const recorrido = page.getByRole('dialog', { name: 'Recorrido guiado' })
+      const dentro = async () => {
+        const caja = (await recorrido.boundingBox())!
+        expect(caja.y, 'la cajita no sale por arriba').toBeGreaterThanOrEqual(0)
+        expect(caja.y + caja.height, 'ni por abajo').toBeLessThanOrEqual(625)
+        expect(caja.x + caja.width, 'ni por la derecha').toBeLessThanOrEqual(1366)
+      }
+      /** Diferencia entre el marco amarillo y el elemento señalado (0 si coinciden). */
+      const desfase = () =>
+        page.evaluate(() => {
+          const marco = document.querySelector('[data-recorrido] > div[aria-hidden]')!
+          const actual = document.querySelector('[data-ayuda-actual]')!
+          return Math.abs(
+            marco.getBoundingClientRect().top - (actual.getBoundingClientRect().top - 6),
+          )
+        })
+
+      for (const [ruta, pasos] of [
+        ['/estudiantes', 4],
+        ['/', 5],
+      ] as const) {
+        await page.goto(ruta)
+        await page.getByRole('button', { name: 'Ayuda de esta pantalla' }).click()
+        await page.getByRole('button', { name: 'Recorrer esta pantalla' }).click()
+        for (let i = 1; i <= pasos; i++) {
+          await expect(recorrido).toContainText(`${i} de ${pasos}`)
+          await expect(page.locator('[data-ayuda-actual]')).toBeVisible()
+          await expect.poll(desfase).toBeLessThan(3)
+          await dentro()
+          // La persona mueve la página: el marco va con el elemento.
+          await page.mouse.move(700, 300)
+          await page.mouse.wheel(0, 200)
+          await expect.poll(desfase).toBeLessThan(3)
+          await dentro()
+          // Un clic de verdad: fallaría si el botón estuviera fuera de la pantalla.
+          await recorrido
+            .getByRole('button', { name: i === pasos ? 'Terminar' : 'Siguiente' })
+            .click()
+        }
+        await expect(recorrido).toHaveCount(0)
+      }
+    })
+
+    test('el «?» de Importar nóminas abre su capítulo y su recorrido, no los de la ficha', async ({
+      page,
+    }) => {
+      await ingresar(page, 'admin')
+      await page.goto('/estudiantes/importar')
+      await page.getByRole('button', { name: 'Ayuda de esta pantalla' }).click()
+      await expect(
+        page.getByRole('dialog').getByRole('heading', { name: 'Importar nóminas', level: 1 }),
+      ).toBeVisible()
+      await page.getByRole('button', { name: 'Recorrer esta pantalla' }).click()
+      const recorrido = page.getByRole('dialog', { name: 'Recorrido guiado' })
+      await expect(recorrido).toContainText('Aula y PDF')
+      await expect(page.locator('[data-ayuda-actual]')).toHaveAttribute(
+        'data-ayuda',
+        'pantalla:importar-nominas:formulario',
+      )
+      await recorrido.getByRole('button', { name: 'Cerrar el recorrido' }).click()
+    })
+
     test('la familia recorre Mi familia desde su «?»', async ({ page }) => {
       const correo = await registrarFamilia(`Pantalla${MARCA}`, {
         estudiante: '90000004',

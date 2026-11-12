@@ -343,9 +343,17 @@ export const CAPITULOS: readonly Capitulo[] = [
   },
 ]
 
-/** Capítulo que corresponde a la dirección actual (el botón «?»), si lo hay. */
+/**
+ * Capítulo que corresponde a la dirección actual (el botón «?»), si lo hay. Una dirección
+ * escrita tal cual gana a un patrón con parámetro: `/estudiantes/importar` es Importar
+ * nóminas, no la ficha de un estudiante (`/estudiantes/:id`).
+ */
 export function capituloDeRuta(pathname: string): Capitulo | undefined {
-  return CAPITULOS.find((c) => c.rutas.some((patron) => matchPath(patron, pathname) !== null))
+  const direccion = pathname.replace(/\/+$/, '') || '/'
+  return (
+    CAPITULOS.find((c) => c.rutas.includes(direccion)) ??
+    CAPITULOS.find((c) => c.rutas.some((patron) => matchPath(patron, pathname) !== null))
+  )
 }
 
 /** Capítulos que puede leer quien entra: por rol del personal o por su perfil de familia. */

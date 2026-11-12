@@ -22,6 +22,7 @@ import { Link } from 'react-router'
 
 import { tieneAlgunRol, useCuenta } from '../../auth/contexto'
 import { TarjetaDato } from '../../components/TarjetaDato'
+import { plural } from '../../lib/plural'
 import { REFRESCO_AUTOMATICO_MS, useConsulta } from '../../hooks/useConsulta'
 import { servicioAlertas } from '../../services/alertas'
 import { servicioCorrecciones } from '../../services/correcciones'
@@ -252,9 +253,11 @@ export function InicioPage() {
                   ? hoyLectivo && (matriculados.total ?? 0) > 0
                     ? `Aún sin registros · ${cifra(sinRegistrarHoy)} sin registrar`
                     : 'Hoy no hay clases que evaluar.'
-                  : `${cifra(conteoHoy.puntuales)} puntuales · ${cifra(
+                  : `${plural(conteoHoy.puntuales, 'puntual', 'puntuales')} · ${plural(
                       conteoHoy.tardanzas,
-                    )} tardanzas · ${cifra(sinRegistrarHoy)} sin registrar`
+                      'tardanza',
+                      'tardanzas',
+                    )} · ${cifra(sinRegistrarHoy)} sin registrar`
                 : undefined
             }
           />

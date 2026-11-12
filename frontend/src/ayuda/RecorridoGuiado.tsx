@@ -2,6 +2,7 @@ import { X } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 
 import { Boton } from '../components/Boton'
+import { posicionDeCaja, seVeEntero, type Rectangulo, type Tamano } from './posicionRecorrido'
 import type { PasoRecorrido } from './recorridos'
 
 type Props = {
@@ -15,8 +16,10 @@ type Props = {
   alNecesitarMenu?: (abierto: boolean, ancla?: string) => void
 }
 
-type Marco = { top: number; left: number; width: number; height: number }
+type Marco = Rectangulo
 const MARGEN = 6
+/** Tras empezar un paso, cuánto se sigue trayendo el elemento a la vista (menú que se abre). */
+const PLAZO_REUBICAR_MS = 700
 
 function elementoDe(ancla: string): HTMLElement | null {
   return document.querySelector<HTMLElement>(`[data-ayuda="${ancla}"]`)
@@ -25,11 +28,14 @@ function elementoDe(ancla: string): HTMLElement | null {
 /**
  * Cajita paso a paso con una capa oscura que deja ver el elemento señalado (RF-AYU-03).
  * Pasiva: señala y explica; la persona avanza con Siguiente. Sin elemento en pantalla, el
- * paso se muestra centrado.
+ * paso se muestra centrado. La cajita nunca sale de la pantalla (`posicionDeCaja`) y el marco
+ * sigue al elemento si la persona desplaza la página.
  */
 export function RecorridoGuiado({ pasos, alTerminar, alCerrar, alNecesitarMenu }: Props) {
   const [indice, setIndice] = useState(0)
   const [marco, setMarco] = useState<Marco | null>(null)
+  // Tamaño real de la cajita (cambia con el texto del paso y el ancho de la pantalla).
+  const [tamano, setTamano] = useState<Tamano>({ ancho: 360, alto: 220 })
   const caja = useRef<HTMLDivElement>(null)
   const idTitulo = useId()
   const paso = pasos[indice]
@@ -46,35 +52,54 @@ export function RecorridoGuiado({ pasos, alTerminar, alCerrar, alNecesitarMenu }
       senalado.current = ancla
       alNecesitarMenu?.(necesita, ancla ?? undefined)
     }
+    // Solo al empezar el paso se trae el elemento a la vista (y un momento después, por si un
+    // submenú que se despliega lo empuja). Luego manda la persona: si desplaza la página, el
+    // marco la sigue, pero la pantalla no vuelve sola a su sitio.
+    const reubicarHasta = performance.now() + PLAZO_REUBICAR_MS
     // Señala el elemento y lo mide; si la pantalla termina de cargar o se vuelve a montar con
     // el recorrido abierto, el observador lo vuelve a encontrar y a marcar.
-    const medir = () => {
+    const medir = (reubicar: boolean) => {
       const e = elementoDe(paso.ancla)
       if (!e) {
         setMarco(null)
         return
       }
-      const fuera = (r: DOMRect) => r.bottom > window.innerHeight || r.top < 0
-      if (!e.hasAttribute('data-ayuda-actual')) {
-        e.setAttribute('data-ayuda-actual', '')
-        e.scrollIntoView?.({ block: 'nearest' })
-      } else if (fuera(e.getBoundingClientRect())) {
-        // Un submenú que se despliega después puede empujarlo fuera de la vista.
-        e.scrollIntoView?.({ block: 'nearest' })
+      const nuevo = !e.hasAttribute('data-ayuda-actual')
+      if (nuevo) e.setAttribute('data-ayuda-actual', '')
+      const antes = e.getBoundingClientRect()
+      if ((nuevo || reubicar) && !seVeEntero(antes, window.innerHeight)) {
+        // Uno pequeño va al centro, para que la cajita quepa arriba o abajo; uno alto (una
+        // lista, el calendario), desde su comienzo.
+        const pequeno = antes.height <= window.innerHeight * 0.5
+        e.scrollIntoView?.({ block: pequeno ? 'center' : 'start' })
       }
       const r = e.getBoundingClientRect()
-      setMarco({
+      const siguiente = {
         top: r.top - MARGEN,
         left: r.left - MARGEN,
         width: r.width + MARGEN * 2,
         height: r.height + MARGEN * 2,
-      })
+      }
+      // Sin cambios no se vuelve a dibujar (el observador y el desplazamiento avisan a menudo).
+      setMarco((previo) =>
+        previo &&
+        previo.top === siguiente.top &&
+        previo.left === siguiente.left &&
+        previo.width === siguiente.width &&
+        previo.height === siguiente.height
+          ? previo
+          : siguiente,
+      )
     }
-    medir()
+    const medirYReubicar = () => medir(performance.now() < reubicarHasta)
+    const soloMedir = () => medir(false)
+    medir(true)
     // El menú se abre con una transición: se vuelve a medir cuando termina.
-    const tardio = window.setTimeout(medir, 250)
-    window.addEventListener('resize', medir)
-    const observador = new MutationObserver(medir)
+    const tardios = [250, 500].map((ms) => window.setTimeout(medirYReubicar, ms))
+    window.addEventListener('resize', medirYReubicar)
+    // Cualquier desplazamiento (la página o el menú lateral): el marco sigue al elemento.
+    window.addEventListener('scroll', soloMedir, { capture: true, passive: true })
+    const observador = new MutationObserver(medirYReubicar)
     // `hidden`: un submenú del menú lateral que se despliega para este paso.
     observador.observe(document.body, {
       childList: true,
@@ -83,12 +108,24 @@ export function RecorridoGuiado({ pasos, alTerminar, alCerrar, alNecesitarMenu }
       attributeFilter: ['hidden'],
     })
     return () => {
-      window.clearTimeout(tardio)
-      window.removeEventListener('resize', medir)
+      tardios.forEach((t) => window.clearTimeout(t))
+      window.removeEventListener('resize', medirYReubicar)
+      window.removeEventListener('scroll', soloMedir, { capture: true })
       observador.disconnect()
       document.querySelector('[data-ayuda-actual]')?.removeAttribute('data-ayuda-actual')
     }
   }, [paso, alNecesitarMenu])
+
+  // Mide la cajita después de dibujarla: su alto depende del texto de cada paso.
+  useLayoutEffect(() => {
+    const e = caja.current
+    if (!e || !e.offsetWidth || !e.offsetHeight) return
+    const ancho = e.offsetWidth
+    const alto = e.offsetHeight
+    setTamano((previo) =>
+      previo.ancho === ancho && previo.alto === alto ? previo : { ancho, alto },
+    )
+  }, [indice, marco])
 
   // Foco dentro de la cajita en cada paso; Esc cierra.
   useEffect(() => {
@@ -107,21 +144,16 @@ export function RecorridoGuiado({ pasos, alTerminar, alCerrar, alNecesitarMenu }
 
   if (!paso) return null
 
-  // La cajita va debajo del elemento si cabe; si no, encima; sin elemento, al centro.
-  const alto = typeof window !== 'undefined' ? window.innerHeight : 800
-  const ancho = typeof window !== 'undefined' ? window.innerWidth : 1280
-  let posicion: React.CSSProperties = {
+  // La cajita va debajo del elemento si cabe; si no, encima; si no, pegada abajo; sin
+  // elemento, al centro. Siempre dentro de la pantalla.
+  const vista: Tamano = {
+    ancho: typeof window !== 'undefined' ? window.innerWidth : 1280,
+    alto: typeof window !== 'undefined' ? window.innerHeight : 800,
+  }
+  const posicion: React.CSSProperties = posicionDeCaja(marco, tamano, vista) ?? {
     top: '50%',
     left: '50%',
     transform: 'translate(-50%, -50%)',
-  }
-  if (marco) {
-    const debajo = marco.top + marco.height + 12
-    const cabeDebajo = debajo + 220 < alto
-    const izquierda = Math.max(12, Math.min(marco.left, ancho - 360 - 12))
-    posicion = cabeDebajo
-      ? { top: debajo, left: izquierda }
-      : { bottom: alto - marco.top + 12, left: izquierda }
   }
 
   return (
@@ -143,7 +175,7 @@ export function RecorridoGuiado({ pasos, alTerminar, alCerrar, alNecesitarMenu }
         aria-label="Recorrido guiado"
         aria-describedby={idTitulo}
         tabIndex={-1}
-        className="fixed flex w-[min(22.5rem,calc(100vw-1.5rem))] flex-col gap-3 rounded-xl bg-superficie p-4 text-texto shadow-2xl outline-none"
+        className="fixed flex max-h-[calc(100dvh-1.5rem)] w-[min(22.5rem,calc(100vw-1.5rem))] flex-col gap-3 overflow-y-auto rounded-xl bg-superficie p-4 text-texto shadow-2xl outline-none"
         style={posicion}
       >
         <div className="flex items-start justify-between gap-3">

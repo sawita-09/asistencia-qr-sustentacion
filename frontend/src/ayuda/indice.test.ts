@@ -139,6 +139,21 @@ describe('capítulo de una dirección (botón «?»)', () => {
     expect(capituloDeRuta('/familia')?.id).toBe('mi-familia')
   })
 
+  test('una dirección fija gana a un patrón con parámetro', () => {
+    // «Importar nóminas» abría la ayuda y el recorrido de la ficha del estudiante.
+    expect(capituloDeRuta('/estudiantes/importar')?.id).toBe('importar-nominas')
+    expect(capituloDeRuta('/estudiantes/importar/lotes')?.id).toBe('importar-nominas')
+    expect(capituloDeRuta('/estudiantes/importar/')?.id).toBe('importar-nominas')
+    // Toda dirección sin parámetros abre su propio capítulo.
+    const cruzadas = CAPITULOS.flatMap((c) =>
+      c.rutas
+        .filter((ruta) => !ruta.includes(':'))
+        .filter((ruta) => capituloDeRuta(ruta)?.id !== c.id)
+        .map((ruta) => `${ruta} → ${capituloDeRuta(ruta)?.id}`),
+    )
+    expect(cruzadas).toEqual([])
+  })
+
   test('sin capítulo para direcciones desconocidas', () => {
     expect(capituloDeRuta('/no-existe')).toBeUndefined()
   })
