@@ -1,5 +1,13 @@
 import { isAuthRetryableFetchError } from '@supabase/supabase-js'
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 
 import { supabase } from '../lib/supabase'
 import { configurarApi, ErrorApi } from '../services/api'
@@ -100,7 +108,9 @@ async function completarCierrePendiente(): Promise<boolean> {
 export function ProveedorSesion({ children }: { children: ReactNode }) {
   const [sesion, setSesion] = useState<EstadoSesion>({ estado: 'cargando' })
   const sesionRef = useRef(sesion)
-  useEffect(() => {
+  // En el mismo paso en que la pantalla cambia (no un instante después): quien pulse «Cerrar
+  // sesión» apenas aparece el modo sin conexión debe encontrar ya ese estado.
+  useLayoutEffect(() => {
     sesionRef.current = sesion
   }, [sesion])
   // Cierre voluntario en curso: una petición que ya iba en camino puede volver con 401
