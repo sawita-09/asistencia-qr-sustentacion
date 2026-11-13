@@ -105,6 +105,10 @@ export function RegistroPage() {
             Te enviamos un enlace a <span className="font-semibold">{enviadoA}</span>. Ábrelo para
             crear tu contraseña. El enlace vence en un día.
           </p>
+          <p>
+            ¿No lo ves? Revisa «Spam» o «Correo no deseado» y que tu correo tenga espacio libre. Si
+            vuelves a registrarte, usa el mismo correo.
+          </p>
           <p className="text-texto-suave">
             La institución revisará tu solicitud. Puede tardar hasta cinco días hábiles; mientras
             tanto no verás los datos del estudiante.
