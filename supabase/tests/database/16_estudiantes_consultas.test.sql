@@ -92,7 +92,7 @@ select is(((api.estudiantes_buscar()) ->> 'total')::int, 0, 'un docente sin asig
 
 -- Privilegios ---------------------------------------------------------------------------------------
 select pg_temp.actuar_como_postgres();
-select ok(not has_function_privilege('anon', 'api.estudiantes_buscar(text, uuid, uuid, date, integer, integer, integer)', 'EXECUTE'),
+select ok(not has_function_privilege('anon', 'api.estudiantes_buscar(text, uuid, uuid, date, integer, integer, integer, text)', 'EXECUTE'),
   'anon no busca estudiantes');
 select ok(not has_table_privilege('authenticated', 'app.estudiante', 'SELECT'),
   'authenticated no lee la tabla de estudiantes directamente');
