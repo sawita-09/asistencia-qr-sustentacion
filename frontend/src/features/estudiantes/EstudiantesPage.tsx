@@ -16,12 +16,20 @@ import { Aviso } from '../../components/Aviso'
 import { Boton } from '../../components/Boton'
 import { Campo } from '../../components/Campo'
 import { Cargando } from '../../components/Cargando'
+import { FiltroPorEstado, type OpcionFiltro } from '../../components/FiltroPorEstado'
+import { Insignia } from '../../components/Insignia'
 import { Selector } from '../../components/Selector'
 import { TarjetaDato } from '../../components/TarjetaDato'
 import { useConsulta } from '../../hooks/useConsulta'
+import { useMisTutorias } from '../../hooks/useMisTutorias'
 import { plural } from '../../lib/plural'
 import { servicioEstudiantes } from '../../services/estudiantes'
-import { type EstudianteResumen, type ResultadoEstudiante } from '../../types/estudiantes'
+import {
+  type EstudianteResumen,
+  type FiltroApoderado,
+  type ResultadoEstudiante,
+  type ResumenApoderados,
+} from '../../types/estudiantes'
 import { fechaLegible, hoyIso } from '../organizacion/formato'
 import { useAnioElegido } from '../organizacion/useAnioElegido'
 import { textoAula } from './aula'
@@ -31,20 +39,36 @@ import { useMatriculados } from './useMatriculados'
 
 const POR_PAGINA = 20
 
+/** N-218: con un aula elegida, cada opción lleva su número (el resumen del servidor). */
+function opcionesApoderado(resumen: ResumenApoderados | null | undefined): OpcionFiltro[] {
+  return [
+    { valor: '', texto: 'Todos' },
+    { valor: 'CON', texto: 'Con apoderado', cantidad: resumen?.con },
+    { valor: 'SIN', texto: 'Sin apoderado', cantidad: resumen?.sin },
+    { valor: 'PENDIENTE', texto: 'Con solicitud pendiente', cantidad: resumen?.pendientes },
+  ]
+}
+
 /**
  * Búsqueda de estudiantes (RF-EST-04). ADMIN y AUXILIAR ven documento y fecha
- * de nacimiento y pueden registrar; el docente ve solo sus aulas de hoy. El
- * servidor decide qué se devuelve: la interfaz solo se adapta.
+ * de nacimiento y pueden registrar; el docente ve solo sus aulas de hoy. Quien
+ * resuelve las solicitudes de apoderados (administrador, auxiliar y la tutora en
+ * su aula) ve además quién tiene apoderado vinculado y puede filtrar por eso
+ * (N-218). El servidor decide qué se devuelve: la interfaz solo se adapta.
  */
 export function EstudiantesPage() {
   const cuenta = useCuenta()
   const gestiona = tieneAlgunRol(cuenta.roles, ['ADMIN', 'AUXILIAR'])
+  // N-218: mismo ámbito que las solicitudes (N-210). `null` = sin límite de aula.
+  const tutorias = useMisTutorias()
+  const veApoderados = gestiona || (tutorias?.length ?? 0) > 0
   const anios = useAnioElegido()
   const [texto, setTexto] = useState('')
   const [buscar, setBuscar] = useState('')
   const [aulaId, setAulaId] = useState('')
   const [grado, setGrado] = useState('')
   const [fecha, setFecha] = useState('')
+  const [apoderado, setApoderado] = useState<FiltroApoderado | ''>('')
   const [pagina, setPagina] = useState(0)
   const [registrando, setRegistrando] = useState(false)
   const [registrado, setRegistrado] = useState<ResultadoEstudiante | null>(null)
@@ -68,6 +92,7 @@ export function EstudiantesPage() {
     aula_id: aulaId || undefined,
     grado: grado ? Number(grado) : undefined,
     fecha: gestiona ? fechaConsulta : undefined,
+    apoderado: veApoderados && apoderado ? apoderado : undefined,
     limite: POR_PAGINA,
     desplazamiento: pagina * POR_PAGINA,
   }
@@ -262,6 +287,25 @@ export function EstudiantesPage() {
           ) : null}
         </div>
 
+        {veApoderados ? (
+          <div className="flex flex-col gap-1.5 border-b border-borde p-4 md:px-5">
+            <FiltroPorEstado
+              etiqueta="Apoderado"
+              opciones={opcionesApoderado(datos?.resumen_apoderados)}
+              valor={apoderado}
+              alCambiar={(valor) => {
+                setApoderado(valor as FiltroApoderado | '')
+                setPagina(0)
+              }}
+            />
+            <p className="text-xs text-texto-suave">
+              {datos?.resumen_apoderados
+                ? 'Los números son del aula elegida. «Sin apoderado» incluye a quien solo tiene una solicitud pendiente.'
+                : 'Elige un aula para ver cuántos estudiantes tienen apoderado vinculado.'}
+            </p>
+          </div>
+        ) : null}
+
         {consulta.error ? (
           <div className="flex flex-col items-start gap-3 p-4 md:px-5">
             <Aviso tipo="error">{consulta.error}</Aviso>
@@ -273,7 +317,7 @@ export function EstudiantesPage() {
           <Cargando texto="Cargando estudiantes…" />
         ) : datos && datos.filas.length === 0 ? (
           <p className="p-8 text-center text-sm text-texto-suave">
-            {buscar || aulaId || grado
+            {buscar || aulaId || grado || apoderado
               ? 'Ningún estudiante coincide con la búsqueda.'
               : gestiona
                 ? 'Todavía no hay estudiantes registrados.'
@@ -289,7 +333,11 @@ export function EstudiantesPage() {
             <ul className="divide-y divide-borde md:hidden">
               {datos.filas.map((estudiante) => (
                 <li key={estudiante.id} className="p-4">
-                  <FichaBreve estudiante={estudiante} gestiona={gestiona} />
+                  <FichaBreve
+                    estudiante={estudiante}
+                    gestiona={gestiona}
+                    veApoderados={veApoderados}
+                  />
                 </li>
               ))}
             </ul>
@@ -302,6 +350,11 @@ export function EstudiantesPage() {
                   <th scope="col" className="px-4 py-3 font-medium">
                     Aula
                   </th>
+                  {veApoderados ? (
+                    <th scope="col" className="px-4 py-3 font-medium">
+                      Apoderados
+                    </th>
+                  ) : null}
                   {gestiona ? (
                     <>
                       <th scope="col" className="px-4 py-3 font-medium">
@@ -337,6 +390,11 @@ export function EstudiantesPage() {
                     <td className="px-4 py-3">
                       <EtiquetaAula estudiante={estudiante} />
                     </td>
+                    {veApoderados ? (
+                      <td className="px-4 py-3">
+                        <EtiquetaApoderados estudiante={estudiante} />
+                      </td>
+                    ) : null}
                     {gestiona ? (
                       <>
                         <td className="px-4 py-3">
@@ -437,12 +495,37 @@ function EtiquetaAula({ estudiante }: { estudiante: EstudianteResumen }) {
   )
 }
 
+/**
+ * N-218: apoderados aprobados y solicitudes pendientes. Una raya si el servidor no entrega el
+ * dato para este estudiante (la tutora, en un aula donde solo dicta curso).
+ */
+function EtiquetaApoderados({ estudiante }: { estudiante: EstudianteResumen }) {
+  const apoderados = estudiante.apoderados
+  if (!apoderados) return <span className="text-texto-suave">—</span>
+  return (
+    <span className="flex flex-wrap gap-1">
+      {apoderados.aprobados > 0 ? (
+        <Insignia tono="exito">{plural(apoderados.aprobados, 'apoderado', 'apoderados')}</Insignia>
+      ) : (
+        <Insignia>Sin apoderado</Insignia>
+      )}
+      {apoderados.pendientes > 0 ? (
+        <Insignia tono="aviso">
+          {plural(apoderados.pendientes, 'solicitud pendiente', 'solicitudes pendientes')}
+        </Insignia>
+      ) : null}
+    </span>
+  )
+}
+
 function FichaBreve({
   estudiante,
   gestiona,
+  veApoderados,
 }: {
   estudiante: EstudianteResumen
   gestiona: boolean
+  veApoderados: boolean
 }) {
   return (
     <div className="flex items-start gap-3">
@@ -452,8 +535,11 @@ function FichaBreve({
           {estudiante.apellidos}, {estudiante.nombres}
         </Link>
         <p className="font-mono text-xs text-texto-suave">{estudiante.codigo}</p>
-        <div>
+        <div className="flex flex-wrap items-center gap-1">
           <EtiquetaAula estudiante={estudiante} />
+          {veApoderados && estudiante.apoderados ? (
+            <EtiquetaApoderados estudiante={estudiante} />
+          ) : null}
         </div>
         {gestiona && estudiante.documento ? (
           <p className="text-xs text-texto-suave">

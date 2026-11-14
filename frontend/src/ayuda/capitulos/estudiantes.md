@@ -27,14 +27,24 @@ solo para administrador y auxiliar).
    importación.
 5. **Importar nómina**: carga toda un aula desde el PDF de SIAGIE. **Pendientes de aula** avisa
    cuántos están sin aula.
+6. **Apoderado**: para saber a qué familias les falta registrarse, elige la **Sección / aula** y
+   mira los botones **Con apoderado**, **Sin apoderado** y **Con solicitud pendiente**: cada uno
+   trae su número. Toca uno para ver solo a esos estudiantes; **Todos** quita el filtro. Lo ven
+   el administrador, el auxiliar y la tutora o el tutor en su aula de tutoría.
 
 ## Qué significa cada dato
 
 - **ID de estudiante**: número del sistema, visible en el carnet; nunca se reutiliza.
 - **Documento**: DNI, código de estudiante, CE o pasaporte vigente.
 - **Sin aula**: no tiene asignación vigente a la fecha elegida.
+- **Apoderados**: cuántos apoderados **aprobados** tiene hoy el estudiante. **Sin apoderado**
+  significa que nadie puede ver todavía su asistencia, aunque haya una **solicitud pendiente**
+  por revisar en **Solicitudes de apoderados**. Las solicitudes rechazadas y los vínculos
+  revocados no cuentan. Una raya (—) indica que ese dato no te corresponde ver.
 
 ## Preguntas frecuentes
 
 - **Un estudiante no aparece**: revisa el año y la fecha; si viene del año anterior, estará en
   **Estudiantes sin aula** hasta que se le asigne.
+- **¿Por qué los botones de Apoderado no tienen número?** Los números son de un aula: elige la
+  **Sección / aula**. Sin aula elegida el filtro funciona igual, pero no muestra el resumen.
