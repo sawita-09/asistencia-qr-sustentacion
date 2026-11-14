@@ -96,6 +96,23 @@ En la configuración de SMTP de Auth activa *Custom SMTP*:
 
 Revisa también el límite de correos por hora de Auth; con SMTP propio se puede subir.
 
+**Problema conocido (N-217): Hotmail y Outlook no reciben los correos.** Sin un dominio propio
+verificado en Brevo, los mensajes salen con una dirección compartida (`…@…brevosend.com`). El 12
+y el 13-11-2026 los enviados a casillas de Hotmail quedaron en «Sent» en el registro de Brevo
+(sin «Delivered») y no llegaron ni a la bandeja ni a «no deseado»; a Gmail sí llegaron. Para
+revisarlo: Brevo → Transactional → Logs. Mientras no haya correo institucional, el sistema
+recomienda Gmail en sus pantallas. Cuando lo haya, dos salidas:
+
+1. **Dominio verificado en Brevo** (la definitiva): autenticar el dominio del correo
+   institucional con los registros DNS que indica Brevo y usar ese remitente.
+2. **Servidor de correo de esa cuenta** (gratuita, no probada con este proyecto): si es una
+   cuenta de Google, `smtp.gmail.com`, puerto `465`, usuario = la dirección completa y, como
+   contraseña, una «contraseña de aplicación» (exige la verificación en dos pasos); tope de
+   unos 500 correos por día. Anota antes los valores de Brevo para poder volver.
+
+Después del cambio, prueba con «¿Olvidaste tu contraseña?» hacia una casilla de Hotmail y otra de
+Gmail, y retira el aviso de `frontend/src/lib/avisoCorreo.ts`.
+
 ## 4. Verificar la seguridad
 
 En el **SQL Editor** ejecuta el contenido de `supabase/verificaciones/seguridad.sql`.

@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.58 — 12 de noviembre de 2026**.
+Versión documental: **2.59 — 13 de noviembre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -1231,6 +1231,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-214 | **Carnets antes del primer día (decidido el 11-11-2026, al preparar el piloto; precisa RF-QR-02 y RF-QR-03):** la pantalla de Carnets lista a los estudiantes con asignación al aula **vigente o próxima** (que todavía no empieza), para imprimir los carnets antes del primer día de clases con la nómina ya cargada. La emisión ya lo admitía; faltaba el listado, que solo mostraba a los vigentes del día. Un estudiante retirado o trasladado sigue sin aparecer. El carnet no sirve para registrar asistencia hasta que empiece la asignación |
 | N-215 | **Solicitudes de apoderados antes del primer día (decidido el 12-11-2026, al preparar el piloto; precisa N-99, N-127 y N-210):** con la nómina cargada para un año que todavía no empieza, el apoderado ya puede registrarse y solicitar el vínculo: el aula del estudiante es la **vigente o, si no tiene, la próxima** (la asignación que aún no empieza), en un año no cerrado. La solicitud la resuelven el administrador, el auxiliar o la tutora; para la tutora cuentan sus tutorías vigentes hoy o, **si el año del aula todavía no empieza, las que rigen su primer día** (un tutor que recibe el aula después todavía no tiene bandeja). El apoderado aprobado ve a su hijo con el aula que tendrá y sin asistencia hasta que empiece. No cambia la asistencia (migración `20261129100000`) |
 | N-216 | **El docente antes del primer día (decidido el 12-11-2026, al preparar el piloto; precisa RF-EST-07, RF-QR-03 y N-214):** con la nómina cargada para un año que todavía no empieza, el docente ya ve en «Estudiantes» y en la ficha a los estudiantes de las aulas que tendrá **el primer día del año** (sin datos sensibles, como siempre), y la tutora lista, emite y repone los carnets de su aula de tutoría. Quien recibe un aula después del primer día todavía no ve nada. Con el año ya empezado el docente ve lo mismo que antes: sus aulas vigentes hoy. La relación diaria, las incidencias, las alertas y las estadísticas no cambian: dependen de la fecha de cada registro y antes del primer día no hay nada que mostrar (migración `20261129100100`) |
+| N-217 | **Los correos del sistema no llegan a Hotmail ni a Outlook (observado el 12 y el 13-11-2026, en el piloto; precisa §12 y N-190):** sin un dominio propio verificado, el proveedor de envío firma los mensajes con una dirección compartida, y las casillas de Microsoft no los reciben (el proveedor los marca como enviados y no aparecen ni en la bandeja ni en «no deseado»); a Gmail sí llegan. Afecta a la activación de la cuenta, la recuperación de la contraseña y el cambio de correo, del personal y de las familias. **Decidido por la responsable el 13-11-2026:** no se cambia el envío hasta tener el **correo institucional** (con él: dominio verificado en el proveedor o, como alternativa gratuita, el servidor de correo de esa cuenta); mientras tanto el sistema **avisa** en el registro de apoderados, en «Mis datos» y al invitar personal que se use de preferencia un correo de Gmail, y la pantalla «Revisa tu correo» dice qué hacer si el mensaje no llega. El aviso se retira cuando el envío salga con el correo institucional y se compruebe la entrega a una casilla de Hotmail. |
 
 **Abiertos**
 
@@ -1262,6 +1263,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-217…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.59 — 13 de noviembre de 2026
+
+- **N-217:** los correos del sistema no llegan a las casillas de Hotmail ni de Outlook (remitente compartido del proveedor de envío). No se cambia el envío hasta tener el correo institucional; mientras tanto el sistema recomienda Gmail en el registro de apoderados, en «Mis datos» y al invitar personal. Sin migraciones. Siguiente pendiente: **N-218**.
 
 ### v2.58 — 12 de noviembre de 2026
 
