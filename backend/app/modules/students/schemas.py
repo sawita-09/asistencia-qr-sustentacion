@@ -45,8 +45,27 @@ class DocumentoPrincipal(BaseModel):
     numero: str
 
 
+FiltroApoderado = Literal["CON", "SIN", "PENDIENTE"]
+
+
+class ApoderadosDelEstudiante(BaseModel):
+    """Vínculos aprobados y solicitudes pendientes del estudiante (N-218)."""
+
+    aprobados: int
+    pendientes: int
+
+
+class ResumenApoderados(BaseModel):
+    """Conteos del aula elegida: con apoderado, sin apoderado y con solicitud pendiente."""
+
+    con: int
+    sin: int
+    pendientes: int
+
+
 class EstudianteResumen(BaseModel):
-    """`fecha_nacimiento` y `documento` solo llegan para ADMIN y AUXILIAR (Base §5)."""
+    """`fecha_nacimiento` y `documento` solo llegan para ADMIN y AUXILIAR (Base §5).
+    `apoderados` solo llega a quien resuelve las solicitudes de ese estudiante (N-218)."""
 
     id: UUID
     codigo: str
@@ -56,6 +75,7 @@ class EstudianteResumen(BaseModel):
     proxima_aula: ProximaAula | None = None
     fecha_nacimiento: date | None = None
     documento: DocumentoPrincipal | None = None
+    apoderados: ApoderadosDelEstudiante | None = None
 
 
 class PaginaEstudiantes(BaseModel):
@@ -64,6 +84,7 @@ class PaginaEstudiantes(BaseModel):
     desplazamiento: int
     fecha: date
     filas: list[EstudianteResumen]
+    resumen_apoderados: ResumenApoderados | None = None
 
 
 SituacionSinAsignacion = Literal["AUN_NO_ASIGNADO", "ASIGNACION_TERMINADA"]
