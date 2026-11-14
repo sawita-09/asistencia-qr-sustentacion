@@ -366,26 +366,33 @@ describe('LayoutAutenticado', () => {
     expect(screen.queryByRole('link', { name: 'Mi ficha' })).toBeNull()
   })
 
-  test('la campana despliega los últimos avisos sin cambiar de pantalla', async () => {
+  test('la campana despliega los avisos sin cambiar de pantalla y, al abrirla, quedan leídos (N-222)', async () => {
     const usuario = userEvent.setup()
-    vi.spyOn(servicioMensual, 'avisos').mockResolvedValue({
-      no_leidos: 1,
-      avisos: [
-        {
-          id: 'a1',
-          tipo: 'MES_CERRADO',
-          titulo: 'Se cerró setiembre de 1.º A',
-          referencia: {},
-          creado_en: '2026-10-01T15:00:00Z',
-          leido_en: null,
-        },
-      ],
+    const aviso = {
+      id: 'a1',
+      tipo: 'MES_CERRADO',
+      titulo: 'Se cerró setiembre de 1.º A',
+      referencia: {},
+      creado_en: '2026-10-01T15:00:00Z',
+      leido_en: null as string | null,
+    }
+    // El servidor devuelve el aviso sin leer hasta que se marca.
+    let leido = false
+    vi.spyOn(servicioMensual, 'avisos').mockImplementation(async () => ({
+      no_leidos: leido ? 0 : 1,
+      avisos: [{ ...aviso, leido_en: leido ? '2026-10-01T16:00:00Z' : null }],
+    }))
+    const marcar = vi.spyOn(servicioMensual, 'marcarLeidos').mockImplementation(async () => {
+      leido = true
+      return { marcados: 1, no_leidos: 0 }
     })
     como(['AUXILIAR'])
 
     const barra = within(screen.getByRole('banner'))
     expect(barra.getByText('MG')).toBeInTheDocument()
+    // Mientras nadie abre la campana, nada se marca.
     const campana = await barra.findByRole('button', { name: 'Avisos, 1 sin leer' })
+    expect(marcar).not.toHaveBeenCalled()
     await usuario.click(campana)
 
     const panel = screen.getByRole('region', { name: 'Avisos' })
@@ -395,9 +402,50 @@ describe('LayoutAutenticado', () => {
       '/avisos',
     )
     expect(screen.getByText('Contenido')).toBeInTheDocument()
+    // Lo mostrado queda leído de una vez y el número baja…
+    await waitFor(() => expect(marcar).toHaveBeenCalledWith(['a1']))
+    await waitFor(() => expect(campana).toHaveAccessibleName('Avisos'))
+    // …pero en esta vista sigue distinguido como nuevo, y ya no se marca uno por uno.
+    expect(within(panel).getByText('Nuevo')).toBeInTheDocument()
+    expect(within(panel).getByText('1 nuevo')).toBeInTheDocument()
+    expect(within(panel).queryByRole('button', { name: 'Marcar como leído' })).toBeNull()
+
     await usuario.keyboard('{Escape}')
     expect(screen.queryByRole('region', { name: 'Avisos' })).toBeNull()
     expect(campana).toHaveAttribute('aria-expanded', 'false')
+
+    // Al volver a abrirla ya es un aviso leído más, y no se vuelve a marcar.
+    await usuario.click(campana)
+    const otraVez = screen.getByRole('region', { name: 'Avisos' })
+    expect(await within(otraVez).findByText('Todo leído')).toBeInTheDocument()
+    expect(within(otraVez).queryByText('Nuevo')).toBeNull()
+    expect(marcar).toHaveBeenCalledTimes(1)
+  })
+
+  test('la campana muestra todo lo que está sin leer, no solo los cinco últimos (N-222)', async () => {
+    const usuario = userEvent.setup()
+    const avisos = Array.from({ length: 8 }, (_, i) => ({
+      id: `a${i}`,
+      tipo: 'MES_CERRADO',
+      titulo: `Aviso número ${i}`,
+      referencia: {},
+      creado_en: `2026-10-0${8 - i}T15:00:00Z`,
+      // Los seis más recientes ya están leídos; los dos más antiguos, no.
+      leido_en: i < 6 ? '2026-10-09T10:00:00Z' : null,
+    }))
+    vi.spyOn(servicioMensual, 'avisos').mockResolvedValue({ no_leidos: 2, avisos })
+    const marcar = vi
+      .spyOn(servicioMensual, 'marcarLeidos')
+      .mockResolvedValue({ marcados: 2, no_leidos: 0 })
+    como(['AUXILIAR'])
+
+    await usuario.click(await screen.findByRole('button', { name: 'Avisos, 2 sin leer' }))
+    const panel = screen.getByRole('region', { name: 'Avisos' })
+    // Cinco últimos + los dos sin leer; el sexto, leído y antiguo, queda para «Ver todos».
+    expect(within(panel).getAllByRole('listitem')).toHaveLength(7)
+    expect(within(panel).queryByText('Aviso número 5')).toBeNull()
+    expect(within(panel).getByText('Aviso número 7')).toBeInTheDocument()
+    await waitFor(() => expect(marcar).toHaveBeenCalledWith(['a6', 'a7']))
   })
 
   test('un aviso de solicitud nueva abre la solicitud (N-181)', async () => {
@@ -415,6 +463,7 @@ describe('LayoutAutenticado', () => {
         },
       ],
     })
+    vi.spyOn(servicioMensual, 'marcarLeidos').mockResolvedValue({ marcados: 1, no_leidos: 0 })
     como(['AUXILIAR'])
     await usuario.click(await screen.findByRole('button', { name: 'Avisos, 1 sin leer' }))
     const panel = screen.getByRole('region', { name: 'Avisos' })

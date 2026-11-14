@@ -8,16 +8,20 @@ import { ErrorApi } from '../services/api'
 import { servicioMensual } from '../services/mensual'
 import type { Aviso } from '../types/mensual'
 import { servicioMovimientos } from '../services/movimientos'
+import { alMarcarAvisos, sinLeerDe } from '../features/avisos/leidos'
 import { instanteLegible } from '../features/organizacion/formato'
+import { plural } from '../lib/plural'
 
 const MAXIMO_VISIBLE = 5
 
 /**
  * Campana de la barra superior: despliega los últimos avisos sin salir de la
  * pantalla; «Ver todos» lleva a la bandeja completa. Se revisa al cambiar de
- * pantalla y al abrirse (sin sondeo automático). A administración y auxiliares
- * también les avisa quién no volvió a la hora prevista de una salida temporal
- * (N-52); ese aviso se calcula al consultar y no se marca como leído.
+ * pantalla, al abrirse y cada minuto. Al abrirla, los avisos sin leer que muestra
+ * quedan leídos y el número baja (N-222); durante esa vista siguen resaltados como
+ * «Nuevo». A administración y auxiliares también les avisa quién no volvió a la hora
+ * prevista de una salida temporal (N-52) y las permanencias vencidas (N-66): eso se
+ * calcula al consultar, no se marca como leído y cuenta hasta que se resuelve.
  */
 /** Adónde lleva un aviso, según su tipo (N-181: la solicitud de apoderado). */
 function destinoAviso(a: Aviso): string | null {
@@ -35,6 +39,9 @@ export function PanelAvisos() {
   const ubicacion = useLocation()
   const [abierto, setAbierto] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // N-222: lo que se marcó al abrir sigue resaltado mientras la campana esté abierta.
+  const [recienLeidos, setRecienLeidos] = useState<ReadonlySet<string>>(new Set())
+  const porMarcar = useRef(false)
   const contenedor = useRef<HTMLDivElement>(null)
   const boton = useRef<HTMLButtonElement>(null)
   const avisos = useConsulta(
@@ -62,7 +69,30 @@ export function PanelAvisos() {
     0,
   )
   const sinLeer = (avisos.datos?.no_leidos ?? 0) + vencidos + permanenciasVencidas
-  const lista = avisos.datos?.avisos.slice(0, MAXIMO_VISIBLE) ?? []
+  // Los últimos y, además, todo lo que esté sin leer: lo que se marca tiene que haberse visto.
+  const lista = (avisos.datos?.avisos ?? []).filter(
+    (a, i) => i < MAXIMO_VISIBLE || !a.leido_en || recienLeidos.has(a.id),
+  )
+
+  // Abrir la campana marca como leído lo que muestra (N-222). Solo tras ese gesto: un aviso
+  // que llegue con el refresco automático mientras está abierta espera a la siguiente vez.
+  const { datos, cargando, recargar: recargarAvisos } = avisos
+  useEffect(() => {
+    if (!abierto || cargando || !datos || !porMarcar.current) return
+    porMarcar.current = false
+    const ids = sinLeerDe(datos.avisos)
+    if (ids.length === 0) return
+    servicioMensual.marcarLeidos(ids).then(
+      () => {
+        setRecienLeidos((previos) => new Set([...previos, ...ids]))
+        recargarAvisos()
+      },
+      (e: unknown) =>
+        setError(e instanceof ErrorApi ? e.message : 'No se pudieron marcar los avisos.'),
+    )
+  }, [abierto, cargando, datos, recargarAvisos])
+  // La bandeja «Avisos» también los marca: el número de la campana baja enseguida.
+  useEffect(() => alMarcarAvisos(recargarAvisos), [recargarAvisos])
 
   // Se cierra al navegar, con Esc o al tocar fuera.
   const [rutaAnterior, setRutaAnterior] = useState(ubicacion.pathname)
@@ -91,22 +121,14 @@ export function PanelAvisos() {
 
   function alternar() {
     if (!abierto) {
+      porMarcar.current = true
+      setRecienLeidos(new Set())
       avisos.recargar()
       fuera.recargar()
       permanencias.recargar()
     }
     setError(null)
     setAbierto(!abierto)
-  }
-
-  async function marcar(id: string) {
-    setError(null)
-    try {
-      await servicioMensual.marcarLeido(id)
-      avisos.recargar()
-    } catch (e) {
-      setError(e instanceof ErrorApi ? e.message : 'No se pudo marcar el aviso.')
-    }
   }
 
   return (
@@ -147,7 +169,11 @@ export function PanelAvisos() {
               Avisos
             </h2>
             <span className="text-xs text-texto-suave">
-              {sinLeer > 0 ? `${sinLeer} sin leer` : 'Todo leído'}
+              {sinLeer > 0
+                ? `${sinLeer} sin leer`
+                : recienLeidos.size > 0
+                  ? plural(recienLeidos.size, 'nuevo', 'nuevos')
+                  : 'Todo leído'}
             </span>
           </div>
 
@@ -193,41 +219,39 @@ export function PanelAvisos() {
             ) : null}
             {lista.length > 0 ? (
               <ul className="divide-y divide-borde">
-                {lista.map((a) => (
-                  <li
-                    key={a.id}
-                    className={`flex flex-col gap-1 px-4 py-3 text-sm ${
-                      a.leido_en ? '' : 'bg-primario-suave'
-                    }`}
-                  >
-                    {destinoAviso(a) ? (
-                      <Link
-                        to={destinoAviso(a)!}
-                        className={`hover:underline ${a.leido_en ? 'text-texto' : 'font-semibold text-texto'}`}
-                      >
-                        {a.titulo}
-                      </Link>
-                    ) : (
-                      <p className={a.leido_en ? 'text-texto' : 'font-semibold text-texto'}>
-                        {a.titulo}
-                      </p>
-                    )}
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs text-texto-suave">
-                        {instanteLegible(a.creado_en)}
-                      </span>
-                      {a.leido_en ? null : (
-                        <button
-                          type="button"
-                          onClick={() => marcar(a.id)}
-                          className="rounded text-xs font-medium text-primario underline-offset-2 hover:underline"
+                {lista.map((a) => {
+                  const nuevo = !a.leido_en || recienLeidos.has(a.id)
+                  const destino = destinoAviso(a)
+                  return (
+                    <li
+                      key={a.id}
+                      className={`flex flex-col gap-1 px-4 py-3 text-sm ${
+                        nuevo ? 'bg-primario-suave' : ''
+                      }`}
+                    >
+                      {destino ? (
+                        <Link
+                          to={destino}
+                          className={`hover:underline ${nuevo ? 'font-semibold text-texto' : 'text-texto'}`}
                         >
-                          Marcar como leído
-                        </button>
+                          {a.titulo}
+                        </Link>
+                      ) : (
+                        <p className={nuevo ? 'font-semibold text-texto' : 'text-texto'}>
+                          {a.titulo}
+                        </p>
                       )}
-                    </div>
-                  </li>
-                ))}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs text-texto-suave">
+                          {instanteLegible(a.creado_en)}
+                        </span>
+                        {nuevo ? (
+                          <span className="text-xs font-semibold text-primario">Nuevo</span>
+                        ) : null}
+                      </div>
+                    </li>
+                  )
+                })}
               </ul>
             ) : null}
           </div>
