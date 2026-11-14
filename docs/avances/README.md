@@ -87,10 +87,9 @@ parten de `main`.
   **N-219** avisos al celular para el personal; **N-220** marca de «posible duplicado» en las
   solicitudes; **N-221** botón «Iniciar el sistema» cuando la API está dormida. El siguiente
   pendiente es **N-223**.
-- **Manuales y mapa del código** (rama `fase-16/manual-tecnico`, del 07 y 08-11-2026): manual
-  técnico, de desarrollador, de base de datos, plan de pruebas y `docs/codigo/`. **No está
-  fusionada** y quedó atrás de `main` (no describe los cambios del piloto): hay que ponerla al
-  día antes de su PR.
+- **Manuales técnicos y mapa del código** (07 y 08-11-2026): por decisión de la responsable
+  (14-11-2026) **no forman parte del repositorio**; son material de estudio y de entrega que ella
+  mantiene fuera, en su equipo. Aquí quedan la Base, los ADR, las guías y la operación.
 - **F16 — tercera revisión de la usuaria** (`docs/auditoria/2026-11-revision-usuaria-3.md`):
   W1 a W22 hechas y fusionadas. Las observaciones nuevas siguen como W23, W24…
 - **F14 — IA:** fusionada (PR #39). Mejoras posibles después: patrón «día de la semana»,
