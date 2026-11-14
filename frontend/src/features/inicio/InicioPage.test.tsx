@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { servicioAlertas } from '../../services/alertas'
@@ -10,6 +10,7 @@ import { servicioPersonal } from '../../services/personal'
 import { servicioReportes } from '../../services/reportes'
 import type { Personal } from '../../types/acceso'
 import type { Estadisticas } from '../../types/reportes'
+import { avisarAvisosLeidos } from '../avisos/leidos'
 import { ADMIN, ANIO_2026, renderizarAutenticado } from '../organizacion/pruebas'
 import { InicioPage } from './InicioPage'
 
@@ -237,6 +238,30 @@ describe('InicioPage', () => {
     expect(screen.queryByRole('link', { name: /Ver calendario/ })).toBeNull()
     expect(servicioPersonal.listar).not.toHaveBeenCalled()
     expect(servicioReportes.estadisticas).not.toHaveBeenCalled()
+  })
+
+  test('cuando la campana marca los avisos, «Últimos avisos» deja de mostrarlos como nuevos (N-222)', async () => {
+    const aviso = {
+      id: 'a1',
+      tipo: 'MES_CERRADO',
+      titulo: 'Se cerró setiembre de 1.º A',
+      referencia: {},
+      creado_en: '2026-10-01T15:00:00Z',
+    }
+    let leido = false
+    vi.spyOn(servicioMensual, 'avisos').mockImplementation(async () => ({
+      no_leidos: leido ? 0 : 1,
+      avisos: [{ ...aviso, leido_en: leido ? '2026-10-01T16:00:00Z' : null }],
+    }))
+    renderizarAutenticado(<InicioPage />)
+
+    const ultimos = await screen.findByRole('region', { name: 'Últimos avisos' })
+    expect(await within(ultimos).findByText('Nuevo')).toBeInTheDocument()
+    // Inicio no marca nada por su cuenta: solo muestra.
+    leido = true
+    act(() => avisarAvisosLeidos())
+    expect(await within(ultimos).findByText('Se cerró setiembre de 1.º A')).toBeInTheDocument()
+    await vi.waitFor(() => expect(within(ultimos).queryByText('Nuevo')).toBeNull())
   })
 
   // Lo que hay que mirar hoy (N-180).

@@ -1,7 +1,7 @@
 /**
  * Los avisos se marcan como leídos al mostrarse (N-222): al abrir la campana o al entrar a la
- * bandeja «Avisos». La bandeja avisa a la campana, que vive en la barra superior, para que su
- * número baje sin esperar al siguiente refresco.
+ * bandeja «Avisos». Quien marca lo anuncia, para que la campana de la barra superior y los
+ * «Últimos avisos» de Inicio dejen de mostrarlos como nuevos sin esperar al siguiente refresco.
  */
 import type { Aviso } from '../../types/mensual'
 

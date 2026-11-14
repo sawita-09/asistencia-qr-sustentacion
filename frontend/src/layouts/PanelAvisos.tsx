@@ -8,7 +8,7 @@ import { ErrorApi } from '../services/api'
 import { servicioMensual } from '../services/mensual'
 import type { Aviso } from '../types/mensual'
 import { servicioMovimientos } from '../services/movimientos'
-import { alMarcarAvisos, sinLeerDe } from '../features/avisos/leidos'
+import { alMarcarAvisos, avisarAvisosLeidos, sinLeerDe } from '../features/avisos/leidos'
 import { instanteLegible } from '../features/organizacion/formato'
 import { plural } from '../lib/plural'
 
@@ -42,6 +42,8 @@ export function PanelAvisos() {
   // N-222: lo que se marcó al abrir sigue resaltado mientras la campana esté abierta.
   const [recienLeidos, setRecienLeidos] = useState<ReadonlySet<string>>(new Set())
   const porMarcar = useRef(false)
+  // Cada apertura tiene su número: una respuesta que llega tarde no resalta en la siguiente.
+  const apertura = useRef(0)
   const contenedor = useRef<HTMLDivElement>(null)
   const boton = useRef<HTMLButtonElement>(null)
   const avisos = useConsulta(
@@ -82,16 +84,23 @@ export function PanelAvisos() {
     porMarcar.current = false
     const ids = sinLeerDe(datos.avisos)
     if (ids.length === 0) return
+    const estaApertura = apertura.current
     servicioMensual.marcarLeidos(ids).then(
-      () => {
-        setRecienLeidos((previos) => new Set([...previos, ...ids]))
-        recargarAvisos()
+      (resultado) => {
+        // «Nuevo» solo si se marcaron ahora y en esta misma apertura: si ya estaban leídos
+        // (otra pestaña, o la apertura anterior aún sin responder), son avisos ya vistos.
+        if (resultado.marcados > 0 && apertura.current === estaApertura) {
+          setRecienLeidos((previos) => new Set([...previos, ...ids]))
+        }
+        // Esta campana e Inicio («Últimos avisos») vuelven a pedir la lista.
+        avisarAvisosLeidos()
       },
       (e: unknown) =>
         setError(e instanceof ErrorApi ? e.message : 'No se pudieron marcar los avisos.'),
     )
   }, [abierto, cargando, datos, recargarAvisos])
-  // La bandeja «Avisos» también los marca: el número de la campana baja enseguida.
+  // La bandeja «Avisos» también los marca: el número de la campana baja enseguida. La propia
+  // campana se recarga por esta misma señal después de marcar.
   useEffect(() => alMarcarAvisos(recargarAvisos), [recargarAvisos])
 
   // Se cierra al navegar, con Esc o al tocar fuera.
@@ -122,6 +131,7 @@ export function PanelAvisos() {
   function alternar() {
     if (!abierto) {
       porMarcar.current = true
+      apertura.current += 1
       setRecienLeidos(new Set())
       avisos.recargar()
       fuera.recargar()

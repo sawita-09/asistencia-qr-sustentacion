@@ -422,6 +422,35 @@ describe('LayoutAutenticado', () => {
     expect(marcar).toHaveBeenCalledTimes(1)
   })
 
+  test('un aviso que ya estaba leído al marcarlo no se señala como nuevo (N-222)', async () => {
+    const usuario = userEvent.setup()
+    const aviso = {
+      id: 'a1',
+      tipo: 'MES_CERRADO',
+      titulo: 'Se cerró setiembre de 1.º A',
+      referencia: {},
+      creado_en: '2026-10-01T15:00:00Z',
+    }
+    // La lista llegó sin leer, pero al marcar el servidor dice que ya lo estaba (otra pestaña,
+    // o la apertura anterior de la campana que todavía no había respondido).
+    let leido = false
+    vi.spyOn(servicioMensual, 'avisos').mockImplementation(async () => ({
+      no_leidos: leido ? 0 : 1,
+      avisos: [{ ...aviso, leido_en: leido ? '2026-10-01T16:00:00Z' : null }],
+    }))
+    vi.spyOn(servicioMensual, 'marcarLeidos').mockImplementation(async () => {
+      leido = true
+      return { marcados: 0, no_leidos: 0 }
+    })
+    como(['AUXILIAR'])
+
+    await usuario.click(await screen.findByRole('button', { name: 'Avisos, 1 sin leer' }))
+    const panel = screen.getByRole('region', { name: 'Avisos' })
+    expect(await within(panel).findByText('Todo leído')).toBeInTheDocument()
+    expect(within(panel).getByText('Se cerró setiembre de 1.º A')).toBeInTheDocument()
+    expect(within(panel).queryByText('Nuevo')).toBeNull()
+  })
+
   test('la campana muestra todo lo que está sin leer, no solo los cinco últimos (N-222)', async () => {
     const usuario = userEvent.setup()
     const avisos = Array.from({ length: 8 }, (_, i) => ({

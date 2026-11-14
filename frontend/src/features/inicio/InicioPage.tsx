@@ -17,7 +17,7 @@ import {
   UserCheck,
   Users,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 
 import { tieneAlgunRol, useCuenta } from '../../auth/contexto'
@@ -39,6 +39,7 @@ import { useMatriculados } from '../estudiantes/useMatriculados'
 import { ETIQUETA_ALCANCE } from '../../types/correcciones'
 import { resumenFechas } from '../correcciones/reglas'
 import { CalendarioResumen } from './CalendarioResumen'
+import { alMarcarAvisos } from '../avisos/leidos'
 
 const ZONA = 'America/Lima'
 
@@ -116,6 +117,9 @@ export function InicioPage() {
   const avisos = useConsulta('inicio:avisos', (senal) => servicioMensual.avisos(false, senal), {
     refrescarCadaMs: REFRESCO_AUTOMATICO_MS,
   })
+  // N-222: al abrir la campana los avisos quedan leídos; aquí dejan de verse como nuevos.
+  const recargarAvisos = avisos.recargar
+  useEffect(() => alMarcarAvisos(recargarAvisos), [recargarAvisos])
   // N-180: lo que hay que mirar hoy (administrador y auxiliar).
   const suspendidos = useConsulta(
     `inicio:suspendidos:${operaAsistencia}:${hoy}`,
