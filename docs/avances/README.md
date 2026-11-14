@@ -6,7 +6,8 @@ su registro detallado en esta carpeta.
 
 **Estados:** ⬜ pendiente · 🔄 en curso · ✅ terminada (verificada localmente) · 🔀 fusionada en `main`
 
-**Al 14-11-2026:** todas las fases de la tabla están fusionadas en `main` (último PR: #53) y la
+**Al 14-11-2026:** todas las fases de la tabla, salvo la última fila, están fusionadas en `main`
+(último PR: #53) y la
 CI de `main` está en verde. La **prueba piloto** empezó el viernes 13-11-2026 con una sola aula
 (5.º A), en el proyecto de la nube vaciado el 11-11 (`docs/operacion/vaciar-la-base.md`).
 Migraciones en la nube comprobadas hasta `20261127100000` (11-11); las tres siguientes
@@ -66,6 +67,7 @@ vuelto a comprobar desde el equipo de desarrollo.
 | F16 (w14–w15) | Después de la demostración: pila de demostración en Windows y portal de la familia (W14); menú agrupado, listas con filtro por estado, carnets de un aula en un paso, fechas tecleadas y actualización automática (W15 a W21); carnet nuevo sin silueta (N-209); IP del cliente solo con secreto del proxy (P1) y ámbito al cerrar alertas (P3) | `fase-16/w14-demo-laptop`, `fase-16/w14-familia-portal`, `fase-16/w15-ajustes-piloto` | 🔀 Fusionada (PR #43 y #44), migración `20261124100000` en la nube | [Revisión 3](../auditoria/2026-11-revision-usuaria-3.md) |
 | F16 (w16–w17) | Pedidos de la tutora del aula del piloto: pantallas sin desbordes en el celular y relación diaria en tarjetas; la tutora resuelve los vínculos de su aula (N-210); carnet horizontal, 10 por hoja (N-211); varios días sin clases de una vez (N-212); «Mis datos» del apoderado (N-213); recorrido guiado corregido (W22); arreglos de la CI | `fase-16/w16-tutora-celular`, `fase-16/w16b-lint-e2e`, `fase-16/w16c-e2e-incidencias`, `ci/main-no-se-cancela`, `fase-16/w17-capturas-manual` | 🔀 Fusionada (PR #45 a #49), migraciones `20261125100000` a `20261127100000` en la nube | Base v2.53 a v2.56 (registro de cambios) |
 | F16 (w18–w21) | Arranque del piloto: carnets, solicitudes de apoderados y vista del docente antes del primer día del año (N-214 a N-216); «Revisa tu correo» con qué hacer si no llega; ping externo las 24 horas; el sistema recomienda Gmail (N-217); abiertos N-218 a N-221 | `fase-16/w18-carnets-antes-del-inicio`, `fase-16/w19-solicitudes-antes-del-inicio`, `fase-16/w20-api-iniciando`, `fase-16/w21-correo-y-ping` | 🔀 Fusionada (PR #50 a #53); migraciones `20261128100000`, `20261129100000` y `20261129100100` por comprobar en la nube | Base v2.57 a v2.59 (registro de cambios) |
+| F16 (w22) | Pedidos de la responsable del primer día del piloto: la campana y la bandeja «Avisos» marcan como leído lo que muestran, al abrirlas (N-222); la lista de «Estudiantes» dice quién tiene apoderado vinculado, filtra por eso y resume el aula (N-218) | `fase-16/w22-campana-y-apoderados` (desde `main`) | ✅ (PR pendiente; migraciones `20261130100000` y `20261130100100` por aplicar en la nube) | Base v2.60 (registro de cambios) |
 
 ## Cómo se actualiza
 
@@ -82,11 +84,12 @@ parten de `main`.
 
 ### 1. Desarrollo
 
-- **Pendientes abiertos del piloto** (Base §18, sin implementar): **N-218** columna y filtro
-  «Apoderados» en Estudiantes; **N-222** la campana marca los avisos como leídos al abrirla;
-  **N-219** avisos al celular para el personal; **N-220** marca de «posible duplicado» en las
-  solicitudes; **N-221** botón «Iniciar el sistema» cuando la API está dormida. El siguiente
-  pendiente es **N-223**.
+- **Pendientes abiertos del piloto** (Base §18, sin implementar): **N-219** avisos al celular
+  para el personal; **N-220** marca de «posible duplicado» en las solicitudes; **N-221** botón
+  «Iniciar el sistema» cuando la API está dormida. El siguiente pendiente es **N-223**. De
+  N-218 quedó fuera, a propósito, la tarjeta de Inicio con «familias vinculadas».
+- **Capturas de la ayuda y manual en PDF:** hay que regenerarlos; cambiaron Estudiantes (N-218),
+  la campana (N-222) y los textos del correo (N-217).
 - **Manuales técnicos y mapa del código** (07 y 08-11-2026): por decisión de la responsable
   (14-11-2026) **no forman parte del repositorio**; son material de estudio y de entrega que ella
   mantiene fuera, en su equipo. Aquí quedan la Base, los ADR, las guías y la operación.
