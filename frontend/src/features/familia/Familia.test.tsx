@@ -55,6 +55,10 @@ describe('RegistroPage', () => {
     renderizarAutenticado(<RegistroPage />)
 
     await screen.findByText('Leer el aviso de privacidad')
+    // N-217: el campo del correo recomienda Gmail (a Hotmail y Outlook puede no llegar).
+    expect(screen.getByLabelText('Correo electrónico')).toHaveAccessibleDescription(
+      /de preferencia un correo de Gmail.*Hotmail y Outlook/,
+    )
     await llenarRegistro()
     await userEvent.click(screen.getByRole('button', { name: 'Crear cuenta' }))
     expect(screen.getByRole('alert')).toHaveTextContent('aviso de privacidad')
@@ -84,7 +88,9 @@ describe('RegistroPage', () => {
     expect(screen.getByRole('heading', { name: 'Revisa tu correo' })).toBeInTheDocument()
     // Si el correo no llega (spam o casilla llena), se dice qué revisar y que no cambie de correo.
     expect(
-      screen.getByText(/Correo no deseado.*espacio libre.*usa el mismo correo/),
+      screen.getByText(
+        /Correo no deseado.*espacio libre.*usa el mismo correo.*regístrate con uno de Gmail/,
+      ),
     ).toBeInTheDocument()
   })
 

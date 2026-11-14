@@ -104,16 +104,19 @@ Navegador ──► Supabase Auth (solo para iniciar sesión)
    `URL_SITIO = https://<proyecto>.pages.dev`. El flujo «Mantener activo» llama a
    `/api/v1/health` de Render cada 10 minutos de lunes a viernes de 06:00 a 15:50 (hora de
    Lima), **directamente** y no a través del sitio (ver «Problemas conocidos»).
-5. **Ping fiable (recomendado):** GitHub ejecuta los trabajos programados con horas de
+5. **Ping fiable (necesario):** GitHub ejecuta los trabajos programados con horas de
    retraso y omite la mayoría (en la práctica, 2 o 3 al día). Crea además un ping gratuito
-   en [cron-job.org](https://cron-job.org) (cada 10 minutos, **todos los días, de 05:00 a
-   22:50 de Lima**, expresión `*/10 5-22 * * *`: las familias entran de tarde, de noche y el
-   fin de semana; aviso por correo tras 2 fallos seguidos, porque la primera llamada del día
-   encuentra la API dormida) o en
-   [UptimeRobot](https://uptimerobot.com) (cada 5 minutos, con alerta al correo) hacia
-   `https://<servicio>.onrender.com/api/v1/health`. Es el mismo monitoreo que pide la fase G
-   de `puesta-en-marcha.md`. No lo dejes las 24 horas: serían 720 a 744 horas al mes, al
-   borde de las 750 gratuitas.
+   en [cron-job.org](https://cron-job.org) hacia
+   `https://<servicio>.onrender.com/api/v1/health`, **cada 10 minutos, las 24 horas, todos los
+   días** (`*/10 * * * *`), con aviso por correo tras 2 fallos seguidos. Es el mismo monitoreo
+   que pide la fase G de `puesta-en-marcha.md`.
+   **Por qué las 24 horas:** el ping mantiene despierta la API, pero **no la despierta**. El
+   13-11-2026, con el ping de 05:00 a 22:50, la API durmió de noche y las cinco llamadas de
+   05:00 a 05:40 recibieron **503** de Render (igual que las llamadas que llegan por el sitio,
+   ver «Problemas conocidos»). Solo despierta con una llamada desde un navegador o un equipo
+   propio. Las 24 horas son 720 a 744 horas al mes, dentro de las 750 gratuitas **si es el
+   único servicio Free del espacio de trabajo**: revisa el consumo en el panel de Render.
+   Si llega el correo de fallo, abre esa dirección en un navegador y espera el `{"status":"ok"}`.
 
 ## 4. Comprobar
 
@@ -167,8 +170,8 @@ cada panel (Render → *Billing → Monthly Included Usage*; Cloudflare → el p
 | Supabase Free | Base de **500 MB**; 5 GB de salida; 1 GB de archivos; 50 000 usuarios activos por mes; 2 proyectos gratis | Más de 500 MB: la base queda en **solo lectura** (no se registra asistencia) | [Billing](https://supabase.com/docs/guides/platform/billing-on-supabase), [Database size](https://supabase.com/docs/guides/platform/database-size) |
 | Supabase Free | **Pausa** si hay poca actividad durante **7 días**; se puede restaurar desde el panel hasta 1 año después | El sistema deja de funcionar hasta restaurarlo (vacaciones: entrar al panel o usar el sistema al menos una vez por semana) | [Project pausing](https://supabase.com/docs/guides/platform/free-project-pausing) |
 
-Uso previsto: el ping externo mantiene Render despierto unas 18 h por día, todos los días
-(≈ 560 h en un mes de 31 días, dentro de las 750; las horas son por espacio de trabajo: otro
+Uso previsto: el ping externo mantiene Render despierto las 24 horas (720 a 744 h al mes,
+dentro de las 750; las horas son por espacio de trabajo: otro
 servicio Free en la misma cuenta suma). Como va directo a Render, no cuenta entre las 100 000 peticiones diarias
 de `/api` en Cloudflare. Ese ping **no** consulta la base (`/api/v1/health` no toca
 Supabase), así que no evita la pausa de Supabase: en clases la evita el uso diario; en

@@ -23,6 +23,10 @@ Madres, padres y apoderados.
    familia** con tu hijo o hija como **solicitud pendiente**. Si el correo no aparece, revisa
    «Spam» o «Correo no deseado» y que tu correo tenga espacio libre; si vuelves a registrarte,
    usa el mismo correo (con otro correo se crea una segunda solicitud).
+
+> **Usa de preferencia un correo de Gmail.** A las casillas de Hotmail y Outlook el mensaje de
+> activación puede no llegar; si te pasa, regístrate con un correo de Gmail.
+
 6. El colegio revisa la solicitud; puede tardar hasta **cinco días hábiles**. Mientras tanto no
    verás su asistencia. Si tienes más hijos, los agregas después desde **Mi familia**.
 
