@@ -7,6 +7,7 @@ import { Boton } from '../../components/Boton'
 import { Campo } from '../../components/Campo'
 import { Cargando } from '../../components/Cargando'
 import { useConsulta } from '../../hooks/useConsulta'
+import { AVISO_CORREO_GMAIL } from '../../lib/avisoCorreo'
 import { supabase } from '../../lib/supabase'
 import { nuevoOperationId } from '../../services/api'
 import { servicioFamilia } from '../../services/familia'
@@ -194,7 +195,7 @@ function SeccionCorreo({ datos, alCambiar }: { datos: MisDatos; alCambiar: () =>
                 setError(null)
               }}
               error={error}
-              ayuda="Te enviaremos un enlace a cada correo para confirmar que son tuyos."
+              ayuda={`Te enviaremos un enlace a cada correo para confirmar que son tuyos. ${AVISO_CORREO_GMAIL}`}
             />
           </div>
           <Boton type="submit" variante="secundario" cargando={enviando} className="sm:mb-6">

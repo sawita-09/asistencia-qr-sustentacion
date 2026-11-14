@@ -7,6 +7,7 @@ import { Boton } from '../../components/Boton'
 import { Campo } from '../../components/Campo'
 import { CaptchaTurnstile } from '../../components/CaptchaTurnstile'
 import { useConsulta } from '../../hooks/useConsulta'
+import { AVISO_CORREO_GMAIL } from '../../lib/avisoCorreo'
 import { config } from '../../lib/config'
 import { ErrorApi, nuevoOperationId } from '../../services/api'
 import { servicioFamilia } from '../../services/familia'
@@ -107,7 +108,8 @@ export function RegistroPage() {
           </p>
           <p>
             ¿No lo ves? Revisa «Spam» o «Correo no deseado» y que tu correo tenga espacio libre. Si
-            vuelves a registrarte, usa el mismo correo.
+            vuelves a registrarte, usa el mismo correo. Si es de Hotmail u Outlook y no llega,
+            regístrate con uno de Gmail.
           </p>
           <p className="text-texto-suave">
             La institución revisará tu solicitud. Puede tardar hasta cinco días hábiles; mientras
@@ -157,7 +159,7 @@ export function RegistroPage() {
             onChange={(e) => setCorreo(e.target.value)}
             maxLength={254}
             autoComplete="email"
-            ayuda="Te enviaremos un enlace para crear tu contraseña."
+            ayuda={`Te enviaremos un enlace para crear tu contraseña. ${AVISO_CORREO_GMAIL}`}
           />
           <CamposApoderado perfil={perfil} cambiar={setPerfil} />
         </fieldset>

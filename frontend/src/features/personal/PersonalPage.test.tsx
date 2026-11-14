@@ -219,6 +219,10 @@ describe('PersonalPage', () => {
     await screen.findByText('Todavía no hay personal registrado.')
     await userEvent.click(screen.getByRole('button', { name: 'Invitar personal' }))
     const dialogo = screen.getByRole('dialog')
+    // N-217: al invitar también se recomienda Gmail.
+    expect(within(dialogo).getByLabelText('Correo electrónico')).toHaveAccessibleDescription(
+      /de preferencia un correo de Gmail/,
+    )
     await userEvent.type(within(dialogo).getByLabelText('Correo electrónico'), 'nueva@prueba.pe')
     await userEvent.type(within(dialogo).getByLabelText('Nombres'), 'Lucía')
     await userEvent.type(within(dialogo).getByLabelText('Apellidos'), 'Ramos')

@@ -5,6 +5,7 @@ import { Boton } from '../../components/Boton'
 import { Campo } from '../../components/Campo'
 import { Dialogo } from '../../components/Dialogo'
 import { useComando } from '../../hooks/useComando'
+import { AVISO_CORREO_GMAIL } from '../../lib/avisoCorreo'
 import { esCorreoValido, MENSAJE_CORREO_INVALIDO } from '../../lib/validaciones'
 import { servicioPersonal, type DatosInvitacion } from '../../services/personal'
 import type { Personal, RolPersonal } from '../../types/acceso'
@@ -74,6 +75,7 @@ export function DialogoInvitar({ abierto, alCerrar, alInvitar }: Props) {
           onChange={(e) => setCorreo(e.target.value)}
           error={errores.correo}
           maxLength={254}
+          ayuda={AVISO_CORREO_GMAIL}
         />
         <div className="grid gap-4 sm:grid-cols-2">
           <Campo
