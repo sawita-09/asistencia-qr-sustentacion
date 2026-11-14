@@ -1242,8 +1242,9 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-20 | **Documento ya registrado con otro nombre o fecha de nacimiento** (**ratificado el 20-10-2026**): la fila queda **en conflicto** y no se importa; se revisa en la ficha (corrección con motivo) y se vuelve a importar. Nunca se une ni se corrige solo | Decidido: así funciona la importación |
 | N-21 | **Silueta por sexo en el carnet:** la Base no guarda el sexo del estudiante (N-02). Para imprimir una silueta de hombre y otra de mujer habría que guardarlo (la nómina lo trae; el registro manual tendría que pedirlo) | **Cerrado por N-209** (10-11-2026): el carnet ya no lleva silueta |
 | N-193 | **Datos de los estudiantes que ya no continúan (abierto el 29-10-2026):** la limpieza de un año (N-191) conserva la identidad de todos los estudiantes. Qué hacer con los datos personales de quienes ya no tienen asignación vigente ni la tendrán (retirados, trasladados, egresados) lo decide la institución al ratificar la política de conservación (N-09) | Se conservan |
+| N-218 | **Ver por aula qué estudiantes tienen apoderado vinculado (pedido por la responsable el 13-11-2026, primer día del piloto; amplía RF-EST-07 y RF-APO-03):** hoy solo se ve estudiante por estudiante, en la ficha. Propuesta aceptada, **sin implementar**: en la lista de «Estudiantes» (sin crear un apartado nuevo), una columna «Apoderados» por fila (sin apoderado, 1 o más apoderados aprobados, solicitud pendiente), un filtro «Apoderado» (todos, con apoderado, sin apoderado, con solicitud pendiente) y, al elegir un aula, un resumen con los tres conteos. Lo ven el administrador y el auxiliar en todas las aulas y la tutora en la suya (mismo ámbito que las solicitudes, N-210); el docente de curso no. Opcional: una tarjeta en Inicio con «familias vinculadas» que lleve a la lista filtrada. Requiere migración (la consulta de estudiantes trae el conteo de vínculos), API, pantalla y pruebas; se hará después de los primeros días del piloto. | En «Solicitudes de apoderados» se filtra por estado «Aprobadas» y por aula, y se coteja a mano contra la nómina: los estudiantes que no aparecen ni ahí ni en «Pendientes» no tienen apoderado. |
 
-Los pendientes nuevos se registran aquí con el siguiente número (N-217…).
+Los pendientes nuevos se registran aquí con el siguiente número (N-219…).
 
 ## 19. Riesgos vigentes
 
@@ -1266,7 +1267,8 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-217…).
 
 ### v2.59 — 13 de noviembre de 2026
 
-- **N-217:** los correos del sistema no llegan a las casillas de Hotmail ni de Outlook (remitente compartido del proveedor de envío). No se cambia el envío hasta tener el correo institucional; mientras tanto el sistema recomienda Gmail en el registro de apoderados, en «Mis datos» y al invitar personal. Sin migraciones. Siguiente pendiente: **N-218**.
+- **N-217:** los correos del sistema no llegan a las casillas de Hotmail ni de Outlook (remitente compartido del proveedor de envío). No se cambia el envío hasta tener el correo institucional; mientras tanto el sistema recomienda Gmail en el registro de apoderados, en «Mis datos» y al invitar personal. Sin migraciones.
+- **N-218 (abierto):** ver por aula qué estudiantes tienen apoderado vinculado, con una columna y un filtro en la lista de «Estudiantes». Aceptado por la responsable; se implementa después de los primeros días del piloto. Siguiente pendiente: **N-219**.
 
 ### v2.58 — 12 de noviembre de 2026
 
