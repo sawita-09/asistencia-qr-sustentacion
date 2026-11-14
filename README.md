@@ -2,8 +2,8 @@
 
 Sistema web para registrar y consultar la asistencia de los estudiantes de
 secundaria: ingresos y salidas por QR o registro manual, justificaciones,
-cierres diarios y mensuales, reportes oficiales y, más adelante, acceso de
-apoderados.
+cierres diarios y mensuales, reportes oficiales, portal y avisos para las
+familias, y alertas tempranas de patrones de asistencia.
 
 > **Fuente de verdad:** [`docs/BASE_MAESTRA.md`](docs/BASE_MAESTRA.md).
 > Léela antes de modificar cualquier cosa. Las decisiones de arquitectura
@@ -16,7 +16,7 @@ apoderados.
 | `frontend/` | SPA React + TypeScript + Vite |
 | `backend/` | API FastAPI (Python 3.13) |
 | `supabase/` | Configuración, migraciones SQL y pruebas pgTAP |
-| `docs/` | Base Maestra, ADR, guías y registro de avances por fase |
+| `docs/` | Base Maestra, ADR, guías, operación (despliegue y puesta en marcha), auditorías y registro de avances por fase |
 | `.github/workflows/` | Integración continua |
 
 ## Requisitos de desarrollo

@@ -6,29 +6,31 @@ su registro detallado en esta carpeta.
 
 **Estados:** ⬜ pendiente · 🔄 en curso · ✅ terminada (verificada localmente) · 🔀 fusionada en `main`
 
-**Al 20-10-2026:** subidas a GitHub todas las ramas hasta `fase-08b/ajustes-interfaz`, con sus
-migraciones aplicadas en la nube (confirmado por la usuaria). `fase-09/cierre-mensual` y
-`fase-09/auditoria-integral` y `fase-09/correcciones-revision` subidas; esta última fusionada en
-`main` (PR #3, con F2–F9). Ningún `db push` de F9 en adelante. `fase-09b/corte-2` terminada, **sin subir**.
+**Al 14-11-2026:** todas las fases de la tabla están fusionadas en `main` (último PR: #53) y la
+CI de `main` está en verde. La **prueba piloto** empezó el viernes 13-11-2026 con una sola aula
+(5.º A), en el proyecto de la nube vaciado el 11-11 (`docs/operacion/vaciar-la-base.md`).
+Migraciones en la nube comprobadas hasta `20261127100000` (11-11); las tres siguientes
+(`20261128100000`, `20261129100000` y `20261129100100`) las aplica la responsable y no se han
+vuelto a comprobar desde el equipo de desarrollo.
 
 | Fase | Contenido | Rama | Estado | Registro |
 |---|---|---|---|---|
-| F0 | Fundaciones: repositorio, documentación, Supabase, esqueletos, CI | `fase-00/fundaciones` | ✅ (PR pendiente) | [F0](F0-fundaciones.md) |
-| F1 | Núcleo de datos y seguridad | `fase-01/nucleo-datos` | ✅ (PR pendiente) | [F1](F1-nucleo-datos.md) |
-| F2 | Acceso: cuentas, roles, invitación, sesión, inactividad, personal | `fase-02/acceso` | ✅ (PR pendiente) | [F2](F2-acceso.md) |
-| F3 | Organización escolar: años, aulas, calendario, horarios, institución, asignaciones docentes | `fase-03/organizacion-escolar` | ✅ (PR pendiente) | [F3](F3-organizacion-escolar.md) |
-| F4 | Estudiantes: identidad, documentos, asignaciones | `fase-04/estudiantes` | ✅ (PR pendiente) | [F4](F4-estudiantes.md) |
-| F5 | Importación PDF de nóminas | `fase-05/importacion-pdf` | ✅ (PR pendiente) | [F5](F5-importacion-pdf.md) |
-| F5b | Rediseño de la interfaz (menú, colores del escudo) | `fase-05b/interfaz` | 🔄 bloque 1 de 3 hecho (ver «Lo que falta», punto 4) | — |
-| F6 | Carnets QR | `fase-06/carnets` | ✅ (PR pendiente) | [F6](F6-carnets.md) |
-| F7 | Ingreso, salida y cierre diario — **Corte 1: piloto mínimo** | `fase-07/asistencia` | ✅ (PR pendiente; faltan pruebas de campo y respaldo operativo) | [F7](F7-asistencia.md) |
-| F8 | Justificaciones, regularización, suspensiones, bloqueos, casos en revisión | `fase-08/regularizacion` | ✅ (PR pendiente) | [F8](F8-regularizacion.md) |
-| F8b | Ajustes de interfaz pedidos por la usuaria: documento solo con número, botones en Carnets, registro manual por lista, filtro por grado, calendario por colores (N-28), filtros de excepciones | `fase-08b/ajustes-interfaz` | ✅ (PR pendiente) | — (commits de la rama; Base v2.12) |
-| F9 | Cierre mensual, año escolar, reporte Excel, estadísticas, actividad y auditoría — **Corte 2** | `fase-09/cierre-mensual` | ✅ (PR pendiente; para declarar el Corte 2 faltan RF-EST-09/10) | [F9](F9-cierre-mensual.md) |
-| Auditoría | Auditoría integral y estabilización de F0–F9: 4 defectos SQL corregidos (migración `20261029100000`), 1 del escáner, Playwright configurado con pila efímera y CI | `fase-09/auditoria-integral` (desde `fase-09/cierre-mensual`) | ✅ (PR pendiente) | [Informe](../auditoria/2026-10-20-auditoria-integral.md) |
-| Correcciones | Segunda revisión de la auditoría: CI rota por la semilla e2e (P1), marcación en años no activos y activación anticipada (P2, N-34), F sin asignación tras un retiro retroactivo (P3), deadlock cierre mensual/calendario (P4), artefacto versionado (P5) y pruebas más estrictas (migración `20261030100000`) | `fase-09/correcciones-revision` (desde `fase-09/auditoria-integral`) | ✅ (PR pendiente) | [Informe](../auditoria/2026-10-20-segunda-revision.md) |
-| F9b | Completar el **Corte 2**: estudiantes sin asignación y preparación del año nuevo (RF-EST-09/10) y **compensar un lote (RF-IMP-09, N-33)** como bloque separado, con sus flujos Playwright | `fase-09b/corte-2` (desde `main`) | ✅ (PR pendiente; para declarar el Corte 2 falta validar el Excel impreso) | [F9b](F9b-corte-2.md) |
-| F10a | Despliegue seguro: sin tokens en la URL, CSP y mismo origen (D03), logs JSON (D04), Render, Cloudflare Pages y ping | `fase-10a/despliegue-seguro` (desde `main`) | ✅ Fusionada (PR #5–#7) y **publicada** el 21-10 | [F10a](F10a-despliegue-seguro.md) |
+| F0 | Fundaciones: repositorio, documentación, Supabase, esqueletos, CI | `fase-00/fundaciones` | 🔀 Fusionada (PR #1) | [F0](F0-fundaciones.md) |
+| F1 | Núcleo de datos y seguridad | `fase-01/nucleo-datos` | 🔀 Fusionada (PR #2) | [F1](F1-nucleo-datos.md) |
+| F2 | Acceso: cuentas, roles, invitación, sesión, inactividad, personal | `fase-02/acceso` | 🔀 Fusionada (PR #3) | [F2](F2-acceso.md) |
+| F3 | Organización escolar: años, aulas, calendario, horarios, institución, asignaciones docentes | `fase-03/organizacion-escolar` | 🔀 Fusionada (PR #3) | [F3](F3-organizacion-escolar.md) |
+| F4 | Estudiantes: identidad, documentos, asignaciones | `fase-04/estudiantes` | 🔀 Fusionada (PR #3) | [F4](F4-estudiantes.md) |
+| F5 | Importación PDF de nóminas | `fase-05/importacion-pdf` | 🔀 Fusionada (PR #3) | [F5](F5-importacion-pdf.md) |
+| F5b | Rediseño de la interfaz (menú, colores del escudo) | `fase-05b/interfaz` | 🔀 Bloque 1 fusionado (PR #3); los bloques 2 y 3 se retomaron en F10i, F13c-2 y los ajustes del piloto (ver «Lo que falta») | — |
+| F6 | Carnets QR | `fase-06/carnets` | 🔀 Fusionada (PR #3) | [F6](F6-carnets.md) |
+| F7 | Ingreso, salida y cierre diario — **Corte 1: piloto mínimo** | `fase-07/asistencia` | 🔀 Fusionada (PR #3); faltan las pruebas de campo y el respaldo operativo con restauración probada | [F7](F7-asistencia.md) |
+| F8 | Justificaciones, regularización, suspensiones, bloqueos, casos en revisión | `fase-08/regularizacion` | 🔀 Fusionada (PR #3) | [F8](F8-regularizacion.md) |
+| F8b | Ajustes de interfaz pedidos por la usuaria: documento solo con número, botones en Carnets, registro manual por lista, filtro por grado, calendario por colores (N-28), filtros de excepciones | `fase-08b/ajustes-interfaz` | 🔀 Fusionada (PR #3) | — (commits de la rama; Base v2.12) |
+| F9 | Cierre mensual, año escolar, reporte Excel, estadísticas, actividad y auditoría — **Corte 2** | `fase-09/cierre-mensual` | 🔀 Fusionada (PR #3); RF-EST-09/10 llegaron con F9b | [F9](F9-cierre-mensual.md) |
+| Auditoría | Auditoría integral y estabilización de F0–F9: 4 defectos SQL corregidos (migración `20261029100000`), 1 del escáner, Playwright configurado con pila efímera y CI | `fase-09/auditoria-integral` (desde `fase-09/cierre-mensual`) | 🔀 Fusionada (PR #3) | [Informe](../auditoria/2026-10-20-auditoria-integral.md) |
+| Correcciones | Segunda revisión de la auditoría: CI rota por la semilla e2e (P1), marcación en años no activos y activación anticipada (P2, N-34), F sin asignación tras un retiro retroactivo (P3), deadlock cierre mensual/calendario (P4), artefacto versionado (P5) y pruebas más estrictas (migración `20261030100000`) | `fase-09/correcciones-revision` (desde `fase-09/auditoria-integral`) | 🔀 Fusionada (PR #3) | [Informe](../auditoria/2026-10-20-segunda-revision.md) |
+| F9b | Completar el **Corte 2**: estudiantes sin asignación y preparación del año nuevo (RF-EST-09/10) y **compensar un lote (RF-IMP-09, N-33)** como bloque separado, con sus flujos Playwright | `fase-09b/corte-2` (desde `main`) | 🔀 Fusionada (PR #4); para declarar el Corte 2 falta validar el Excel impreso | [F9b](F9b-corte-2.md) |
+| F10a | Despliegue seguro: sin tokens en la URL, CSP y mismo origen (D03), logs JSON (D04), Render, Cloudflare Pages y ping | `fase-10a/despliegue-seguro` (desde `main`) | 🔀 Fusionada (PR #5–#7) y **publicada** el 21-10 | [F10a](F10a-despliegue-seguro.md) |
 | F10i | Interfaz con las referencias de Figma (N-42 a N-46): barra superior, menú contraíble, Configuración, Inicio, Estudiantes, Estadísticas | `fase-10/interfaz` (desde `main`) | 🔀 Fusionada (PR #9) | [F10i](F10i-interfaz.md) |
 | F10b | E2: salidas y retornos (RF-SAL-01 a 05, §7.10, N-47 a N-60) | `fase-10b/salidas-y-retornos` (desde `main`) | 🔀 Fusionada (PR #10), migraciones en la nube | [F10b](F10b-salidas-y-retornos.md) |
 | F10b2 | Cierre mensual sin casillas en blanco (N-61) | `fase-10b2/incorporacion-dia-cerrado` (desde `main`) | 🔀 Fusionada (PR #11), migración en la nube | [F10b2](F10b2-cierre-mensual-sin-clasificar.md) |
@@ -60,6 +62,10 @@ migraciones aplicadas en la nube (confirmado por la usuaria). `fase-09/cierre-me
 | F16a | Tercera revisión de la usuaria: ingreso manual de hoy solo dentro del horario del día, salvo habilitación (W1; N-202) | `fase-16a/registro-en-horario` | 🔀 Fusionada (PR #38), migración en la nube | [F16a](F16a-registro-en-horario.md) |
 | F14 | IA: alertas tempranas de patrones de asistencia contra la línea base del estudiante y de su aula (idea 3 de N-166, aprobada por el monitor el 04-11-2026) | `fase-14/alertas-patrones` (desde `main`) | 🔀 Fusionada (PR #39), 3 migraciones en la nube | [F14](F14-alertas-patrones.md) |
 | F16b | Revisión completa antes de la demostración al director: desafío de Cloudflare de Render y ping (W2), asperezas de la interfaz (W3 a W10), plurales (W5), pila de demostración con datos ficticios realistas (W12) | `fase-16/w2-demo` (desde `main`) | 🔀 Fusionada (PR #40) | [F16b](F16b-revision-demo.md) |
+| F16 (w13) | El 429 propio de Render al despertar un servicio dormido: el proxy reintenta y responde `api_no_disponible` (W13) | `fase-16/w2-notas`, `fase-16/w13-api-despertando` | 🔀 Fusionada (PR #41 y #42) | [Revisión 3](../auditoria/2026-11-revision-usuaria-3.md) |
+| F16 (w14–w15) | Después de la demostración: pila de demostración en Windows y portal de la familia (W14); menú agrupado, listas con filtro por estado, carnets de un aula en un paso, fechas tecleadas y actualización automática (W15 a W21); carnet nuevo sin silueta (N-209); IP del cliente solo con secreto del proxy (P1) y ámbito al cerrar alertas (P3) | `fase-16/w14-demo-laptop`, `fase-16/w14-familia-portal`, `fase-16/w15-ajustes-piloto` | 🔀 Fusionada (PR #43 y #44), migración `20261124100000` en la nube | [Revisión 3](../auditoria/2026-11-revision-usuaria-3.md) |
+| F16 (w16–w17) | Pedidos de la tutora del aula del piloto: pantallas sin desbordes en el celular y relación diaria en tarjetas; la tutora resuelve los vínculos de su aula (N-210); carnet horizontal, 10 por hoja (N-211); varios días sin clases de una vez (N-212); «Mis datos» del apoderado (N-213); recorrido guiado corregido (W22); arreglos de la CI | `fase-16/w16-tutora-celular`, `fase-16/w16b-lint-e2e`, `fase-16/w16c-e2e-incidencias`, `ci/main-no-se-cancela`, `fase-16/w17-capturas-manual` | 🔀 Fusionada (PR #45 a #49), migraciones `20261125100000` a `20261127100000` en la nube | Base v2.53 a v2.56 (registro de cambios) |
+| F16 (w18–w21) | Arranque del piloto: carnets, solicitudes de apoderados y vista del docente antes del primer día del año (N-214 a N-216); «Revisa tu correo» con qué hacer si no llega; ping externo las 24 horas; el sistema recomienda Gmail (N-217); abiertos N-218 a N-221 | `fase-16/w18-carnets-antes-del-inicio`, `fase-16/w19-solicitudes-antes-del-inicio`, `fase-16/w20-api-iniciando`, `fase-16/w21-correo-y-ping` | 🔀 Fusionada (PR #50 a #53); migraciones `20261128100000`, `20261129100000` y `20261129100100` por comprobar en la nube | Base v2.57 a v2.59 (registro de cambios) |
 
 ## Cómo se actualiza
 
@@ -70,30 +76,38 @@ migraciones aplicadas en la nube (confirmado por la usuaria). `fase-09/cierre-me
 
 ## Lo que falta (para retomar en otro chat)
 
-Actualizado el 04-11-2026. Antes de empezar, leer `AGENTS.md` y `ESTADO_ACTUAL.md` (carpeta de
+Actualizado el 14-11-2026. Antes de empezar, leer `AGENTS.md` y `ESTADO_ACTUAL.md` (carpeta de
 trabajo, fuera del repositorio) y la [Base Maestra](../BASE_MAESTRA.md) vigente. Las fases nuevas
 parten de `main`.
 
 ### 1. Desarrollo
 
-- **F14 — IA** (N-166, idea 3 aprobada por el monitor el 04-11-2026; método confirmado por él):
-  fusionada (PR #39, CI verde; `docs/avances/F14-alertas-patrones.md`), con sus 3 migraciones
-  aplicadas en la nube (comprobado el 05-11-2026). Mejoras posibles después: patrón «día de la
-  semana», parámetros editables desde la pantalla, una etapa supervisada con las revisiones (F14b).
+- **Pendientes abiertos del piloto** (Base §18, sin implementar): **N-218** columna y filtro
+  «Apoderados» en Estudiantes; **N-222** la campana marca los avisos como leídos al abrirla;
+  **N-219** avisos al celular para el personal; **N-220** marca de «posible duplicado» en las
+  solicitudes; **N-221** botón «Iniciar el sistema» cuando la API está dormida. El siguiente
+  pendiente es **N-223**.
+- **Manuales y mapa del código** (rama `fase-16/manual-tecnico`, del 07 y 08-11-2026): manual
+  técnico, de desarrollador, de base de datos, plan de pruebas y `docs/codigo/`. **No está
+  fusionada** y quedó atrás de `main` (no describe los cambios del piloto): hay que ponerla al
+  día antes de su PR.
 - **F16 — tercera revisión de la usuaria** (`docs/auditoria/2026-11-revision-usuaria-3.md`):
-  F16a fusionada (PR #38); F16b (W2 a W12, revisión completa antes de la demostración al
-  director del 10-11-2026) fusionada (PR #40). Las observaciones nuevas
-  siguen como W13, W14…
-- **F5b, bloques 2 y 3** (Inicio con datos reales y estilo uniforme): revisar primero cuánto
-  cubrió ya F13c-2 en Inicio.
+  W1 a W22 hechas y fusionadas. Las observaciones nuevas siguen como W23, W24…
+- **F14 — IA:** fusionada (PR #39). Mejoras posibles después: patrón «día de la semana»,
+  parámetros editables desde la pantalla, una etapa supervisada con las revisiones (F14b).
+- **F5b, bloque 3** (estilo uniforme): el encabezado común de página se aplicó solo a las
+  pantallas rediseñadas antes del piloto; extenderlo al resto es decisión de la usuaria. El
+  bloque 2 (Inicio con datos reales) quedó cubierto por F13c-2 y el rediseño de Inicio.
 - **D02** (N-35): `contracts/openapi.json` exportado y comparado en la CI, y sobre de respuesta
   de los comandos (§9.7).
 - **Puesta en marcha** (N-190, `docs/operacion/puesta-en-marcha.md`): instalación limpia en
   cuentas institucionales cuando haya correo institucional (fase H: eliminar el proyecto de
-  prueba, que tiene datos reales).
+  prueba, que tiene datos reales). Con el correo institucional se resuelve también N-217.
 
 ### 2. Pruebas con usuarios y en el colegio (las hace la usuaria)
 
+- **Prueba piloto en curso** (5.º A, desde el 13-11-2026): anotar tiempos y fallos del uso
+  diario; las observaciones entran en la revisión 3.
 - **Sin conexión** (F12b): abrir el escáner con red, cortarla, recargar, leer y volver a
   conectar; también con el wifi conectado y sin internet; cerrar sesión sin red.
 - **Almacenamiento** (F12a): el aviso del 70 % en Configuración → Institución.
@@ -109,10 +123,12 @@ parten de `main`.
 ### 3. Decisiones abiertas de la usuaria
 
 - ADR-13 (D06, validación de formularios): aprobarla o elegir la adopción gradual.
-- N-15 (logo), N-193 (datos de estudiantes que no continúan), N-166
-  (IA).
+- N-15 (logo), N-193 (datos de estudiantes que no continúan), N-166 (IA: ideas 1 y 2, sin
+  aprobar).
+- N-201: confirmar el cierre de sesión sin red pendiente (se agregó derivado de RF-ACC-06).
 - «Quién autoriza» obligatorio en la permanencia; botón «Probarlo en este celular» para los
   avisos.
-- Aviso de privacidad (N-115) con la institución; revisión de compañeros de los PR #3 a #7.
+- Aviso de privacidad (N-115): sigue en borrador y las familias del piloto ya lo aceptan;
+  revisarlo con la institución. Revisión de compañeros de los PR #3 a #7.
 - Límites de F4: anular una asignación registrada por error y asignaciones futuras al
   registrar un término (decidir solo si aparecen en el uso).

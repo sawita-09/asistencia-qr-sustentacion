@@ -92,7 +92,7 @@ del escáner sin conexión de la cuenta anterior), y volver a ingresar con la cu
 
 | Fecha | Quién | Respaldo (tamaño de `datos.sql`) | Resultado |
 |---|---|---|---|
-| | | | |
+| 11-11-2026, hacia las 22:03 (Lima) | La responsable | 1,2 MB (respaldo de las 21:59) | Base vacía; `migration list` 81 de 81 (local = remota) y la API responde 200 a una consulta que pasa por el esquema `api` |
 
 ## Resultado del ensayo local (10-11-2026)
 
