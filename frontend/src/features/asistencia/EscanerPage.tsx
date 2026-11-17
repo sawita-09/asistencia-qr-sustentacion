@@ -470,10 +470,14 @@ function TarjetaEscaneo({ escaneo, grande = false }: { escaneo: Escaneo; grande?
         ]
       : estado.fase === 'rechazado'
         ? 'border-peligro'
-        : 'border-borde'
+        : estado.fase === 'pendiente'
+          ? // Azul: ni registrado (verde) ni advertencia (ámbar) ni rechazo (rojo). Guardado en el equipo.
+            'border-primario bg-primario-suave'
+          : 'border-borde'
   return (
     <article
-      className={`rounded-lg border-2 bg-superficie ${borde} ${grande ? 'p-5' : 'p-3'}`}
+      data-estado={estado.fase}
+      className={`rounded-lg border-2 ${estado.fase === 'pendiente' ? '' : 'bg-superficie'} ${borde} ${grande ? 'p-5' : 'p-3'}`}
       aria-label={`Lectura de ${HORA.format(new Date(escaneo.momento))}`}
     >
       <div className="flex items-start justify-between gap-3">
@@ -500,11 +504,14 @@ function TarjetaEscaneo({ escaneo, grande = false }: { escaneo: Escaneo; grande?
             <p className="text-sm text-texto-suave">Registrando…</p>
           ) : estado.fase === 'pendiente' ? (
             <>
-              <p className="font-medium text-aviso">
+              <p className={`font-semibold text-primario ${grande ? 'text-xl' : 'text-base'}`}>
+                Guardado sin conexión
+              </p>
+              <p className="font-medium text-texto">
                 {escaneo.modo === 'INGRESO' ? 'Ingreso' : 'Salida'} leído a las{' '}
                 {HORA.format(new Date(escaneo.momento))}
               </p>
-              <p className="text-sm text-texto-suave">{estado.mensaje}</p>
+              <p className="text-sm text-texto">{estado.mensaje}</p>
             </>
           ) : (
             <p className="font-medium text-peligro">Rechazado: {estado.mensaje}</p>
@@ -518,7 +525,7 @@ function TarjetaEscaneo({ escaneo, grande = false }: { escaneo: Escaneo; grande?
             </Insignia>
           ) : null}
           {estado.fase === 'pendiente' ? (
-            <Insignia tono="aviso">Pendiente de enviar</Insignia>
+            <Insignia tono="primario">Pendiente de enviar</Insignia>
           ) : null}
         </div>
       </div>

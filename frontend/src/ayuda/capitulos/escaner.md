@@ -34,7 +34,7 @@ Administrador y auxiliar.
 - **Duplicado**: ese carnet ya tenía ingreso (o salida) hoy; no se crea otro.
 - **Rechazado** (con motivo): fuera de la ventana del QR, suspensión activa, bloqueo
   administrativo o carnet revocado. Si corresponde, usa **Registro manual**.
-- **Pendiente de enviar**: no hubo respuesta del servidor o no hay conexión. La lectura se
+- **Guardado sin conexión** (en **azul**, «Pendiente de enviar»): no hubo respuesta del servidor o no hay conexión. No es un error: sigue escaneando. La lectura se
   guarda en **este equipo** con la hora en que la leíste y **todavía no está registrada**. Se
   envía sola cuando vuelve la red (o con **Enviar ahora**); no se duplica.
 - **Registrado sin conexión**: una lectura de la cola ya llegó al servidor. Se clasificó con la

@@ -101,6 +101,11 @@ describe('EscanerPage sin conexión (N-195 a N-197)', () => {
     expect(within(estado).getByRole('button', { name: 'Enviar ahora' })).toBeInTheDocument()
     // La pendiente se ve como tal, nunca como registrada, y sin mostrar el código del carnet.
     expect(screen.getByText('Pendiente de enviar')).toBeInTheDocument()
+    // En azul y con su propio título: no se confunde con una tardanza ni con un rechazo.
+    const pendiente = screen.getByText('Guardado sin conexión').closest('article')!
+    expect(pendiente).toHaveAttribute('data-estado', 'pendiente')
+    expect(pendiente.className).toContain('border-primario')
+    expect(pendiente.className).not.toMatch(/border-(aviso|peligro|exito)/)
     expect(screen.queryByText(TOKEN)).toBeNull()
 
     const vencidas = screen.getByRole('region', { name: 'Lecturas vencidas' })

@@ -38,7 +38,7 @@ export type Escaneo = {
 }
 
 export const MENSAJE_PENDIENTE =
-  'Guardada en este equipo: se enviará al volver la conexión. Todavía no está registrada.'
+  'Sigue escaneando: se enviará sola al volver la conexión. Todavía no está registrada.'
 
 /** Intento periódico de envío mientras haya lecturas en la cola (N-195). */
 const INTERVALO_ENVIO_MS = 30_000
