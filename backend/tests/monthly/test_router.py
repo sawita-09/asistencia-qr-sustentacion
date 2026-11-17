@@ -157,6 +157,7 @@ def test_historial_pendientes_y_avisos(cliente: TestClient, supabase: SupabaseFa
         ],
     }
     supabase.respuestas["aviso_marcar_leido"] = {"no_leidos": 0}
+    supabase.respuestas["avisos_marcar_leidos"] = {"marcados": 1, "no_leidos": 0}
 
     historial = cliente.get(
         f"/api/v1/cierres-mensuales?anio_id={AULA}&mes=2026-09-01", headers=CABECERAS
@@ -171,3 +172,20 @@ def test_historial_pendientes_y_avisos(cliente: TestClient, supabase: SupabaseFa
     leido = cliente.post(f"/api/v1/avisos/{AVISO}/leido", headers=CABECERAS)
     assert leido.json()["no_leidos"] == 0
     assert supabase.llamadas[3][1] == {"p_aviso_id": AVISO}
+    # N-222: al abrir la campana, lo mostrado queda leído en una sola llamada.
+    leidos = cliente.post("/api/v1/avisos/leidos", json={"aviso_ids": [AVISO]}, headers=CABECERAS)
+    assert leidos.json() == {"marcados": 1, "no_leidos": 0}
+    assert supabase.llamadas[4][:2] == ("avisos_marcar_leidos", {"p_aviso_ids": [AVISO]})
+
+
+def test_marcar_avisos_leidos_valida_la_lista(cliente: TestClient, supabase: SupabaseFalso) -> None:
+    """La forma se valida antes de llamar a la base: ids con formato y hasta cien."""
+    mal_formado = cliente.post(
+        "/api/v1/avisos/leidos", json={"aviso_ids": ["no-es-uuid"]}, headers=CABECERAS
+    )
+    assert mal_formado.status_code == 422
+    demasiados = cliente.post(
+        "/api/v1/avisos/leidos", json={"aviso_ids": [AVISO] * 101}, headers=CABECERAS
+    )
+    assert demasiados.status_code == 422
+    assert supabase.llamadas == []

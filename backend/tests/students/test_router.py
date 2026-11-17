@@ -108,6 +108,59 @@ def test_buscar_reenvia_filtros_y_conserva_el_documento_con_cero(
     )
 
 
+def test_buscar_con_el_filtro_de_apoderado_y_su_resumen(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    """N-218: el filtro se reenvía a la RPC y el conteo por fila y el resumen llegan tal cual."""
+    supabase.respuestas["estudiantes_buscar"] = {
+        "total": 1,
+        "limite": 50,
+        "desplazamiento": 0,
+        "fecha": "2026-11-14",
+        "filas": [{**SENSIBLE, "apoderados": {"aprobados": 0, "pendientes": 1}}],
+        "resumen_apoderados": {"con": 20, "sin": 8, "pendientes": 3},
+    }
+
+    respuesta = cliente.get(
+        "/api/v1/estudiantes", headers=CABECERAS, params={"aula_id": AULA_ID, "apoderado": "SIN"}
+    )
+
+    assert respuesta.status_code == 200
+    assert respuesta.json()["filas"][0]["apoderados"] == {"aprobados": 0, "pendientes": 1}
+    assert respuesta.json()["resumen_apoderados"] == {"con": 20, "sin": 8, "pendientes": 3}
+    assert supabase.llamadas[0][1]["p_apoderado"] == "SIN"
+
+
+def test_buscar_sin_filtro_de_apoderado_no_lo_envia_y_admite_respuestas_sin_el_dato(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    """Sin el filtro la llamada es la de siempre (sirve aunque la migración aún no esté), y a
+    quien no puede ver los apoderados el dato le llega nulo."""
+    supabase.respuestas["estudiantes_buscar"] = {
+        "total": 1,
+        "limite": 50,
+        "desplazamiento": 0,
+        "fecha": "2026-11-14",
+        "filas": [{**SENSIBLE, "apoderados": None}],
+        "resumen_apoderados": None,
+    }
+
+    cuerpo = cliente.get("/api/v1/estudiantes", headers=CABECERAS).json()
+
+    assert "p_apoderado" not in supabase.llamadas[0][1]
+    assert cuerpo["filas"][0]["apoderados"] is None
+    assert cuerpo["resumen_apoderados"] is None
+
+
+def test_buscar_rechaza_un_filtro_de_apoderado_desconocido(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    respuesta = cliente.get("/api/v1/estudiantes", headers=CABECERAS, params={"apoderado": "OTRO"})
+
+    assert respuesta.status_code == 422
+    assert supabase.llamadas == []
+
+
 def test_el_docente_recibe_el_resumen_sin_datos_sensibles(
     cliente: TestClient, supabase: SupabaseFalso
 ) -> None:

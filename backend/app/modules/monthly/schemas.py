@@ -109,3 +109,14 @@ class Avisos(BaseModel):
 
 class AvisoLeido(BaseModel):
     no_leidos: int
+
+
+class AvisosLeidosEntrada(BaseModel):
+    """Los avisos que la pantalla acaba de mostrar (N-222). El tope lo repite SQL."""
+
+    aviso_ids: list[UUID] = Field(max_length=100)
+
+
+class AvisosLeidos(BaseModel):
+    marcados: int
+    no_leidos: int

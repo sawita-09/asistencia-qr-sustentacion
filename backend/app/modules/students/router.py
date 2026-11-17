@@ -16,6 +16,7 @@ from app.modules.students.schemas import (
     DatosEntrada,
     DocumentoEntrada,
     EstudianteDetalle,
+    FiltroApoderado,
     IncorporacionEntrada,
     Limite,
     PaginaEstudiantes,
@@ -55,21 +56,22 @@ async def buscar_estudiantes(
     limite: Limite = 50,
     desplazamiento: Annotated[int, Query(ge=0)] = 0,
     grado: Annotated[int | None, Query(ge=1, le=5)] = None,
+    apoderado: FiltroApoderado | None = None,
 ) -> PaginaEstudiantes:
-    datos = await cliente.rpc(
-        "estudiantes_buscar",
-        _parametros(
-            p_buscar=buscar,
-            p_aula_id=aula_id,
-            p_anio_id=anio_id,
-            p_fecha=fecha,
-            p_limite=limite,
-            p_desplazamiento=desplazamiento,
-            p_grado=grado,
-        ),
-        token,
-        request_id,
+    parametros = _parametros(
+        p_buscar=buscar,
+        p_aula_id=aula_id,
+        p_anio_id=anio_id,
+        p_fecha=fecha,
+        p_limite=limite,
+        p_desplazamiento=desplazamiento,
+        p_grado=grado,
     )
+    # N-218: el filtro viaja solo cuando se usa, para que la lista siga respondiendo si esta
+    # versión de la API se publica antes de aplicar la migración que agrega el parámetro.
+    if apoderado is not None:
+        parametros["p_apoderado"] = apoderado
+    datos = await cliente.rpc("estudiantes_buscar", parametros, token, request_id)
     return PaginaEstudiantes.model_validate(datos)
 
 

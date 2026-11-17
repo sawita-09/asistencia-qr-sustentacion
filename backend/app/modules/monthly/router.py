@@ -16,6 +16,8 @@ from app.modules.monthly.schemas import (
     AulaMensual,
     AvisoLeido,
     Avisos,
+    AvisosLeidos,
+    AvisosLeidosEntrada,
     CierreMensual,
     CierreMensualEntrada,
     MesPendiente,
@@ -131,3 +133,17 @@ async def marcar_leido(
         "aviso_marcar_leido", {"p_aviso_id": str(aviso_id)}, token, request_id
     )
     return AvisoLeido.model_validate(resultado)
+
+
+@router.post("/avisos/leidos", tags=["avisos"])
+async def marcar_leidos(
+    entrada: AvisosLeidosEntrada, cliente: Cliente, token: Token, request_id: RequestId
+) -> AvisosLeidos:
+    """Al abrir la campana o la bandeja, lo mostrado queda leído en una sola llamada (N-222)."""
+    resultado = await cliente.rpc(
+        "avisos_marcar_leidos",
+        {"p_aviso_ids": [str(aviso_id) for aviso_id in entrada.aviso_ids]},
+        token,
+        request_id,
+    )
+    return AvisosLeidos.model_validate(resultado)

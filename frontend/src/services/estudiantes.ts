@@ -1,6 +1,7 @@
 import type {
   CausaManual,
   EstudianteDetalle,
+  FiltroApoderado,
   PaginaEstudiantes,
   PaginaSinAsignacion,
   ResultadoEstudiante,
@@ -16,6 +17,8 @@ export type FiltrosEstudiantes = {
   grado?: number
   anio_id?: string
   fecha?: string
+  /** N-218: solo para quien ve los apoderados; un docente de curso recibe 403. */
+  apoderado?: FiltroApoderado
   limite?: number
   desplazamiento?: number
 }

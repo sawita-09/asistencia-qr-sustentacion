@@ -9,6 +9,7 @@ import { servicioOrganizacion } from '../../services/organizacion'
 import { servicioReportes } from '../../services/reportes'
 import type { CuentaActual, RolPersonal } from '../../types/acceso'
 import type { EstudianteDetalle, EstudianteResumen } from '../../types/estudiantes'
+import type { AsignacionDocente } from '../../types/organizacion'
 import { ADMIN, ANIO_2026, AULA_1A } from '../organizacion/pruebas'
 import { EstudiantesPage } from './EstudiantesPage'
 import { FichaEstudiantePage } from './FichaEstudiantePage'
@@ -89,6 +90,8 @@ function como(roles: RolPersonal[], elemento: React.ReactNode, ruta = '/estudian
 function organizacion() {
   vi.spyOn(servicioOrganizacion, 'listarAnios').mockResolvedValue([ANIO_2026])
   vi.spyOn(servicioOrganizacion, 'listarAulas').mockResolvedValue([AULA_1A, AULA_1B])
+  // Un docente sin tutoría, salvo que la prueba diga otra cosa (N-218).
+  vi.spyOn(servicioOrganizacion, 'misAsignacionesDocentes').mockResolvedValue([])
 }
 
 afterEach(() => {
@@ -191,6 +194,141 @@ describe('EstudiantesPage', () => {
     expect(within(tabla).queryByRole('columnheader', { name: 'Documento' })).toBeNull()
     expect(screen.queryByRole('button', { name: /Registrar estudiante/ })).toBeNull()
     expect(screen.getByText('Estudiantes de tus aulas asignadas.')).toBeInTheDocument()
+  })
+})
+
+describe('Apoderados en la lista de Estudiantes (N-218)', () => {
+  const LUIS: EstudianteResumen = {
+    ...ANA,
+    id: 'est-2',
+    codigo: 'EST-000002',
+    apellidos: 'Bravo Luna',
+    nombres: 'Luis',
+    apoderados: { aprobados: 0, pendientes: 1 },
+  }
+  const pagina = (filas: EstudianteResumen[], conResumen = true) => ({
+    total: filas.length,
+    limite: 20,
+    desplazamiento: 0,
+    fecha: '2026-11-14',
+    filas,
+    resumen_apoderados: conResumen ? { con: 20, sin: 8, pendientes: 3 } : null,
+  })
+  const grupo = () => screen.getByRole('group', { name: 'Apoderado' })
+
+  test('el auxiliar ve quién tiene apoderado, el resumen del aula y filtra por los que faltan', async () => {
+    organizacion()
+    const buscar = vi
+      .spyOn(servicioEstudiantes, 'buscar')
+      .mockImplementation(async (filtros) =>
+        pagina(
+          [{ ...ANA, apoderados: { aprobados: 2, pendientes: 0 } }, LUIS],
+          Boolean(filtros.aula_id),
+        ),
+      )
+    como(['AUXILIAR'], <EstudiantesPage />)
+
+    const tabla = await screen.findByRole('table')
+    expect(within(tabla).getByRole('columnheader', { name: 'Apoderados' })).toBeInTheDocument()
+    const filaAna = within(tabla).getByRole('row', { name: /Quispe Rojas, Ana/ })
+    expect(within(filaAna).getByText('2 apoderados')).toBeInTheDocument()
+    const filaLuis = within(tabla).getByRole('row', { name: /Bravo Luna, Luis/ })
+    expect(within(filaLuis).getByText('Sin apoderado')).toBeInTheDocument()
+    expect(within(filaLuis).getByText('1 solicitud pendiente')).toBeInTheDocument()
+
+    // Sin aula elegida, el filtro está pero todavía sin números.
+    expect(within(grupo()).getByRole('button', { name: 'Sin apoderado' })).toBeInTheDocument()
+    expect(buscar.mock.lastCall![0].apoderado).toBeUndefined()
+
+    await screen.findByRole('option', { name: '1.º A' })
+    await userEvent.selectOptions(screen.getByLabelText('Sección / aula'), AULA_1A.id)
+    // Con el aula llegan los tres conteos, uno en cada opción.
+    expect(
+      await within(grupo()).findByRole('button', { name: 'Con apoderado 20' }),
+    ).toBeInTheDocument()
+    expect(
+      within(grupo()).getByRole('button', { name: 'Con solicitud pendiente 3' }),
+    ).toBeInTheDocument()
+
+    await userEvent.click(within(grupo()).getByRole('button', { name: 'Sin apoderado 8' }))
+    expect(buscar.mock.lastCall![0]).toMatchObject({
+      aula_id: AULA_1A.id,
+      apoderado: 'SIN',
+      desplazamiento: 0,
+    })
+    expect(within(grupo()).getByRole('button', { name: 'Sin apoderado 8' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    await userEvent.click(within(grupo()).getByRole('button', { name: 'Todos' }))
+    expect(buscar.mock.lastCall![0].apoderado).toBeUndefined()
+  })
+
+  test('la tutora lo ve; donde solo dicta curso, la fila queda con una raya', async () => {
+    organizacion()
+    vi.spyOn(servicioOrganizacion, 'misAsignacionesDocentes').mockResolvedValue([
+      {
+        id: 'asg-1',
+        tipo: 'TUTORIA',
+        vigente: true,
+        aula: { id: AULA_1A.id, nombre: '1.º A' },
+      } as unknown as AsignacionDocente,
+    ])
+    vi.spyOn(servicioEstudiantes, 'buscar').mockResolvedValue(
+      pagina(
+        [
+          {
+            ...ANA,
+            documento: null,
+            fecha_nacimiento: null,
+            apoderados: { aprobados: 1, pendientes: 0 },
+          },
+          { ...LUIS, documento: null, fecha_nacimiento: null, apoderados: null },
+        ],
+        false,
+      ),
+    )
+    como(['DOCENTE'], <EstudiantesPage />)
+
+    const tabla = await screen.findByRole('table')
+    expect(
+      await within(tabla).findByRole('columnheader', { name: 'Apoderados' }),
+    ).toBeInTheDocument()
+    expect(grupo()).toBeInTheDocument()
+    expect(
+      within(within(tabla).getByRole('row', { name: /Quispe Rojas, Ana/ })).getByText(
+        '1 apoderado',
+      ),
+    ).toBeInTheDocument()
+    const filaLuis = within(tabla).getByRole('row', { name: /Bravo Luna, Luis/ })
+    expect(within(filaLuis).getByText('—')).toBeInTheDocument()
+    expect(within(filaLuis).queryByText('Sin apoderado')).toBeNull()
+    // Sigue sin ver documentos: eso no cambia.
+    expect(within(tabla).queryByRole('columnheader', { name: 'Documento' })).toBeNull()
+  })
+
+  test('el docente de curso no ve la columna ni el filtro, y no lo pide al servidor', async () => {
+    organizacion()
+    vi.spyOn(servicioOrganizacion, 'misAsignacionesDocentes').mockResolvedValue([
+      {
+        id: 'asg-2',
+        tipo: 'CURSO',
+        vigente: true,
+        aula: { id: AULA_1A.id, nombre: '1.º A' },
+      } as unknown as AsignacionDocente,
+    ])
+    const buscar = vi
+      .spyOn(servicioEstudiantes, 'buscar')
+      .mockResolvedValue(
+        pagina([{ ...ANA, documento: null, fecha_nacimiento: null, apoderados: null }], false),
+      )
+    como(['DOCENTE'], <EstudiantesPage />)
+
+    const tabla = await screen.findByRole('table')
+    expect(within(tabla).queryByRole('columnheader', { name: 'Apoderados' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Apoderado' })).toBeNull()
+    for (const llamada of buscar.mock.calls) expect(llamada[0].apoderado).toBeUndefined()
   })
 })
 

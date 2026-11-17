@@ -43,6 +43,9 @@ export const servicioMensual = {
       consulta: { solo_no_leidos: String(soloNoLeidos) },
       senal,
     }),
-  marcarLeido: (avisoId: string) =>
-    solicitar<{ no_leidos: number }>('POST', `/avisos/${encodeURIComponent(avisoId)}/leido`),
+  /** N-222: lo que la pantalla acaba de mostrar queda leído en una sola llamada. */
+  marcarLeidos: (avisoIds: string[]) =>
+    solicitar<{ marcados: number; no_leidos: number }>('POST', '/avisos/leidos', {
+      cuerpo: { aviso_ids: avisoIds },
+    }),
 }

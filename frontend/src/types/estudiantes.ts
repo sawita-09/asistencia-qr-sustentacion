@@ -54,7 +54,17 @@ export type EstudianteResumen = {
   proxima_aula: (AulaDelEstudiante & { desde: string }) | null
   fecha_nacimiento: string | null
   documento: { tipo: TipoDocumento; numero: string } | null
+  /**
+   * N-218: vínculos aprobados y solicitudes pendientes. Solo llega en la lista y solo a quien
+   * resuelve las solicitudes de ese estudiante (administrador, auxiliar o tutora de su aula).
+   */
+  apoderados?: { aprobados: number; pendientes: number } | null
 }
+
+/** N-218: filtro de la lista por apoderado vinculado. */
+export type FiltroApoderado = 'CON' | 'SIN' | 'PENDIENTE'
+/** N-218: conteos del aula elegida (antes de aplicar el filtro de apoderado). */
+export type ResumenApoderados = { con: number; sin: number; pendientes: number }
 
 /** RF-EST-10 (N-36). `ultima_aula` nula = «Sin aula anterior registrada». */
 export type SituacionSinAsignacion = 'AUN_NO_ASIGNADO' | 'ASIGNACION_TERMINADA'
@@ -84,6 +94,7 @@ export type PaginaEstudiantes = {
   desplazamiento: number
   fecha: string
   filas: EstudianteResumen[]
+  resumen_apoderados?: ResumenApoderados | null
 }
 
 export type Documento = {
