@@ -58,11 +58,14 @@ en Cloudflare Pages ni en el repositorio.
 
 ## 5. Antes de publicarlo a las familias
 
-- El **aviso de privacidad** nace como **borrador** (N-115). La versión aprobada por la
-  institución se carga con una migración nueva; la anterior queda en la base para saber qué
-  aceptó cada apoderado.
-  Desde F13c (versión `2026-10-24-borrador`) dice además que el personal puede escribir por
-  **WhatsApp** al celular registrado (N-179); conviene usar un celular institucional.
+- El **aviso de privacidad** vigente es la versión `2026-11-18`, **aprobada por la Dirección**
+  (N-115). Las anteriores fueron borradores y siguen en la base para saber qué aceptó cada
+  apoderado. Un texto nuevo se carga con otra migración (nunca se edita el publicado). Dice que el
+  personal puede escribir por **WhatsApp** al celular registrado (N-179); conviene usar un celular
+  institucional.
+- Quien **no es padre, madre ni tutor legal** (abuelos, tíos, hermanos mayores, otros) solo se
+  aprueba con la **autorización escrita** de uno de ellos: quien aprueba marca la casilla y la
+  institución guarda el documento (N-223).
 - Avisa al personal: el docente, auxiliar o administrador que también es apoderado entra con
   su cuenta y usa **«Mi familia»**; no debe crear otra cuenta (ADR-14).
 - Desde F13d, cada solicitud nueva deja un aviso en la **campana** del administrador y de cada
