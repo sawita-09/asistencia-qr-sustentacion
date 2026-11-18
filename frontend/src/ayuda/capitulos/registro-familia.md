@@ -17,6 +17,8 @@ Madres, padres y apoderados.
    (tipo y **Número**) y **Celular**.
 3. Completa los datos del estudiante: **DNI, carné de extranjería, código o ID del carnet**,
    **Fecha de nacimiento**, **Grado**, **Sección** y tu **Parentesco** (si es «otro», **¿Cuál?**).
+   Si no eres la madre, el padre ni el tutor legal, el colegio te pedirá la **autorización
+   escrita** de uno de ellos antes de aprobar tu solicitud: entrégala en el colegio.
 4. Acepta el aviso de privacidad, pasa la verificación «No soy un robot» y toca **Crear
    cuenta**.
 5. **Revisa tu correo**: ábrelo y crea tu contraseña (el enlace vence en un día). Entras a **Mi

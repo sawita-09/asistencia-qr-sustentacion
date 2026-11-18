@@ -40,7 +40,7 @@ async function llenarRegistro(page: Page, correo: string, nacimiento: string) {
   await page.getByLabel('Grado').selectOption('1')
   await page.getByLabel('Sección').fill('a')
   await page.getByText('Leer el aviso de privacidad').click()
-  await expect(page.getByText(/BORRADOR/)).toBeVisible()
+  await expect(page.getByText(/Versión aprobada por la Dirección/)).toBeVisible()
   await page.getByLabel(/Leí y acepto/).check()
   await page.getByRole('button', { name: 'Crear cuenta' }).click()
 }

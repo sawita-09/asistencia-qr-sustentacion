@@ -68,6 +68,10 @@ export type Vinculo = {
   aprobado_por: string | null
   verificacion: Verificacion | null
   verificacion_otro: string | null
+  /** N-223: constancia de la autorización escrita del padre, la madre o el tutor legal. */
+  autorizacion_escrita: boolean
+  /** N-223: el parentesco no es madre, padre ni tutor legal. */
+  requiere_autorizacion: boolean
   apoderado: { id: string; nombre: string }
   estudiante: EstudianteResumen & { id: string }
 }

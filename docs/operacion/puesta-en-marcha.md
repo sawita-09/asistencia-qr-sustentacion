@@ -96,8 +96,11 @@ Tiempo estimado: una jornada para las fases A a E, más la carga de datos (fase 
 
 - [ ] Turnstile: widget con el *hostname* del sitio definitivo; `VITE_TURNSTILE_SITE_KEY`
       en Cloudflare (y volver a desplegar) y `TURNSTILE_SECRET_KEY` en Render.
-- [ ] **Aviso de privacidad aprobado por la institución** (N-115): reemplaza al borrador
-      con una migración nueva (la prepara la desarrolladora) y `db push`.
+- [ ] **Aviso de privacidad aprobado por la institución** (N-115): el repositorio trae la
+      versión `2026-11-18`, aprobada por la Dirección. Si la institución cambia el texto o el
+      contacto, se publica otra versión con una migración nueva y `db push`.
+- [ ] Tener a mano el formato de **autorización escrita** para familiares que no son padre,
+      madre ni tutor legal (N-223): sin ella no se les aprueba.
 - [ ] Comprobar «Crear cuenta nueva» con la casilla «No soy un robot» (§4).
 - [ ] Explicar al personal la bandeja «Solicitudes de apoderados» y «Mi familia» (§5).
 

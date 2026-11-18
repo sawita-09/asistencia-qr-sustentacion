@@ -109,10 +109,32 @@ def test_aprobar_exige_la_verificacion(cliente: TestClient, supabase: SupabaseFa
                 "p_vinculo_id": VIN,
                 "p_verificacion": "LLAMADA",
                 "p_verificacion_otro": None,
+                "p_autorizacion_escrita": False,
             },
             supabase.llamadas[0][2],
         )
     ]
+
+
+def test_aprobar_reenvia_la_autorizacion_escrita(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    """N-223: la constancia de la autorización llega a la RPC y vuelve en la respuesta."""
+    supabase.respuestas["vinculo_aprobar"] = {
+        **VINCULO,
+        "parentesco": "TIO",
+        "autorizacion_escrita": True,
+        "requiere_autorizacion": True,
+    }
+    respuesta = cliente.post(
+        f"/api/v1/vinculos/{VIN}/aprobar",
+        headers=CABECERAS,
+        json={"operation_id": OP, "verificacion": "PRESENCIAL", "autorizacion_escrita": True},
+    )
+    assert respuesta.status_code == 200
+    assert supabase.llamadas[0][1]["p_autorizacion_escrita"] is True
+    assert respuesta.json()["autorizacion_escrita"] is True
+    assert respuesta.json()["requiere_autorizacion"] is True
 
 
 def test_rechazar_y_revocar_con_motivo(cliente: TestClient, supabase: SupabaseFalso) -> None:

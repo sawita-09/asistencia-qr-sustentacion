@@ -51,6 +51,8 @@ const VINCULO: Vinculo = {
   aprobado_por: null,
   verificacion: null,
   verificacion_otro: null,
+  autorizacion_escrita: false,
+  requiere_autorizacion: false,
   apoderado: { id: 'f-1', nombre: 'Rosa Prueba' },
   estudiante: { id: 'e-1', codigo: 'EST-000001', apellidos: 'Quispe', nombres: 'Ana' },
 }
@@ -186,8 +188,53 @@ describe('DetalleSolicitudPage', () => {
 
     await userEvent.selectOptions(within(dialogo).getByLabelText(/Cómo confirmaste/i), 'LLAMADA')
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Aprobar' }))
-    expect(aprobar).toHaveBeenCalledWith(expect.any(String), 'v-1', 'LLAMADA', null)
+    expect(aprobar).toHaveBeenCalledWith(expect.any(String), 'v-1', 'LLAMADA', null, false)
     expect(await screen.findByText('Solicitud aprobada.')).toBeInTheDocument()
+    expect(within(dialogo).queryByRole('checkbox')).toBeNull()
+  })
+
+  test('a quien no es madre, padre ni tutor no se le aprueba sin la autorización escrita (N-223)', async () => {
+    vi.spyOn(servicioVinculos, 'detalle').mockResolvedValue({
+      ...DETALLE,
+      parentesco: 'TIO',
+      requiere_autorizacion: true,
+    })
+    const aprobar = vi
+      .spyOn(servicioVinculos, 'aprobar')
+      .mockResolvedValue({ ...VINCULO, estado: 'APROBADO' })
+    renderizarDetalle()
+
+    expect(
+      await screen.findByText(/No es la madre, el padre ni el tutor legal/),
+    ).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Aprobar' }))
+    const dialogo = screen.getByRole('dialog', { name: 'Aprobar solicitud' })
+    await userEvent.selectOptions(within(dialogo).getByLabelText(/Cómo confirmaste/i), 'PRESENCIAL')
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Aprobar' }))
+    expect(within(dialogo).getByRole('alert')).toHaveTextContent('autorización escrita')
+    expect(aprobar).not.toHaveBeenCalled()
+
+    await userEvent.click(
+      within(dialogo).getByRole('checkbox', { name: /Tengo la autorización escrita/ }),
+    )
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Aprobar' }))
+    expect(aprobar).toHaveBeenCalledWith(expect.any(String), 'v-1', 'PRESENCIAL', null, true)
+  })
+
+  test('una aprobada a otro familiar muestra si consta la autorización (N-223)', async () => {
+    vi.spyOn(servicioVinculos, 'detalle').mockResolvedValue({
+      ...DETALLE,
+      estado: 'APROBADO',
+      parentesco: 'ABUELO',
+      requiere_autorizacion: true,
+      autorizacion_escrita: true,
+      aprobado_en: '2026-11-18T15:00:00Z',
+      aprobado_por: 'Auxiliar Uno',
+      verificacion: 'PRESENCIAL',
+      acciones: { aprobar: false, rechazar: false, revocar: true },
+    })
+    renderizarDetalle()
+    expect(await screen.findByText('Sí, recibida')).toBeInTheDocument()
   })
 
   test('rechazar pide un motivo interno (N-121)', async () => {

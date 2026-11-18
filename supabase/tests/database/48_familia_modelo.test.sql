@@ -32,7 +32,7 @@ select has_table('app', 'vinculo_apoderado', 'existen los vínculos');
 select has_table('app', 'registro_familia', 'existe el registro durable');
 select has_table('app', 'registro_intento', 'existen los intentos');
 select ok(not has_table_privilege('service_role', 'app.apoderado', 'SELECT'), 'ni service_role lee el perfil directamente');
-select is((select count(*)::int from app.aviso_privacidad where not borrador), 0, 'el aviso de privacidad sigue en borrador hasta que la institución lo apruebe (N-115)');
+select is((select count(*)::int from app.aviso_privacidad where not borrador), 1, 'hay una sola versión aprobada del aviso de privacidad: las anteriores fueron borradores (N-115)');
 
 -- Perfil de apoderado (N-109, N-110) ------------------------------------------------------------------------
 select throws_ok(format($$ insert into app.apoderado values (%L, 'DNI', '1234567', '987654321', '2026-10-22-borrador', now()) $$, :'fam'),

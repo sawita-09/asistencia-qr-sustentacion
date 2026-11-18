@@ -76,6 +76,12 @@ export function DetalleSolicitudPage() {
               la institución antes de aprobar.
             </Aviso>
           ) : null}
+          {v.estado === 'PENDIENTE' && v.requiere_autorizacion ? (
+            <Aviso tipo="aviso">
+              No es la madre, el padre ni el tutor legal: para aprobar necesitas la autorización
+              escrita de uno de ellos (N-223). Guárdala en la institución.
+            </Aviso>
+          ) : null}
           {!v.solicitante.correo_confirmado ? (
             <Aviso tipo="aviso">
               Todavía no confirmó su correo. Podrás aprobarla cuando lo haga.
@@ -165,6 +171,13 @@ export function DetalleSolicitudPage() {
                 {v.verificacion ? ETIQUETA_VERIFICACION[v.verificacion] : '—'}
                 {v.verificacion_otro ? `: ${v.verificacion_otro}` : ''}
               </Dato>
+              {v.requiere_autorizacion ? (
+                <Dato etiqueta="Autorización escrita del padre, madre o tutor">
+                  {v.autorizacion_escrita
+                    ? 'Sí, recibida'
+                    : 'No consta (aprobado antes de la regla)'}
+                </Dato>
+              ) : null}
             </Bloque>
           ) : null}
           {v.motivo ? (
@@ -236,6 +249,7 @@ function Dialogos({
 }) {
   const [verificacion, setVerificacion] = useState<Verificacion | ''>('')
   const [otro, setOtro] = useState('')
+  const [autorizacion, setAutorizacion] = useState(false)
   const nombre = `${detalle.estudiante.apellidos}, ${detalle.estudiante.nombres}`
   if (accion === 'corregir') {
     return <DialogoCorregirApoderado detalle={detalle} cerrar={cerrar} hecho={hecho} />
@@ -253,6 +267,8 @@ function Dialogos({
           if (!verificacion) return 'Indica cómo confirmaste que es el apoderado.'
           if (verificacion === 'OTRO' && otro.trim().length < 3)
             return 'Describe cómo lo confirmaste (al menos 3 caracteres).'
+          if (detalle.requiere_autorizacion && !autorizacion)
+            return 'Marca que tienes la autorización escrita del padre, la madre o el tutor legal.'
           return null
         }}
         ejecutar={(op) =>
@@ -261,11 +277,13 @@ function Dialogos({
             detalle.id,
             verificacion as Verificacion,
             verificacion === 'OTRO' ? otro.trim() : null,
+            detalle.requiere_autorizacion && autorizacion,
           )
         }
         alCerrar={() => {
           setVerificacion('')
           setOtro('')
+          setAutorizacion(false)
           cerrar()
         }}
         alCompletar={() => hecho('Solicitud aprobada.')}
@@ -289,6 +307,19 @@ function Dialogos({
             onChange={(e) => setOtro(e.target.value)}
             maxLength={200}
           />
+        ) : null}
+        {detalle.requiere_autorizacion ? (
+          <label className="flex items-start gap-2 text-sm text-texto">
+            <input
+              type="checkbox"
+              className="mt-0.5 size-4 accent-primario"
+              checked={autorizacion}
+              onChange={(e) => setAutorizacion(e.target.checked)}
+            />
+            <span>
+              Tengo la autorización escrita del padre, la madre o el tutor legal de este estudiante.
+            </span>
+          </label>
         ) : null}
       </DialogoMotivo>
     )

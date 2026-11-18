@@ -1,6 +1,12 @@
+import { Aviso } from '../../components/Aviso'
 import { Campo } from '../../components/Campo'
 import { Selector } from '../../components/Selector'
-import { ETIQUETA_PARENTESCO, type DatosEstudiante, type Parentesco } from '../../types/familia'
+import {
+  ETIQUETA_PARENTESCO,
+  requiereAutorizacion,
+  type DatosEstudiante,
+  type Parentesco,
+} from '../../types/familia'
 
 /** Datos con que se identifica al estudiante (N-99) y el parentesco (N-111). */
 export function CamposEstudiante({
@@ -71,6 +77,12 @@ export function CamposEstudiante({
           />
         ) : null}
       </div>
+      {requiereAutorizacion(datos.parentesco) ? (
+        <Aviso tipo="info">
+          Si no eres la madre, el padre ni el tutor legal, la institución te pedirá la autorización
+          escrita de uno de ellos antes de aprobar tu solicitud. Entrégala en la institución.
+        </Aviso>
+      ) : null}
     </div>
   )
 }
