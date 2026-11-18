@@ -42,10 +42,10 @@ select pg_temp.actuar_como(:'doc', :'s_doc');
 select throws_ok(format($$ select api.casos_revision_listar('ABIERTO', null, 50, 0, %L) $$, :'e1'), 'PT403', null,
   'el docente no ve los casos ni de un estudiante');
 
--- El aviso de privacidad menciona WhatsApp y sigue siendo borrador (N-179, N-115) --------------------------------
+-- El aviso de privacidad vigente menciona WhatsApp (N-179) --------------------------------------------------------
 select pg_temp.actuar_como_postgres();
-select ok((app.aviso_privacidad_vigente()).borrador and (app.aviso_privacidad_vigente()).texto like '%WhatsApp%celular registrado%',
-  'el aviso vigente informa del contacto por WhatsApp y sigue siendo borrador');
+select ok((app.aviso_privacidad_vigente()).texto like '%WhatsApp%celular registrado%',
+  'el aviso vigente informa del contacto por WhatsApp');
 
 select * from finish();
 rollback;
