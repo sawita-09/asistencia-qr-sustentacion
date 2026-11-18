@@ -92,7 +92,7 @@ async def aprobar(
     token: Token,
     request_id: RequestId,
 ) -> Vinculo:
-    """Aprueba indicando cómo se verificó al apoderado (N-120)."""
+    """Aprueba indicando cómo se verificó al apoderado (N-120) y la autorización (N-223)."""
     resultado = await cliente.rpc(
         "vinculo_aprobar",
         {
@@ -100,6 +100,7 @@ async def aprobar(
             "p_vinculo_id": str(vinculo_id),
             "p_verificacion": datos.verificacion,
             "p_verificacion_otro": datos.verificacion_otro,
+            "p_autorizacion_escrita": datos.autorizacion_escrita,
         },
         token,
         request_id,

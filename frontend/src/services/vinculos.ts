@@ -46,9 +46,15 @@ export const servicioVinculos = {
     id: string,
     verificacion: Verificacion,
     verificacionOtro: string | null,
+    autorizacionEscrita = false,
   ) =>
     solicitar<Vinculo>('POST', `${base(id)}/aprobar`, {
-      cuerpo: { operation_id: operationId, verificacion, verificacion_otro: verificacionOtro },
+      cuerpo: {
+        operation_id: operationId,
+        verificacion,
+        verificacion_otro: verificacionOtro,
+        autorizacion_escrita: autorizacionEscrita,
+      },
     }),
   rechazar: (operationId: string, id: string, motivo: string) =>
     solicitar<Vinculo>('POST', `${base(id)}/rechazar`, {

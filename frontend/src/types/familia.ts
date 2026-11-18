@@ -14,6 +14,11 @@ export const ETIQUETA_PARENTESCO: Record<Parentesco, string> = {
   OTRO: 'Otro',
 }
 
+/** N-223: quien no es madre, padre ni tutor legal necesita la autorización escrita de uno de ellos. */
+export function requiereAutorizacion(parentesco: Parentesco): boolean {
+  return parentesco !== 'MADRE' && parentesco !== 'PADRE' && parentesco !== 'TUTOR_LEGAL'
+}
+
 export const ETIQUETA_ESTADO_VINCULO: Record<EstadoVinculo, string> = {
   PENDIENTE: 'Pendiente de aprobación',
   APROBADO: 'Aprobado',

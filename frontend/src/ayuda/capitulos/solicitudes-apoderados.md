@@ -26,7 +26,10 @@ aprueba su propia solicitud.
    **Otros apoderados del estudiante**.
 3. Si no reconoces al solicitante, llama a su celular registrado o pide que se acerque al
    colegio.
-4. **Aprobar**: indica **¿Cómo confirmaste que es el apoderado?** y, si quieres, una nota.
+4. **Aprobar**: indica **¿Cómo confirmaste que es el apoderado?**. Si quien pide **no es la
+   madre, el padre ni el tutor legal** (abuela o abuelo, tía o tío, hermana o hermano mayor, otro),
+   pídele antes la **autorización escrita** de uno de ellos, guárdala en el colegio y marca la
+   casilla **Tengo la autorización escrita…**: sin ella no se puede aprobar.
    **Rechazar**: con un motivo interno (el solicitante solo ve que fue rechazada).
 5. Un vínculo aprobado se puede **Revocar** después (aquí o en la ficha del estudiante).
 6. **Corregir datos del apoderado**: si el apoderado pide corregir sus **nombres**, **apellidos**
@@ -42,6 +45,10 @@ aprueba su propia solicitud.
 - **Aprobada**, **Rechazada**, **Revocada**.
 
 ## Preguntas frecuentes
+
+- **¿Por qué a un tío o a una abuela se le pide una autorización?** Porque la asistencia de un
+  menor solo se entrega a su madre, su padre o su tutor legal, o a quien ellos autoricen por
+  escrito (Ley N.º 29733).
 
 - **¿Un estudiante puede tener varios apoderados?** Sí, y un apoderado varios estudiantes; cada
   vínculo es independiente.

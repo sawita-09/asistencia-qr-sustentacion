@@ -37,6 +37,7 @@ const ETIQUETA_CAMPO: Record<string, string> = {
   observacion: 'Observación',
   parentesco: 'Parentesco',
   verificacion: 'Verificación',
+  autorizacion_escrita: 'Autorización escrita del padre, madre o tutor',
   estudiantes: 'Estudiantes',
   aulas: 'Aulas',
   activacion_pendiente: 'Invitación sin activar',

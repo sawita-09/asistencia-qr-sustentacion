@@ -144,6 +144,8 @@ class AprobacionEntrada(_Entrada):
     verificacion_otro: (
         Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] | None
     ) = None
+    # N-223: constancia de la autorización escrita del padre, la madre o el tutor legal.
+    autorizacion_escrita: bool = False
 
 
 class CierreEntrada(_Entrada):
@@ -214,6 +216,8 @@ class Vinculo(BaseModel):
     aprobado_por: str | None
     verificacion: Verificacion | None
     verificacion_otro: str | None
+    autorizacion_escrita: bool = False
+    requiere_autorizacion: bool = False
     apoderado: Referencia
     estudiante: EstudianteVinculo
 

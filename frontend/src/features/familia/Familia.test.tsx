@@ -169,7 +169,10 @@ describe('MiFamiliaPage', () => {
     await userEvent.type(within(dialogo).getByLabelText('Fecha de nacimiento'), '2011-03-15')
     await userEvent.selectOptions(within(dialogo).getByLabelText('Grado'), '2')
     await userEvent.type(within(dialogo).getByLabelText('Sección'), 'b')
+    expect(within(dialogo).queryByText(/autorización\s+escrita/)).toBeNull()
     await userEvent.selectOptions(within(dialogo).getByLabelText('Parentesco'), 'OTRO')
+    // N-223: quien no es madre, padre ni tutor sabe desde el formulario que le pedirán la autorización.
+    expect(within(dialogo).getByText(/autorización\s+escrita/)).toBeInTheDocument()
     await userEvent.type(within(dialogo).getByLabelText('¿Cuál?'), 'Madrina')
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Enviar solicitud' }))
 
