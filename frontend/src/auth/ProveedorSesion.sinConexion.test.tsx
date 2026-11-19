@@ -357,6 +357,9 @@ describe('al volver la red (N-201)', () => {
       window.dispatchEvent(new Event('online'))
       window.dispatchEvent(new Event('online'))
     })
+    await vi.waitFor(() => expect(yo).toHaveBeenCalledTimes(2))
+    // Y no llega una tercera: la segunda sigue en curso.
+    await new Promise((resolver) => setTimeout(resolver, 50))
     expect(yo).toHaveBeenCalledTimes(2)
   })
 
@@ -370,7 +373,9 @@ describe('al volver la red (N-201)', () => {
     await act(async () => {
       vi.advanceTimersByTime(30_000)
     })
-    expect(yo).toHaveBeenCalledTimes(2)
+    // La confirmación consulta antes la sesión guardada (asíncrono): en una máquina lenta la
+    // llamada puede llegar después de `act` (falló así en la CI del 19-11-2026).
+    await vi.waitFor(() => expect(yo).toHaveBeenCalledTimes(2))
     expect(screen.getByText('estado: sin_conexion')).toBeInTheDocument()
   })
 })
