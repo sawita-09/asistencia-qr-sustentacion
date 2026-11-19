@@ -70,6 +70,21 @@ export function DetalleSolicitudPage() {
           {v.propia ? (
             <Aviso tipo="info">Es tu propia solicitud: debe aprobarla otra persona (N-118).</Aviso>
           ) : null}
+          {v.posible_duplicado ? (
+            <Aviso tipo="aviso">
+              <span className="font-semibold">Posible duplicado.</span> Otra cuenta con el mismo
+              documento tiene una solicitud{' '}
+              {v.posible_duplicado.estado === 'APROBADO' ? 'ya aprobada' : 'pendiente'} de este
+              estudiante. Compara el correo de las dos, aprueba la de la cuenta que confirmó su
+              correo y rechaza la otra.{' '}
+              <Link
+                to={`/apoderados/solicitudes/${v.posible_duplicado.id}`}
+                className="font-medium underline"
+              >
+                Ver la otra solicitud
+              </Link>
+            </Aviso>
+          ) : null}
           {v.estado === 'PENDIENTE' && !v.propia ? (
             <Aviso tipo="aviso">
               Si no reconoces al solicitante, llama a su celular registrado o pide que se acerque a

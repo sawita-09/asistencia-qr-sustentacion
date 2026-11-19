@@ -172,6 +172,8 @@ class FilaVinculo(BaseModel):
     solicitante: str
     estudiante: EstudianteResumen
     propia: bool
+    # N-220: otra cuenta con el mismo documento pidió al mismo estudiante.
+    posible_duplicado: bool = False
 
 
 class ConteosVinculos(BaseModel):
@@ -271,8 +273,15 @@ class Antecedente(BaseModel):
     motivo: str | None
 
 
+class PosibleDuplicado(BaseModel):
+    id: UUID
+    estado: EstadoVinculo
+    solicitado_en: datetime
+
+
 class DetalleVinculo(Vinculo):
     propia: bool
+    posible_duplicado: PosibleDuplicado | None = None
     acciones: AccionesVinculo
     solicitante: Solicitante
     estudiante_detalle: EstudianteDetalle

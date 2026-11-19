@@ -26,6 +26,9 @@ aprueba su propia solicitud.
    **Otros apoderados del estudiante**.
 3. Si no reconoces al solicitante, llama a su celular registrado o pide que se acerque al
    colegio.
+   Si aparece **Posible duplicado**, otra cuenta con el mismo documento ya pidió a ese
+   estudiante (suele ser la misma persona con dos correos): abre **Ver la otra solicitud**,
+   aprueba la de la cuenta que confirmó su correo y rechaza la otra.
 4. **Aprobar**: indica **¿Cómo confirmaste que es el apoderado?**. Si quien pide **no es la
    madre, el padre ni el tutor legal** (abuela o abuelo, tía o tío, hermana o hermano mayor, otro),
    pídele antes la **autorización escrita** de uno de ellos, guárdala en el colegio y marca la
