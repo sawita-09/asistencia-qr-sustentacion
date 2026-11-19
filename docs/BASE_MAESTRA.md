@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.62 — 18 de noviembre de 2026**.
+Versión documental: **2.63 — 18 de noviembre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -1238,6 +1238,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-223 | **Autorización escrita para vincular a quien no es padre, madre ni tutor legal (observado por el asesor de la responsable el 17-11-2026; decidido y hecho el 18-11-2026 con el visto bueno de la Dirección; precisa N-111 y N-120, Ley 29733):** la asistencia de un menor solo se entrega a quien ejerce la patria potestad o la tutela, o a quien ellos autoricen. Para los parentescos **abuela o abuelo, tía o tío, hermana o hermano mayor y «otro»**, aprobar exige dejar constancia de que la institución recibió la **autorización escrita** del padre, la madre o el tutor legal; sin ella la aprobación se rechaza (`autorizacion_escrita_requerida`). La constancia queda en el vínculo y en la auditoría; el documento firmado lo guarda la institución (no se sube al sistema). Para madre, padre y tutor legal no cambia nada. El formulario de la familia avisa del requisito al elegir uno de esos parentescos y el aviso de privacidad aprobado lo dice. Los vínculos aprobados antes de la regla no cambian: la pantalla indica que la autorización «no consta» y la institución decide si la pide o revoca |
 | N-224 | **Conservación configurable de los años cerrados (pedido por la responsable el 18-11-2026; decidido y hecho ese día; precisa N-09 y N-191, RF-DAT-01):** el registro oficial es el SIAGIE y este sistema es una herramienta auxiliar, así que no hace falta guardar siempre dos años. **La institución elige** cuántos años cerrados conserva en línea además del año en curso: **ninguno** (un año se puede limpiar apenas se cierra), **el último** o **los dos últimos**. El valor inicial sigue siendo **dos**: nada cambia hasta que el administrador lo decida en «Exportar y limpiar», con **motivo** y auditoría (`institucion.conservacion`). Cambiar la política **no borra nada**: la limpieza sigue siendo manual, con vista previa, exportación archivada y motivo (N-191). Columna `app.institucion.anios_cerrados_conservados` (0 a 2) y `api.conservacion_establecer(integer, text)` (migración `20261202100000`). La institución ratifica el valor que elija (N-09) |
 | N-225 | **Corte 2 declarado (18-11-2026):** la responsable informó que el Excel del reporte mensual impreso fue **validado por el monitor y el auxiliar** (§6.10.1, caso de campo C-09), que era lo que faltaba para declararlo (F9b). Del resto de casos de campo informó cumplidos la cámara, los carnets impresos, la red del colegio, dos puestos a la vez, el primer acceso del día y los avisos en celulares; el colegio no tiene lector QR USB (C-02 no aplica). **Siguen pendientes** la contingencia en papel (C-08) y el respaldo con restauración probada (C-10, §12.3) |
+| N-226 | **Restauración de prueba hecha (18-11-2026, §12.3, RNF-11, caso de campo C-10):** respaldo de la nube con `supabase db dump` (roles, esquema y datos) restaurado en una pila local vacía: 1195 de 1197 filas (faltaron dos enlaces de un solo uso, por la versión local de Auth), los mismos objetos que una base migrada desde cero y `seguridad.sql` 12 de 12; respaldo en 2 min 26 s y carga en segundos (objetivo: 4 h). **Hallazgo:** el respaldo **no trae** las seis tareas de `pg_cron`, los secretos del despacho de avisos ni el historial de migraciones; el procedimiento para rehacerlos está en `docs/operacion/respaldo-y-restauracion.md`. **Sigue pendiente** el respaldo **diario** a cargo del CIST y probar una restauración en un proyecto nuevo de la nube |
 
 **Abiertos**
 
@@ -1252,7 +1253,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-220 | **Marca de «posible duplicado» en las solicitudes de apoderados (observado el 12-11-2026, en el piloto; precisa RF-APO-03 y N-107):** la base impide dos solicitudes abiertas de la **misma cuenta** para un estudiante, pero una persona puede registrarse dos veces con **correos distintos** y dejar dos solicitudes del mismo estudiante (pasó con la primera madre del piloto, que no recibía el correo de activación). Propuesta, **sin implementar**: en la bandeja y en el detalle, una etiqueta «Posible duplicado» cuando otra solicitud abierta del mismo estudiante trae el **mismo documento** del apoderado, con enlace a la otra. No se bloquea el registro por documento repetido: revelaría a cualquiera si un documento ya tiene cuenta (N-99). | Quien revisa compara el correo y el documento en el detalle de cada solicitud, aprueba la de la cuenta que confirmó su correo y rechaza la otra como duplicada; la cuenta que nunca confirmó se borra sola a las 48 horas (N-103). |
 | N-221 | **Botón «Iniciar el sistema» cuando la API está dormida (propuesto por la responsable el 12-11-2026; precisa §12.1 y §12.2):** con la API dormida, las llamadas que pasan por el sitio **no la despiertan**: el proveedor las rechaza y la pantalla muestra «La API no respondió (protección del proveedor)» por más que se espere o se reintente (medido el 12-11-2026 a las 23:28: por el sitio, rechazo; una llamada directa la despertó en 33 s). El ping externo tampoco la despierta, solo la mantiene (13-11-2026: cinco respuestas 503 seguidas de 05:00 a 05:40). Propuesta, **sin implementar**: cuando el sitio reciba ese error, mostrar un mensaje claro («El sistema se está iniciando») con un botón o enlace que abra la dirección de salud de la API directamente desde el navegador de la persona, y recargar al responder. No sirve una llamada automática desde la página: la política de contenido del sitio solo permite conexiones al propio sitio y a Supabase. | El ping externo corre **las 24 horas** para que la API no se duerma (`docs/operacion/despliegue.md` §3.5). Si aun así aparece el mensaje, se abre `https://<servicio>.onrender.com/api/v1/health` en otra pestaña, se espera el `{"status":"ok"}` y se recarga el sistema. |
 
-Los pendientes nuevos se registran aquí con el siguiente número (N-226…).
+Los pendientes nuevos se registran aquí con el siguiente número (N-227…).
 
 ## 19. Riesgos vigentes
 
@@ -1272,6 +1273,11 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-226…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.63 — 18 de noviembre de 2026
+
+- **N-226:** restauración de prueba hecha (C-10) y guía `docs/operacion/respaldo-y-restauracion.md`, con lo que el respaldo no trae (tareas de `pg_cron`, secretos e historial de migraciones). Pendiente el respaldo diario del CIST.
+- Quedan abiertos **N-219**, **N-220** y **N-221**. Siguiente pendiente: **N-227**.
 
 ### v2.62 — 18 de noviembre de 2026
 

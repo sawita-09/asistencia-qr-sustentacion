@@ -138,8 +138,9 @@ En este orden, porque cada paso usa el anterior:
 
 ## G. Operación continua
 
-- [ ] **Respaldo diario** a cargo del CIST y una **restauración de prueba** antes del piloto
-      (Base §12.3); luego una por trimestre.
+- [ ] **Respaldo diario** a cargo del CIST (Base §12.3). Cómo sacarlo y restaurarlo:
+      `respaldo-y-restauracion.md`.
+- [x] **Restauración de prueba** (hecha el 18-11-2026, N-226); luego una por trimestre.
 - [ ] **Monitoreo:** UptimeRobot o cron-job.org vigilando
       `https://<servicio>.onrender.com/api/v1/health` (la API en Render, no el sitio: ver
       «Problemas conocidos» en `despliegue.md`), con alerta al correo responsable (Base §12.1).
