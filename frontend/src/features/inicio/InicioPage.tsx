@@ -267,7 +267,7 @@ export function InicioPage() {
           />
         ) : null}
         {operaAsistencia ? (
-          <div data-ayuda="pantalla:inicio:revisar" className="flex">
+          <div data-ayuda="pantalla:inicio:revisar" className="grid">
             <TarjetaDato
               titulo="Suspendidos hoy"
               Icono={Ban}

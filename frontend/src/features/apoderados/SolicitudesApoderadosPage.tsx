@@ -11,7 +11,7 @@ import { Selector } from '../../components/Selector'
 import { REFRESCO_AUTOMATICO_MS, useConsulta } from '../../hooks/useConsulta'
 import { plural } from '../../lib/plural'
 import { servicioVinculos } from '../../services/vinculos'
-import { ETIQUETA_PARENTESCO, type EstadoVinculo } from '../../types/familia'
+import { ETIQUETA_PARENTESCO, requiereAutorizacion, type EstadoVinculo } from '../../types/familia'
 import { ETIQUETA_ESTADO_SOLICITUD, type ConteosVinculos } from '../../types/vinculos'
 import { useAulas } from '../estudiantes/useAulas'
 import { useAnioElegido } from '../organizacion/useAnioElegido'
@@ -202,6 +202,11 @@ export function SolicitudesApoderadosPage() {
                     <Insignia tono="primario">Tu solicitud: la aprueba otra persona</Insignia>
                   ) : null}
                   {f.posible_duplicado ? <Insignia tono="aviso">Posible duplicado</Insignia> : null}
+                  {f.estado === 'PENDIENTE' && requiereAutorizacion(f.parentesco) ? (
+                    <Insignia tono="peligro">
+                      No es padre, madre ni tutor: pide la autorización escrita
+                    </Insignia>
+                  ) : null}
                 </div>
               </div>
               <Link

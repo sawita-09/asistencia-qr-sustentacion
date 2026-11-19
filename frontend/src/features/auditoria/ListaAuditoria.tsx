@@ -74,7 +74,7 @@ function Registro({ fila }: { fila: FilaAuditoria }) {
       ) : null}
       <details className="text-xs text-texto-suave">
         <summary className="cursor-pointer text-primario">Datos técnicos</summary>
-        <dl className="mt-2 grid gap-1">
+        <dl className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-1">
           <Dato titulo="Acción">
             <span className="font-mono">{fila.accion}</span>
           </Dato>
@@ -135,7 +135,7 @@ function Dato({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <div>
       <dt className="inline font-medium">{titulo}: </dt>
-      <dd className="inline">{children}</dd>
+      <dd className="inline break-words">{children}</dd>
     </div>
   )
 }
