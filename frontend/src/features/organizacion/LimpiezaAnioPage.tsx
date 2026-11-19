@@ -41,8 +41,15 @@ const EXPLICACION_NO_ELEGIBLE: Record<MotivoNoElegible, string> = {
     'Este año ya fue limpiado: sus registros operativos se borraron y sus instantáneas quedaron sin nombres.',
   no_cerrado: 'Solo se limpia un año cerrado (no reabierto).',
   conservacion:
-    'Todavía no se puede limpiar: se conservan en línea el año actual y los dos últimos años cerrados (política de conservación, Base §11.4). Mientras tanto sí puedes exportar sus reportes.',
+    'Todavía no se puede limpiar: la política de conservación de la institución lo mantiene en línea. Mientras tanto sí puedes exportar sus reportes.',
 }
+
+/** Lo que la institución puede elegir conservar en línea (N-224). */
+const OPCIONES_CONSERVACION: { valor: number; texto: string }[] = [
+  { valor: 0, texto: 'Solo el año en curso' },
+  { valor: 1, texto: 'El año en curso y el último año cerrado' },
+  { valor: 2, texto: 'El año en curso y los dos últimos años cerrados' },
+]
 
 function instante(valor: string | null | undefined): string {
   return valor
@@ -75,6 +82,8 @@ export function LimpiezaAnioPage() {
   } | null>(null)
   const [limpiando, setLimpiando] = useState(false)
   const [resultado, setResultado] = useState<ResultadoLimpieza | null>(null)
+  const [conservacionElegida, setConservacionElegida] = useState<number | null>(null)
+  const [cambiandoConservacion, setCambiandoConservacion] = useState(false)
   const exportar = useComando(async (operationId: string, _entrada: undefined) => {
     const archivo = await servicioOrganizacion.exportarAnio(operationId, id)
     guardarArchivo(archivo.blob, archivo.nombre)
@@ -142,8 +151,8 @@ export function LimpiezaAnioPage() {
         </Aviso>
       ) : datos.elegible ? (
         <Aviso tipo="aviso">
-          Este año es elegible para la limpieza: tiene {datos.cerrados_posteriores} años cerrados
-          posteriores. La limpieza no se puede deshacer.
+          Este año es elegible para la limpieza según la política de conservación. La limpieza no se
+          puede deshacer.
         </Aviso>
       ) : (
         <Aviso tipo="info">
@@ -153,6 +162,60 @@ export function LimpiezaAnioPage() {
             : ''}
         </Aviso>
       )}
+
+      <section
+        aria-label="Política de conservación"
+        className="flex flex-col gap-3 rounded-xl border border-borde bg-superficie p-5"
+      >
+        <div>
+          <h2 className="font-semibold text-texto">Política de conservación</h2>
+          <p className="mt-1 text-sm text-texto-suave">
+            La institución decide qué años quedan en línea. Vale para todos los años, y un año solo
+            se limpia cuando el administrador lo hace: nada se borra por cambiar esta opción.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="flex flex-col gap-1 text-sm font-medium text-texto">
+            Se conserva en línea
+            <select
+              value={conservacionElegida ?? datos.requeridos}
+              onChange={(e) => setConservacionElegida(Number(e.target.value))}
+              className="rounded-lg border border-borde bg-superficie px-3 py-2 text-sm font-normal"
+            >
+              {OPCIONES_CONSERVACION.map((opcion) => (
+                <option key={opcion.valor} value={opcion.valor}>
+                  {opcion.texto}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Boton
+            variante="secundario"
+            disabled={conservacionElegida == null || conservacionElegida === datos.requeridos}
+            onClick={() => setCambiandoConservacion(true)}
+          >
+            Cambiar la política
+          </Boton>
+        </div>
+      </section>
+
+      {cambiandoConservacion && conservacionElegida != null ? (
+        <DialogoMotivo
+          abierto
+          titulo="Cambiar la política de conservación"
+          descripcion={`Se conservará en línea: ${OPCIONES_CONSERVACION[conservacionElegida]?.texto.toLowerCase()}. El cambio queda en la auditoría con tu nombre y el motivo.`}
+          textoBoton="Cambiar la política"
+          ejecutar={(_operationId, motivo) =>
+            servicioOrganizacion.establecerConservacion(conservacionElegida, motivo)
+          }
+          alCerrar={() => setCambiandoConservacion(false)}
+          alCompletar={() => {
+            setCambiandoConservacion(false)
+            setConservacionElegida(null)
+            vista.recargar()
+          }}
+        />
+      ) : null}
 
       <section
         aria-label="Vista previa de la limpieza"

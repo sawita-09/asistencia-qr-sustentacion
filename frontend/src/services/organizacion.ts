@@ -111,6 +111,11 @@ export const servicioOrganizacion = {
       `/anios/${anioId}/limpiar`,
       conOperacion(operationId, datos),
     ),
+  /** Años cerrados que se conservan en línea antes de poder limpiar (N-224). */
+  establecerConservacion: (anios: number, motivo: string) =>
+    solicitar<{ anios_cerrados_conservados: number }>('PUT', '/institucion/conservacion', {
+      cuerpo: { anios, motivo },
+    }),
   almacenamiento: (senal?: AbortSignal) =>
     solicitar<Almacenamiento>('GET', '/institucion/almacenamiento', { senal }),
   mesesAbiertos: (anioId: string, senal?: AbortSignal) =>

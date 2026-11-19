@@ -23,9 +23,12 @@ Administrador.
 5. Para el **año siguiente**, crea el año nuevo y sus aulas y carga cada aula con su nómina: no
    hay promoción automática de grado.
 6. Un año **cerrado** tiene **Exportar y limpiar**: primero se exportan sus reportes definitivos
-   (un ZIP con huella que la institución archiva fuera del sistema) y, solo si ya hay dos años
-   cerrados posteriores, se limpia: se borran sus registros del día a día y las instantáneas
+   (un ZIP con huella que la institución archiva fuera del sistema) y, cuando la **política de
+   conservación** lo permite, se limpia: se borran sus registros del día a día y las instantáneas
    quedan sin nombres; los estudiantes, carnets y vínculos se conservan. No se puede deshacer.
+   En esa misma pantalla el administrador elige qué se conserva en línea: solo el año en curso,
+   también el último año cerrado, o los dos últimos (así empieza). Cambiar la política pide un
+   motivo y no borra nada por sí solo.
 
 ## Qué significa cada estado
 

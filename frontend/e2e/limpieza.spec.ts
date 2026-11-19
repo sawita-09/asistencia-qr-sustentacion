@@ -66,7 +66,7 @@ test.describe('Limpieza de años cerrados (F12a)', () => {
     await page.goto('/organizacion/anios')
     await expect(page.getByRole('heading', { name: 'Año 2024' })).toBeVisible()
     await page.getByRole('link', { name: 'Exportar y limpiar' }).nth(1).click()
-    await expect(page.getByText(/dos últimos años cerrados/)).toBeVisible()
+    await expect(page.getByText(/Años cerrados posteriores: 1 de 2/)).toBeVisible()
     await expect(page.getByRole('button', { name: 'Limpiar el año' })).toHaveCount(0)
   })
 

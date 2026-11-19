@@ -85,7 +85,7 @@ select is(((:'vp0'::jsonb) -> 'por_borrar' ->> 'hechos')::int, pg_temp.n(format(
   'la vista previa cuenta los hechos por borrar');
 select is(((:'vp0'::jsonb) -> 'se_conservan' ->> 'estudiantes')::int, 2, 'la vista previa cuenta los estudiantes que se conservan');
 select throws_ok(format($$ select api.anio_limpiar(gen_random_uuid(), %L, gen_random_uuid(), 'Motivo válido') $$, :'anio'), 'PT409',
-  'Este año todavía no se puede limpiar: se conservan en línea el año actual y los dos últimos cerrados.', 'no se limpia un año no elegible');
+  'Este año todavía no se puede limpiar: la política de conservación de la institución pide más años cerrados después de él.', 'no se limpia un año no elegible');
 
 select pg_temp.actuar_como_postgres();
 insert into app.anio_escolar (id, anio, inicio, fin, estado)

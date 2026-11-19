@@ -38,6 +38,7 @@ const ETIQUETA_CAMPO: Record<string, string> = {
   parentesco: 'Parentesco',
   verificacion: 'Verificación',
   autorizacion_escrita: 'Autorización escrita del padre, madre o tutor',
+  anios_cerrados_conservados: 'Años cerrados que se conservan en línea',
   estudiantes: 'Estudiantes',
   aulas: 'Aulas',
   activacion_pendiente: 'Invitación sin activar',

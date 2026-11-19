@@ -30,7 +30,7 @@ vuelto a comprobar desde el equipo de desarrollo.
 | F9 | Cierre mensual, año escolar, reporte Excel, estadísticas, actividad y auditoría — **Corte 2** | `fase-09/cierre-mensual` | 🔀 Fusionada (PR #3); RF-EST-09/10 llegaron con F9b | [F9](F9-cierre-mensual.md) |
 | Auditoría | Auditoría integral y estabilización de F0–F9: 4 defectos SQL corregidos (migración `20261029100000`), 1 del escáner, Playwright configurado con pila efímera y CI | `fase-09/auditoria-integral` (desde `fase-09/cierre-mensual`) | 🔀 Fusionada (PR #3) | [Informe](../auditoria/2026-10-20-auditoria-integral.md) |
 | Correcciones | Segunda revisión de la auditoría: CI rota por la semilla e2e (P1), marcación en años no activos y activación anticipada (P2, N-34), F sin asignación tras un retiro retroactivo (P3), deadlock cierre mensual/calendario (P4), artefacto versionado (P5) y pruebas más estrictas (migración `20261030100000`) | `fase-09/correcciones-revision` (desde `fase-09/auditoria-integral`) | 🔀 Fusionada (PR #3) | [Informe](../auditoria/2026-10-20-segunda-revision.md) |
-| F9b | Completar el **Corte 2**: estudiantes sin asignación y preparación del año nuevo (RF-EST-09/10) y **compensar un lote (RF-IMP-09, N-33)** como bloque separado, con sus flujos Playwright | `fase-09b/corte-2` (desde `main`) | 🔀 Fusionada (PR #4); para declarar el Corte 2 falta validar el Excel impreso | [F9b](F9b-corte-2.md) |
+| F9b | Completar el **Corte 2**: estudiantes sin asignación y preparación del año nuevo (RF-EST-09/10) y **compensar un lote (RF-IMP-09, N-33)** como bloque separado, con sus flujos Playwright | `fase-09b/corte-2` (desde `main`) | 🔀 Fusionada (PR #4); **Corte 2 declarado el 18-11-2026** (Excel impreso validado, N-225) | [F9b](F9b-corte-2.md) |
 | F10a | Despliegue seguro: sin tokens en la URL, CSP y mismo origen (D03), logs JSON (D04), Render, Cloudflare Pages y ping | `fase-10a/despliegue-seguro` (desde `main`) | 🔀 Fusionada (PR #5–#7) y **publicada** el 21-10 | [F10a](F10a-despliegue-seguro.md) |
 | F10i | Interfaz con las referencias de Figma (N-42 a N-46): barra superior, menú contraíble, Configuración, Inicio, Estudiantes, Estadísticas | `fase-10/interfaz` (desde `main`) | 🔀 Fusionada (PR #9) | [F10i](F10i-interfaz.md) |
 | F10b | E2: salidas y retornos (RF-SAL-01 a 05, §7.10, N-47 a N-60) | `fase-10b/salidas-y-retornos` (desde `main`) | 🔀 Fusionada (PR #10), migraciones en la nube | [F10b](F10b-salidas-y-retornos.md) |
@@ -69,6 +69,7 @@ vuelto a comprobar desde el equipo de desarrollo.
 | F16 (w18–w21) | Arranque del piloto: carnets, solicitudes de apoderados y vista del docente antes del primer día del año (N-214 a N-216); «Revisa tu correo» con qué hacer si no llega; ping externo las 24 horas; el sistema recomienda Gmail (N-217); abiertos N-218 a N-221 | `fase-16/w18-carnets-antes-del-inicio`, `fase-16/w19-solicitudes-antes-del-inicio`, `fase-16/w20-api-iniciando`, `fase-16/w21-correo-y-ping` | 🔀 Fusionada (PR #50 a #53); migraciones `20261128100000`, `20261129100000` y `20261129100100` por comprobar en la nube | Base v2.57 a v2.59 (registro de cambios) |
 | F16 (w22) | Pedidos de la responsable del primer día del piloto: la campana y la bandeja «Avisos» marcan como leído lo que muestran, al abrirlas (N-222); la lista de «Estudiantes» dice quién tiene apoderado vinculado, filtra por eso y resume el aula (N-218) | `fase-16/w22-campana-y-apoderados` (desde `main`) | ✅ (PR pendiente; migraciones `20261130100000` y `20261130100100` por aplicar en la nube) | Base v2.60 (registro de cambios) |
 | F16 (w25) | Protección de datos, con el visto bueno de la Dirección (18-11-2026): el **aviso de privacidad aprobado** rige como versión `2026-11-18` y deja de ser borrador (N-115); aprobar a quien no es padre, madre ni tutor legal exige la **autorización escrita** de uno de ellos (N-223) | `fase-16/w25-privacidad-aprobada` (desde `main`) | ✅ (PR pendiente; migraciones `20261201100000` y `20261201100100` por aplicar en la nube) | Base v2.61 (registro de cambios) |
+| F16 (w26) | **Conservación configurable** (N-224): la institución elige si conserva en línea solo el año en curso, también el último cerrado o los dos últimos (valor inicial); se cambia en «Exportar y limpiar» con motivo y auditoría, y no borra nada por sí solo. **Corte 2 declarado** (N-225) | `fase-16/w26-conservacion-y-corte-2` (desde `main`) | ✅ (PR pendiente; migración `20261202100000`, **antes** de fusionar) | Base v2.62 (registro de cambios) |
 
 ## Cómo se actualiza
 
@@ -118,8 +119,8 @@ parten de `main`.
 - **Pruebas de campo del Corte 1** (Base §16): carnets impresos al 100 %, cámara de la laptop y
   externa, lector USB con teclado en español (E-15), 3 a 5 puestos a la vez, wifi del colegio;
   registro manual, cierre y relación diaria, con tiempos y fallos.
-- **Excel del reporte mensual impreso** en A4, validado con el monitor y el auxiliar: con eso
-  se declara el **Corte 2** (Base §15).
+- ~~Excel del reporte mensual impreso~~: validado por el monitor y el auxiliar; **Corte 2
+  declarado el 18-11-2026** (N-225). De campo quedan la contingencia en papel y el respaldo.
 - **Respaldo operativo** (Base §12.3): `pg_dump` cifrado a cargo del CIST y una restauración de
   prueba cronometrada.
 

@@ -392,6 +392,17 @@ class LimpiarEntrada(_Entrada):
     archivada: Literal[True]
 
 
+class ConservacionEntrada(_Entrada):
+    """Años cerrados que se conservan en línea además del año en curso (N-224)."""
+
+    anios: int = Field(ge=0, le=2)
+    motivo: Motivo
+
+
+class Conservacion(BaseModel):
+    anios_cerrados_conservados: int
+
+
 class ResultadoLimpieza(BaseModel):
     anio: Anio
     borrado: dict[str, int]
