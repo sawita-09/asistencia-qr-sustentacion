@@ -201,6 +201,7 @@ export function SolicitudesApoderadosPage() {
                   {f.propia ? (
                     <Insignia tono="primario">Tu solicitud: la aprueba otra persona</Insignia>
                   ) : null}
+                  {f.posible_duplicado ? <Insignia tono="aviso">Posible duplicado</Insignia> : null}
                 </div>
               </div>
               <Link

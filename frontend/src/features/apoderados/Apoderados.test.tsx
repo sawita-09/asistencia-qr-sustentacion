@@ -169,6 +169,50 @@ describe('SolicitudesApoderadosPage', () => {
   })
 })
 
+describe('Posible duplicado (N-220)', () => {
+  test('la bandeja marca la solicitud y las demás no', async () => {
+    vi.spyOn(servicioVinculos, 'listar').mockResolvedValue({
+      total: 2,
+      pendientes: 2,
+      conteos: CONTEOS,
+      filas: [
+        { ...FILA, posible_duplicado: true },
+        { ...FILA, id: 'v-2', posible_duplicado: false },
+      ],
+    })
+    organizacion()
+    renderizarAutenticado(<SolicitudesApoderadosPage />, AUXILIAR)
+
+    expect(await screen.findByText('2 pendientes')).toBeInTheDocument()
+    const filas = screen.getAllByRole('listitem')
+    expect(within(filas[0]!).getByText('Posible duplicado')).toBeInTheDocument()
+    expect(within(filas[1]!).queryByText('Posible duplicado')).toBeNull()
+  })
+
+  test('el detalle explica qué hacer y enlaza la otra solicitud', async () => {
+    vi.spyOn(servicioVinculos, 'detalle').mockResolvedValue({
+      ...DETALLE,
+      posible_duplicado: { id: 'v-9', estado: 'APROBADO', solicitado_en: '2026-11-10T15:00:00Z' },
+    })
+    renderizarDetalle()
+
+    expect(await screen.findByText(/Otra cuenta con el mismo\s+documento/)).toBeInTheDocument()
+    expect(screen.getByText(/ya aprobada/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ver la otra solicitud' })).toHaveAttribute(
+      'href',
+      '/apoderados/solicitudes/v-9',
+    )
+  })
+
+  test('sin duplicado no aparece el aviso', async () => {
+    vi.spyOn(servicioVinculos, 'detalle').mockResolvedValue({ ...DETALLE, posible_duplicado: null })
+    renderizarDetalle()
+
+    await screen.findByRole('heading', { level: 1 })
+    expect(screen.queryByText(/Posible duplicado/)).toBeNull()
+  })
+})
+
 describe('DetalleSolicitudPage', () => {
   test('aprobar exige decir cómo se verificó y avisa del cambio de aula (N-120, N-127)', async () => {
     vi.spyOn(servicioVinculos, 'detalle').mockResolvedValue(DETALLE)

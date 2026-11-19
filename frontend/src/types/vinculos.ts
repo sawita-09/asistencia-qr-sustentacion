@@ -34,6 +34,8 @@ export type FilaVinculo = {
   solicitante: string
   estudiante: EstudianteResumen
   propia: boolean
+  /** N-220: otra cuenta con el mismo documento pidió al mismo estudiante. */
+  posible_duplicado?: boolean
 }
 
 /** N-182: por estado, de toda la institución (no dependen de los filtros). */
@@ -78,6 +80,8 @@ export type Vinculo = {
 
 export type DetalleVinculo = Vinculo & {
   propia: boolean
+  /** N-220: la otra solicitud (pendiente o aprobada) con el mismo documento. */
+  posible_duplicado?: { id: string; estado: EstadoVinculo; solicitado_en: string } | null
   acciones: { aprobar: boolean; rechazar: boolean; revocar: boolean }
   solicitante: {
     nombres: string

@@ -36,6 +36,9 @@ function esApiHibernada(respuesta: Response): boolean {
   )
 }
 
+/** Dirección del sitio que lleva el navegador a la API para despertarla (N-221). */
+export const RUTA_INICIAR_SISTEMA = '/api/v1/iniciar-sistema'
+
 function errorJson(estado: number, codigo: string, mensaje: string): Response {
   // Mismo formato que la API (backend/app/core/errors.py).
   return new Response(
@@ -62,6 +65,17 @@ export async function reenviarAlBackend(
     )
   }
   const origen = new URL(solicitud.url)
+  // N-221: una llamada que pasa por el sitio no despierta la API dormida, pero el navegador
+  // de la persona sí. Esta dirección solo redirige a la comprobación de salud de la API.
+  if (solicitud.method === 'GET' && origen.pathname === RUTA_INICIAR_SISTEMA) {
+    return new Response(null, {
+      status: 302,
+      headers: {
+        Location: new URL('/api/v1/health', backendUrl).toString(),
+        'Cache-Control': 'no-store',
+      },
+    })
+  }
   const destino = new URL(origen.pathname + origen.search, backendUrl)
   const cabeceras = new Headers(solicitud.headers)
   // La API no usa cookies: no se reenvían.

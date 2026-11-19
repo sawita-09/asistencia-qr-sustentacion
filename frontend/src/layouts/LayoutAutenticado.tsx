@@ -1,3 +1,4 @@
+import { plazoSesionLegible } from '../auth/actividad'
 import { ChevronDown, ChevronsLeft, ChevronsRight, IdCard, LogOut, Menu, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
@@ -344,7 +345,8 @@ export function LayoutAutenticado() {
         <footer className="flex flex-col gap-1 border-t border-borde px-4 py-3 text-xs text-texto-suave sm:flex-row sm:items-center sm:justify-between md:px-8">
           <p>I. E. N.º 88021 «Alfonso Ugarte» · Asistencia QR</p>
           <p>
-            Por seguridad, la sesión se cierra tras una hora sin actividad. En equipos compartidos,
+            Por seguridad, la sesión se cierra tras{' '}
+            {plazoSesionLegible(cuenta.inactividad_segundos)} sin actividad. En equipos compartidos,
             cierra sesión al terminar.
           </p>
         </footer>

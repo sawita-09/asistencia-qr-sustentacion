@@ -34,24 +34,24 @@ select throws_ok($$ select app.exigir_personal(array['ADMIN']) $$, 'PT403',
   'el auxiliar no pasa donde solo se admite ADMIN');
 select pg_temp.actuar_como_postgres();
 
--- Inactividad de una hora (E-03) ------------------------------------------------
-update app.sesion_actividad set ultima_actividad_humana = now() - interval '59 minutes'
+-- Inactividad de ocho horas (E-03, N-227) ------------------------------------------------
+update app.sesion_actividad set ultima_actividad_humana = now() - interval '7 hours 59 minutes'
  where session_id = :'s_aux';
 select pg_temp.actuar_como(:'aux', :'s_aux');
-select lives_ok($$ select api.mi_cuenta() $$, 'a los 59 minutos sin actividad la sesión sigue vigente');
+select lives_ok($$ select api.mi_cuenta() $$, 'a las 7 h 59 min sin actividad la sesión sigue vigente (una hora ya no la vence)');
 select pg_temp.actuar_como_postgres();
 select ok(
-  (select ultima_actividad_humana < now() - interval '58 minutes'
+  (select ultima_actividad_humana < now() - interval '7 hours 58 minutes'
      from app.sesion_actividad where session_id = :'s_aux'),
   'una consulta (mi_cuenta) no renueva la actividad humana'
 );
 
-update app.sesion_actividad set ultima_actividad_humana = now() - interval '61 minutes'
+update app.sesion_actividad set ultima_actividad_humana = now() - interval '8 hours 1 minute'
  where session_id = :'s_aux';
 select pg_temp.actuar_como(:'aux', :'s_aux');
 select throws_ok($$ select api.mi_cuenta() $$, 'PT401',
   'La sesión venció por inactividad. Inicia sesión nuevamente.',
-  'tras más de una hora sin actividad humana el servidor rechaza');
+  'tras más de ocho horas sin actividad humana el servidor rechaza');
 select throws_ok($$ select api.sesion_registrar_actividad() $$, 'PT401', null,
   'una sesión vencida no se puede revivir registrando actividad');
 select pg_temp.actuar_como_postgres();

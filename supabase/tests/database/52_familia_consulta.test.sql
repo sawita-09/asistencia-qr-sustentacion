@@ -148,7 +148,7 @@ select is(api.familia_estudiantes() -> 0 ->> 'aula', null, 'un estudiante retira
 select is(api.familia_dia(:'e2', :'d1') ->> 'estado', 'SIN_AULA', 'después del retiro, sin aula');
 select isnt(api.familia_dia(:'e2', :'d3') ->> 'estado', 'SIN_AULA', 'antes del retiro se ve su historial');
 
--- Sesión de 7 días para la familia, una hora para el personal (N-143) -------------------------------------------
+-- Sesión de 7 días para la familia, ocho horas para el personal (N-143, N-227) -------------------------------------------
 select pg_temp.actuar_como_postgres();
 update app.sesion_actividad set ultima_actividad_humana = now() - interval '3 days' where session_id = :'s_f2';
 select pg_temp.actuar_como(:'f2', :'s_f2');
@@ -160,13 +160,13 @@ update app.sesion_actividad set ultima_actividad_humana = now() - interval '8 da
 select pg_temp.actuar_como(:'f2', :'s_f2');
 select throws_ok($$ select api.mi_cuenta() $$, 'PT401', null, '…pero vence a los 7 días');
 select pg_temp.actuar_como(:'aux', :'s_aux');
-select is((api.mi_cuenta() ->> 'inactividad_segundos')::int, 3600,
-  'y una hora para el personal, aunque sea apoderado (N-167)');
+select is((api.mi_cuenta() ->> 'inactividad_segundos')::int, 28800,
+  'y ocho horas para el personal, aunque sea apoderado (N-167, N-227)');
 select pg_temp.actuar_como_postgres();
-update app.sesion_actividad set ultima_actividad_humana = now() - interval '2 hours' where session_id = :'s_aux';
+update app.sesion_actividad set ultima_actividad_humana = now() - interval '9 hours' where session_id = :'s_aux';
 select pg_temp.actuar_como(:'aux', :'s_aux');
 select throws_ok($$ select api.mi_cuenta() $$, 'PT401', null,
-  'el auxiliar que también es apoderado mantiene la hora del personal');
+  'el auxiliar que también es apoderado mantiene el plazo del personal');
 select pg_temp.actuar_como_postgres();
 
 select * from finish();

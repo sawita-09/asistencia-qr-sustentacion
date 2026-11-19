@@ -59,6 +59,7 @@ def test_bandeja_por_estado_y_busqueda(cliente: TestClient, supabase: SupabaseFa
                 "solicitante": "Rosa Prueba",
                 "estudiante": {"codigo": "EST-000001", "apellidos": "Quispe", "nombres": "Ana"},
                 "propia": False,
+                "posible_duplicado": True,
             }
         ],
     }
@@ -66,6 +67,8 @@ def test_bandeja_por_estado_y_busqueda(cliente: TestClient, supabase: SupabaseFa
     todos = cliente.get("/api/v1/vinculos?estado=TODOS", headers=CABECERAS)
     invalido = cliente.get("/api/v1/vinculos?estado=OTRO", headers=CABECERAS)
     assert respuesta.json()["filas"][0]["dias_habiles_espera"] == 8
+    # N-220: la marca de posible duplicado llega a la bandeja.
+    assert respuesta.json()["filas"][0]["posible_duplicado"] is True
     assert respuesta.json()["conteos"]["aprobados"] == 10
     assert supabase.llamadas[0][1] == {
         "p_estado": "PENDIENTE",
@@ -209,6 +212,11 @@ def test_detalle_contador_ficha_y_retiro(cliente: TestClient, supabase: Supabase
         "otros_apoderados": [],
         "otras_solicitudes": [],
         "antecedentes": [{"estado": "RECHAZADO", "resuelto_en": None, "motivo": "No coincide"}],
+        "posible_duplicado": {
+            "id": "77777777-0000-0000-0000-000000000002",
+            "estado": "APROBADO",
+            "solicitado_en": "2026-10-12T15:00:00+00:00",
+        },
     }
     supabase.respuestas["vinculos_contador"] = {"pendientes": 2}
     supabase.respuestas["estudiante_apoderados"] = [
@@ -227,6 +235,12 @@ def test_detalle_contador_ficha_y_retiro(cliente: TestClient, supabase: Supabase
     supabase.respuestas["familia_retirar_vinculo"] = {"id": VIN, "estado": "RETIRADO"}
     detalle = cliente.get(f"/api/v1/vinculos/{VIN}", headers=CABECERAS)
     assert detalle.json()["solicitante"]["telefono"] == "987654321"
+    # N-220: el detalle dice cuál es la otra solicitud y en qué estado está.
+    assert detalle.json()["posible_duplicado"] == {
+        "id": "77777777-0000-0000-0000-000000000002",
+        "estado": "APROBADO",
+        "solicitado_en": "2026-10-12T15:00:00Z",
+    }
     assert cliente.get("/api/v1/vinculos/contador", headers=CABECERAS).json() == {"pendientes": 2}
     ficha = cliente.get(f"/api/v1/vinculos/estudiante/{EST}", headers=CABECERAS)
     assert ficha.json()[0]["puede_revocar"] is True

@@ -54,6 +54,7 @@ import { InstitucionPage } from './features/organizacion/InstitucionPage'
 import { TareasAutomaticasPage } from './features/organizacion/TareasAutomaticasPage'
 import { FichaPersonalPage } from './features/personal/FichaPersonalPage'
 import { PersonalPage } from './features/personal/PersonalPage'
+import { AvisoArranque } from './components/AvisoArranque'
 import { Cargando } from './components/Cargando'
 import { LayoutAutenticado } from './layouts/LayoutAutenticado'
 import { InicioConfiguracion, LayoutConfiguracion } from './layouts/LayoutConfiguracion'
@@ -66,6 +67,7 @@ const EscanerPage = lazy(() =>
 export default function App() {
   return (
     <BrowserRouter>
+      <AvisoArranque />
       <ProveedorSesion>
         <Routes>
           <Route element={<RutaSoloPublica />}>

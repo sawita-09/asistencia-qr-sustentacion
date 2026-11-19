@@ -53,6 +53,21 @@ describe('reenvío de /api al backend (Base §12.1)', () => {
     expect(new TextDecoder().decode(opciones.body as ArrayBuffer)).toBe('{"operation_id":"1"}')
   })
 
+  test('«iniciar-sistema» redirige el navegador a la salud de la API sin llamarla (N-221)', async () => {
+    const enviar = vi.fn()
+    const respuesta = await reenviarAlBackend(
+      new Request('https://sitio.pages.dev/api/v1/iniciar-sistema'),
+      'https://api.onrender.com',
+      enviar,
+    )
+
+    expect(respuesta.status).toBe(302)
+    expect(respuesta.headers.get('Location')).toBe('https://api.onrender.com/api/v1/health')
+    expect(respuesta.headers.get('Cache-Control')).toBe('no-store')
+    // El sitio no llama a la API: quien la despierta es el navegador al seguir la redirección.
+    expect(enviar).not.toHaveBeenCalled()
+  })
+
   test('envía la IP que pone Cloudflare y descarta la que mande el navegador (N-112)', async () => {
     const enviar = vi.fn().mockResolvedValue(new Response('{}'))
     const conIp = new Request('https://sitio.pages.dev/api/v1/familia/registro', {
