@@ -169,6 +169,30 @@ describe('SolicitudesApoderadosPage', () => {
   })
 })
 
+describe('Aviso de otro familiar en la bandeja (N-223)', () => {
+  test('una pendiente de tío lleva la advertencia; la de la madre y una ya resuelta, no', async () => {
+    vi.spyOn(servicioVinculos, 'listar').mockResolvedValue({
+      total: 3,
+      pendientes: 2,
+      conteos: CONTEOS,
+      filas: [
+        { ...FILA, parentesco: 'TIO' },
+        { ...FILA, id: 'v-2', parentesco: 'MADRE' },
+        { ...FILA, id: 'v-3', parentesco: 'TIO', estado: 'APROBADO', dias_habiles_espera: null },
+      ],
+    })
+    organizacion()
+    renderizarAutenticado(<SolicitudesApoderadosPage />, AUXILIAR)
+
+    expect(await screen.findByText('2 pendientes')).toBeInTheDocument()
+    const filas = screen.getAllByRole('listitem')
+    const advertencia = /No es padre, madre ni tutor: pide la autorización escrita/
+    expect(within(filas[0]!).getByText(advertencia)).toBeInTheDocument()
+    expect(within(filas[1]!).queryByText(advertencia)).toBeNull()
+    expect(within(filas[2]!).queryByText(advertencia)).toBeNull()
+  })
+})
+
 describe('Posible duplicado (N-220)', () => {
   test('la bandeja marca la solicitud y las demás no', async () => {
     vi.spyOn(servicioVinculos, 'listar').mockResolvedValue({
@@ -249,7 +273,7 @@ describe('DetalleSolicitudPage', () => {
     renderizarDetalle()
 
     expect(
-      await screen.findByText(/No es la madre, el padre ni el tutor legal/),
+      await screen.findByText(/no es la madre, el padre ni el tutor legal/),
     ).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Aprobar' }))
     const dialogo = screen.getByRole('dialog', { name: 'Aprobar solicitud' })

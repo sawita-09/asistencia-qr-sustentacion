@@ -92,9 +92,12 @@ export function DetalleSolicitudPage() {
             </Aviso>
           ) : null}
           {v.estado === 'PENDIENTE' && v.requiere_autorizacion ? (
-            <Aviso tipo="aviso">
-              No es la madre, el padre ni el tutor legal: para aprobar necesitas la autorización
-              escrita de uno de ellos (N-223). Guárdala en la institución.
+            <Aviso tipo="error">
+              <span className="font-semibold">
+                Atención: no es la madre, el padre ni el tutor legal.
+              </span>{' '}
+              Antes de aprobar, confirma que tienes la autorización escrita de uno de ellos (N-223)
+              y guárdala en la institución. Sin ella, no apruebes.
             </Aviso>
           ) : null}
           {!v.solicitante.correo_confirmado ? (

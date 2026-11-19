@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.64 — 18 de noviembre de 2026**.
+Versión documental: **2.65 — 19 de noviembre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -1274,6 +1274,12 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-228…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.65 — 19 de noviembre de 2026
+
+- **N-223 (precisión, pedida por la responsable):** la advertencia de «no es la madre, el padre ni el tutor legal» pasa a **rojo** en el detalle de la solicitud y aparece también como etiqueta en la **bandeja**, solo en las solicitudes pendientes de otros familiares. Es un aviso: la regla la sigue imponiendo la base (sin la constancia de la autorización no se aprueba).
+- Correcciones en celular: la tarjeta «Suspendidos hoy» del inicio ocupa todo el ancho y los «Datos técnicos» de la auditoría ya no se salen de la pantalla.
+- Corrección general en celular (reportada por la responsable con capturas de Estadísticas): las casillas de una rejilla ya no se ensanchan por un nombre largo o una tabla, que hacían más ancha la página entera (Estadísticas, Docentes, Calendario). Revisadas 41 pantallas de administrador, auxiliar y docente a 360 px con nombres largos.
 
 ### v2.64 — 18 de noviembre de 2026
 
