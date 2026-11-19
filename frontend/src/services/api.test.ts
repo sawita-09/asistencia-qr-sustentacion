@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
+import { alDormirseLaApi } from '../lib/arranque'
 import { configurarApi, ErrorApi, solicitar } from './api'
 
 function respuestaJson(estado: number, cuerpo: unknown, cabeceras: Record<string, string> = {}) {
@@ -158,5 +159,28 @@ describe('solicitar', () => {
 
     expect(error.codigo).toBe('error_desconocido')
     expect(error.message).not.toContain('<html>')
+  })
+
+  test('con la API dormida avisa para ofrecer «Iniciar el sistema»; con otro error no (N-221)', async () => {
+    const oyente = vi.fn()
+    const dejar = alDormirseLaApi(oyente)
+    preparar(
+      vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(
+          respuestaJson(409, { error: { codigo: 'conflicto', mensaje: 'x', request_id: '' } }),
+        )
+        .mockResolvedValueOnce(
+          respuestaJson(502, {
+            error: { codigo: 'api_no_disponible', mensaje: 'La API no respondió.', request_id: '' },
+          }),
+        ),
+    )
+
+    await solicitar('GET', '/anios').catch(() => {})
+    expect(oyente).not.toHaveBeenCalled()
+    await solicitar('GET', '/anios').catch(() => {})
+    expect(oyente).toHaveBeenCalledTimes(1)
+    dejar()
   })
 })

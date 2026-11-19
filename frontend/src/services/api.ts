@@ -8,6 +8,7 @@
  * - NUNCA reintenta solo una escritura: los comandos llevan `operation_id` y la
  *   pantalla decide (ver `consultarOperacion`).
  */
+import { avisarApiDormida } from '../lib/arranque'
 import { config } from '../lib/config'
 import { CanceladoError, conPlazo, PlazoVencidoError } from '../lib/plazo'
 
@@ -122,6 +123,9 @@ async function errorDesdeRespuesta(respuesta: Response): Promise<ErrorApi> {
     cuerpo && typeof cuerpo === 'object' && 'error' in cuerpo
       ? (cuerpo as { error: Record<string, unknown> }).error
       : null
+
+  // N-221: la API dormida no despierta desde el sitio; se avisa para ofrecer «Iniciar el sistema».
+  if (error?.codigo === 'api_no_disponible') avisarApiDormida()
 
   return new ErrorApi({
     tipo: 'http',

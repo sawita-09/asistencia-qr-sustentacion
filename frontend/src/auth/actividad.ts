@@ -2,7 +2,7 @@
  * Actividad humana e inactividad (RF-ACC-05).
  *
  * El servidor es la autoridad: rechaza la sesión tras su plazo sin actividad
- * humana (1 hora para el personal, 7 días para una cuenta solo de familia; lo
+ * humana (8 horas para el personal, 7 días para una cuenta solo de familia; lo
  * informa en `inactividad_segundos`, N-143 y N-167). Aquí solo se avisa al servidor de la actividad (como máximo una vez
  * por minuto) y se cierra la sesión local cuando ya venció, para no esperar a
  * la siguiente petición. Las consultas automáticas no cuentan como actividad.

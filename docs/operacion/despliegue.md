@@ -179,6 +179,11 @@ vacaciones hay que entrar al sistema o al panel al menos una vez por semana.
 
 ## Problemas conocidos
 
+> Desde el 18-11-2026 (N-221), cuando el sitio no logra llegar a la API muestra «El sistema se
+> está iniciando» con el botón **Iniciar el sistema**, que abre `/api/v1/iniciar-sistema`: la
+> función del sitio redirige el navegador a `/api/v1/health` de Render y esa visita directa la
+> despierta. Ya no hace falta copiar la dirección a mano; el ping de 24 horas se mantiene.
+
 ### La API responde 429 «Just a moment…» a través del sitio (05-11-2026)
 
 - **Síntoma:** `https://<proyecto>.pages.dev/api/v1/health` (y cualquier `/api/*`) devuelve

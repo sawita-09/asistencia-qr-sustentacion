@@ -530,6 +530,27 @@ describe('LayoutAutenticado', () => {
     expect(within(screen.getByRole('complementary')).queryByText(/sin actividad/)).toBeNull()
   })
 
+  test('el pie dice el plazo que informa el servidor: ocho horas para el personal (N-227)', () => {
+    const valor: ValorSesion = {
+      sesion: { estado: 'autenticado', cuenta: { ...ADMIN, inactividad_segundos: 28_800 } },
+      ingresar: vi.fn(),
+      completarIngreso: vi.fn(),
+      cerrarSesion: vi.fn(),
+      reintentar: vi.fn(),
+    }
+    render(
+      <ContextoSesion.Provider value={valor}>
+        <MemoryRouter initialEntries={['/estudiantes']}>
+          <LayoutAutenticado />
+        </MemoryRouter>
+      </ContextoSesion.Provider>,
+    )
+
+    expect(
+      within(screen.getByRole('contentinfo')).getByText(/8 horas\s+sin\s+actividad/),
+    ).toBeVisible()
+  })
+
   test('la barra superior tiene el «?» de la pantalla actual (RF-AYU-01)', async () => {
     como(['AUXILIAR'])
 

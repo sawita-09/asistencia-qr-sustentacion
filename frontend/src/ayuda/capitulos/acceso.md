@@ -23,8 +23,11 @@ Todo el personal (administrador, auxiliar, docente) y las madres, padres y apode
 ## Qué significa cada mensaje
 
 - **«Correo o contraseña incorrectos»**: revisa ambos; el sistema no distingue cuál falló.
-- **«Sesión cerrada»**: pasó una hora sin actividad (siete días en las cuentas que son solo de
+- **«Sesión cerrada»**: pasaron ocho horas sin actividad (siete días en las cuentas que son solo de
   familia). Vuelve a ingresar; lo que ya guardaste no se pierde.
+- **«El sistema se está iniciando»**: el servidor se apaga cuando nadie lo usa. Pulsa **Iniciar
+  el sistema**: se abre otra pestaña; espera unos 30 segundos hasta que responda y vuelve. La
+  página avisa cuando ya está listo y ofrece **Recargar la página**.
 - **Enlace vencido**: pide al administrador que **reenvíe la invitación**, o usa «¿Olvidaste tu
   contraseña?» si la cuenta ya estaba activa.
 
