@@ -55,7 +55,9 @@ describe('LimpiezaAnioPage (N-191)', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Exportar y limpiar el año 2023' }),
     ).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent(/dos últimos años cerrados/)
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /política de conservación de la institución/,
+    )
     expect(screen.getByRole('button', { name: 'Exportar reportes del año' })).toBeEnabled()
     expect(screen.queryByRole('button', { name: 'Limpiar el año' })).toBeNull()
     // La vista previa muestra lo que se borraría y lo que se conserva.
@@ -144,5 +146,38 @@ describe('LimpiezaAnioPage (N-191)', () => {
     expect(await screen.findByText(/ya fue limpiado/i)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Exportar reportes del año' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Limpiar el año' })).toBeNull()
+  })
+
+  test('el administrador cambia la política de conservación con motivo (N-224)', async () => {
+    const consulta = mostrar({
+      ...VISTA,
+      elegible: false,
+      motivo_no_elegible: 'conservacion',
+      cerrados_posteriores: 1,
+    })
+    const establecer = vi
+      .spyOn(servicioOrganizacion, 'establecerConservacion')
+      .mockResolvedValue({ anios_cerrados_conservados: 1 })
+    const usuario = userEvent.setup()
+
+    const lista = await screen.findByRole('combobox', { name: 'Se conserva en línea' })
+    expect(lista).toHaveValue('2')
+    const cambiar = screen.getByRole('button', { name: 'Cambiar la política' })
+    // Sin elegir otra opción no hay nada que cambiar.
+    expect(cambiar).toBeDisabled()
+
+    await usuario.selectOptions(lista, 'El año en curso y el último año cerrado')
+    await usuario.click(cambiar)
+    const dialogo = await screen.findByRole('dialog')
+    expect(dialogo).toHaveTextContent(/el año en curso y el último año cerrado/)
+    await usuario.click(within(dialogo).getByRole('button', { name: 'Cambiar la política' }))
+    // Sin motivo no se envía.
+    expect(establecer).not.toHaveBeenCalled()
+    await usuario.type(within(dialogo).getByLabelText(/Motivo/), 'Decisión de la Dirección')
+    await usuario.click(within(dialogo).getByRole('button', { name: 'Cambiar la política' }))
+
+    expect(establecer).toHaveBeenCalledWith(1, 'Decisión de la Dirección')
+    // Tras el cambio se vuelve a pedir la vista previa: la elegibilidad puede haber cambiado.
+    await vi.waitFor(() => expect(consulta).toHaveBeenCalledTimes(2))
   })
 })

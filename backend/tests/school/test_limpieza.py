@@ -220,3 +220,33 @@ def test_almacenamiento(cliente: TestClient, supabase: SupabaseFalso) -> None:
     assert respuesta.json()["porcentaje"] == 70.0
     assert respuesta.json()["encima"] is True
     assert _llamada(supabase, "almacenamiento") == {}
+
+
+def test_conservacion_pasa_el_valor_y_el_motivo(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    supabase.respuestas["conservacion_establecer"] = {"anios_cerrados_conservados": 1}
+    respuesta = cliente.put(
+        "/api/v1/institucion/conservacion",
+        json={"anios": 1, "motivo": "Decisión de la Dirección"},
+        headers=CABECERAS,
+    )
+    assert respuesta.status_code == 200
+    assert respuesta.json() == {"anios_cerrados_conservados": 1}
+    assert _llamada(supabase, "conservacion_establecer") == {
+        "p_anios": 1,
+        "p_motivo": "Decisión de la Dirección",
+    }
+
+
+def test_conservacion_rechaza_valores_fuera_de_rango(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    for anios in (-1, 3):
+        respuesta = cliente.put(
+            "/api/v1/institucion/conservacion",
+            json={"anios": anios, "motivo": "Decisión de la Dirección"},
+            headers=CABECERAS,
+        )
+        assert respuesta.status_code == 422
+    assert not [n for n, _, _ in supabase.llamadas if n == "conservacion_establecer"]

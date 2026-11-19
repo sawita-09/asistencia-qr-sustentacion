@@ -139,6 +139,7 @@ export const ACCIONES: Record<string, Accion> = {
   'habilitacion.crear': { frase: 'amplió el horario con una habilitación excepcional' },
   'habilitacion.anular': { frase: 'anuló una habilitación excepcional de horario' },
   'institucion.actualizar': { frase: 'actualizó los datos de la institución' },
+  'institucion.conservacion': { frase: 'cambió la política de conservación de los años cerrados' },
   'tarea.configurar': { frase: 'configuró una tarea automática' },
   'tarea.ejecutar_ahora': { frase: 'ejecutó en ese momento una tarea automática' },
   // Personal, sesiones y asignaciones docentes

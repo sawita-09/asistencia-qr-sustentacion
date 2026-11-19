@@ -22,6 +22,8 @@ from app.modules.school.schemas import (
     AsignacionesCreadas,
     Aula,
     AulaEntrada,
+    Conservacion,
+    ConservacionEntrada,
     DiaEscolar,
     EliminarEntrada,
     EstadoAulaEntrada,
@@ -548,6 +550,21 @@ async def consultar_institucion(
 async def almacenamiento(cliente: Cliente, token: Token, request_id: RequestId) -> Almacenamiento:
     """Uso de la base frente al límite del plan gratuito y si rige el aviso del 70 % (N-192)."""
     return Almacenamiento.model_validate(await cliente.rpc("almacenamiento", {}, token, request_id))
+
+
+@router.put("/institucion/conservacion", tags=["institución"])
+async def establecer_conservacion(
+    datos: ConservacionEntrada, cliente: Cliente, token: Token, request_id: RequestId
+) -> Conservacion:
+    """Cuántos años cerrados se conservan en línea antes de poder limpiar (N-224). Solo el
+    administrador y con motivo: lo comprueba la RPC."""
+    resultado = await cliente.rpc(
+        "conservacion_establecer",
+        _parametros(p_anios=datos.anios, p_motivo=datos.motivo),
+        token,
+        request_id,
+    )
+    return Conservacion.model_validate(resultado)
 
 
 @router.patch("/institucion", tags=["institución"])
