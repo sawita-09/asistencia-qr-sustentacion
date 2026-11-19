@@ -140,3 +140,23 @@
     text-decoration: none;
   }
 }
+
+/*
+ * En una rejilla, cada casilla mide por defecto al menos lo que su contenido más ancho (un
+ * nombre largo sin cortar, un bloque de código): en el celular eso ensanchaba la página entera
+ * (visto en Estadísticas, Docentes y Calendario, 19-11-2026). Con esto la casilla respeta el
+ * ancho de la pantalla y el contenido se corta o se desplaza dentro de ella.
+ */
+@layer base {
+  .grid > * {
+    min-width: 0;
+  }
+
+  /*
+   * Los textos solo para lectores de pantalla (sr-only) van con posición absoluta: dentro de una
+   * tabla ancha con desplazamiento propio se salían del contenedor y ensanchaban la página.
+   */
+  .overflow-x-auto {
+    position: relative;
+  }
+}

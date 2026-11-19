@@ -1279,6 +1279,7 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-228…).
 
 - **N-223 (precisión, pedida por la responsable):** la advertencia de «no es la madre, el padre ni el tutor legal» pasa a **rojo** en el detalle de la solicitud y aparece también como etiqueta en la **bandeja**, solo en las solicitudes pendientes de otros familiares. Es un aviso: la regla la sigue imponiendo la base (sin la constancia de la autorización no se aprueba).
 - Correcciones en celular: la tarjeta «Suspendidos hoy» del inicio ocupa todo el ancho y los «Datos técnicos» de la auditoría ya no se salen de la pantalla.
+- Corrección general en celular (reportada por la responsable con capturas de Estadísticas): las casillas de una rejilla ya no se ensanchan por un nombre largo o una tabla, que hacían más ancha la página entera (Estadísticas, Docentes, Calendario). Revisadas 41 pantallas de administrador, auxiliar y docente a 360 px con nombres largos.
 
 ### v2.64 — 18 de noviembre de 2026
 
