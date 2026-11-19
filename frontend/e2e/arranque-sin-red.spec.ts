@@ -99,15 +99,15 @@ test.describe('Arranque sin red (F12b-2)', () => {
     )
   })
 
-  test('pasada la hora sin actividad en el equipo, sin red no abre el escáner', async ({
+  test('pasadas las ocho horas sin actividad en el equipo, sin red no abre el escáner', async ({
     page,
     context,
   }) => {
     await ingresar(page, 'auxiliar')
     await abrirEscaner(page)
-    // Como si la última actividad hubiera sido hace 61 minutos (N-200).
+    // Como si la última actividad hubiera sido hace 8 horas y 1 minuto (N-200, N-227).
     await page.evaluate(() => {
-      const antes = Date.now() - 61 * 60_000
+      const antes = Date.now() - (8 * 60 + 1) * 60_000
       localStorage.setItem('asistencia.ultima_actividad', String(antes))
       const cuenta = JSON.parse(localStorage.getItem('asistencia.cuenta_sin_conexion')!)
       cuenta.sesion_vence_en = new Date(antes).toISOString()
