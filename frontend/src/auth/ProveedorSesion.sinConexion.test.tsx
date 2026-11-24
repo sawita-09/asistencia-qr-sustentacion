@@ -357,7 +357,9 @@ describe('al volver la red (N-201)', () => {
       window.dispatchEvent(new Event('online'))
       window.dispatchEvent(new Event('online'))
     })
-    await vi.waitFor(() => expect(yo).toHaveBeenCalledTimes(2))
+    // El plazo por defecto de `waitFor` (1 s) se queda corto en la CI cuando la máquina está
+    // cargada: la confirmación consulta antes la sesión guardada y la llamada llega tarde.
+    await vi.waitFor(() => expect(yo).toHaveBeenCalledTimes(2), { timeout: 5_000 })
     // Y no llega una tercera: la segunda sigue en curso.
     await new Promise((resolver) => setTimeout(resolver, 50))
     expect(yo).toHaveBeenCalledTimes(2)
@@ -375,7 +377,7 @@ describe('al volver la red (N-201)', () => {
     })
     // La confirmación consulta antes la sesión guardada (asíncrono): en una máquina lenta la
     // llamada puede llegar después de `act` (falló así en la CI del 19-11-2026).
-    await vi.waitFor(() => expect(yo).toHaveBeenCalledTimes(2))
+    await vi.waitFor(() => expect(yo).toHaveBeenCalledTimes(2), { timeout: 5_000 })
     expect(screen.getByText('estado: sin_conexion')).toBeInTheDocument()
   })
 })
