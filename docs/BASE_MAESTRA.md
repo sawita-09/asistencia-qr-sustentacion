@@ -830,7 +830,7 @@ No se afirma el cumplimiento automático de la Ley N.º 29733. La institución v
 |---|---|---|
 | Base de datos y Auth | **Supabase Free** (PostgreSQL, Auth, `pg_cron`), región São Paulo | Pausa los proyectos inactivos durante unos 7 días: el uso diario lo evita; en vacaciones, un ping semanal programado (GitHub Actions). Unos 500 MB: ver la estimación de la sección 10. Creación y configuración: `docs/operacion/supabase-nube.md`. Migraciones con `supabase db push`; la configuración de Auth y de la API se hace en el panel (no con `config push`, que subiría la configuración local). Verificación de seguridad de solo lectura: `supabase/verificaciones/seguridad.sql`. |
 | Frontend | **Cloudflare Pages** (o Netlify o Vercel) | Sitio estático. *Rewrite* `/api/*` hacia el backend para tener un mismo origen y evitar CORS. |
-| Backend FastAPI | **Render Free** (o un equivalente con contenedor gratuito) | **Se duerme tras unos 15 minutos sin tráfico** y tarda en despertar (medio minuto o más). Mitigación: ping externo cada 10 minutos **las 24 horas** (cron-job.org o el flujo «Mantener activo») **directamente a la dirección de Render**: su propia Cloudflare a veces responde a la función de Pages con un desafío en vez de pasar la petición, y la función lo reintenta (`docs/operacion/despliegue.md`, «Problemas conocidos»). El ping mantiene despierta la API, pero no la despierta: para eso está el botón «Iniciar el sistema» (N-221). Las tareas programadas no dependen de este servicio (las ejecuta `pg_cron`). |
+| Backend FastAPI | **Render Free** (o un equivalente con contenedor gratuito) | **Se duerme tras unos 15 minutos sin tráfico** y tarda en despertar (medio minuto o más). Mitigación: ping externo cada 10 minutos **las 24 horas** en cron-job.org (el flujo «Mantener activo» de GitHub solo lo complementa: corre los días lectivos y, en la práctica, 2 o 3 veces al día), **directamente a la dirección de Render**: su propia Cloudflare a veces responde a la función de Pages con un desafío en vez de pasar la petición, y la función lo reintenta (`docs/operacion/despliegue.md`, «Problemas conocidos»). El ping mantiene despierta la API, pero no la despierta: para eso está el botón «Iniciar el sistema» (N-221). Las tareas programadas no dependen de este servicio (las ejecuta `pg_cron`). |
 | Correo | **Brevo Free** (unos 300 correos al día) como SMTP de Supabase Auth | Ya se usó antes. Configurar SPF y DKIM si hay dominio. |
 | Web Push (E3) | VAPID propio (sin costo) y la Edge Function `despacho-avisos` de Supabase | Sin proveedor de pago. La función solo se invoca si hay avisos pendientes, de 06:00 a 20:00 (N-160). Configuración: `docs/operacion/web-push.md` |
 | Monitoreo | UptimeRobot o cron-job.org | Alerta por correo al responsable. |
@@ -1281,7 +1281,8 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-228…).
   inactividad del personal pasan de «una hora» a **ocho horas** en §11.2, N-116, N-143, N-167,
   N-200 y N-201, según N-227. El navegador conserva **una hora** como respaldo cuando el servidor no
   informa `inactividad_segundos` (N-167). También se alinean §12.1 y §12.2 con el ping de **24
-  horas** (N-221) y el botón «Iniciar el sistema». No se reescriben las entradas históricas del
+  horas** en cron-job.org (w21; «Mantener activo» solo lo complementa) y el botón «Iniciar el
+  sistema» (N-221). No se reescriben las entradas históricas del
   registro de cambios ni de las fases.
 
 ### v2.65 — 19 de noviembre de 2026
