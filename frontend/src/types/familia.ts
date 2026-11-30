@@ -96,6 +96,13 @@ export type DiaFamilia = {
   movimientos?: { tipo: TipoMovimientoFamilia; hora: string | null }[]
 }
 
+/**
+ * Un día en el calendario del personal (N-230): lo mismo que ve la familia y, para el tutor,
+ * OTRA_AULA, un día en que el estudiante estuvo en un aula que no es de su tutoría (sin detalle).
+ */
+export type EstadoDiaCalendario = EstadoDia | 'OTRA_AULA'
+export type DiaCalendario = Omit<DiaFamilia, 'estado'> & { estado: EstadoDiaCalendario }
+
 export type Conteo = {
   puntuales: number
   tardanzas: number

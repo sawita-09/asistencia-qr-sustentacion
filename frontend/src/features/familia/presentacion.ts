@@ -2,22 +2,31 @@
  * Textos y colores de lo que ve una familia (N-133 a N-137). Solo presentación: qué
  * se puede ver lo decide el servidor.
  */
-import type { DiaFamilia, EstadoDia, HijoFamilia, TipoMovimientoFamilia } from '../../types/familia'
+import type {
+  DiaCalendario,
+  EstadoDia,
+  EstadoDiaCalendario,
+  HijoFamilia,
+  TipoMovimientoFamilia,
+} from '../../types/familia'
 
 type Tono = 'exito' | 'aviso' | 'peligro' | 'primario' | 'neutro'
 
-export const ESTADO_DIA: Record<EstadoDia, { texto: string; letra: string; tono: Tono }> = {
-  PUNTUAL: { texto: 'Puntual', letra: 'P', tono: 'exito' },
-  TARDANZA: { texto: 'Tardanza', letra: 'T', tono: 'aviso' },
-  FALTA: { texto: 'Falta', letra: 'F', tono: 'peligro' },
-  JUSTIFICADA: { texto: 'Falta justificada', letra: 'J', tono: 'primario' },
-  TARDANZA_JUSTIFICADA: { texto: 'Tardanza justificada', letra: 'U', tono: 'primario' },
-  ASISTIO: { texto: 'Asistió', letra: 'A', tono: 'exito' },
-  SIN_REGISTRO: { texto: 'Sin registro', letra: '·', tono: 'neutro' },
-  SIN_CLASES: { texto: 'Sin clases', letra: '', tono: 'neutro' },
-  SIN_AULA: { texto: 'Sin aula', letra: '', tono: 'neutro' },
-  FUTURO: { texto: '', letra: '', tono: 'neutro' },
-}
+export const ESTADO_DIA: Record<EstadoDiaCalendario, { texto: string; letra: string; tono: Tono }> =
+  {
+    PUNTUAL: { texto: 'Puntual', letra: 'P', tono: 'exito' },
+    TARDANZA: { texto: 'Tardanza', letra: 'T', tono: 'aviso' },
+    FALTA: { texto: 'Falta', letra: 'F', tono: 'peligro' },
+    JUSTIFICADA: { texto: 'Falta justificada', letra: 'J', tono: 'primario' },
+    TARDANZA_JUSTIFICADA: { texto: 'Tardanza justificada', letra: 'U', tono: 'primario' },
+    ASISTIO: { texto: 'Asistió', letra: 'A', tono: 'exito' },
+    SIN_REGISTRO: { texto: 'Sin registro', letra: '·', tono: 'neutro' },
+    SIN_CLASES: { texto: 'Sin clases', letra: '', tono: 'neutro' },
+    SIN_AULA: { texto: 'Sin aula', letra: '', tono: 'neutro' },
+    FUTURO: { texto: '', letra: '', tono: 'neutro' },
+    // Solo en el calendario del tutor (N-230).
+    OTRA_AULA: { texto: 'En otra aula', letra: '', tono: 'neutro' },
+  }
 
 export const CLASES_TONO: Record<Tono, string> = {
   exito: 'bg-exito-suave text-exito',
@@ -36,11 +45,12 @@ export const MOVIMIENTO: Record<TipoMovimientoFamilia, string> = {
 }
 
 /** Texto corto del estado de un día, como en «Mi familia» (N-136, N-141). */
-export function resumenDia(dia: DiaFamilia): string {
+export function resumenDia(dia: DiaCalendario): string {
   if (dia.estado === 'SIN_REGISTRO')
     return dia.cierre_pendiente ? 'Aún sin registro' : 'Sin registro'
   if (dia.estado === 'SIN_CLASES') return 'Sin clases'
   if (dia.estado === 'SIN_AULA') return 'Sin aula vigente'
+  if (dia.estado === 'OTRA_AULA') return 'En otra aula'
   const estado = ESTADO_DIA[dia.estado].texto
   return dia.hora_ingreso ? `Llegó ${dia.hora_ingreso} · ${estado}` : estado
 }
