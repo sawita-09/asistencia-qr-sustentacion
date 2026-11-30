@@ -93,7 +93,7 @@ parten de `main`.
 - **Pendientes abiertos del piloto** (Base §18): solo **N-219**, avisos al celular para el
   personal (trabajo futuro). **N-220** (posible duplicado) y **N-221** (botón «Iniciar el
   sistema») quedaron hechos en w28; **N-223** (autorización escrita) en w25. El siguiente
-  pendiente es **N-228**. De N-218 quedó fuera, a propósito, la tarjeta de Inicio con «familias
+  pendiente es **N-229** (N-228: RNF-07 retirado y comprobaciones de rendimiento, 29-11-2026). De N-218 quedó fuera, a propósito, la tarjeta de Inicio con «familias
   vinculadas».
 - **Capturas de la ayuda y manual en PDF:** hay que regenerarlos; cambiaron Estudiantes (N-218),
   la campana (N-222) y los textos del correo (N-217).
