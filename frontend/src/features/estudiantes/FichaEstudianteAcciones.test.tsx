@@ -103,10 +103,12 @@ function como(roles: RolPersonal[]) {
 }
 
 let casos: MockInstance<typeof servicioCorrecciones.casos>
+let calendario: MockInstance<typeof servicioEstudiantes.mes>
 
 beforeEach(() => {
   vi.spyOn(servicioEstudiantes, 'obtener').mockResolvedValue(FICHA)
   vi.spyOn(servicioReportes, 'estadisticas').mockRejectedValue(new Error('sin datos'))
+  calendario = vi.spyOn(servicioEstudiantes, 'mes').mockRejectedValue(new Error('sin datos'))
   vi.spyOn(servicioVinculos, 'delEstudiante').mockResolvedValue([
     APODERADO,
     { ...APODERADO, id: 'vin-2', estado: 'PENDIENTE', nombre: 'Juan Quispe', puede_revocar: false },
@@ -202,6 +204,57 @@ describe('La ficha del estudiante como centro (N-178)', () => {
 
     const apoderados = await screen.findByRole('region', { name: 'Apoderados' })
     expect(await within(apoderados).findByText(/Rosa Rojas/)).toBeInTheDocument()
+  })
+})
+
+describe('Calendario de asistencia (N-230)', () => {
+  const EN_5A = {
+    ...FICHA,
+    aula: { id: 'aula-5a', nombre: '5.º A', anio: 2026, asignacion_id: 'asg-e' },
+  } as EstudianteDetalle
+
+  test('el auxiliar lo ve en la ficha', async () => {
+    como(['AUXILIAR'])
+    expect(
+      await screen.findByRole('region', { name: 'Calendario de asistencia' }),
+    ).toBeInTheDocument()
+    expect(calendario).toHaveBeenCalled()
+  })
+
+  test('la tutora de su aula también lo ve', async () => {
+    vi.spyOn(servicioEstudiantes, 'obtener').mockResolvedValue(EN_5A)
+    vi.spyOn(servicioOrganizacion, 'misAsignacionesDocentes').mockResolvedValue([
+      {
+        id: 'asg-1',
+        tipo: 'TUTORIA',
+        vigente: true,
+        vigente_al_empezar: true,
+        aula: { id: 'aula-5a', nombre: '5.º A' },
+      } as unknown as AsignacionDocente,
+    ])
+    como(['DOCENTE'])
+    expect(
+      await screen.findByRole('region', { name: 'Calendario de asistencia' }),
+    ).toBeInTheDocument()
+  })
+
+  test('el docente de curso no lo ve ni lo pide', async () => {
+    vi.spyOn(servicioEstudiantes, 'obtener').mockResolvedValue(EN_5A)
+    vi.spyOn(servicioOrganizacion, 'misAsignacionesDocentes').mockResolvedValue([
+      {
+        id: 'asg-2',
+        tipo: 'CURSO',
+        vigente: true,
+        vigente_al_empezar: true,
+        aula: { id: 'aula-5a', nombre: '5.º A' },
+      } as unknown as AsignacionDocente,
+    ])
+    como(['DOCENTE'])
+    expect(
+      await screen.findByRole('heading', { name: 'Quispe Rojas, Ana Lucía' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Calendario de asistencia' })).toBeNull()
+    expect(calendario).not.toHaveBeenCalled()
   })
 })
 

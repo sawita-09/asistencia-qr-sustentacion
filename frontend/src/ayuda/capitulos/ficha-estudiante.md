@@ -7,12 +7,14 @@ Pantalla de ejemplo con datos ficticios.
 ## Para qué sirve
 
 Reúne **todo lo de un estudiante** en un solo lugar: datos y documentos, aula vigente e
-historial de aulas, carnet, apoderados vinculados, asistencia del periodo, suspensiones,
-justificaciones y casos en revisión. Las **acciones** nacen aquí.
+historial de aulas, carnet, apoderados vinculados, asistencia del periodo con su **calendario
+día por día**, suspensiones, justificaciones y casos en revisión. Las **acciones** nacen aquí.
 
 ## Quién puede usarla
 
-Administrador, auxiliar y docente (el docente, solo sus aulas y sin acciones).
+Administrador, auxiliar y docente (el docente, solo sus aulas y sin acciones). El
+**calendario de asistencia** lo ven el administrador, el auxiliar y el **tutor** del aula; el
+docente de curso no.
 
 ## Paso a paso
 
@@ -23,9 +25,12 @@ Administrador, auxiliar y docente (el docente, solo sus aulas y sin acciones).
 3. **Aulas asignadas**: **Cambiar de aula** (desde una fecha; la anterior termina el día antes),
    **Traslado o retiro** (con fecha efectiva y causa) o **Incorporar** si no tiene aula.
 4. **Asistencia** del periodo, con **Corregir asistencia** para un día concreto.
-5. **Apoderados**: los vínculos aprobados, con **WhatsApp** (abre un mensaje con texto inicial
+5. **Calendario de asistencia**: el mes con la letra de cada día (**P** puntual, **T**
+   tardanza, **F** falta, **J** justificada). Toca un día para ver la hora de llegada, la
+   salida y los movimientos; cambia de mes con las flechas. Sin abrir el reporte mensual.
+6. **Apoderados**: los vínculos aprobados, con **WhatsApp** (abre un mensaje con texto inicial
    editable) y **Revocar**; los pendientes se revisan desde Solicitudes.
-6. **Suspensiones**, **Justificaciones**, **Casos** y **Alertas de asistencia** del estudiante,
+7. **Suspensiones**, **Justificaciones**, **Casos** y **Alertas de asistencia** del estudiante,
    con sus acciones (registrar, anular, levantar o autorizar una excepción, cerrar caso,
    marcar una alerta revisada o descartarla).
 
@@ -34,9 +39,15 @@ Administrador, auxiliar y docente (el docente, solo sus aulas y sin acciones).
 - **Aula vigente** / **Sin aula**: si hoy se le exige asistencia.
 - **Retirado** o **Trasladado**: ya no se le exige desde la fecha efectiva; su historial se
   conserva.
+- **En otra aula** (solo para el tutor): ese día el estudiante estaba en un aula que no es de su
+  tutoría; lo ve el tutor de esa aula.
 
 ## Preguntas frecuentes
 
 - **¿Dónde repongo el carnet?** En **Carnets QR**, eligiendo el aula y al estudiante.
+- **¿El calendario es el registro oficial?** No: muestra el estado actual de cada día, que puede
+  cambiar con una justificación o una corrección. El oficial es el **reporte mensual**.
+- **¿Puedo ver un año ya cerrado?** En el calendario no: solo el año escolar actual. Los años
+  cerrados están en el reporte mensual.
 - **¿Puedo borrar un estudiante?** No: se registra el retiro o traslado con su causa; nada se
   borra.

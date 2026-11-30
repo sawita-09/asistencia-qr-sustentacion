@@ -1,5 +1,10 @@
 /** Contratos de estudiantes (backend/app/modules/students/schemas.py). */
 
+import type { DiaCalendario, MesFamilia } from './familia'
+
+/** N-230: el calendario del mes para el personal; el tutor recibe también OTRA_AULA. */
+export type MesEstudiante = Omit<MesFamilia, 'dias'> & { dias: DiaCalendario[] }
+
 export type TipoDocumento = 'DNI' | 'CODIGO_ESTUDIANTE' | 'CE' | 'PASAPORTE'
 export type EstadoDocumento = 'VIGENTE' | 'ANULADO'
 export type CausaManual = 'TRASLADO_OTRA_IE' | 'RETIRO' | 'FALLECIMIENTO'

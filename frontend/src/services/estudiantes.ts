@@ -2,6 +2,7 @@ import type {
   CausaManual,
   EstudianteDetalle,
   FiltroApoderado,
+  MesEstudiante,
   PaginaEstudiantes,
   PaginaSinAsignacion,
   ResultadoEstudiante,
@@ -64,6 +65,12 @@ export const servicioEstudiantes = {
     }),
   obtener: (id: string, senal?: AbortSignal) =>
     solicitar<EstudianteDetalle>('GET', `/estudiantes/${id}`, { senal }),
+  /** Calendario del mes del año escolar actual (N-230); el ámbito lo decide el servidor. */
+  mes: (id: string, mes: string, senal?: AbortSignal) =>
+    solicitar<MesEstudiante>('GET', `/estudiantes/${encodeURIComponent(id)}/mes`, {
+      consulta: { mes },
+      senal,
+    }),
   registrar: (operationId: string, datos: DatosRegistro) =>
     solicitar<ResultadoEstudiante>('POST', '/estudiantes', conOperacion(operationId, datos)),
   corregirDatos: (operationId: string, id: string, datos: DatosPersonales) =>
