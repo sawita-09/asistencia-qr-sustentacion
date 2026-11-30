@@ -19,6 +19,7 @@ from app.modules.students.schemas import (
     FiltroApoderado,
     IncorporacionEntrada,
     Limite,
+    MesEstudiante,
     PaginaEstudiantes,
     PaginaSinAsignacion,
     RegistroEntrada,
@@ -136,6 +137,21 @@ async def obtener_estudiante(
         "estudiante_obtener", _parametros(p_estudiante_id=estudiante_id), token, request_id
     )
     return EstudianteDetalle.model_validate(resultado)
+
+
+@router.get("/estudiantes/{estudiante_id}/mes")
+async def mes_estudiante(
+    estudiante_id: UUID,
+    cliente: Cliente,
+    token: Token,
+    request_id: RequestId,
+    mes: Annotated[date | None, Query()] = None,
+) -> MesEstudiante:
+    """Calendario del mes del año escolar actual (N-230); el ámbito lo decide la RPC."""
+    resultado = await cliente.rpc(
+        "estudiante_mes", _parametros(p_estudiante_id=estudiante_id, p_mes=mes), token, request_id
+    )
+    return MesEstudiante.model_validate(resultado)
 
 
 @router.patch("/estudiantes/{estudiante_id}/datos")

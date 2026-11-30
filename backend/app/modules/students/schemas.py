@@ -194,6 +194,78 @@ class CausaTermino(BaseModel):
     solo_admin: bool
 
 
+# --- Calendario del estudiante para el personal (N-230) ---------------------------------
+# Lo mismo que ve la familia (app.dia_familia, N-133 a N-137). OTRA_AULA: un día en que el
+# estudiante estuvo en un aula que no es de la tutoría del docente; llega sin detalle.
+
+EstadoDiaCalendario = Literal[
+    "PUNTUAL",
+    "TARDANZA",
+    "FALTA",
+    "JUSTIFICADA",
+    "TARDANZA_JUSTIFICADA",
+    "ASISTIO",
+    "SIN_REGISTRO",
+    "SIN_CLASES",
+    "SIN_AULA",
+    "FUTURO",
+    "OTRA_AULA",
+]
+TipoMovimientoCalendario = Literal[
+    "SALIDA_ANTICIPADA", "SALIDA_TEMPORAL", "RETORNO", "REINGRESO", "SALIDA_AUTOMATICA"
+]
+
+
+class MovimientoCalendario(BaseModel):
+    """Tipo y hora; nunca quién, motivo ni autorización."""
+
+    tipo: TipoMovimientoCalendario
+    hora: str | None
+
+
+class DiaCalendario(BaseModel):
+    fecha: date
+    estado: EstadoDiaCalendario
+    cierre_pendiente: bool | None = None
+    hora_ingreso: str | None = None
+    hora_salida: str | None = None
+    justificacion: Literal["FALTA", "TARDANZA", "AMBAS"] | None = None
+    movimientos: list[MovimientoCalendario] = []
+
+
+class ConteoCalendario(BaseModel):
+    puntuales: int
+    tardanzas: int
+    tardanzas_justificadas: int
+    faltas: int
+    justificadas: int
+    pendientes: int
+    porcentaje: float | None
+
+
+class AnioCalendario(BaseModel):
+    anio: int
+    inicio: date
+    fin: date
+
+
+class EstudianteCalendario(BaseModel):
+    id: UUID
+    codigo: str
+    apellidos: str
+    nombres: str
+
+
+class MesEstudiante(BaseModel):
+    estudiante: EstudianteCalendario
+    aula: str | None
+    anio: AnioCalendario
+    mes: date
+    dias: list[DiaCalendario]
+    resumen_mes: ConteoCalendario
+    resumen_anio: ConteoCalendario
+
+
 # --- Comandos ---------------------------------------------------------------------------
 
 
