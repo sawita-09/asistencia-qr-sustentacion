@@ -325,7 +325,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
   useActividadHumana({
     activo: cuentaActiva !== null,
     venceEn: cuentaActiva?.sesion_vence_en ?? null,
-    // N-167: 7 días para una cuenta solo de familia, una hora para el personal.
+    // N-167/N-227: 7 días para una cuenta solo de familia, ocho horas para el personal.
     plazoMs: cuentaActiva?.inactividad_segundos
       ? cuentaActiva.inactividad_segundos * 1000
       : undefined,

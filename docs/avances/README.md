@@ -6,13 +6,11 @@ su registro detallado en esta carpeta.
 
 **Estados:** ⬜ pendiente · 🔄 en curso · ✅ terminada (verificada localmente) · 🔀 fusionada en `main`
 
-**Al 14-11-2026:** todas las fases de la tabla, salvo la última fila, están fusionadas en `main`
-(último PR: #53) y la
-CI de `main` está en verde. La **prueba piloto** empezó el viernes 13-11-2026 con una sola aula
-(5.º A), en el proyecto de la nube vaciado el 11-11 (`docs/operacion/vaciar-la-base.md`).
-Migraciones en la nube comprobadas hasta `20261127100000` (11-11); las tres siguientes
-(`20261128100000`, `20261129100000` y `20261129100100`) las aplica la responsable y no se han
-vuelto a comprobar desde el equipo de desarrollo.
+**Al 24-11-2026:** todas las fases de la tabla están fusionadas en `main` (último PR: #61), salvo
+la última (w31, verificada y pendiente de PR); la CI de `main` está en verde. La **prueba piloto**
+sigue en curso desde el viernes 13-11-2026 con una sola aula (5.º A), en el proyecto de la nube
+vaciado el 11-11 (`docs/operacion/vaciar-la-base.md`). **91 migraciones de 91 aplicadas en la
+nube** (comprobadas el 19-11-2026).
 
 | Fase | Contenido | Rama | Estado | Registro |
 |---|---|---|---|---|
@@ -24,7 +22,7 @@ vuelto a comprobar desde el equipo de desarrollo.
 | F5 | Importación PDF de nóminas | `fase-05/importacion-pdf` | 🔀 Fusionada (PR #3) | [F5](F5-importacion-pdf.md) |
 | F5b | Rediseño de la interfaz (menú, colores del escudo) | `fase-05b/interfaz` | 🔀 Bloque 1 fusionado (PR #3); los bloques 2 y 3 se retomaron en F10i, F13c-2 y los ajustes del piloto (ver «Lo que falta») | — |
 | F6 | Carnets QR | `fase-06/carnets` | 🔀 Fusionada (PR #3) | [F6](F6-carnets.md) |
-| F7 | Ingreso, salida y cierre diario — **Corte 1: piloto mínimo** | `fase-07/asistencia` | 🔀 Fusionada (PR #3); faltan las pruebas de campo y el respaldo operativo con restauración probada | [F7](F7-asistencia.md) |
+| F7 | Ingreso, salida y cierre diario — **Corte 1: piloto mínimo** | `fase-07/asistencia` | 🔀 Fusionada (PR #3); faltan las pruebas de campo y el respaldo periódico (la restauración de prueba está hecha, w27) | [F7](F7-asistencia.md) |
 | F8 | Justificaciones, regularización, suspensiones, bloqueos, casos en revisión | `fase-08/regularizacion` | 🔀 Fusionada (PR #3) | [F8](F8-regularizacion.md) |
 | F8b | Ajustes de interfaz pedidos por la usuaria: documento solo con número, botones en Carnets, registro manual por lista, filtro por grado, calendario por colores (N-28), filtros de excepciones | `fase-08b/ajustes-interfaz` | 🔀 Fusionada (PR #3) | — (commits de la rama; Base v2.12) |
 | F9 | Cierre mensual, año escolar, reporte Excel, estadísticas, actividad y auditoría — **Corte 2** | `fase-09/cierre-mensual` | 🔀 Fusionada (PR #3); RF-EST-09/10 llegaron con F9b | [F9](F9-cierre-mensual.md) |
@@ -66,13 +64,16 @@ vuelto a comprobar desde el equipo de desarrollo.
 | F16 (w13) | El 429 propio de Render al despertar un servicio dormido: el proxy reintenta y responde `api_no_disponible` (W13) | `fase-16/w2-notas`, `fase-16/w13-api-despertando` | 🔀 Fusionada (PR #41 y #42) | [Revisión 3](../auditoria/2026-11-revision-usuaria-3.md) |
 | F16 (w14–w15) | Después de la demostración: pila de demostración en Windows y portal de la familia (W14); menú agrupado, listas con filtro por estado, carnets de un aula en un paso, fechas tecleadas y actualización automática (W15 a W21); carnet nuevo sin silueta (N-209); IP del cliente solo con secreto del proxy (P1) y ámbito al cerrar alertas (P3) | `fase-16/w14-demo-laptop`, `fase-16/w14-familia-portal`, `fase-16/w15-ajustes-piloto` | 🔀 Fusionada (PR #43 y #44), migración `20261124100000` en la nube | [Revisión 3](../auditoria/2026-11-revision-usuaria-3.md) |
 | F16 (w16–w17) | Pedidos de la tutora del aula del piloto: pantallas sin desbordes en el celular y relación diaria en tarjetas; la tutora resuelve los vínculos de su aula (N-210); carnet horizontal, 10 por hoja (N-211); varios días sin clases de una vez (N-212); «Mis datos» del apoderado (N-213); recorrido guiado corregido (W22); arreglos de la CI | `fase-16/w16-tutora-celular`, `fase-16/w16b-lint-e2e`, `fase-16/w16c-e2e-incidencias`, `ci/main-no-se-cancela`, `fase-16/w17-capturas-manual` | 🔀 Fusionada (PR #45 a #49), migraciones `20261125100000` a `20261127100000` en la nube | Base v2.53 a v2.56 (registro de cambios) |
-| F16 (w18–w21) | Arranque del piloto: carnets, solicitudes de apoderados y vista del docente antes del primer día del año (N-214 a N-216); «Revisa tu correo» con qué hacer si no llega; ping externo las 24 horas; el sistema recomienda Gmail (N-217); abiertos N-218 a N-221 | `fase-16/w18-carnets-antes-del-inicio`, `fase-16/w19-solicitudes-antes-del-inicio`, `fase-16/w20-api-iniciando`, `fase-16/w21-correo-y-ping` | 🔀 Fusionada (PR #50 a #53); migraciones `20261128100000`, `20261129100000` y `20261129100100` por comprobar en la nube | Base v2.57 a v2.59 (registro de cambios) |
-| F16 (w22) | Pedidos de la responsable del primer día del piloto: la campana y la bandeja «Avisos» marcan como leído lo que muestran, al abrirlas (N-222); la lista de «Estudiantes» dice quién tiene apoderado vinculado, filtra por eso y resume el aula (N-218) | `fase-16/w22-campana-y-apoderados` (desde `main`) | ✅ (PR pendiente; migraciones `20261130100000` y `20261130100100` por aplicar en la nube) | Base v2.60 (registro de cambios) |
-| F16 (w25) | Protección de datos, con el visto bueno de la Dirección (18-11-2026): el **aviso de privacidad aprobado** rige como versión `2026-11-18` y deja de ser borrador (N-115); aprobar a quien no es padre, madre ni tutor legal exige la **autorización escrita** de uno de ellos (N-223) | `fase-16/w25-privacidad-aprobada` (desde `main`) | ✅ (PR pendiente; migraciones `20261201100000` y `20261201100100` por aplicar en la nube) | Base v2.61 (registro de cambios) |
+| F16 (w18–w21) | Arranque del piloto: carnets, solicitudes de apoderados y vista del docente antes del primer día del año (N-214 a N-216); «Revisa tu correo» con qué hacer si no llega; ping externo las 24 horas; el sistema recomienda Gmail (N-217); abiertos entonces N-218 a N-221 | `fase-16/w18-carnets-antes-del-inicio`, `fase-16/w19-solicitudes-antes-del-inicio`, `fase-16/w20-api-iniciando`, `fase-16/w21-correo-y-ping` | 🔀 Fusionada (PR #50 a #53); migraciones `20261128100000`, `20261129100000` y `20261129100100` en la nube | Base v2.57 a v2.59 (registro de cambios) |
+| F16 (w22) | Pedidos de la responsable del primer día del piloto: la campana y la bandeja «Avisos» marcan como leído lo que muestran, al abrirlas (N-222); la lista de «Estudiantes» dice quién tiene apoderado vinculado, filtra por eso y resume el aula (N-218) | `fase-16/w22-campana-y-apoderados` (desde `main`) | 🔀 Fusionada (PR #54); migraciones `20261130100000` y `20261130100100` en la nube | Base v2.60 (registro de cambios) |
+| F16 (w23) | La lectura guardada sin conexión se muestra en azul, no como una advertencia | `fase-16/w23-escaner-sin-conexion-azul` | 🔀 Fusionada (PR #55); solo frontend | — |
+| F16 (w25) | Protección de datos, con el visto bueno de la Dirección (18-11-2026): el **aviso de privacidad aprobado** rige como versión `2026-11-18` y deja de ser borrador (N-115); aprobar a quien no es padre, madre ni tutor legal exige la **autorización escrita** de uno de ellos (N-223) | `fase-16/w25-privacidad-aprobada` (desde `main`) | 🔀 Fusionada (PR #56); migraciones `20261201100000` y `20261201100100` en la nube | Base v2.61 (registro de cambios) |
 | F16 (w26) | **Conservación configurable** (N-224): la institución elige si conserva en línea solo el año en curso, también el último cerrado o los dos últimos (valor inicial); se cambia en «Exportar y limpiar» con motivo y auditoría, y no borra nada por sí solo. **Corte 2 declarado** (N-225) | `fase-16/w26-conservacion-y-corte-2` (desde `main`) | 🔀 Fusionada (PR #57) | Base v2.62 (registro de cambios) |
-| F16 (w27) | **Restauración de prueba** (C-10, N-226): respaldo de la nube restaurado en una pila local vacía y guía `docs/operacion/respaldo-y-restauracion.md` con lo que el respaldo no trae (tareas de `pg_cron`, secretos, historial de migraciones) | `fase-16/w27-restauracion-probada` (desde `main`) | ✅ (PR pendiente; solo documentación) | Base v2.63 (registro de cambios) |
-| F16 (w28) | Tres cierres del piloto: la **sesión del personal** vence a las **ocho horas** de inactividad (N-227); etiqueta **«Posible duplicado»** en las solicitudes de apoderados cuando otra cuenta con el mismo documento pidió al mismo estudiante (N-220); aviso **«El sistema se está iniciando»** con el botón «Iniciar el sistema» cuando la API está dormida (N-221) | `fase-16/w28-sesion-duplicados-y-arranque` (desde w27) | ✅ (PR pendiente; migraciones `20261203100000` y `20261203100100`, **antes** de fusionar) | Base v2.64 (registro de cambios) |
-| F16 (w29) | Advertencia en rojo y etiqueta en la bandeja para las solicitudes de quien no es madre, padre ni tutor (N-223); en celular, «Suspendidos hoy» a todo el ancho y «Datos técnicos» de la auditoría sin desborde | `fase-16/w29-avisos-y-celular` (desde w28) | ✅ (PR pendiente; solo frontend, sin migraciones) | Base v2.65 (registro de cambios) |
+| F16 (w27) | **Restauración de prueba** (C-10, N-226): respaldo de la nube restaurado en una pila local vacía y guía `docs/operacion/respaldo-y-restauracion.md` con lo que el respaldo no trae (tareas de `pg_cron`, secretos, historial de migraciones) | `fase-16/w27-restauracion-probada` (desde `main`) | 🔀 Fusionada (PR #58); solo documentación | Base v2.63 (registro de cambios) |
+| F16 (w28) | Tres cierres del piloto: la **sesión del personal** vence a las **ocho horas** de inactividad (N-227); etiqueta **«Posible duplicado»** en las solicitudes de apoderados cuando otra cuenta con el mismo documento pidió al mismo estudiante (N-220); aviso **«El sistema se está iniciando»** con el botón «Iniciar el sistema» cuando la API está dormida (N-221) | `fase-16/w28-sesion-duplicados-y-arranque` (desde w27) | 🔀 Fusionada (PR #59); migraciones `20261203100000` y `20261203100100` en la nube | Base v2.64 (registro de cambios) |
+| F16 (w29) | Advertencia en rojo y etiqueta en la bandeja para las solicitudes de quien no es madre, padre ni tutor (N-223); en celular, «Suspendidos hoy» a todo el ancho y «Datos técnicos» de la auditoría sin desborde | `fase-16/w29-avisos-y-celular` (desde w28) | 🔀 Fusionada (PR #60); solo frontend | Base v2.65 (registro de cambios) |
+| F16 (w30) | Prueba intermitente de la reconfirmación de la sesión al volver la red: la llamada asíncrona se espera con `waitFor`, no se supone | `fase-16/w30-prueba-intermitente` | 🔀 Fusionada (PR #61); solo pruebas | — |
+| F16 (w31) | Causa de la prueba intermitente de `ProveedorSesion`: el evento «volvió la red» llegaba antes de que el efecto registrara su oyente; ahora la prueba lo espera (más plazos de `waitFor`). Puesta al día de esta tabla y de la Base Maestra | `fase-16/w31-prueba-intermitente` | ✅ (PR pendiente; solo pruebas y documentación) | Base v2.66 (registro de cambios) |
 
 ## Cómo se actualiza
 
@@ -83,23 +84,27 @@ vuelto a comprobar desde el equipo de desarrollo.
 
 ## Lo que falta (para retomar en otro chat)
 
-Actualizado el 14-11-2026. Antes de empezar, leer `AGENTS.md` y `ESTADO_ACTUAL.md` (carpeta de
+Actualizado el 24-11-2026. Antes de empezar, leer `AGENTS.md` y `ESTADO_ACTUAL.md` (carpeta de
 trabajo, fuera del repositorio) y la [Base Maestra](../BASE_MAESTRA.md) vigente. Las fases nuevas
 parten de `main`.
 
 ### 1. Desarrollo
 
-- **Pendientes abiertos del piloto** (Base §18, sin implementar): **N-219** avisos al celular
-  para el personal; **N-220** marca de «posible duplicado» en las solicitudes; **N-221** botón
-  «Iniciar el sistema» cuando la API está dormida. El siguiente pendiente es **N-223**. De
-  N-218 quedó fuera, a propósito, la tarjeta de Inicio con «familias vinculadas».
+- **Pendientes abiertos del piloto** (Base §18): solo **N-219**, avisos al celular para el
+  personal (trabajo futuro). **N-220** (posible duplicado) y **N-221** (botón «Iniciar el
+  sistema») quedaron hechos en w28; **N-223** (autorización escrita) en w25. El siguiente
+  pendiente es **N-230** (N-228 y N-229: RNF-07 retirado y comprobaciones de la responsable, 29-11-2026). De N-218 quedó fuera, a propósito, la tarjeta de Inicio con «familias
+  vinculadas».
 - **Capturas de la ayuda y manual en PDF:** hay que regenerarlos; cambiaron Estudiantes (N-218),
   la campana (N-222) y los textos del correo (N-217).
 - **Manuales técnicos y mapa del código** (07 y 08-11-2026): por decisión de la responsable
   (14-11-2026) **no forman parte del repositorio**; son material de estudio y de entrega que ella
   mantiene fuera, en su equipo. Aquí quedan la Base, los ADR, las guías y la operación.
+- **w24 (instalador y manuales) no se sube:** decisión de la usuaria (18-11-2026); esa rama vive
+  solo en su PC, desde el `main` anterior (`b329678`).
 - **F16 — tercera revisión de la usuaria** (`docs/auditoria/2026-11-revision-usuaria-3.md`):
-  W1 a W22 hechas y fusionadas. Las observaciones nuevas siguen como W23, W24…
+  W1 a W22 hechas y fusionadas. Las peticiones posteriores del piloto están en las filas w23 a
+  w31 de la tabla.
 - **F14 — IA:** fusionada (PR #39). Mejoras posibles después: patrón «día de la semana»,
   parámetros editables desde la pantalla, una etapa supervisada con las revisiones (F14b).
 - **F5b, bloque 3** (estilo uniforme): el encabezado común de página se aplicó solo a las
@@ -124,8 +129,8 @@ parten de `main`.
   registro manual, cierre y relación diaria, con tiempos y fallos.
 - ~~Excel del reporte mensual impreso~~: validado por el monitor y el auxiliar; **Corte 2
   declarado el 18-11-2026** (N-225). De campo quedan la contingencia en papel y el respaldo.
-- **Respaldo operativo** (Base §12.3): `pg_dump` cifrado a cargo del CIST y una restauración de
-  prueba cronometrada.
+- **Respaldo operativo** (Base §12.3): la restauración de prueba está hecha (w27); queda el
+  `pg_dump` cifrado periódico a cargo del CIST.
 
 ### 3. Decisiones abiertas de la usuaria
 
@@ -135,7 +140,8 @@ parten de `main`.
 - N-201: confirmar el cierre de sesión sin red pendiente (se agregó derivado de RF-ACC-06).
 - «Quién autoriza» obligatorio en la permanencia; botón «Probarlo en este celular» para los
   avisos.
-- Aviso de privacidad (N-115): sigue en borrador y las familias del piloto ya lo aceptan;
-  revisarlo con la institución. Revisión de compañeros de los PR #3 a #7.
+- Aviso de privacidad (N-115): **aprobado por la Dirección el 18-11-2026** (versión
+  `2026-11-18`); los documentos de `Proteccion_de_datos/` siguen **sin revisión legal**.
+  Revisión de compañeros de los PR #3 a #7.
 - Límites de F4: anular una asignación registrada por error y asignaciones futuras al
   registrar un término (decidir solo si aparecen en el uso).

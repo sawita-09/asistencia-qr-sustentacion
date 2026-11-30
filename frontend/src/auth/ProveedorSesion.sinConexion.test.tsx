@@ -5,7 +5,7 @@
  */
 import { AuthRetryableFetchError } from '@supabase/supabase-js'
 import { act, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi, type MockInstance } from 'vitest'
 
 const avisos = vi.hoisted(() => ({ desactivarEsteDispositivo: vi.fn(async () => {}) }))
 vi.mock('../services/avisos', () => avisos)
@@ -109,12 +109,26 @@ function Estado() {
   )
 }
 
+let escuchas: MockInstance<typeof window.addEventListener>
+
 function montar() {
+  escuchas = vi.spyOn(window, 'addEventListener')
   return render(
     <ProveedorSesion>
       <Estado />
     </ProveedorSesion>,
   )
+}
+
+/**
+ * En modo sin conexión y ya escuchando la red (N-201). El oyente `online` y el intervalo de 30 s
+ * se registran en un efecto que React corre después de dibujar: con la máquina cargada, un evento
+ * enviado apenas aparece el texto llegaba antes que el oyente y se perdía (fallos intermitentes del
+ * 19-11 y el 29-11-2026; reproducido retrasando el registro).
+ */
+async function enModoSinConexion() {
+  expect(await screen.findByText('estado: sin_conexion')).toBeInTheDocument()
+  await vi.waitFor(() => expect(escuchas).toHaveBeenCalledWith('online', expect.any(Function)))
 }
 
 beforeEach(() => {
@@ -263,7 +277,7 @@ describe('al volver la red (N-201)', () => {
       .mockRejectedValueOnce(errorDeRed())
       .mockResolvedValueOnce(auxiliar())
     montar()
-    expect(await screen.findByText('estado: sin_conexion')).toBeInTheDocument()
+    await enModoSinConexion()
     act(() => {
       window.dispatchEvent(new Event('online'))
     })
@@ -278,7 +292,7 @@ describe('al volver la red (N-201)', () => {
       .mockRejectedValueOnce(errorDeRed())
       .mockRejectedValueOnce(sesionRechazada())
     montar()
-    expect(await screen.findByText('estado: sin_conexion')).toBeInTheDocument()
+    await enModoSinConexion()
     act(() => {
       window.dispatchEvent(new Event('online'))
     })
@@ -296,7 +310,7 @@ describe('al volver la red (N-201)', () => {
       .mockRejectedValueOnce(errorDeRed())
       .mockResolvedValueOnce(auxiliar())
     montar()
-    expect(await screen.findByText('estado: sin_conexion')).toBeInTheDocument()
+    await enModoSinConexion()
     act(() => {
       vi.advanceTimersByTime(29_000)
     })
@@ -312,7 +326,7 @@ describe('al volver la red (N-201)', () => {
     prepararAuth()
     vi.spyOn(servicioSesion, 'yo').mockRejectedValue(errorDeRed())
     montar()
-    expect(await screen.findByText('estado: sin_conexion')).toBeInTheDocument()
+    await enModoSinConexion()
     await act(async () => {
       capturado.alTerminarSesion?.(sesionRechazada())
     })
@@ -329,7 +343,7 @@ describe('al volver la red (N-201)', () => {
       .mockRejectedValueOnce(errorDeRed())
       .mockImplementationOnce(() => new Promise((listo) => (responder = listo)))
     montar()
-    expect(await screen.findByText('estado: sin_conexion')).toBeInTheDocument()
+    await enModoSinConexion()
     act(() => {
       window.dispatchEvent(new Event('online'))
     })
@@ -352,12 +366,14 @@ describe('al volver la red (N-201)', () => {
       .mockRejectedValueOnce(errorDeRed())
       .mockImplementationOnce(() => new Promise(() => {}))
     montar()
-    expect(await screen.findByText('estado: sin_conexion')).toBeInTheDocument()
+    await enModoSinConexion()
     await act(async () => {
       window.dispatchEvent(new Event('online'))
       window.dispatchEvent(new Event('online'))
     })
-    await vi.waitFor(() => expect(yo).toHaveBeenCalledTimes(2))
+    // El plazo por defecto de `waitFor` (1 s) se queda corto en la CI cuando la máquina está
+    // cargada: la confirmación consulta antes la sesión guardada y la llamada llega tarde.
+    await vi.waitFor(() => expect(yo).toHaveBeenCalledTimes(2), { timeout: 5_000 })
     // Y no llega una tercera: la segunda sigue en curso.
     await new Promise((resolver) => setTimeout(resolver, 50))
     expect(yo).toHaveBeenCalledTimes(2)
@@ -369,13 +385,13 @@ describe('al volver la red (N-201)', () => {
     prepararAuth()
     const yo = vi.spyOn(servicioSesion, 'yo').mockRejectedValue(errorDeRed())
     montar()
-    expect(await screen.findByText('estado: sin_conexion')).toBeInTheDocument()
+    await enModoSinConexion()
     await act(async () => {
       vi.advanceTimersByTime(30_000)
     })
     // La confirmación consulta antes la sesión guardada (asíncrono): en una máquina lenta la
     // llamada puede llegar después de `act` (falló así en la CI del 19-11-2026).
-    await vi.waitFor(() => expect(yo).toHaveBeenCalledTimes(2))
+    await vi.waitFor(() => expect(yo).toHaveBeenCalledTimes(2), { timeout: 5_000 })
     expect(screen.getByText('estado: sin_conexion')).toBeInTheDocument()
   })
 })
