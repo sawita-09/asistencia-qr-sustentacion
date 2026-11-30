@@ -1243,6 +1243,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-220 | **Marca de «posible duplicado» en las solicitudes de apoderados (observado el 12-11-2026 en el piloto; hecho el 18-11-2026; precisa RF-APO-03 y N-107):** una persona puede registrarse dos veces con correos distintos y dejar dos solicitudes del mismo estudiante. La bandeja muestra la etiqueta «Posible duplicado» y el detalle un aviso con enlace a la otra solicitud cuando **otra cuenta con el mismo documento** tiene una solicitud **pendiente o ya aprobada** del mismo estudiante. Solo se marca la solicitud pendiente y solo lo ve el personal que revisa: el registro no se bloquea ni revela si un documento ya tiene cuenta (N-99). Quien revisa aprueba la de la cuenta que confirmó su correo y rechaza la otra. Migración `20261203100100` (`app.vinculo_posible_duplicado`) |
 | N-221 | **Botón «Iniciar el sistema» cuando la API está dormida (propuesto el 12-11-2026; hecho el 18-11-2026; precisa §12.1 y §12.2):** las llamadas que pasan por el sitio no despiertan la API dormida, pero una visita directa del navegador sí. Cuando el sitio responde `api_no_disponible`, aparece arriba «El sistema se está iniciando» con el botón **«Iniciar el sistema»**, que abre en otra pestaña `/api/v1/iniciar-sistema`: el sitio responde con una redirección a la comprobación de salud de la API, sin exponer su dirección en el código del navegador. Mientras tanto la página pregunta cada 5 segundos (hasta 3 minutos) si la API ya responde y entonces ofrece «Recargar la página». No recarga sola, para no perder lo que la persona estaba escribiendo. El ping de 24 horas se mantiene |
 | N-228 | **Requisitos de rendimiento (decidido por la responsable el 29-11-2026, §8):** **RNF-07 se retira** del alcance: el ensayo de carga (5 comandos por segundo durante 10 minutos, unas 3.000 marcaciones) no se hará antes de la entrega por falta de tiempo; queda como trabajo futuro. Como referencia, el uso real del piloto fue de **27 ingresos en menos de 10 minutos** (≈ 0,05 por segundo) y toda la secundaria con cinco puestos llegaría a ≈ 2,5 por segundo. El identificador no se reutiliza. Comprobaciones de la responsable en producción (el plan gratuito, con el servidor despierto): **RNF-06**, unos **2 s** de la lectura al resultado con el carnet bien enfocado ante la cámara (observación en el piloto, sin muestras cronometradas); **RNF-08**, espera del servidor de **367 ms** en Estudiantes (20 filas) y **754 ms** en la Relación diaria, ninguna medición sobre 2 s (herramientas del navegador, pestaña Red); **RNF-09**, importar o exportar no frenó el escaneo |
+| N-229 | **Comprobaciones de campo de la responsable (29-11-2026, §8 y §16):** **RNF-13**, el sistema funcionó en Edge, Firefox y Brave en su laptop, en Android (su celular) y en un iPhone con Safari (otra persona), sin problemas; **RNF-12**, revisado por ella (uso con teclado y mensajes claros), sin una auditoría WCAG formal; **sin conexión** (F12b), el escáner funciona sin red. **RNF-11** queda **parcial**: la restauración está ensayada (N-226), pero el **respaldo diario no se implementó** ni se acordó con el CIST; mientras tanto el respaldo es manual (`docs/operacion/respaldo-y-restauracion.md`). No hay lector QR USB, así que E-15 sigue sin probar |
 
 **Abiertos**
 
@@ -1255,7 +1256,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-193 | **Datos de los estudiantes que ya no continúan (abierto el 29-10-2026):** la limpieza de un año (N-191) conserva la identidad de todos los estudiantes. Qué hacer con los datos personales de quienes ya no tienen asignación vigente ni la tendrán (retirados, trasladados, egresados) lo decide la institución al ratificar la política de conservación (N-09) | Se conservan |
 | N-219 | **Avisos al celular para el personal (pedido por la responsable el 12-11-2026; amplía RF-NOT-01 y N-210):** hoy una solicitud nueva de apoderado avisa al administrador, al auxiliar y a la tutora del aula solo **dentro del sistema** (campana y contador del menú, que se actualizan cada minuto con la pestaña abierta); el aviso al celular con el sistema cerrado existe solo para las familias. Propuesta, **sin implementar**: que el personal pueda activar en su dispositivo los avisos al celular, empezando por «nueva solicitud de apoderado», reutilizando el envío que ya usan las familias. Requiere migración, API, pantalla y pruebas. Límites conocidos: en iPhone solo llegan con el sistema instalado en la pantalla de inicio y algunos navegadores los traen apagados. | Se acuerdan dos momentos al día para revisar la bandeja (por ejemplo, mediodía y 18:00) y se informa a las familias que la aprobación puede tardar hasta cinco días hábiles. |
 
-Los pendientes nuevos se registran aquí con el siguiente número (N-229…).
+Los pendientes nuevos se registran aquí con el siguiente número (N-230…).
 
 ## 19. Riesgos vigentes
 
@@ -1281,8 +1282,11 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-229…).
 - **N-228 (decisión de la responsable):** se retira **RNF-07** (ensayo de carga) por falta de
   tiempo antes de la entrega; queda como trabajo futuro. Se anotan sus comprobaciones de
   RNF-06 (unos 2 s por lectura), RNF-08 (367 ms y 754 ms de espera del servidor, bajo 2 s) y
-  RNF-09 (importar o exportar no frena el escaneo). Queda abierto **N-219**. Siguiente
-  pendiente: **N-229**.
+  RNF-09 (importar o exportar no frena el escaneo).
+- **N-229:** comprobaciones de campo de la responsable: RNF-13 (Edge, Firefox, Brave, Android e
+  iPhone), RNF-12 (revisión propia, sin auditoría WCAG formal) y el modo sin conexión. RNF-11
+  queda parcial: restauración ensayada, sin respaldo diario. Queda abierto **N-219**. Siguiente
+  pendiente: **N-230**.
 
 ### v2.66 — 24 de noviembre de 2026
 
