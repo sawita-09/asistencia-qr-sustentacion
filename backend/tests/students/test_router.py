@@ -469,3 +469,86 @@ def test_sin_asignacion_exige_el_anio_y_una_situacion_valida_sin_llamar(
     assert sin_anio.status_code == 422
     assert mala.status_code == 422
     assert supabase.llamadas == []
+
+
+CONTEO_MES = {
+    "puntuales": 10,
+    "tardanzas": 1,
+    "tardanzas_justificadas": 0,
+    "faltas": 1,
+    "justificadas": 0,
+    "pendientes": 0,
+    "porcentaje": 91.7,
+}
+
+
+def test_calendario_del_mes_reenvia_el_mes_y_admite_otra_aula(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    supabase.respuestas["estudiante_mes"] = {
+        "estudiante": {
+            "id": ESTUDIANTE_ID,
+            "codigo": "EST-000001",
+            "apellidos": "Quispe Rojas",
+            "nombres": "Ana",
+        },
+        "aula": "1.º A",
+        "anio": {"anio": 2026, "inicio": "2026-01-02", "fin": "2026-12-30"},
+        "mes": "2026-11-01",
+        "dias": [
+            {
+                "fecha": "2026-11-02",
+                "estado": "PUNTUAL",
+                "cierre_pendiente": False,
+                "hora_ingreso": "07:40",
+                "hora_salida": "13:30",
+                "justificacion": None,
+                "movimientos": [{"tipo": "SALIDA_TEMPORAL", "hora": "10:00"}],
+            },
+            # N-230: un día en un aula que no es de la tutoría del docente, sin detalle.
+            {"fecha": "2026-11-03", "estado": "OTRA_AULA"},
+        ],
+        "resumen_mes": CONTEO_MES,
+        "resumen_anio": CONTEO_MES,
+    }
+    con_mes = cliente.get(
+        f"/api/v1/estudiantes/{ESTUDIANTE_ID}/mes?mes=2026-11-01", headers=CABECERAS
+    )
+    sin_mes = cliente.get(f"/api/v1/estudiantes/{ESTUDIANTE_ID}/mes", headers=CABECERAS)
+    assert con_mes.status_code == 200
+    assert con_mes.json()["dias"][1] == {
+        "fecha": "2026-11-03",
+        "estado": "OTRA_AULA",
+        "cierre_pendiente": None,
+        "hora_ingreso": None,
+        "hora_salida": None,
+        "justificacion": None,
+        "movimientos": [],
+    }
+    assert supabase.llamadas[0][0] == "estudiante_mes"
+    assert supabase.llamadas[0][1] == {"p_estudiante_id": ESTUDIANTE_ID, "p_mes": "2026-11-01"}
+    assert sin_mes.status_code == 200
+    assert supabase.llamadas[1][1] == {"p_estudiante_id": ESTUDIANTE_ID, "p_mes": None}
+
+
+def test_calendario_del_mes_rechaza_una_fecha_invalida_sin_llamar(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    respuesta = cliente.get(
+        f"/api/v1/estudiantes/{ESTUDIANTE_ID}/mes?mes=noviembre", headers=CABECERAS
+    )
+    assert respuesta.status_code == 422
+    assert supabase.llamadas == []
+
+
+def test_calendario_del_mes_conserva_el_permiso_denegado_del_docente_de_curso(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    supabase.respuestas["estudiante_mes"] = ApiError(
+        403,
+        "permiso_denegado",
+        "El calendario de asistencia lo ve el tutor del aula del estudiante.",
+    )
+    respuesta = cliente.get(f"/api/v1/estudiantes/{ESTUDIANTE_ID}/mes", headers=CABECERAS)
+    assert respuesta.status_code == 403
+    assert respuesta.json()["error"]["codigo"] == "permiso_denegado"

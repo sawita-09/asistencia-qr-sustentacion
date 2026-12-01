@@ -48,6 +48,7 @@ import { PanelJustificaciones } from '../correcciones/PanelJustificaciones'
 import { PanelSuspensiones } from '../correcciones/PanelSuspensiones'
 import { estadoSuspension } from '../correcciones/reglas'
 import { AsistenciaEstudiante } from './AsistenciaEstudiante'
+import { CalendarioEstudiante } from './CalendarioEstudiante'
 import { textoAula } from './aula'
 
 type Accion =
@@ -103,6 +104,10 @@ export function FichaEstudiantePage() {
     null
 
   const vigente = estudiante.asignaciones?.find((a) => a.vigente) ?? null
+  // La tutora de su aula, también antes del primer día: vale el aula próxima (N-215).
+  const esSuTutora =
+    !gestiona &&
+    (tutorias?.includes((estudiante.aula ?? estudiante.proxima_aula)?.id ?? '') ?? false)
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-5">
@@ -160,8 +165,10 @@ export function FichaEstudiantePage() {
 
       {vigente ? <AsistenciaEstudiante estudianteId={estudiante.id} asignacion={vigente} /> : null}
 
-      {/* La tutora, también antes del primer día: vale el aula próxima (N-215). */}
-      {!gestiona && tutorias?.includes((estudiante.aula ?? estudiante.proxima_aula)?.id ?? '') ? (
+      {/* N-230: el docente de curso no lo ve. */}
+      {gestiona || esSuTutora ? <CalendarioEstudiante estudianteId={estudiante.id} /> : null}
+
+      {esSuTutora ? (
         <SeccionApoderados estudianteId={estudiante.id} estudianteNombres={estudiante.nombres} />
       ) : null}
 
