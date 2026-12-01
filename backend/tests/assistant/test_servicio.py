@@ -1,0 +1,354 @@
+"""El asistente completo con un modelo y consultas simulados (Base §6.17). Datos ficticios."""
+
+from datetime import date
+from typing import Any
+from uuid import UUID
+
+from app.core.errors import ApiError
+from app.modules.assistant.filtro import EstudianteNombre, IndiceNombres
+from app.modules.assistant.intenciones import Interpretacion
+from app.modules.assistant.modelo import ModeloNoDisponibleError
+from app.modules.assistant.servicio import Alcance, Asistente, AulaVisible, Contexto
+from app.modules.attendance.schemas import RelacionDiaria
+from app.modules.corrections.schemas import PaginaJustificaciones
+from app.modules.reports.schemas import Estadisticas
+from app.modules.students.schemas import MesEstudiante
+
+HOY = date(2026, 12, 1)
+A5A = AulaVisible(UUID(int=51), 5, "A", "5.º A")
+A5B = AulaVisible(UUID(int=52), 5, "B", "5.º B")
+A4B = AulaVisible(UUID(int=42), 4, "B", "4.º B")
+ANA = EstudianteNombre(UUID(int=1), "Quispe Rojas", "Ana Lucía")
+LUIS = EstudianteNombre(UUID(int=2), "Mamani Flores", "Luis")
+JUAN = EstudianteNombre(UUID(int=3), "García Torres", "Juan")
+ROSA = EstudianteNombre(UUID(int=4), "García Paz", "Rosa")
+TODOS = [ANA, LUIS, JUAN, ROSA]
+
+
+def contexto(roles: set[str] | None = None, visibles: set[UUID] | None = None) -> Contexto:
+    return Contexto(
+        hoy=HOY,
+        indice=IndiceNombres(TODOS),
+        visibles=frozenset(visibles) if visibles is not None else None,
+        nombres={e.id: f"{e.apellidos}, {e.nombres}" for e in TODOS},
+        aulas=(A5A, A5B, A4B),
+        roles=frozenset(roles or {"AUXILIAR"}),
+    )
+
+
+class ModeloFalso:
+    def __init__(self, respuesta: dict[str, Any] | None = None, caido: bool = False) -> None:
+        self.respuesta = respuesta
+        self.caido = caido
+        self.frases: list[str] = []
+
+    async def interpretar(self, frase: str) -> Interpretacion | None:
+        self.frases.append(frase)
+        if self.caido:
+            raise ModeloNoDisponibleError("HTTP 429")
+        return Interpretacion.model_validate(self.respuesta) if self.respuesta else None
+
+
+def _fila(
+    e: EstudianteNombre, aula: AulaVisible, estado: str, hora: str | None = None
+) -> dict[str, Any]:
+    return {
+        "estudiante_id": str(e.id),
+        "codigo": f"EST-{e.id.int:06d}",
+        "apellidos": e.apellidos,
+        "nombres": e.nombres,
+        "documento": None,
+        "aula_id": str(aula.id),
+        "aula": aula.nombre,
+        "grado": aula.grado,
+        "seccion": aula.seccion,
+        "estado": estado,
+        "origen": None,
+        "ingreso": {"hora": hora} if hora else None,
+        "salida": None,
+    }
+
+
+def _conteo(faltas: int, **otros: Any) -> dict[str, Any]:
+    return {
+        "puntuales": 10,
+        "tardanzas": 1,
+        "tardanzas_justificadas": 0,
+        "faltas": faltas,
+        "justificadas": 0,
+        "pendientes": 0,
+        "porcentaje": 90.0,
+        **otros,
+    }
+
+
+class ConsultasFalsas:
+    def __init__(self, prohibido: bool = False) -> None:
+        self.llamadas: list[tuple[Any, ...]] = []
+        self.prohibido = prohibido
+
+    def _revisar(self) -> None:
+        if self.prohibido:
+            raise ApiError(
+                403, "permiso_denegado", "El docente solo consulta la asistencia de hoy."
+            )
+
+    async def relacion(
+        self, fecha: date, aula_id: UUID | None, grado: int | None
+    ) -> RelacionDiaria:
+        self.llamadas.append(("relacion", fecha, aula_id, grado))
+        self._revisar()
+        return RelacionDiaria.model_validate(
+            {
+                "fecha": fecha,
+                "generado_en": "2026-12-01T13:00:00Z",
+                "aulas": [
+                    {
+                        "aula_id": str(a.id),
+                        "aula": a.nombre,
+                        "grado": a.grado,
+                        "seccion": a.seccion,
+                        "lectivo": True,
+                        "cerrada": a is not A5A,
+                    }
+                    for a in (A5A, A4B)
+                ],
+                "filas": [
+                    _fila(ANA, A5A, "FALTA"),
+                    _fila(LUIS, A5A, "SIN_INGRESO"),
+                    _fila(JUAN, A4B, "TARDANZA", "07:52:10"),
+                    _fila(ROSA, A4B, "FALTA"),
+                ],
+            }
+        )
+
+    async def estadisticas(
+        self, desde: date, hasta: date, alcance: Alcance, aula_id: UUID | None, grado: int | None
+    ) -> Estadisticas:
+        self.llamadas.append(("estadisticas", desde, hasta, alcance, aula_id, grado))
+        self._revisar()
+        return Estadisticas.model_validate(
+            {
+                "desde": desde,
+                "hasta": hasta,
+                "alcance": alcance,
+                "total": _conteo(7),
+                "grados": [{**_conteo(4), "grado": 4}, {**_conteo(3), "grado": 5}],
+                "aulas": [
+                    {**_conteo(1, porcentaje=97.0), "aula_id": str(A5A.id), "aula": "5.º A"},
+                    {**_conteo(6, porcentaje=80.0), "aula_id": str(A4B.id), "aula": "4.º B"},
+                ],
+                "estudiantes": None,
+            }
+        )
+
+    async def estudiante_mes(self, estudiante_id: UUID, mes: date) -> MesEstudiante:
+        self.llamadas.append(("estudiante_mes", estudiante_id, mes))
+        self._revisar()
+        return MesEstudiante.model_validate(
+            {
+                "estudiante": {
+                    "id": str(ANA.id),
+                    "codigo": "EST-000001",
+                    "apellidos": ANA.apellidos,
+                    "nombres": ANA.nombres,
+                },
+                "aula": "5.º A",
+                "anio": {"anio": 2026, "inicio": "2026-03-02", "fin": "2026-12-18"},
+                "mes": mes,
+                "dias": [
+                    {"fecha": "2026-11-26", "estado": "FALTA"},
+                    {"fecha": "2026-12-01", "estado": "PUNTUAL", "hora_ingreso": "07:31:05"},
+                ],
+                "resumen_mes": _conteo(2, tardanzas=3),
+                "resumen_anio": _conteo(5),
+            }
+        )
+
+    async def justificaciones(
+        self, desde: date, hasta: date, aula_id: UUID | None
+    ) -> PaginaJustificaciones:
+        self.llamadas.append(("justificaciones", desde, hasta, aula_id))
+        return PaginaJustificaciones.model_validate(
+            {"total": 0, "limite": 50, "desplazamiento": 0, "filas": []}
+        )
+
+
+async def preguntar(
+    frase: str,
+    respuesta: dict[str, Any] | None,
+    consultas: ConsultasFalsas | None = None,
+    **opciones: Any,
+) -> tuple[Any, ModeloFalso, ConsultasFalsas]:
+    modelo = ModeloFalso(respuesta)
+    consultas = consultas or ConsultasFalsas()
+    estudiante_id = opciones.pop("estudiante_id", None)
+    resultado = await Asistente(modelo).responder(
+        frase, contexto(**opciones), consultas, estudiante_id=estudiante_id
+    )
+    return resultado, modelo, consultas
+
+
+async def test_cuantos_faltaron_hoy_por_grado_y_avisa_lo_no_cerrado() -> None:
+    r, _, consultas = await preguntar(
+        "Cuantos alumnos faltaron hoy?", {"intencion": "faltas_cuantas", "cuando": "hoy"}
+    )
+    assert consultas.llamadas == [("relacion", HOY, None, None)]
+    assert r.texto.startswith("Secundaria, hoy, martes 1 de diciembre: 2 faltas.")
+    assert "1 sin registro" in r.texto
+    assert r.lineas == ["4.º: 1", "5.º: 1"]
+    assert r.atajos[0].ruta == "/asistencia/relacion"
+
+
+async def test_quienes_faltaron_en_un_aula_con_atajos_para_justificar() -> None:
+    r, _, consultas = await preguntar(
+        "q alumnos faltaron en el 4B ayer",
+        {"intencion": "faltas_quienes", "cuando": "ayer", "aula": "4B"},
+    )
+    assert consultas.llamadas == [("relacion", date(2026, 11, 30), A4B.id, None)]
+    assert "García Paz, Rosa — 4.º B" in r.lineas
+    rutas = [a.ruta for a in r.atajos]
+    assert f"/asistencia/correccion?estudiante={ROSA.id}&fecha=2026-11-30" in rutas
+
+
+async def test_el_docente_no_ve_atajos_para_corregir() -> None:
+    r, _, _ = await preguntar(
+        "quienes faltaron hoy", {"intencion": "faltas_quienes"}, roles={"DOCENTE"}
+    )
+    assert all("correccion" not in a.ruta for a in r.atajos)
+
+
+async def test_tardanzas_con_la_hora() -> None:
+    r, _, _ = await preguntar("quienes llegaron tarde hoy", {"intencion": "tardanzas_quienes"})
+    assert r.lineas == ["García Torres, Juan — 4.º B — 07:52"]
+
+
+async def test_el_nombre_no_sale_y_se_reconoce_al_estudiante() -> None:
+    r, modelo, consultas = await preguntar(
+        "Se encuentra ana quipse en el colegio?", {"intencion": "estudiante_dia"}
+    )
+    assert modelo.frases == ["Se encuentra [ESTUDIANTE] en el colegio?"]
+    assert consultas.llamadas == [("estudiante_mes", ANA.id, date(2026, 12, 1))]
+    assert (
+        r.texto
+        == "Quispe Rojas, Ana Lucía, hoy, martes 1 de diciembre: puntual, llegó a las 07:31."
+    )
+
+
+async def test_falta_de_un_dia_pasado_con_atajo_para_justificar() -> None:
+    r, _, _ = await preguntar(
+        "quiero justificar la falta del jueves de Ana Quispe",
+        {"intencion": "estudiante_dia", "cuando": "dia:jueves"},
+    )
+    assert r.texto.endswith("jueves 26 de noviembre: falta.")
+    assert r.atajos[0].ruta == f"/asistencia/correccion?estudiante={ANA.id}&fecha=2026-11-26"
+
+
+async def test_dos_estudiantes_con_el_mismo_apellido_pide_elegir() -> None:
+    r, _, consultas = await preguntar("garcia vino hoy?", {"intencion": "estudiante_dia"})
+    assert r.tipo == "elegir_estudiante"
+    assert {c.id for c in r.candidatos} == {JUAN.id, ROSA.id}
+    assert consultas.llamadas == []
+
+
+async def test_con_el_estudiante_elegido_responde() -> None:
+    r, _, consultas = await preguntar(
+        "garcia vino hoy?", {"intencion": "estudiante_dia"}, estudiante_id=ANA.id
+    )
+    assert r.tipo == "respuesta"
+    assert consultas.llamadas[0][1] == ANA.id
+
+
+async def test_no_responde_sobre_un_estudiante_que_no_puede_ver() -> None:
+    r, modelo, consultas = await preguntar(
+        "Ana Quispe vino?", {"intencion": "estudiante_dia"}, visibles={LUIS.id}
+    )
+    assert modelo.frases == ["[ESTUDIANTE] vino?"]  # el nombre tampoco sale
+    assert r.tipo == "elegir_estudiante"
+    assert "No encontré a ese estudiante" in r.texto
+    assert consultas.llamadas == []
+    r, _, _ = await preguntar(
+        "vino hoy?", {"intencion": "estudiante_dia"}, visibles={LUIS.id}, estudiante_id=ANA.id
+    )
+    assert r.tipo == "sin_permiso"
+
+
+async def test_faltas_del_mes_de_un_estudiante() -> None:
+    r, _, _ = await preguntar(
+        "cuantas faltas tiene Ana este mes",
+        {"intencion": "estudiante_mes", "cuando": "este_mes", "indicador": "faltas"},
+    )
+    assert r.texto == "Quispe Rojas, Ana Lucía, diciembre, hasta hoy: 2 faltas sin justificar."
+    assert r.atajos[0].ruta == f"/estudiantes/{ANA.id}"
+
+
+async def test_que_aula_falto_mas_ordena_las_aulas() -> None:
+    r, _, consultas = await preguntar(
+        "que aula falto mas esta semana", {"intencion": "estadisticas", "cuando": "esta_semana"}
+    )
+    assert consultas.llamadas == [
+        ("estadisticas", date(2026, 11, 30), HOY, "SECUNDARIA", None, None)
+    ]
+    assert r.lineas[0].startswith("4.º B: 6 faltas")
+
+
+async def test_un_aula_que_no_es_suya() -> None:
+    r, _, consultas = await preguntar(
+        "cuantos faltaron en 3C", {"intencion": "faltas_cuantas", "aula": "3C"}
+    )
+    assert r.texto == "No encontré el aula 3.º C entre las tuyas."
+    assert consultas.llamadas == []
+
+
+async def test_el_permiso_lo_decide_la_base() -> None:
+    r, _, _ = await preguntar(
+        "faltas de ayer",
+        {"intencion": "faltas_cuantas", "cuando": "ayer"},
+        consultas=ConsultasFalsas(prohibido=True),
+        roles={"DOCENTE"},
+    )
+    assert r.tipo == "sin_permiso"
+    assert "solo consulta la asistencia de hoy" in r.texto
+
+
+async def test_ayuda_lleva_al_capitulo() -> None:
+    r, _, consultas = await preguntar(
+        "que hago si se va el internet", {"intencion": "ayuda", "tema": "sin_internet"}
+    )
+    assert r.atajos[0].ruta == "/ayuda/escaner"
+    assert consultas.llamadas == []
+
+
+async def test_no_permitida_y_no_entendida() -> None:
+    r, _, consultas = await preguntar("que notas tiene Ana", {"intencion": "no_permitida"})
+    assert r.tipo == "no_permitida"
+    r, _, _ = await preguntar("jajaja", None)
+    assert r.tipo == "no_entendida"
+    assert r.sugerencias
+    assert consultas.llamadas == []
+
+
+async def test_sin_servicio_ofrece_botones() -> None:
+    modelo = ModeloFalso(caido=True)
+    r = await Asistente(modelo).responder("cuantos faltaron", contexto(), ConsultasFalsas())
+    assert r.tipo == "sin_servicio"
+    assert r.sugerencias
+    r = await Asistente(None).responder("cuantos faltaron", contexto(), ConsultasFalsas())
+    assert r.tipo == "sin_servicio"
+
+
+async def test_la_misma_frase_no_se_envia_dos_veces() -> None:
+    modelo = ModeloFalso({"intencion": "alertas"})
+    asistente = Asistente(modelo)
+    for frase in ("hay alertas nuevas", "Hay  alertas nuevas"):
+        r = await asistente.responder(frase, contexto(), ConsultasFalsas())
+        assert r.atajos[0].ruta == "/asistencia/alertas"
+    assert modelo.frases == ["hay alertas nuevas"]
+
+
+async def test_una_fecha_que_no_existe() -> None:
+    r, _, consultas = await preguntar(
+        "faltas del 31 de febrero", {"intencion": "faltas_cuantas", "cuando": "fecha:31-2"}
+    )
+    assert r.texto == "El 31 de febrero no existe."
+    assert consultas.llamadas == []

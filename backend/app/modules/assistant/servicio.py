@@ -1,0 +1,597 @@
+"""El asistente de consultas (Base §6.17; ADR-18): frase → filtro → modelo → consulta → respuesta.
+
+1. El filtro tapa nombres y documentos dentro del sistema (filtro.py).
+2. El modelo solo clasifica la frase filtrada (modelo.py); lo que no valida es «no entendí».
+3. Las fechas las calcula el backend con la fecha escolar (fechas.py).
+4. Los datos salen de las RPC de lectura que ya existen, con el JWT de la persona: los permisos
+   los decide PostgreSQL (ADR-03, ADR-04). Un 403 se explica, no se esquiva.
+5. La respuesta la arma una plantilla; los atajos llevan a la pantalla y la persona guarda.
+"""
+
+import time
+from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import date
+from typing import Literal, Protocol
+from urllib.parse import urlencode
+from uuid import UUID
+
+from app.core.errors import ApiError
+from app.modules.assistant.fechas import FechaInvalidaError, Periodo, fecha_larga, resolver
+from app.modules.assistant.filtro import FraseFiltrada, IndiceNombres, filtrar
+from app.modules.assistant.intenciones import Indicador, Intencion, Interpretacion, TemaAyuda
+from app.modules.assistant.modelo import Interprete, ModeloNoDisponibleError
+from app.modules.assistant.respuestas import Atajo, Candidato, Respuesta
+from app.modules.attendance.schemas import FilaRelacion, RelacionDiaria
+from app.modules.corrections.schemas import PaginaJustificaciones
+from app.modules.reports.schemas import Conteo, Estadisticas
+from app.modules.students.schemas import MesEstudiante
+
+Alcance = Literal["AULA", "GRADO", "SECUNDARIA"]
+ROLES_QUE_CORRIGEN = frozenset({"ADMIN", "AUXILIAR"})
+MAX_LINEAS = 30
+
+
+@dataclass(frozen=True)
+class AulaVisible:
+    id: UUID
+    grado: int
+    seccion: str
+    nombre: str
+
+
+@dataclass(frozen=True)
+class Contexto:
+    """Lo que el sistema sabe de quien pregunta; lo da la base (F17-B2), nunca el modelo."""
+
+    hoy: date
+    indice: IndiceNombres
+    """Nombres de TODOS los estudiantes, para taparlos (RF-ASE-02)."""
+    visibles: frozenset[UUID] | None
+    """Estudiantes que la persona puede ver (None: todos)."""
+    nombres: dict[UUID, str]
+    """Cómo mostrar a cada estudiante visible al pedir que se elija («Rojas, Ana — 5.º A»)."""
+    aulas: tuple[AulaVisible, ...]
+    roles: frozenset[str]
+
+
+class Consultas(Protocol):
+    """Las RPC de lectura que ya existen, llamadas con el JWT de la persona."""
+
+    async def estadisticas(
+        self, desde: date, hasta: date, alcance: Alcance, aula_id: UUID | None, grado: int | None
+    ) -> Estadisticas: ...
+
+    async def relacion(
+        self, fecha: date, aula_id: UUID | None, grado: int | None
+    ) -> RelacionDiaria: ...
+
+    async def estudiante_mes(self, estudiante_id: UUID, mes: date) -> MesEstudiante: ...
+
+    async def justificaciones(
+        self, desde: date, hasta: date, aula_id: UUID | None
+    ) -> PaginaJustificaciones: ...
+
+
+SOBRE_UN_ESTUDIANTE = frozenset(
+    {Intencion.ESTUDIANTE_MES, Intencion.ESTUDIANTE_DIA, Intencion.ESTUDIANTE_SITUACION}
+)
+
+# Capítulo de la ayuda para cada tema (frontend/src/ayuda/capitulos).
+CAPITULOS: dict[TemaAyuda, tuple[str, str]] = {
+    TemaAyuda.JUSTIFICAR: ("justificaciones", "Justificaciones"),
+    TemaAyuda.CORREGIR: ("corregir-asistencia", "Corregir asistencia"),
+    TemaAyuda.REGISTRO_MANUAL: ("registro-manual", "Registro manual"),
+    TemaAyuda.SIN_INTERNET: ("escaner", "Escáner (también sin conexión)"),
+    TemaAyuda.CODIGOS: ("reporte-mensual", "Reporte mensual (qué significa cada letra)"),
+    TemaAyuda.CARNETS: ("carnets", "Carnets"),
+    TemaAyuda.APODERADOS: ("solicitudes-apoderados", "Solicitudes de apoderados"),
+    TemaAyuda.CIERRE: ("cierre-dia", "Cierre del día"),
+    TemaAyuda.IMPORTAR: ("importar-nominas", "Importar nóminas"),
+}
+
+# Intenciones que, por ahora, se responden llevando a su pantalla (los datos llegan en F17-B2).
+PANTALLAS: dict[Intencion, tuple[str, str]] = {
+    Intencion.RANKING_FALTAS: ("Estadísticas", "/reportes/estadisticas"),
+    Intencion.ALERTAS: ("Alertas de asistencia", "/asistencia/alertas"),
+    Intencion.SALIDAS_FUERA: ("Movimientos", "/asistencia/movimientos"),
+    Intencion.CIERRES_PENDIENTES: ("Cierre del día", "/asistencia/cierre"),
+    Intencion.CASOS_REVISION: ("Casos en revisión", "/asistencia/casos"),
+    Intencion.SOLICITUDES_FAMILIA: ("Solicitudes de apoderados", "/apoderados/solicitudes"),
+    Intencion.SIN_AULA: ("Estudiantes sin aula", "/estudiantes/sin-aula"),
+    Intencion.CALENDARIO: ("Calendario", "/organizacion/calendario"),
+    Intencion.HORARIO: ("Horarios", "/organizacion/horarios"),
+    Intencion.REPORTE_MENSUAL: ("Reporte mensual", "/reportes/mensual"),
+}
+
+ESTADO_DIA = {
+    "PUNTUAL": "puntual",
+    "TARDANZA": "tardanza",
+    "TARDANZA_JUSTIFICADA": "tardanza justificada",
+    "FALTA": "falta",
+    "JUSTIFICADA": "falta justificada",
+    "ASISTIO": "asistió (sin hora registrada)",
+    "SIN_REGISTRO": "todavía sin registro",
+    "SIN_CLASES": "no hubo clases",
+    "SIN_AULA": "no tenía aula asignada",
+    "FUTURO": "ese día todavía no llega",
+    "OTRA_AULA": "estaba en otra aula",
+}
+
+NO_PERMITIDA = (
+    "No puedo responder eso. El sistema no guarda notas, conducta ni causas de las faltas, y los "
+    "datos personales se consultan en la ficha, si tienes permiso."
+)
+NO_ENTENDIDA = (
+    "No entendí la pregunta. Puedo ayudarte con faltas, tardanzas y justificaciones (de un "
+    "estudiante, un aula o la secundaria), alertas, cierres y cómo usar el sistema."
+)
+SIN_SERVICIO = (
+    "El asistente no está disponible en este momento. Puedes usar estas preguntas frecuentes o "
+    "abrir la pantalla directamente."
+)
+
+
+class Asistente:
+    def __init__(self, interprete: Interprete | None, memoria_segundos: float = 600) -> None:
+        self._interprete = interprete
+        self._memoria: dict[str, tuple[float, Interpretacion | None]] = {}
+        self._memoria_segundos = memoria_segundos
+
+    async def _interpretar(self, frase: FraseFiltrada) -> Interpretacion | None:
+        """La misma frase filtrada no se vuelve a enviar durante un rato (RF-ASE-08)."""
+        if self._interprete is None:
+            raise ModeloNoDisponibleError("sin configuración")
+        clave = " ".join(frase.texto.lower().split())
+        guardada = self._memoria.get(clave)
+        if guardada and time.monotonic() - guardada[0] < self._memoria_segundos:
+            return guardada[1]
+        interpretacion = await self._interprete.interpretar(frase.texto)
+        if len(self._memoria) > 500:
+            self._memoria.clear()
+        self._memoria[clave] = (time.monotonic(), interpretacion)
+        return interpretacion
+
+    async def responder(
+        self,
+        frase: str,
+        contexto: Contexto,
+        consultas: Consultas,
+        estudiante_id: UUID | None = None,
+    ) -> Respuesta:
+        filtrada = filtrar(frase, contexto.indice, contexto.visibles)
+        try:
+            interpretacion = await self._interpretar(filtrada)
+        except ModeloNoDisponibleError:
+            return Respuesta(tipo="sin_servicio", texto=SIN_SERVICIO)
+        if interpretacion is None or interpretacion.intencion is Intencion.NO_ENTENDIDA:
+            return Respuesta(tipo="no_entendida", texto=NO_ENTENDIDA)
+        intencion = interpretacion.intencion
+        if intencion is Intencion.NO_PERMITIDA:
+            return Respuesta(tipo="no_permitida", intencion=intencion, texto=NO_PERMITIDA)
+        if intencion is Intencion.AYUDA:
+            return _ayuda(interpretacion)
+
+        elegido: UUID | None = None
+        if intencion in SOBRE_UN_ESTUDIANTE:
+            elegido, pedir = _estudiante(intencion, filtrada, contexto, estudiante_id)
+            if pedir is not None:
+                return pedir
+        try:
+            periodo = resolver(
+                interpretacion.cuando,
+                contexto.hoy,
+                futuro=intencion in (Intencion.CALENDARIO, Intencion.HORARIO),
+            )
+        except FechaInvalidaError as error:
+            return Respuesta(tipo="respuesta", intencion=intencion, texto=str(error))
+        aula = _aula(interpretacion.aula, contexto.aulas)
+        if interpretacion.aula and aula is None:
+            return Respuesta(
+                tipo="respuesta",
+                intencion=intencion,
+                texto=f"No encontré el aula {_nombre_aula(interpretacion.aula)} entre las tuyas.",
+            )
+        try:
+            return await _consultar(
+                intencion, interpretacion, periodo, aula, elegido, contexto, consultas
+            )
+        except ApiError as error:
+            if error.status_code == 403:
+                return Respuesta(
+                    tipo="sin_permiso",
+                    intencion=intencion,
+                    texto=f"Tu rol no permite esa consulta. {error.mensaje}",
+                )
+            if error.status_code in (404, 409, 422):
+                return Respuesta(tipo="respuesta", intencion=intencion, texto=error.mensaje)
+            raise
+
+
+def _ayuda(interpretacion: Interpretacion) -> Respuesta:
+    capitulo = CAPITULOS.get(interpretacion.tema) if interpretacion.tema else None
+    if capitulo is None:
+        return Respuesta(
+            tipo="respuesta",
+            intencion=Intencion.AYUDA,
+            texto="Busca el tema en la ayuda del sistema.",
+            atajos=[Atajo(texto="Abrir la ayuda", ruta="/ayuda")],
+        )
+    identificador, titulo = capitulo
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.AYUDA,
+        texto=f"Está explicado paso a paso en la ayuda: «{titulo}».",
+        atajos=[Atajo(texto=f"Abrir «{titulo}»", ruta=f"/ayuda/{identificador}")],
+    )
+
+
+def _estudiante(
+    intencion: Intencion,
+    filtrada: FraseFiltrada,
+    contexto: Contexto,
+    estudiante_id: UUID | None,
+) -> tuple[UUID | None, Respuesta | None]:
+    """El estudiante de la pregunta: el elegido en pantalla o el reconocido en la frase."""
+    if estudiante_id is not None:
+        if contexto.visibles is not None and estudiante_id not in contexto.visibles:
+            return None, Respuesta(
+                tipo="sin_permiso",
+                intencion=intencion,
+                texto="No puedes consultar a ese estudiante.",
+            )
+        return estudiante_id, None
+    if len(filtrada.candidatos) == 1:
+        return filtrada.candidatos[0], None
+    if len(filtrada.candidatos) > 1:
+        return None, Respuesta(
+            tipo="elegir_estudiante",
+            intencion=intencion,
+            texto="Hay más de un estudiante con ese nombre. ¿Cuál es?",
+            candidatos=[
+                Candidato(id=i, nombre=contexto.nombres.get(i, "Estudiante"))
+                for i in filtrada.candidatos
+            ],
+        )
+    texto = (
+        "No encontré a ese estudiante entre los que puedes ver. Revisa el nombre o búscalo."
+        if filtrada.menciona_estudiante
+        else "¿De qué estudiante? Búscalo por su nombre."
+    )
+    return None, Respuesta(tipo="elegir_estudiante", intencion=intencion, texto=texto)
+
+
+def _aula(codigo: str | None, aulas: Iterable[AulaVisible]) -> AulaVisible | None:
+    if not codigo:
+        return None
+    grado, seccion = int(codigo[0]), codigo[1:]
+    return next((a for a in aulas if a.grado == grado and a.seccion.upper() == seccion), None)
+
+
+def _nombre_aula(codigo: str) -> str:
+    return f"{codigo[0]}.º {codigo[1:]}"
+
+
+def _ruta(base: str, **parametros: object) -> str:
+    return f"{base}?{urlencode({k: str(v) for k, v in parametros.items()})}"
+
+
+def _alcance_texto(aula: AulaVisible | None, grado: int | None) -> str:
+    if aula is not None:
+        return aula.nombre
+    if grado is not None:
+        return f"{grado}.º grado"
+    return "Secundaria"
+
+
+async def _consultar(
+    intencion: Intencion,
+    interpretacion: Interpretacion,
+    periodo: Periodo,
+    aula: AulaVisible | None,
+    estudiante_id: UUID | None,
+    contexto: Contexto,
+    consultas: Consultas,
+) -> Respuesta:
+    grado = None if aula is not None else interpretacion.grado
+    corrige = bool(contexto.roles & ROLES_QUE_CORRIGEN)
+    if intencion in (
+        Intencion.FALTAS_CUANTAS,
+        Intencion.FALTAS_QUIENES,
+        Intencion.TARDANZAS_QUIENES,
+        Intencion.SIN_REGISTRO,
+    ):
+        if intencion is Intencion.SIN_REGISTRO or periodo.un_dia:
+            fecha = contexto.hoy if intencion is Intencion.SIN_REGISTRO else periodo.desde
+            relacion = await consultas.relacion(fecha, aula.id if aula else None, grado)
+            return _del_dia(intencion, relacion, fecha, contexto.hoy, aula, grado, corrige)
+        if intencion is Intencion.FALTAS_CUANTAS:
+            return await _estadisticas(intencion, interpretacion, periodo, aula, grado, consultas)
+        return Respuesta(
+            tipo="respuesta",
+            intencion=intencion,
+            texto=f"Para {periodo.texto} puedo darte el conteo; la lista es día por día.",
+            atajos=[Atajo(texto="Ver estadísticas", ruta="/reportes/estadisticas")],
+        )
+    if intencion is Intencion.ESTADISTICAS:
+        return await _estadisticas(intencion, interpretacion, periodo, aula, grado, consultas)
+    if intencion is Intencion.JUSTIFICACIONES:
+        pagina = await consultas.justificaciones(
+            periodo.desde, periodo.hasta, aula.id if aula else None
+        )
+        lineas = [
+            f"{j.estudiante.apellidos}, {j.estudiante.nombres}"
+            + (f" — {j.estudiante.aula}" if j.estudiante.aula else "")
+            + f" — {', '.join(f'{d.day}/{d.month}' for d in j.fechas)}"
+            for j in pagina.filas
+        ]
+        cuantas = "una justificación" if pagina.total == 1 else f"{pagina.total} justificaciones"
+        return Respuesta(
+            tipo="respuesta",
+            intencion=intencion,
+            texto=f"{_alcance_texto(aula, grado)}, {periodo.texto}: {cuantas} vigentes."
+            if pagina.total
+            else f"{_alcance_texto(aula, grado)}, {periodo.texto}: no hay justificaciones.",
+            lineas=_recortar(lineas, pagina.total),
+            atajos=[Atajo(texto="Ver justificaciones", ruta="/asistencia/justificaciones")],
+        )
+    if intencion in (Intencion.ESTUDIANTE_MES, Intencion.ESTUDIANTE_DIA):
+        assert estudiante_id is not None  # noqa: S101 — lo garantiza _estudiante
+        mes = await consultas.estudiante_mes(estudiante_id, periodo.desde.replace(day=1))
+        if intencion is Intencion.ESTUDIANTE_MES:
+            return _mes_estudiante(mes, interpretacion.indicador, periodo)
+        return _dia_estudiante(mes, periodo.desde, contexto.hoy, corrige)
+    if intencion is Intencion.ESTUDIANTE_SITUACION and estudiante_id is not None:
+        return Respuesta(
+            tipo="respuesta",
+            intencion=intencion,
+            texto="La suspensión y el carnet se ven en su ficha.",
+            atajos=[Atajo(texto="Abrir la ficha", ruta=f"/estudiantes/{estudiante_id}")],
+        )
+    pantalla, ruta = PANTALLAS.get(intencion, ("Inicio", "/"))
+    return Respuesta(
+        tipo="respuesta",
+        intencion=intencion,
+        texto=f"Eso se ve en «{pantalla}».",
+        atajos=[Atajo(texto=f"Abrir «{pantalla}»", ruta=ruta)],
+    )
+
+
+def _recortar(lineas: list[str], total: int | None = None) -> list[str]:
+    total = len(lineas) if total is None else total
+    if total <= MAX_LINEAS:
+        return lineas
+    return [*lineas[:MAX_LINEAS], f"… y {total - MAX_LINEAS} más."]
+
+
+def _nombre_fila(fila: FilaRelacion) -> str:
+    return f"{fila.apellidos}, {fila.nombres} — {fila.aula}"
+
+
+def _del_dia(
+    intencion: Intencion,
+    relacion: RelacionDiaria,
+    fecha: date,
+    hoy: date,
+    aula: AulaVisible | None,
+    grado: int | None,
+    corrige: bool,
+) -> Respuesta:
+    cuando = f"hoy, {fecha_larga(fecha)}" if fecha == hoy else fecha_larga(fecha)
+    donde = _alcance_texto(aula, grado)
+    if relacion.aulas and not any(a.lectivo for a in relacion.aulas):
+        return Respuesta(
+            tipo="respuesta", intencion=intencion, texto=f"{donde}, {cuando}: no hubo clases."
+        )
+    faltas = [f for f in relacion.filas if f.estado == "FALTA"]
+    sin_registro = [f for f in relacion.filas if f.estado == "SIN_INGRESO"]
+    abiertas = [a.aula for a in relacion.aulas if a.lectivo and not a.cerrada]
+    aviso = (
+        f" El día no está cerrado en {len(abiertas)} aula(s): {len(sin_registro)} sin registro"
+        " todavía no cuentan como falta."
+        if sin_registro and abiertas
+        else ""
+    )
+    atajos = [Atajo(texto="Abrir la relación diaria", ruta="/asistencia/relacion")]
+    if intencion is Intencion.FALTAS_CUANTAS:
+        lineas: list[str] = []
+        if aula is None:
+            por: dict[str, int] = {}
+            for fila in faltas:
+                clave = fila.aula if grado is not None else f"{fila.grado}.º"
+                por[clave] = por.get(clave, 0) + 1
+            lineas = [f"{clave}: {n}" for clave, n in sorted(por.items())]
+        texto = f"{donde}, {cuando}: {len(faltas)} falta{'s' if len(faltas) != 1 else ''}.{aviso}"
+        return Respuesta(
+            tipo="respuesta", intencion=intencion, texto=texto, lineas=lineas, atajos=atajos
+        )
+    if intencion is Intencion.SIN_REGISTRO:
+        texto = (
+            f"{donde}, {cuando}: {len(sin_registro)} estudiante(s) sin registro todavía."
+            if sin_registro
+            else f"{donde}, {cuando}: todos tienen registro."
+        )
+        if sin_registro and corrige:
+            atajos.append(Atajo(texto="Registrar a mano", ruta="/asistencia/manual"))
+        return Respuesta(
+            tipo="respuesta",
+            intencion=intencion,
+            texto=texto,
+            lineas=_recortar([_nombre_fila(f) for f in sin_registro]),
+            atajos=atajos,
+        )
+    if intencion is Intencion.TARDANZAS_QUIENES:
+        tarde = [f for f in relacion.filas if f.estado in ("TARDANZA", "TARDANZA_JUSTIFICADA")]
+        lineas = []
+        for fila in tarde:
+            hora = (fila.ingreso or {}).get("hora")
+            justificada = " (justificada)" if fila.estado == "TARDANZA_JUSTIFICADA" else ""
+            lineas.append(
+                f"{_nombre_fila(fila)}{f' — {str(hora)[:5]}' if hora else ''}{justificada}"
+            )
+        texto = (
+            f"{donde}, {cuando}: {len(tarde)} tardanza{'s' if len(tarde) != 1 else ''}."
+            if tarde
+            else f"{donde}, {cuando}: nadie llegó tarde."
+        )
+        return Respuesta(
+            tipo="respuesta",
+            intencion=intencion,
+            texto=texto,
+            lineas=_recortar(lineas),
+            atajos=atajos,
+        )
+    # Faltas: quiénes.
+    if corrige:
+        atajos += [
+            Atajo(
+                texto=f"Justificar o corregir: {f.apellidos}, {f.nombres}",
+                ruta=_ruta(
+                    "/asistencia/correccion", estudiante=f.estudiante_id, fecha=fecha.isoformat()
+                ),
+            )
+            for f in faltas[:5]
+        ]
+    texto = (
+        f"{donde}, {cuando}: {len(faltas)} falta{'s' if len(faltas) != 1 else ''}.{aviso}"
+        if faltas
+        else f"{donde}, {cuando}: no hay faltas.{aviso}"
+    )
+    return Respuesta(
+        tipo="respuesta",
+        intencion=intencion,
+        texto=texto,
+        lineas=_recortar([_nombre_fila(f) for f in faltas]),
+        atajos=atajos,
+    )
+
+
+def _valor(conteo: Conteo, indicador: Indicador) -> float:
+    if indicador is Indicador.TARDANZAS:
+        return conteo.tardanzas + conteo.tardanzas_justificadas
+    if indicador is Indicador.JUSTIFICADAS:
+        return conteo.justificadas
+    if indicador is Indicador.ASISTENCIA:
+        return conteo.porcentaje if conteo.porcentaje is not None else -1
+    return conteo.faltas
+
+
+def _resumen(conteo: Conteo) -> str:
+    porcentaje = (
+        "sin días evaluables"
+        if conteo.porcentaje is None
+        else f"{conteo.porcentaje:.0f} % de asistencia"
+    )
+    return (
+        f"{conteo.faltas} faltas, {conteo.justificadas} justificadas, "
+        f"{conteo.tardanzas + conteo.tardanzas_justificadas} tardanzas; {porcentaje}"
+    )
+
+
+async def _estadisticas(
+    intencion: Intencion,
+    interpretacion: Interpretacion,
+    periodo: Periodo,
+    aula: AulaVisible | None,
+    grado: int | None,
+    consultas: Consultas,
+) -> Respuesta:
+    alcance: Alcance = "AULA" if aula else "GRADO" if grado else "SECUNDARIA"
+    datos = await consultas.estadisticas(
+        periodo.desde, periodo.hasta, alcance, aula.id if aula else None, grado
+    )
+    indicador = interpretacion.indicador or Indicador.FALTAS
+    lineas: list[str] = []
+    if alcance != "AULA" and intencion is Intencion.ESTADISTICAS:
+        # «¿Qué aula faltó más?»: las aulas ordenadas por el indicador (la asistencia, de menor
+        # a mayor).
+        descendente = indicador is not Indicador.ASISTENCIA
+        ordenadas = sorted(datos.aulas, key=lambda a: _valor(a, indicador), reverse=descendente)
+        lineas = [f"{a.aula}: {_resumen(a)}" for a in ordenadas[:10]]
+    elif alcance == "SECUNDARIA":
+        lineas = [f"{g.grado}.º: {g.faltas} faltas" for g in datos.grados]
+    elif alcance == "GRADO":
+        lineas = [f"{a.aula}: {a.faltas} faltas" for a in datos.aulas]
+    aviso = (
+        f" Hay {datos.total.pendientes} registro(s) de días sin cerrar: aún no cuentan como falta."
+        if datos.total.pendientes
+        else ""
+    )
+    return Respuesta(
+        tipo="respuesta",
+        intencion=intencion,
+        texto=f"{_alcance_texto(aula, grado)}, {periodo.texto}: {_resumen(datos.total)}.{aviso}",
+        lineas=lineas,
+        atajos=[Atajo(texto="Ver estadísticas", ruta="/reportes/estadisticas")],
+    )
+
+
+def _mes_estudiante(mes: MesEstudiante, indicador: Indicador | None, periodo: Periodo) -> Respuesta:
+    nombre = f"{mes.estudiante.apellidos}, {mes.estudiante.nombres}"
+    r = mes.resumen_mes
+    detalle = {
+        Indicador.FALTAS: f"{r.faltas} falta{'s' if r.faltas != 1 else ''} sin justificar",
+        Indicador.TARDANZAS: f"{r.tardanzas + r.tardanzas_justificadas} tardanza(s)",
+        Indicador.JUSTIFICADAS: f"{r.justificadas} falta(s) justificada(s)",
+        Indicador.ASISTENCIA: "sin días evaluables"
+        if r.porcentaje is None
+        else f"{r.porcentaje:.0f} % de asistencia",
+    }
+    texto = (
+        f"{nombre}, {periodo.texto}: {detalle[indicador]}."
+        if indicador
+        else f"{nombre}, {periodo.texto}."
+    )
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.ESTUDIANTE_MES,
+        texto=texto,
+        lineas=[
+            f"Puntual: {r.puntuales}",
+            f"Tardanzas: {r.tardanzas} (y {r.tardanzas_justificadas} justificadas)",
+            f"Faltas: {r.faltas} (y {r.justificadas} justificadas)",
+            "Asistencia: "
+            + ("sin días evaluables" if r.porcentaje is None else f"{r.porcentaje:.0f} %"),
+        ],
+        atajos=[Atajo(texto="Ver su calendario", ruta=f"/estudiantes/{mes.estudiante.id}")],
+    )
+
+
+def _dia_estudiante(mes: MesEstudiante, fecha: date, hoy: date, corrige: bool) -> Respuesta:
+    nombre = f"{mes.estudiante.apellidos}, {mes.estudiante.nombres}"
+    cuando = f"hoy, {fecha_larga(fecha)}" if fecha == hoy else fecha_larga(fecha)
+    dia = next((d for d in mes.dias if d.fecha == fecha), None)
+    atajos = [Atajo(texto="Ver su calendario", ruta=f"/estudiantes/{mes.estudiante.id}")]
+    if dia is None:
+        return Respuesta(
+            tipo="respuesta",
+            intencion=Intencion.ESTUDIANTE_DIA,
+            texto=f"{nombre}: no hay datos de {cuando}.",
+            atajos=atajos,
+        )
+    partes = [ESTADO_DIA.get(dia.estado, dia.estado.lower())]
+    if dia.hora_ingreso:
+        partes.append(f"llegó a las {dia.hora_ingreso[:5]}")
+    if dia.hora_salida:
+        partes.append(f"salió a las {dia.hora_salida[:5]}")
+    fuera = [m for m in dia.movimientos if m.tipo in ("SALIDA_TEMPORAL", "SALIDA_ANTICIPADA")]
+    if fuera:
+        partes.append(f"{len(fuera)} salida(s) durante el día")
+    if dia.estado == "SIN_REGISTRO" and fecha == hoy:
+        partes = ["todavía no marca su ingreso"]
+    if corrige and dia.estado in ("FALTA", "TARDANZA", "SIN_REGISTRO"):
+        atajos.insert(
+            0,
+            Atajo(
+                texto="Justificar o corregir este día",
+                ruta=_ruta(
+                    "/asistencia/correccion", estudiante=mes.estudiante.id, fecha=fecha.isoformat()
+                ),
+            ),
+        )
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.ESTUDIANTE_DIA,
+        texto=f"{nombre}, {cuando}: {', '.join(partes)}.",
+        atajos=atajos,
+    )
