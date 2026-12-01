@@ -146,6 +146,11 @@ NO_PERMITIDA = (
     "No puedo responder eso. El sistema no guarda notas, conducta ni causas de las faltas, y los "
     "datos personales se consultan en la ficha, si tienes permiso."
 )
+SALUDO = (
+    "¡Hola! Muy bien, gracias. Estoy listo para ayudarte con las consultas de asistencia: "
+    "faltas, tardanzas, justificaciones, alertas o cómo usar el sistema. ¿Qué necesitas saber?"
+)
+AGRADECIMIENTO = "¡De nada! Aquí estoy si necesitas otra consulta de asistencia."
 NO_ENTENDIDA = (
     "No entendí la pregunta. Puedo ayudarte con faltas, tardanzas y justificaciones (de un "
     "estudiante, un aula o la secundaria), alertas, cierres y cómo usar el sistema."
@@ -214,6 +219,10 @@ class Asistente:
         estudiante_id: UUID | None,
     ) -> Respuesta:
         intencion = interpretacion.intencion
+        if intencion is Intencion.SALUDO:
+            return Respuesta(tipo="respuesta", intencion=intencion, texto=SALUDO)
+        if intencion is Intencion.AGRADECIMIENTO:
+            return Respuesta(tipo="respuesta", intencion=intencion, texto=AGRADECIMIENTO)
         if intencion is Intencion.NO_PERMITIDA:
             return Respuesta(tipo="no_permitida", intencion=intencion, texto=NO_PERMITIDA)
         if intencion is Intencion.AYUDA:
@@ -457,9 +466,12 @@ async def _consultar(
         )
     if intencion in (Intencion.ESTUDIANTE_MES, Intencion.ESTUDIANTE_DIA):
         assert estudiante_id is not None  # noqa: S101 — lo garantiza _estudiante
-        mes = await consultas.estudiante_mes(estudiante_id, periodo.desde.replace(day=1))
+        anual = interpretacion.cuando == "este_anio"
+        # El calendario del mes trae también el resumen del año escolar (api.estudiante_mes).
+        pedido = contexto.hoy if anual else periodo.desde
+        mes = await consultas.estudiante_mes(estudiante_id, pedido.replace(day=1))
         if intencion is Intencion.ESTUDIANTE_MES:
-            return _mes_estudiante(mes, interpretacion.indicador, periodo)
+            return _mes_estudiante(mes, interpretacion.indicador, periodo, anual)
         return _dia_estudiante(mes, periodo.desde, contexto.hoy, corrige)
     if intencion is Intencion.ESTUDIANTE_SITUACION and estudiante_id is not None:
         return Respuesta(
@@ -670,9 +682,11 @@ async def _estadisticas(
     )
 
 
-def _mes_estudiante(mes: MesEstudiante, indicador: Indicador | None, periodo: Periodo) -> Respuesta:
+def _mes_estudiante(
+    mes: MesEstudiante, indicador: Indicador | None, periodo: Periodo, anual: bool = False
+) -> Respuesta:
     nombre = f"{mes.estudiante.apellidos}, {mes.estudiante.nombres}"
-    r = mes.resumen_mes
+    r = mes.resumen_anio if anual else mes.resumen_mes
     detalle = {
         Indicador.FALTAS: f"{r.faltas} falta{'s' if r.faltas != 1 else ''} sin justificar",
         Indicador.TARDANZAS: f"{r.tardanzas + r.tardanzas_justificadas} tardanza(s)",

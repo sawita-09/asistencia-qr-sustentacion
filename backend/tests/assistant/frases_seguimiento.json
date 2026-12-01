@@ -164,5 +164,20 @@
   "parametros": {
    "indicador": "asistencia"
   }
+ },
+ {
+  "anterior": {
+   "intencion": "estudiante_mes",
+   "cuando": "este_mes",
+   "indicador": "faltas"
+  },
+  "frase": "y en todo el año?",
+  "acepta": [
+   "estudiante_mes"
+  ],
+  "parametros": {
+   "cuando": "este_anio",
+   "indicador": "faltas"
+  }
  }
 ]

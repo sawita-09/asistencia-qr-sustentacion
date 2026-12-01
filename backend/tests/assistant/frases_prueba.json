@@ -426,7 +426,7 @@
  {
   "frase": "hola buenos dias",
   "acepta": [
-   "no_entendida"
+   "saludo"
   ],
   "parametros": {}
  },

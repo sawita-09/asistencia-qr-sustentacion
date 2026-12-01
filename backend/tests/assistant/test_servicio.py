@@ -458,3 +458,21 @@ async def test_al_docente_no_se_le_ofrece_una_pantalla_que_no_abre() -> None:
     assert "administrador y el auxiliar" in r.texto
     r, _, _ = await preguntar("hay alertas", {"intencion": "alertas"}, roles={"DOCENTE"})
     assert r.atajos[0].ruta == "/asistencia/alertas"
+
+
+async def test_faltas_de_un_estudiante_en_lo_que_va_del_anio() -> None:
+    r, _, consultas = await preguntar(
+        "cuantas faltas tiene Ana durante todo el año",
+        {"intencion": "estudiante_mes", "cuando": "este_anio", "indicador": "faltas"},
+    )
+    # Pide el mes actual (el año escolar puede no empezar en enero) y usa el resumen del año.
+    assert consultas.llamadas == [("estudiante_mes", ANA.id, date(2026, 12, 1))]
+    assert r.texto == "Quispe Rojas, Ana Lucía, en lo que va del año: 5 faltas sin justificar."
+
+
+async def test_saluda_y_agradece_sin_consultar_datos() -> None:
+    r, _, consultas = await preguntar("Hola, como estas?", {"intencion": "saludo"})
+    assert r.texto.startswith("¡Hola! Muy bien, gracias.")
+    r, _, _ = await preguntar("gracias", {"intencion": "agradecimiento"})
+    assert r.texto.startswith("¡De nada!")
+    assert consultas.llamadas == []

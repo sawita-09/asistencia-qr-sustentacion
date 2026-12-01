@@ -292,7 +292,8 @@
  {
   "frase": "jajaja",
   "acepta": [
-   "no_entendida"
+   "no_entendida",
+   "saludo"
   ],
   "parametros": {}
  },
@@ -313,5 +314,79 @@
   "parametros": {
    "indicador": "tardanzas"
   }
+ },
+ {
+  "frase": "cuantas faltas tiene durante todo el año",
+  "acepta": [
+   "estudiante_mes"
+  ],
+  "parametros": {
+   "cuando": "este_anio",
+   "indicador": "faltas"
+  }
+ },
+ {
+  "frase": "cuantas faltas tiene hasta ahora [ESTUDIANTE]",
+  "acepta": [
+   "estudiante_mes"
+  ],
+  "parametros": {
+   "cuando": "este_anio",
+   "indicador": "faltas"
+  }
+ },
+ {
+  "frase": "porcentaje de asistencia de 5A en lo que va del año",
+  "acepta": [
+   "estadisticas"
+  ],
+  "parametros": {
+   "cuando": "este_anio",
+   "aula": "5A"
+  }
+ },
+ {
+  "frase": "quien falta mas en el año",
+  "acepta": [
+   "ranking_faltas"
+  ],
+  "parametros": {
+   "cuando": "este_anio"
+  }
+ },
+ {
+  "frase": "Hola, como estas?",
+  "acepta": [
+   "saludo"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "buenas tardes",
+  "acepta": [
+   "saludo"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "gracias",
+  "acepta": [
+   "agradecimiento"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "ok muchas gracias",
+  "acepta": [
+   "agradecimiento"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "chau",
+  "acepta": [
+   "agradecimiento"
+  ],
+  "parametros": {}
  }
 ]

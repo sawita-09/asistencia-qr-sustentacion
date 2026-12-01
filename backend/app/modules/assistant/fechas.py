@@ -71,6 +71,8 @@ def resolver(cuando: str | None, hoy: date, *, futuro: bool = False) -> Periodo:
         )
     if cuando == "este_mes":
         return Periodo(hoy.replace(day=1), hoy, f"{MESES[hoy.month - 1]}, hasta hoy")
+    if cuando == "este_anio":
+        return Periodo(date(hoy.year, 1, 1), hoy, "en lo que va del año")
     if cuando == "mes_pasado":
         ultimo = hoy.replace(day=1) - timedelta(days=1)
         return _mes(ultimo.year, ultimo.month, hoy)

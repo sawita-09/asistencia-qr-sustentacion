@@ -141,3 +141,12 @@ def test_las_instrucciones_llevan_la_pregunta_anterior_sin_frase() -> None:
     texto = instrucciones(anterior)
     assert texto.startswith(INSTRUCCIONES)
     assert '{"intencion":"estudiante_mes","cuando":"este_mes"}' in texto
+
+
+def test_el_alias_inventado_se_traduce() -> None:
+    # Caso real: «cuantas faltas tiene durante todo el año» → «estudiante_anio».
+    interpretacion = Interpretacion.model_validate(
+        {"intencion": "estudiante_anio", "cuando": "este_anio", "indicador": "faltas"}
+    )
+    assert interpretacion.intencion is Intencion.ESTUDIANTE_MES
+    assert interpretacion.cuando == "este_anio"

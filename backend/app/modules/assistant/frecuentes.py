@@ -18,6 +18,7 @@ _CUANDO = {
     "semana_pasada": " la semana pasada",
     "este_mes": " este mes",
     "mes_pasado": " el mes pasado",
+    "este_anio": " en lo que va del año",
 }
 _AYUDA = {
     TemaAyuda.JUSTIFICAR: "¿Cómo justifico una falta?",

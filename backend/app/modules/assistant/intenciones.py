@@ -34,6 +34,8 @@ class Intencion(StrEnum):
     HORARIO = "horario"
     REPORTE_MENSUAL = "reporte_mensual"
     AYUDA = "ayuda"
+    SALUDO = "saludo"
+    AGRADECIMIENTO = "agradecimiento"
     NO_PERMITIDA = "no_permitida"
     NO_ENTENDIDA = "no_entendida"
 
@@ -61,7 +63,7 @@ class TemaAyuda(StrEnum):
 # «cuando» es simbólico; el backend lo convierte en fechas con app.fecha_escolar(): así el
 # modelo no calcula fechas (se equivoca) ni necesita saber qué día es.
 _CUANDO = re.compile(
-    r"^(hoy|ayer|manana|esta_semana|semana_pasada|este_mes|mes_pasado"
+    r"^(hoy|ayer|manana|esta_semana|semana_pasada|este_mes|mes_pasado|este_anio"
     r"|dia:(lunes|martes|miercoles|jueves|viernes|sabado|domingo)"
     r"|mes:(1[0-2]|[1-9])"
     r"|fecha:([1-9]|[12][0-9]|3[01])(-(1[0-2]|[1-9]))?)$"
@@ -124,8 +126,15 @@ RELEVANTES: dict[Intencion, frozenset[str]] = {
     Intencion.HORARIO: frozenset({"cuando"}),
     Intencion.REPORTE_MENSUAL: frozenset({"cuando", "aula"}),
     Intencion.AYUDA: frozenset({"tema"}),
+    Intencion.SALUDO: frozenset(),
+    Intencion.AGRADECIMIENTO: frozenset(),
     Intencion.NO_PERMITIDA: frozenset(),
     Intencion.NO_ENTENDIDA: frozenset(),
+}
+_ALIAS: dict[str, Intencion] = {
+    "estudiante_anio": Intencion.ESTUDIANTE_MES,
+    "estudiante_ano": Intencion.ESTUDIANTE_MES,
+    "estudiante_año": Intencion.ESTUDIANTE_MES,
 }
 _PARAMETROS = frozenset({"cuando", "aula", "grado", "indicador", "tema"})
 
@@ -154,6 +163,10 @@ class Interpretacion(BaseModel):
             else valor
             for clave, valor in datos.items()
         }
+        # Nombres que el modelo inventa con un sentido inequívoco (visto el 01-12-2026).
+        alias = _ALIAS.get(str(limpio.get("intencion")))
+        if alias is not None:
+            limpio["intencion"] = alias.value
         try:
             relevantes = RELEVANTES[Intencion(str(limpio.get("intencion")))]
         except ValueError:
@@ -223,7 +236,8 @@ intencion (una):
 - ranking_faltas: qué ESTUDIANTE o estudiantes faltan más (personas, no aulas).
 - estadisticas: porcentajes y comparaciones entre aulas, salones o grados en un periodo \
 («qué aula o qué grado falta más»).
-- estudiante_mes: faltas, tardanzas, justificaciones o porcentaje de UN estudiante en un mes.
+- estudiante_mes: faltas, tardanzas, justificaciones o porcentaje de UN estudiante en un mes o \
+en el año (para el año entero usa cuando = este_anio; no existe «estudiante_anio»).
 - estudiante_dia: si UN estudiante vino, a qué hora llegó, si marcó, si está en el colegio, o \
 justificar/corregir un día suyo.
 - estudiante_situacion: si UN estudiante está suspendido o si su carnet está activo.
@@ -238,18 +252,22 @@ justificar/corregir un día suyo.
 - reporte_mensual: descargar o ver el reporte mensual de un aula.
 - ayuda: «cómo…» se hace algo en el sistema o «qué significa…» algo, aunque mencione \
 justificaciones, apoderados, carnets o reportes.
+- saludo: saludos y charla corta («hola», «buenos días», «cómo estás», «qué tal»).
+- agradecimiento: «gracias», «muchas gracias», «ok gracias», despedidas («chau»).
 - no_permitida: notas, conducta, causas o diagnósticos de las faltas, datos personales \
 (DNI, dirección, teléfono, edad).
-- no_entendida: cualquier otra cosa (saludos, temas ajenos al colegio).
+- no_entendida: cualquier otra cosa (temas ajenos al colegio).
 
 «alumno», «estudiante», «chico», «chica» y «niño» significan lo mismo. Las preguntas pueden \
 venir sin tildes, sin signos de interrogación y con faltas de ortografía.
 [ESTUDIANTE] reemplaza el nombre de un estudiante; «su», «él» o «ella» también se refieren a \
 un estudiante ya elegido.
 
-cuando: hoy | ayer | manana | esta_semana | semana_pasada | este_mes | mes_pasado | \
+cuando: hoy | ayer | manana | esta_semana | semana_pasada | este_mes | mes_pasado | este_anio | \
 dia:<lunes…domingo> | mes:<1-12> | fecha:<día> | fecha:<día>-<mes>. Si no se dice y la \
-pregunta es sobre el día, usa hoy. «Del mes» o «este mes» → este_mes.
+pregunta es sobre el día, usa hoy. «Del mes» o «este mes» → este_mes. «Todo el año», «en el \
+año», «hasta ahora», «en lo que va del año» → este_anio. Un mes nombrado («noviembre») → \
+mes:<número>, nunca mes_pasado.
 aula: grado y sección juntos, por ejemplo «5to A», «5.º A», «5a» o «quinto A» → "5A".
 grado: solo si se habla de un grado entero (1 a 5); «primero» → 1.
 indicador: faltas | tardanzas | justificadas | asistencia.
@@ -262,8 +280,9 @@ _SEGUIMIENTO = """
 
 Pregunta anterior de la misma persona, ya clasificada: {anterior}
 Si la nueva pregunta la continúa («¿y en noviembre?», «¿y ayer?», «¿y en 2B?», «¿y las \
-tardanzas?», «¿y el mes pasado?»), repite esa intención y sus parámetros y cambia solo lo que \
-la nueva pregunta dice. Si la nueva pregunta se entiende sola, clasifícala sin mirar la anterior."""
+tardanzas?», «¿y el mes pasado?»), repite esa intención y sus parámetros, pero lo que la nueva \
+pregunta dice (otra aula, otro grado, otra fecha, otro indicador) REEMPLAZA al de la \
+anterior. Si la nueva pregunta se entiende sola, clasifícala sin mirar la anterior."""
 
 
 def instrucciones(anterior: Interpretacion | None = None) -> str:
