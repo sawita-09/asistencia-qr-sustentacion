@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.70 — 1 de diciembre de 2026**.
+Versión documental: **2.71 — 1 de diciembre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -1329,6 +1329,16 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-233…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.71 — 1 de diciembre de 2026
+
+- **F17 implementada en su rama (N-231, §6.17, ADR-18):** migración `20261206100000` (contexto,
+  nombres solo para el backend, registro de uso sin la frase ni el estudiante, preguntas
+  frecuentes y ranking de faltas sin justificar), módulo `assistant` del backend con el filtro de
+  nombres, el cliente de Cloudflare Workers AI (Mistral Small 3.1, 92 de 92 frases ficticias) y
+  las rutas `/asistente/…`, y la pantalla «Asistente» con su entrada en el menú, en la ficha y en
+  la ayuda (`docs/avances/F17-asistente-consultas.md`). Queda pendiente RF-ASE-10 (utilidad de
+  las alertas). Siguiente pendiente: **N-233**.
 
 ### v2.70 — 1 de diciembre de 2026
 
