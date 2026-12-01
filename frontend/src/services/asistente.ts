@@ -3,9 +3,18 @@ import { solicitar } from './api'
 
 /** Contratos: backend/app/modules/assistant/router.py (F17). */
 export const servicioAsistente = {
-  preguntar: (frase: string, estudianteId?: string | null, senal?: AbortSignal) =>
+  /**
+   * `anterior`: lo que se entendió de la pregunta previa (intención y parámetros; nunca la frase
+   * ni el estudiante), para entender «¿y en noviembre?».
+   */
+  preguntar: (
+    frase: string,
+    estudianteId?: string | null,
+    anterior?: Record<string, unknown> | null,
+    senal?: AbortSignal,
+  ) =>
     solicitar<RespuestaAsistente>('POST', '/asistente/preguntar', {
-      cuerpo: { frase, estudiante_id: estudianteId ?? null },
+      cuerpo: { frase, estudiante_id: estudianteId ?? null, anterior: anterior ?? null },
       senal,
     }),
   frecuentes: (senal?: AbortSignal) =>

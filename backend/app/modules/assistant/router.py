@@ -12,7 +12,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Response
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, StringConstraints, ValidationError
 
 from app.core.config import get_settings
 from app.core.errors import ApiError
@@ -20,6 +20,7 @@ from app.core.security import RequestId, Token
 from app.core.supabase import SupabaseClient, get_supabase
 from app.modules.assistant.frecuentes import frecuentes
 from app.modules.assistant.fuentes import ConsultasSupabase, NombresEnMemoria, construir_contexto
+from app.modules.assistant.intenciones import Intencion, Interpretacion
 from app.modules.assistant.modelo import InterpreteWorkersAI
 from app.modules.assistant.respuestas import Respuesta
 from app.modules.assistant.servicio import Asistente
@@ -34,6 +35,19 @@ POR_HORA = 60  # RF-ASE-08: preguntas por persona y hora (protege el cupo gratui
 class PreguntaEntrada(BaseModel):
     frase: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
     estudiante_id: UUID | None = None
+    # Lo que se entendió de la pregunta anterior (intención y parámetros, sin frase ni
+    # estudiante), para continuar la conversación («¿y en noviembre?»).
+    anterior: dict[str, object] | None = None
+
+    def interpretacion_anterior(self) -> Interpretacion | None:
+        if not self.anterior:
+            return None
+        try:
+            previa = Interpretacion.model_validate(self.anterior)
+        except ValidationError:
+            return None
+        sin_contexto = (Intencion.NO_ENTENDIDA, Intencion.NO_PERMITIDA, Intencion.AYUDA)
+        return None if previa.intencion in sin_contexto else previa
 
 
 class RespuestaAsistente(Respuesta):
@@ -111,7 +125,11 @@ async def preguntar(
             429, "demasiadas_preguntas", "Hiciste muchas preguntas seguidas. Espera un momento."
         )
     respuesta = await asistente.responder(
-        datos.frase, contexto, ConsultasSupabase(cliente, token, request_id), datos.estudiante_id
+        datos.frase,
+        contexto,
+        ConsultasSupabase(cliente, token, request_id),
+        datos.estudiante_id,
+        datos.interpretacion_anterior(),
     )
     resultado = RespuestaAsistente(**respuesta.model_dump())
     entendida = respuesta.tipo not in ("no_entendida", "sin_servicio")

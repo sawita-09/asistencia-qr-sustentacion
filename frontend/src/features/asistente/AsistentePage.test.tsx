@@ -86,7 +86,7 @@ describe('AsistentePage (F17)', () => {
     await usuario.type(screen.getByLabelText('Tu pregunta'), 'q alumnos faltaron en el 4B ayer')
     await usuario.click(screen.getByRole('button', { name: 'Preguntar' }))
 
-    expect(preguntar).toHaveBeenCalledWith('q alumnos faltaron en el 4B ayer', null)
+    expect(preguntar).toHaveBeenCalledWith('q alumnos faltaron en el 4B ayer', null, null)
     const conversacion = screen.getByRole('region', { name: 'Conversación con el asistente' })
     expect(await within(conversacion).findByText('4.º B, ayer: 1 falta.')).toBeInTheDocument()
     expect(within(conversacion).getByText('García Paz, Rosa — 4.º B')).toBeInTheDocument()
@@ -107,7 +107,7 @@ describe('AsistentePage (F17)', () => {
     await usuario.click(
       await screen.findByRole('button', { name: '¿Cuántos faltaron hoy en 5.º A?' }),
     )
-    expect(preguntar).toHaveBeenCalledWith('¿Cuántos faltaron hoy en 5.º A?', null)
+    expect(preguntar).toHaveBeenCalledWith('¿Cuántos faltaron hoy en 5.º A?', null, null)
     expect(await screen.findByText('5.º A, hoy: 2 faltas.')).toBeInTheDocument()
   })
 
@@ -145,7 +145,9 @@ describe('AsistentePage (F17)', () => {
     await usuario.click(screen.getByRole('button', { name: 'Preguntar' }))
     await usuario.click(await screen.findByRole('button', { name: 'García Paz, Rosa — 4.º B' }))
 
-    expect(preguntar).toHaveBeenLastCalledWith('garcia vino hoy?', ANA)
+    expect(preguntar).toHaveBeenLastCalledWith('garcia vino hoy?', ANA, {
+      intencion: 'estudiante_dia',
+    })
     expect(await screen.findByText('García Paz, Rosa, hoy: puntual.')).toBeInTheDocument()
     expect(screen.getByText('Sobre: García Paz, Rosa — 4.º B')).toBeInTheDocument()
   })
@@ -167,7 +169,7 @@ describe('AsistentePage (F17)', () => {
     expect(await screen.findByText('Quispe Rojas, Ana')).toBeInTheDocument()
     await usuario.type(screen.getByLabelText('Tu pregunta'), 'vino hoy?')
     await usuario.click(screen.getByRole('button', { name: 'Preguntar' }))
-    expect(preguntar).toHaveBeenCalledWith('vino hoy?', ANA)
+    expect(preguntar).toHaveBeenCalledWith('vino hoy?', ANA, null)
   })
 
   test('«me sirvió» se envía una sola vez y agradece', async () => {
@@ -271,5 +273,36 @@ describe('AsistentePage (F17)', () => {
     vi.spyOn(servicioAsistente, 'frecuentes').mockResolvedValue([])
     abrir()
     expect(screen.queryByRole('button', { name: 'Abrir el asistente' })).toBeNull()
+  })
+
+  test('una pregunta que continúa la anterior lleva lo que se entendió de ella, sin la frase', async () => {
+    vi.spyOn(servicioAsistente, 'frecuentes').mockResolvedValue([])
+    const preguntar = vi
+      .spyOn(servicioAsistente, 'preguntar')
+      .mockResolvedValueOnce(
+        respuesta({
+          intencion: 'estudiante_mes',
+          parametros: { cuando: 'este_mes', indicador: 'faltas' },
+          texto: 'Diciembre: 0 faltas.',
+        }),
+      )
+      .mockResolvedValueOnce(
+        respuesta({ intencion: 'estudiante_mes', texto: 'Noviembre: 4 faltas.' }),
+      )
+    const usuario = userEvent.setup()
+    abrir()
+
+    await usuario.type(screen.getByLabelText('Tu pregunta'), 'cuantas faltas tiene este mes')
+    await usuario.click(screen.getByRole('button', { name: 'Preguntar' }))
+    await screen.findByText('Diciembre: 0 faltas.')
+    await usuario.type(screen.getByLabelText('Tu pregunta'), 'y en noviembre?')
+    await usuario.click(screen.getByRole('button', { name: 'Preguntar' }))
+
+    expect(preguntar).toHaveBeenLastCalledWith('y en noviembre?', null, {
+      intencion: 'estudiante_mes',
+      cuando: 'este_mes',
+      indicador: 'faltas',
+    })
+    expect(await screen.findByText('Noviembre: 4 faltas.')).toBeInTheDocument()
   })
 })

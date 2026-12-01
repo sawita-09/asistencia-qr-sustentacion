@@ -23,7 +23,7 @@ import httpx
 from pydantic import ValidationError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from app.modules.assistant.intenciones import INSTRUCCIONES, Interpretacion
+from app.modules.assistant.intenciones import Interpretacion, instrucciones
 from app.modules.assistant.modelo import extraer_json, texto_de
 
 FRASES = Path(__file__).resolve().parents[1] / "tests" / "assistant" / "frases_prueba.json"
@@ -39,6 +39,12 @@ def leer_credenciales(ruta: str) -> tuple[str, str]:
     return valores["CLOUDFLARE_ACCOUNT_ID"], valores["CLOUDFLARE_AI_TOKEN"]
 
 
+def anterior(caso: dict[str, Any]) -> Interpretacion | None:
+    """Las frases de seguimiento traen lo que se entendió de la pregunta previa."""
+    previa = caso.get("anterior")
+    return Interpretacion.model_validate(previa) if previa else None
+
+
 def probar(modelo: str, cuenta: str, token: str, frases: list[dict[str, Any]]) -> None:
     url = f"https://api.cloudflare.com/client/v4/accounts/{cuenta}/ai/run/{modelo}"
     aciertos_intencion = aciertos_completos = invalidas = 0
@@ -50,7 +56,7 @@ def probar(modelo: str, cuenta: str, token: str, frases: list[dict[str, Any]]) -
         for caso in frases:
             cuerpo = {
                 "messages": [
-                    {"role": "system", "content": INSTRUCCIONES},
+                    {"role": "system", "content": instrucciones(anterior(caso))},
                     {"role": "user", "content": caso["frase"]},
                 ],
                 "max_tokens": 700,

@@ -38,13 +38,20 @@ export function ProveedorAsistente({ children }: { children: ReactNode }) {
       const limpia = frase.trim()
       if (!limpia) return
       const sobre = elegido ?? estudiante
+      // La última pregunta entendida, para continuar la conversación (sin frase ni estudiante).
+      const previa = [...turnos]
+        .reverse()
+        .find((t) => t.estado === 'listo' && t.respuesta?.intencion)?.respuesta
+      const anterior = previa?.intencion
+        ? { intencion: previa.intencion, ...previa.parametros }
+        : null
       const id = siguiente.current++
       setTurnos((previos) => [
         ...previos,
         { id, frase: limpia, sobre: sobre?.nombre ?? null, estado: 'cargando' },
       ])
       try {
-        const respuesta = await servicioAsistente.preguntar(limpia, sobre?.id ?? null)
+        const respuesta = await servicioAsistente.preguntar(limpia, sobre?.id ?? null, anterior)
         setTurnos((previos) =>
           previos.map((t) => (t.id === id ? { ...t, estado: 'listo', respuesta } : t)),
         )
@@ -58,7 +65,7 @@ export function ProveedorAsistente({ children }: { children: ReactNode }) {
         )
       }
     },
-    [estudiante],
+    [estudiante, turnos],
   )
 
   const valorar = useCallback(async (turno: Turno, util: boolean) => {

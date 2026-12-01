@@ -256,3 +256,20 @@ indicador: faltas | tardanzas | justificadas | asistencia.
 tema (solo para ayuda): justificar | corregir | registro_manual | sin_internet | \
 codigos (letras o estados: P, T, F, J, U, sin registro) | carnets | apoderados | cierre | \
 importar | otro."""
+
+
+_SEGUIMIENTO = """
+
+Pregunta anterior de la misma persona, ya clasificada: {anterior}
+Si la nueva pregunta la continúa («¿y en noviembre?», «¿y ayer?», «¿y en 2B?», «¿y las \
+tardanzas?», «¿y el mes pasado?»), repite esa intención y sus parámetros y cambia solo lo que \
+la nueva pregunta dice. Si la nueva pregunta se entiende sola, clasifícala sin mirar la anterior."""
+
+
+def instrucciones(anterior: Interpretacion | None = None) -> str:
+    """Las instrucciones fijas y, si hay, la pregunta anterior (solo intención y parámetros: sin
+    la frase ni el estudiante), para entender las preguntas que continúan otra."""
+    if anterior is None:
+        return INSTRUCCIONES
+    resumen = anterior.model_dump_json(exclude_none=True)
+    return INSTRUCCIONES + _SEGUIMIENTO.format(anterior=resumen)

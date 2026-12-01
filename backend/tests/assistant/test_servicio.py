@@ -47,9 +47,13 @@ class ModeloFalso:
         self.respuesta = respuesta
         self.caido = caido
         self.frases: list[str] = []
+        self.anteriores: list[Interpretacion | None] = []
 
-    async def interpretar(self, frase: str) -> Interpretacion | None:
+    async def interpretar(
+        self, frase: str, anterior: Interpretacion | None = None
+    ) -> Interpretacion | None:
         self.frases.append(frase)
+        self.anteriores.append(anterior)
         if self.caido:
             raise ModeloNoDisponibleError("HTTP 429")
         return Interpretacion.model_validate(self.respuesta) if self.respuesta else None
@@ -432,3 +436,25 @@ async def test_el_nombre_completo_de_otra_aula_no_ofrece_a_otros() -> None:
     assert r.tipo == "elegir_estudiante"
     assert r.candidatos == []
     assert consultas.llamadas == []
+
+
+async def test_la_pregunta_anterior_llega_al_modelo_y_cuenta_para_la_memoria() -> None:
+    modelo = ModeloFalso({"intencion": "estudiante_mes", "cuando": "mes:11"})
+    asistente = Asistente(modelo)
+    anterior = Interpretacion.model_validate({"intencion": "estudiante_mes", "cuando": "este_mes"})
+    await asistente.responder("y en noviembre?", contexto(), ConsultasFalsas(), ANA.id, anterior)
+    assert modelo.anteriores == [anterior]
+    # La misma frase con otra pregunta anterior es otra pregunta: se vuelve a enviar.
+    otra = Interpretacion.model_validate({"intencion": "faltas_cuantas", "cuando": "hoy"})
+    await asistente.responder("y en noviembre?", contexto(), ConsultasFalsas(), None, otra)
+    assert len(modelo.frases) == 2
+
+
+async def test_al_docente_no_se_le_ofrece_una_pantalla_que_no_abre() -> None:
+    r, _, _ = await preguntar(
+        "y en noviembre?", {"intencion": "calendario", "cuando": "mes:11"}, roles={"DOCENTE"}
+    )
+    assert r.atajos == []
+    assert "administrador y el auxiliar" in r.texto
+    r, _, _ = await preguntar("hay alertas", {"intencion": "alertas"}, roles={"DOCENTE"})
+    assert r.atajos[0].ruta == "/asistencia/alertas"

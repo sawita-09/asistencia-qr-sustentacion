@@ -12,11 +12,12 @@ from app.modules.assistant.intenciones import (
     RELEVANTES,
     Intencion,
     Interpretacion,
+    instrucciones,
 )
 
 FRASES = [
     caso
-    for archivo in ("frases_prueba.json", "frases_variantes.json")
+    for archivo in ("frases_prueba.json", "frases_variantes.json", "frases_seguimiento.json")
     for caso in json.loads((Path(__file__).parent / archivo).read_text(encoding="utf-8"))
 ]
 
@@ -132,3 +133,11 @@ def test_rescata_el_dia_o_el_mes(escrito: str, normalizado: str) -> None:
 def test_no_inventa_si_hay_dos_dias() -> None:
     with pytest.raises(ValidationError):
         Interpretacion.model_validate({"intencion": "estudiante_dia", "cuando": "lunes o martes"})
+
+
+def test_las_instrucciones_llevan_la_pregunta_anterior_sin_frase() -> None:
+    assert instrucciones() == INSTRUCCIONES
+    anterior = Interpretacion.model_validate({"intencion": "estudiante_mes", "cuando": "este_mes"})
+    texto = instrucciones(anterior)
+    assert texto.startswith(INSTRUCCIONES)
+    assert '{"intencion":"estudiante_mes","cuando":"este_mes"}' in texto

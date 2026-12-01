@@ -30,9 +30,13 @@ class ModeloFalso:
     def __init__(self, respuesta: dict[str, Any] | None) -> None:
         self.respuesta = respuesta
         self.frases: list[str] = []
+        self.anteriores: list[Interpretacion | None] = []
 
-    async def interpretar(self, frase: str) -> Interpretacion | None:
+    async def interpretar(
+        self, frase: str, anterior: Interpretacion | None = None
+    ) -> Interpretacion | None:
         self.frases.append(frase)
+        self.anteriores.append(anterior)
         return Interpretacion.model_validate(self.respuesta) if self.respuesta else None
 
 
@@ -181,3 +185,21 @@ def test_frases_de_las_frecuentes() -> None:
     )
     assert frase_de("borrar_todo", {}) is None
     assert UUID(USO)
+
+
+def test_la_pregunta_anterior_se_valida_y_se_reenvia(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    modelo = _preparar(cliente, supabase, {"intencion": "alertas"})
+    ruta = "/api/v1/asistente/preguntar"
+    anterior = {"intencion": "estudiante_mes", "cuando": "este_mes", "indicador": "faltas"}
+    cliente.post(ruta, headers=CABECERAS, json={"frase": "y en noviembre?", "anterior": anterior})
+    cliente.post(
+        ruta, headers=CABECERAS, json={"frase": "y ayer?", "anterior": {"intencion": "borrar"}}
+    )
+    cliente.post(
+        ruta, headers=CABECERAS, json={"frase": "y eso?", "anterior": {"intencion": "ayuda"}}
+    )
+    previa = modelo.anteriores[0]
+    assert previa is not None and previa.cuando == "este_mes"
+    assert modelo.anteriores[1:] == [None, None]  # inválida, o sin contexto útil

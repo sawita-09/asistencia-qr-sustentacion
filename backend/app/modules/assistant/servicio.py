@@ -125,6 +125,9 @@ PANTALLAS: dict[Intencion, tuple[str, str]] = {
     Intencion.REPORTE_MENSUAL: ("Reporte mensual", "/reportes/mensual"),
 }
 
+# Pantallas de PANTALLAS que también abre el docente (las demás son de administración).
+PANTALLAS_DEL_DOCENTE = frozenset({Intencion.ALERTAS, Intencion.SOLICITUDES_FAMILIA})
+
 ESTADO_DIA = {
     "PUNTUAL": "puntual",
     "TARDANZA": "tardanza",
@@ -159,15 +162,19 @@ class Asistente:
         self._memoria: dict[str, tuple[float, Interpretacion | None]] = {}
         self._memoria_segundos = memoria_segundos
 
-    async def _interpretar(self, frase: FraseFiltrada) -> Interpretacion | None:
+    async def _interpretar(
+        self, frase: FraseFiltrada, anterior: Interpretacion | None = None
+    ) -> Interpretacion | None:
         """La misma frase filtrada no se vuelve a enviar durante un rato (RF-ASE-08)."""
         if self._interprete is None:
             raise ModeloNoDisponibleError("sin configuración")
         clave = " ".join(frase.texto.lower().split())
+        if anterior is not None:
+            clave += " | " + anterior.model_dump_json(exclude_none=True)
         guardada = self._memoria.get(clave)
         if guardada and time.monotonic() - guardada[0] < self._memoria_segundos:
             return guardada[1]
-        interpretacion = await self._interprete.interpretar(frase.texto)
+        interpretacion = await self._interprete.interpretar(frase.texto, anterior)
         if len(self._memoria) > 500:
             self._memoria.clear()
         self._memoria[clave] = (time.monotonic(), interpretacion)
@@ -179,10 +186,13 @@ class Asistente:
         contexto: Contexto,
         consultas: Consultas,
         estudiante_id: UUID | None = None,
+        anterior: Interpretacion | None = None,
     ) -> Respuesta:
+        """anterior: lo que se entendió de la pregunta previa (sin frase ni estudiante), para
+        entender «¿y en noviembre?»."""
         filtrada = filtrar(frase, contexto.indice, contexto.visibles)
         try:
-            interpretacion = await self._interpretar(filtrada)
+            interpretacion = await self._interpretar(filtrada, anterior)
         except ModeloNoDisponibleError:
             return Respuesta(tipo="sin_servicio", texto=SIN_SERVICIO)
         if interpretacion is None or interpretacion.intencion is Intencion.NO_ENTENDIDA:
@@ -459,6 +469,13 @@ async def _consultar(
             atajos=[Atajo(texto="Abrir la ficha", ruta=f"/estudiantes/{estudiante_id}")],
         )
     pantalla, ruta = PANTALLAS.get(intencion, ("Inicio", "/"))
+    if not corrige and intencion not in PANTALLAS_DEL_DOCENTE:
+        # El docente no puede abrir esas pantallas (App.tsx): no se le ofrece un atajo inútil.
+        return Respuesta(
+            tipo="respuesta",
+            intencion=intencion,
+            texto=f"Eso se ve en «{pantalla}», que usan el administrador y el auxiliar.",
+        )
     return Respuesta(
         tipo="respuesta",
         intencion=intencion,

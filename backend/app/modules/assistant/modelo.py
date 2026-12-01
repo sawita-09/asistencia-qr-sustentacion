@@ -13,7 +13,7 @@ from typing import Any, Protocol
 import httpx
 from pydantic import ValidationError
 
-from app.modules.assistant.intenciones import INSTRUCCIONES, Interpretacion
+from app.modules.assistant.intenciones import Interpretacion, instrucciones
 
 MODELO_POR_DEFECTO = "@cf/mistralai/mistral-small-3.1-24b-instruct"
 
@@ -23,7 +23,9 @@ class ModeloNoDisponibleError(Exception):
 
 
 class Interprete(Protocol):
-    async def interpretar(self, frase: str) -> Interpretacion | None: ...
+    async def interpretar(
+        self, frase: str, anterior: Interpretacion | None = None
+    ) -> Interpretacion | None: ...
 
 
 def extraer_json(texto: str) -> dict[str, Any] | None:
@@ -63,10 +65,12 @@ class InterpreteWorkersAI:
         self._timeout = timeout_segundos
         self._transporte = transporte
 
-    async def interpretar(self, frase: str) -> Interpretacion | None:
+    async def interpretar(
+        self, frase: str, anterior: Interpretacion | None = None
+    ) -> Interpretacion | None:
         cuerpo = {
             "messages": [
-                {"role": "system", "content": INSTRUCCIONES},
+                {"role": "system", "content": instrucciones(anterior)},
                 {"role": "user", "content": frase},
             ],
             "max_tokens": 200,
