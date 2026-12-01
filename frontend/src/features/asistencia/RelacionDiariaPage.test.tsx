@@ -138,7 +138,6 @@ describe('RelacionDiariaPage: buscador y tarjetas del celular (11-11-2026)', () 
   })
 })
 
-
 describe('RelacionDiariaPage: abre lo que pide el asistente (F17)', () => {
   test('día, aula y estado vienen en la dirección', async () => {
     const relacion = vi.spyOn(servicioAsistencia, 'relacion').mockResolvedValue(RELACION)
@@ -163,7 +162,7 @@ describe('RelacionDiariaPage: abre lo que pide el asistente (F17)', () => {
       '/asistencia/relacion?fecha=2999-01-01&grado=3',
     )
     await screen.findByRole('row', { name: /Quispe, Ana/ })
-    const pedido = relacion.mock.calls[0][0] as { fecha: string; grado?: number }
+    const pedido = relacion.mock.calls[0]![0] as { fecha: string; grado?: number }
     expect(pedido.fecha).not.toBe('2999-01-01')
     expect(pedido.grado).toBe(3)
   })

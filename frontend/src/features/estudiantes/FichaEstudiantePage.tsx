@@ -43,6 +43,7 @@ import {
   DialogoTerminar,
 } from './DialogosFicha'
 import { AlertasDelEstudiante } from '../alertas/AlertasDelEstudiante'
+import { useAsistenteOpcional } from '../asistente/usoAsistente'
 import { SeccionApoderados } from '../apoderados/SeccionApoderados'
 import { CasosDelEstudiante } from '../correcciones/CasosDelEstudiante'
 import { PanelJustificaciones } from '../correcciones/PanelJustificaciones'
@@ -66,6 +67,7 @@ export function FichaEstudiantePage() {
   const { id = '' } = useParams()
   const cuenta = useCuenta()
   const gestiona = tieneAlgunRol(cuenta.roles, ['ADMIN', 'AUXILIAR'])
+  const asistente = useAsistenteOpcional()
   // N-210: la tutora ve y revoca los apoderados de los estudiantes de su aula.
   const tutorias = useMisTutorias()
   const consulta = useConsulta(`estudiante-${id}`, (senal) =>
@@ -130,14 +132,21 @@ export function FichaEstudiantePage() {
         </div>
         {gestiona || esSuTutora ? (
           <div className="flex flex-wrap gap-2">
-            {/* F17: el asistente abre con este estudiante elegido. */}
-            <Link
-              to={`/asistente?estudiante=${estudiante.id}`}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-borde bg-superficie px-4 text-sm font-medium text-texto hover:bg-fondo"
-            >
-              <Sparkles className="size-4" aria-hidden="true" />
-              Preguntar al asistente
-            </Link>
+            {/* F17: abre la ventanita del asistente con este estudiante elegido. */}
+            {asistente ? (
+              <Boton
+                variante="secundario"
+                onClick={() =>
+                  asistente.abrir({
+                    id: estudiante.id,
+                    nombre: `${estudiante.apellidos}, ${estudiante.nombres}`,
+                  })
+                }
+              >
+                <Sparkles className="size-4" aria-hidden="true" />
+                Preguntar al asistente
+              </Boton>
+            ) : null}
             {gestiona ? (
               <>
                 <Link

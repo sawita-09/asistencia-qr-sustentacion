@@ -37,32 +37,40 @@ test.beforeAll(async () => {
   await auxiliar.dispose()
 })
 
-test('el auxiliar abre el asistente desde el menú y, sin servicio de IA, recibe botones', async ({
+test('el auxiliar abre la ventanita del asistente y, sin servicio de IA, recibe botones', async ({
   page,
 }) => {
   await ingresar(page, 'auxiliar')
-  await page.getByRole('link', { name: 'Asistente', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Asistente' })).toBeVisible()
-  await expect(page.getByText(/No escribas DNI/)).toBeVisible()
+  // La ventanita flotante, abajo a la derecha, sin salir de la pantalla.
+  await page.getByRole('button', { name: 'Abrir el asistente' }).click()
+  const ventana = page.getByRole('dialog', { name: 'Asistente' })
+  await expect(ventana.getByText(/No escribas DNI/)).toBeVisible()
 
-  await page.getByLabel('Tu pregunta').fill(`Se encuentra Teodora ${APELLIDOS} en el colegio?`)
-  await page.getByRole('button', { name: 'Preguntar' }).click()
+  await ventana.getByLabel('Tu pregunta').fill(`Se encuentra Teodora ${APELLIDOS} en el colegio?`)
+  await ventana.getByRole('button', { name: 'Preguntar' }).click()
 
-  const conversacion = page.getByRole('region', { name: 'Conversación con el asistente' })
+  const conversacion = ventana.getByRole('region', { name: 'Conversación con el asistente' })
   await expect(conversacion.getByText(/El asistente no está disponible/)).toBeVisible()
   await expect(conversacion.getByRole('button', { name: '¿Cuántos faltaron hoy?' })).toBeVisible()
 })
 
-test('desde la ficha, «Preguntar al asistente» abre con el estudiante elegido', async ({
+test('desde la ficha, «Preguntar al asistente» abre la ventanita con el estudiante; la conversación sigue al cambiar de pantalla', async ({
   page,
 }) => {
   await ingresar(page, 'auxiliar')
   await page.goto(`/estudiantes/${estudianteId}`)
   await expect(page.getByRole('heading', { name: `${APELLIDOS}, Teodora` })).toBeVisible()
-  await page.getByRole('link', { name: 'Preguntar al asistente' }).click()
+  await page.getByRole('button', { name: 'Preguntar al asistente' }).click()
 
-  await expect(page.getByRole('heading', { name: 'Asistente' })).toBeVisible()
-  await expect(page.getByText(`${APELLIDOS}, Teodora`)).toBeVisible()
+  const ventana = page.getByRole('dialog', { name: 'Asistente' })
+  await expect(ventana.getByText(`${APELLIDOS}, Teodora`)).toBeVisible()
+  // La conversación sigue al cambiar de pantalla y se borra al cerrar sesión.
+  await ventana.getByLabel('Tu pregunta').fill('vino hoy?')
+  await ventana.getByRole('button', { name: 'Preguntar' }).click()
+  await expect(ventana.getByText(/El asistente no está disponible/)).toBeVisible()
+  await page.goto('/estudiantes')
+  await page.getByRole('button', { name: 'Abrir el asistente' }).click()
+  await expect(page.getByRole('dialog', { name: 'Asistente' }).getByText('vino hoy?')).toBeVisible()
 })
 
 test('el docente usa el asistente con su sesión; el backend solo da lo suyo', async () => {

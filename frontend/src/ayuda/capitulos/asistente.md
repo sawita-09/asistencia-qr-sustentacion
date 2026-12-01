@@ -18,21 +18,25 @@ sus aulas. Si preguntas algo que tu rol no permite, el asistente te lo dice.
 
 ## Paso a paso
 
-1. Escribe tu pregunta en **Tu pregunta** y toca **Preguntar**, o toca una de **Tus preguntas
+1. Toca el **botón redondo de abajo a la derecha**: se abre una ventanita, sin salir de la
+   pantalla en la que estás. Con **Ampliar** lo ves a pantalla completa.
+2. Escribe tu pregunta en **Tu pregunta** y toca **Preguntar**, o toca una de **Tus preguntas
    frecuentes** (las que más usas aparecen primero).
-2. Si la pregunta es sobre un estudiante, escribe su nombre. Si hay varios con ese nombre, toca
-   el que buscas. Desde la ficha de un estudiante, **Preguntar al asistente** abre el asistente ya
+3. Si la pregunta es sobre un estudiante, escribe su nombre. Si hay varios con ese nombre, toca
+   el que buscas. Desde la ficha de un estudiante, **Preguntar al asistente** abre la ventanita ya
    con ese estudiante elegido.
-3. Lee la respuesta: siempre dice **qué día o periodo** y **qué aula** usó. Toca un botón para ir
-   a la pantalla y comprobarlo o actuar.
-4. Si quieres, marca si **te sirvió**: ayuda a mejorar las preguntas frecuentes.
+4. Lee la respuesta: siempre dice **qué día o periodo** y **qué aula** usó. Toca un botón para ir
+   a la pantalla, que se abre con el día, el aula y el estado ya filtrados.
+5. Si quieres, marca si **te sirvió**: ayuda a mejorar las preguntas frecuentes.
 
 ## Qué conviene saber
 
 - **El asistente no cambia nada.** No justifica, no corrige ni cierra: te lleva a la pantalla y
   lo haces tú, como siempre (queda en la auditoría con tu nombre).
-- **Tu pregunta no se guarda.** Se registra solo el tipo de pregunta (por ejemplo, «faltas de
-  hoy en 5.º A»), para tus preguntas frecuentes.
+- **Tu pregunta no se guarda en el sistema.** Se registra solo el tipo de pregunta (por ejemplo,
+  «faltas de hoy en 5.º A»), para tus preguntas frecuentes. La conversación queda solo en esta
+  pestaña del navegador mientras trabajas y **se borra al cerrar sesión** o la pestaña; con el
+  botón de **Nueva conversación** la empiezas de cero.
 - **Los nombres no salen del sistema.** El asistente usa un servicio de inteligencia artificial
   que solo recibe la pregunta, con los nombres de los estudiantes ya reemplazados. **No escribas
   DNI, teléfonos ni otros datos personales.**

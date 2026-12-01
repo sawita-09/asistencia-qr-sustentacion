@@ -11,7 +11,10 @@ import type { CuentaActual } from '../../types/acceso'
 import type { RespuestaAsistente } from '../../types/asistente'
 import type { EstudianteDetalle } from '../../types/estudiantes'
 import { ADMIN } from '../organizacion/pruebas'
+import { AsistenteFlotante } from './AsistenteFlotante'
 import { AsistentePage } from './AsistentePage'
+import { ProveedorAsistente } from './ContextoAsistente'
+import { olvidarConversaciones } from './memoria'
 
 // Datos ficticios.
 const ANA = '00000000-0000-0000-0000-000000000001'
@@ -43,10 +46,14 @@ function abrir(ruta = '/asistente') {
   return render(
     <ContextoSesion.Provider value={valor}>
       <MemoryRouter initialEntries={[ruta]}>
-        <Routes>
-          <Route path="/asistente" element={<AsistentePage />} />
-          <Route path="/asistencia/correccion" element={<p>Pantalla de corrección</p>} />
-        </Routes>
+        <ProveedorAsistente>
+          <Routes>
+            <Route path="/asistente" element={<AsistentePage />} />
+            <Route path="/asistencia/correccion" element={<p>Pantalla de corrección</p>} />
+            <Route path="/" element={<p>Inicio</p>} />
+          </Routes>
+          <AsistenteFlotante />
+        </ProveedorAsistente>
       </MemoryRouter>
     </ContextoSesion.Provider>,
   )
@@ -54,6 +61,7 @@ function abrir(ruta = '/asistente') {
 
 afterEach(() => {
   vi.restoreAllMocks()
+  sessionStorage.clear()
 })
 
 describe('AsistentePage (F17)', () => {
@@ -216,5 +224,52 @@ describe('AsistentePage (F17)', () => {
     await usuario.click(screen.getByRole('button', { name: 'Preguntar' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Hiciste muchas preguntas seguidas')
     expect(screen.getByText('hay alertas')).toBeInTheDocument()
+  })
+
+  test('la ventanita flotante se abre, conversa y la conversación sigue al volver a abrirla', async () => {
+    vi.spyOn(servicioAsistente, 'frecuentes').mockResolvedValue([])
+    vi.spyOn(servicioAsistente, 'preguntar').mockResolvedValue(
+      respuesta({ texto: 'Secundaria, hoy: 3 faltas.' }),
+    )
+    const usuario = userEvent.setup()
+    const { unmount } = abrir('/')
+
+    await usuario.click(screen.getByRole('button', { name: 'Abrir el asistente' }))
+    const ventana = screen.getByRole('dialog', { name: 'Asistente' })
+    await usuario.type(within(ventana).getByLabelText('Tu pregunta'), 'cuantos faltaron hoy')
+    await usuario.click(within(ventana).getByRole('button', { name: 'Preguntar' }))
+    expect(await within(ventana).findByText('Secundaria, hoy: 3 faltas.')).toBeInTheDocument()
+
+    await usuario.click(screen.getByRole('button', { name: 'Cerrar la ventana del asistente' }))
+    expect(screen.queryByRole('dialog', { name: 'Asistente' })).toBeNull()
+
+    // Como si se cambiara de pantalla o se recargara: la conversación sigue en esta pestaña.
+    unmount()
+    abrir('/')
+    await usuario.click(screen.getByRole('button', { name: 'Abrir el asistente' }))
+    expect(screen.getByText('Secundaria, hoy: 3 faltas.')).toBeInTheDocument()
+  })
+
+  test('al cerrar sesión la conversación se borra', async () => {
+    vi.spyOn(servicioAsistente, 'frecuentes').mockResolvedValue([])
+    vi.spyOn(servicioAsistente, 'preguntar').mockResolvedValue(respuesta({ texto: 'Dato.' }))
+    const usuario = userEvent.setup()
+    const { unmount } = abrir('/')
+    await usuario.click(screen.getByRole('button', { name: 'Abrir el asistente' }))
+    await usuario.type(screen.getByLabelText('Tu pregunta'), 'hay alertas')
+    await usuario.click(screen.getByRole('button', { name: 'Preguntar' }))
+    await screen.findByText('Dato.')
+    unmount()
+
+    olvidarConversaciones()
+    abrir('/')
+    await usuario.click(screen.getByRole('button', { name: 'Abrir el asistente' }))
+    expect(screen.queryByText('Dato.')).toBeNull()
+  })
+
+  test('en la pantalla completa no se muestra el botón flotante', () => {
+    vi.spyOn(servicioAsistente, 'frecuentes').mockResolvedValue([])
+    abrir()
+    expect(screen.queryByRole('button', { name: 'Abrir el asistente' })).toBeNull()
   })
 })
