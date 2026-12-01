@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.69 — 1 de diciembre de 2026**.
+Versión documental: **2.70 — 1 de diciembre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -262,7 +262,7 @@ Los identificadores son estables (los usa la Especificación). La columna **Cort
 | RF-EST-03 | Documentos con historial: catálogo de tipos (`DNI`, `CODIGO_ESTUDIANTE`, `CE`, `PASAPORTE`) con validación por tipo y unicidad por tipo y número. Un documento vigente por tipo. Cuando un estudiante con código obtiene DNI, se conserva el anterior. | C1 |
 | RF-EST-04 | Búsqueda por nombres, apellidos, ID de estudiante, documento (solo administrador y auxiliar) y aula, paginada. Los homónimos se muestran como personas distintas. A quien resuelve las solicitudes de apoderados (matriz §5), la lista le indica por fila cuántos apoderados aprobados y solicitudes pendientes tiene el estudiante, filtra por eso y, con un aula elegida, resume cuántos tienen apoderado (N-218). | C1 |
 | RF-EST-05 | Corregir un documento con motivo y control de duplicados. Nunca se fusionan identidades automáticamente. | C1 |
-| RF-EST-06 | Asignaciones por fecha: un cambio efectivo en la fecha D asigna la nueva aula desde D y la anterior hasta D-1; un retiro deja de exigir asistencia desde D. Sin cambios dentro del mismo día. | C1 |
+| RF-EST-06 | Asignaciones por fecha: un cambio efectivo en la fecha D asigna la nueva aula desde D y la anterior hasta D-1; un retiro deja de exigir asistencia desde D. Sin cambios dentro del mismo día. **Durante el año solo se cambia de sección dentro del mismo grado**; el administrador corrige un grado registrado por error, marcándolo y con motivo (N-232). | C1 |
 | RF-EST-07 | Causas de término (catálogo): `CAMBIO_AULA`, `TRASLADO_OTRA_IE`, `RETIRO`, `FALLECIMIENTO` (solo administrador, con motivo), `FIN_DE_AÑO`. | C1 |
 | RF-EST-08 | Incorporación tardía: sin faltas anteriores. Una incorporación retroactiva genera un caso en revisión y no inventa presencias. | C1 |
 | RF-EST-09 | Preparar el año nuevo sin promoción automática. Que un estudiante no aparezca en una nómina no lo retira. | C2 |
@@ -1293,6 +1293,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-229 | **Comprobaciones de campo de la responsable (29-11-2026, §8 y §16):** **RNF-13**, el sistema funcionó en Edge, Firefox y Brave en su laptop, en Android (su celular) y en un iPhone con Safari (otra persona), sin problemas; **RNF-12**, revisado por ella (uso con teclado y mensajes claros), sin una auditoría WCAG formal; **sin conexión** (F12b), el escáner funciona sin red. **RNF-11** queda **parcial**: la restauración está ensayada (N-226), pero el **respaldo diario no se implementó** ni se acordó con el CIST; mientras tanto el respaldo es manual (`docs/operacion/respaldo-y-restauracion.md`). No hay lector QR USB, así que E-15 sigue sin probar |
 | N-230 | **Calendario del estudiante para el personal (pedido por el asesor de la responsable; decidido el 29-11-2026; RF-REP-09):** hasta ahora el personal solo veía en la ficha la estadística del periodo, y para saber qué días asistió había que abrir el reporte mensual del aula (el tutor no puede). La ficha muestra el **calendario del mes** con el mismo contenido que ve la familia (app.dia_familia), sin **quién registró** (decisión de la responsable: no hace falta). Lo ven el **administrador y el auxiliar**, de cualquier estudiante, y el **tutor**, solo en sus aulas de tutoría (matriz §5, «Consultar historial»): los días en que el estudiante estuvo en otra aula salen como «En otra aula», sin detalle, y no entran en sus resúmenes. Al **docente de curso** se le niega (403). Solo el **año escolar actual** (como la familia, N-138); los años cerrados siguen en el reporte mensual. RPC `api.estudiante_mes` |
 | N-231 | **Asistente de consultas del personal (decidido por la responsable el 01-12-2026; idea 1 de N-166; §6.17, ADR-18, F17):** se aprueba la opción del modelo externo gratuito que **solo recibe la frase** (la del modelo en el navegador queda descartada). Lo usan el administrador y el auxiliar (todo), el tutor (sus aulas de tutoría) y el docente de curso (solo la asistencia del día de sus aulas asignadas y la ayuda), sin ampliar ningún permiso. Lista inicial de 20 intenciones a partir de 30 preguntas de la responsable y del auxiliar, con **ranking de faltas sin justificar** (consulta nueva), **atajos** a las pantallas (la persona confirma y guarda) y la **utilidad de las alertas** de F14. Proveedor: **Cloudflare Workers AI** (no entrena con el contenido); descartados Gemini gratuito (usa lo enviado para mejorar sus productos) y los de pago (§12). Se pueden agregar preguntas después. **Se implementa después del piloto** (04-12-2026). Pendiente: presentarlo al asesor y al monitor |
+| N-232 | **El cambio de aula no cambia de grado (observado por la responsable el 01-12-2026; decidido y hecho ese día; precisa RF-EST-06):** «Cambiar de aula» solo exigía que la nueva aula fuera del mismo año, así que permitía pasar a un estudiante de 5.º a 1.º. Durante el año un estudiante **solo cambia de sección dentro de su grado** (de 5.º A a 5.º B); no sube ni baja. Para un grado **registrado por error** (por ejemplo, a mano en 4.º cuando es de 5.º), **solo el administrador** marca «Corregir un grado registrado por error», con motivo: se audita como `estudiante.corregir_grado`. El paso de un año al siguiente no cambia (RF-EST-09). `api.estudiante_cambiar_aula` gana `p_correccion_grado` (migración `20261205100000`) |
 
 **Abiertos**
 
@@ -1305,7 +1306,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-193 | **Datos de los estudiantes que ya no continúan (abierto el 29-10-2026):** la limpieza de un año (N-191) conserva la identidad de todos los estudiantes. Qué hacer con los datos personales de quienes ya no tienen asignación vigente ni la tendrán (retirados, trasladados, egresados) lo decide la institución al ratificar la política de conservación (N-09) | Se conservan |
 | N-219 | **Avisos al celular para el personal (pedido por la responsable el 12-11-2026; amplía RF-NOT-01 y N-210):** hoy una solicitud nueva de apoderado avisa al administrador, al auxiliar y a la tutora del aula solo **dentro del sistema** (campana y contador del menú, que se actualizan cada minuto con la pestaña abierta); el aviso al celular con el sistema cerrado existe solo para las familias. Propuesta, **sin implementar**: que el personal pueda activar en su dispositivo los avisos al celular, empezando por «nueva solicitud de apoderado», reutilizando el envío que ya usan las familias. Requiere migración, API, pantalla y pruebas. Límites conocidos: en iPhone solo llegan con el sistema instalado en la pantalla de inicio y algunos navegadores los traen apagados. | Se acuerdan dos momentos al día para revisar la bandeja (por ejemplo, mediodía y 18:00) y se informa a las familias que la aprobación puede tardar hasta cinco días hábiles. |
 
-Los pendientes nuevos se registran aquí con el siguiente número (N-232…).
+Los pendientes nuevos se registran aquí con el siguiente número (N-233…).
 
 ## 19. Riesgos vigentes
 
@@ -1326,6 +1327,13 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-232…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.70 — 1 de diciembre de 2026
+
+- **N-232 (observación de la responsable):** «Cambiar de aula» solo permite otra sección del
+  mismo grado; el administrador corrige un grado registrado por error, con motivo y auditoría
+  propia (RF-EST-06; migración `20261205100000`). Queda abierto **N-219**. Siguiente pendiente:
+  **N-233**.
 
 ### v2.69 — 1 de diciembre de 2026
 
