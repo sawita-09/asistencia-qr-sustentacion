@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.68 — 29 de noviembre de 2026**.
+Versión documental: **2.69 — 1 de diciembre de 2026**.
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -95,6 +95,7 @@ Sistema web para registrar y consultar la asistencia de los estudiantes de **sec
 | ADR-15 | **Cola local del escáner** sin conexión: solo el escáner; cola por cuenta y día en el equipo; hora del dispositivo aceptada solo si es creíble y marcada como diferida; nada se muestra como registrado hasta que el servidor responde. | Que la puerta siga funcionando cuando se cae la red sin falsear la asistencia. |
 | ADR-16 | **Arranque sin red:** el service worker guarda solo el armazón de la compilación (nunca la API ni datos); sin red, con la última cuenta conocida de administrador o auxiliar y dentro de la hora de inactividad, abre solo el escáner; al volver la red el servidor confirma la sesión. | Que el escáner abra también tras recargar o reiniciar el navegador durante un corte. |
 | ADR-17 | **Detección de patrones de asistencia dentro de PostgreSQL** (F14): alertas tempranas calculadas con la línea base propia de cada estudiante y la de su aula (estimación con contracción hacia el aula y prueba binomial exacta; media y desviación móviles para el aula), explicables, revisadas por una persona y nunca enviadas a la familia. Ningún dato sale del sistema ni se usa un servicio externo de IA. | El proyecto académico exige IA; la Ley 29733 y la regla 3.1 de `AGENTS.md` impiden enviar datos de menores fuera; los umbrales fijos no se adaptan a cada estudiante. |
+| ADR-18 | **Asistente de consultas con un modelo externo que solo recibe la frase** (F17): Cloudflare Workers AI clasifica la pregunta en una intención de una lista cerrada; el backend la valida, consulta con el JWT de la persona y arma la respuesta con una plantilla; las acciones solo se preparan. La frase sale filtrada (sin nombres registrados ni números de documento) y no se guarda. No sustituye a ADR-17. | El personal pregunta de muchas formas; Render Free no puede correr un modelo; Cloudflare no entrena con el contenido ni lo conserva; ningún dato de menores sale del sistema. |
 
 Cada ADR se registra también como archivo en `docs/adr/` del repositorio nuevo.
 
@@ -495,6 +496,49 @@ Componente de IA del proyecto (idea 3 de N-166, aprobada por el monitor el 04-11
 | RF-ALE-06 | **Cálculo** diario con `pg_cron` (20:30 de Lima) y bajo demanda («Recalcular ahora»), con registro de cada ejecución (origen, evaluados, nuevas, actualizadas, caducadas, error) y aviso a los administradores si falla. El administrador puede **desactivar** las alertas con motivo (N-207). |
 | RF-ALE-07 | **Conservación:** las alertas de un año se borran con la limpieza del año (N-191); no se exportan ni entran al reporte oficial ni a las estadísticas. Las revisadas y descartadas quedan como historial mientras el año exista (N-208). |
 
+### 6.17 Asistente de consultas del personal (F17)
+
+Segundo componente de IA del proyecto (idea 1 de N-166, decidida por la responsable el 01-12-2026; **N-231**, **ADR-18**): el personal pregunta en lenguaje natural y un modelo de lenguaje externo **solo traduce la frase a una intención** de una lista cerrada. Los datos los obtiene el sistema con las consultas de lectura que ya existen y con la sesión de la persona; la respuesta la arma el sistema con una plantilla. El modelo nunca ve datos ni nombres, y el asistente nunca guarda nada. Se implementa **después del piloto** (termina el 04-12-2026).
+
+| ID | Requisito y criterio mínimo |
+|---|---|
+| RF-ASE-01 | **Pregunta:** pantalla «Asistente» (menú y ficha del estudiante) con un cuadro de texto de hasta 300 caracteres. Si la pregunta es sobre un estudiante, se elige con el **buscador** que ya existe; su identificador no sale del sistema. La pantalla pide no escribir nombres ni documentos. |
+| RF-ASE-02 | **Lo único que sale del sistema es la frase filtrada:** el backend reemplaza por marcadores los nombres y apellidos de estudiantes registrados que aparezcan en ella y todo número de 8 o más dígitos, y la envía con unas instrucciones fijas (la lista de intenciones y la fecha escolar de hoy, para entender «ayer» o «el jueves»). Nunca se envían resultados, identificadores, el rol, la cuenta ni el estudiante elegido. Proveedor: **Cloudflare Workers AI** (ADR-18). |
+| RF-ASE-03 | **Intención validada:** el modelo devuelve solo un objeto con la intención y sus parámetros (fecha o periodo, aula o grado, indicador, tema de ayuda). El backend lo valida contra la lista; lo que no valide es «no entendí» con sugerencias. Una fecha fuera del año escolar se rechaza; una ambigua (dos jueves posibles) se pregunta. |
+| RF-ASE-04 | **Respuesta del sistema:** se llama a la RPC de lectura que corresponde **con el JWT de la persona** (ADR-04): mismos permisos y ámbitos que en pantalla (matriz §5). La plantilla indica siempre el periodo usado y, si el día no está cerrado, que «sin registro» todavía no es falta. Cada respuesta enlaza a la pantalla donde se puede comprobar. |
+| RF-ASE-05 | **Atajos, no acciones:** botones que abren la pantalla con el estudiante, el aula o la fecha ya puestos (Corregir asistencia para justificar o corregir, ficha, relación diaria, reporte mensual, cierres). El asistente **no registra, justifica, corrige, cierra ni aprueba**: lo hace la persona en la pantalla, con su nombre en la auditoría. Solo aparecen los atajos que su rol puede usar. |
+| RF-ASE-06 | **Quién lo usa** (no amplía ningún permiso): **administrador y auxiliar**, todas las intenciones; **tutor**, sobre los estudiantes y aulas de su tutoría (calendario, mes, justificaciones, alertas, estadísticas); **docente de curso**, solo la **asistencia del día** de sus aulas asignadas y la ayuda, sin atajos de corrección (matriz §5: «Hoy, asignación»). La **familia no** lo usa (la idea 2 de N-166 sigue aparte). |
+| RF-ASE-07 | **Preguntas que se niegan con un texto fijo:** notas, conducta, causas o diagnósticos de las faltas, datos personales (documento, dirección, teléfono) y cualquier pedido de guardar o cambiar algo. El ranking de faltas (intención 6) cuenta solo **faltas sin justificar** y se presenta como lista para revisar, con enlace a las alertas. |
+| RF-ASE-08 | **Sin servicio o sin cupo:** si el proveedor no responde o se agota el cupo diario, el asistente muestra **botones de preguntas frecuentes** que se resuelven sin el modelo. Límite de 60 preguntas por persona y hora; la relación frase → intención se guarda un rato en memoria para no repetir llamadas (los datos se consultan siempre de nuevo). |
+| RF-ASE-09 | **Medición sin guardar la frase:** se registra la intención, si se validó, el tiempo de respuesta y la valoración «me sirvió / no me sirvió». **La frase no se guarda.** El administrador ve un resumen (preguntas por día, porcentaje entendido, valoración, consumo del cupo). |
+| RF-ASE-10 | **Utilidad de las alertas (F14):** la bandeja de alertas muestra, por tipo y por mes, el porcentaje de alertas revisadas frente a descartadas, para medir el detector con el criterio del personal (ADR-17, «Qué se puede medir»). |
+
+**Intenciones (lista inicial).** Agregar una más después es barato: su plantilla, sus frases de prueba y, solo si hace falta, una consulta nueva.
+
+| N.º | Intención | Ejemplos de preguntas | Consulta que usa | Atajo |
+|---|---|---|---|---|
+| 1 | Faltas: cuántas | «¿Cuántos faltaron hoy?» (con desglose por grado y aula), «¿cuántos faltaron en 5.º A?» | `api.estadisticas` | Relación diaria |
+| 2 | Faltas: quiénes | «¿Qué estudiantes faltaron en 4.º B?» | `api.relacion_diaria` | Corregir o justificar |
+| 3 | Tardanzas: quiénes | «¿Quiénes llegaron tarde hoy?» | `api.relacion_diaria` | Relación diaria |
+| 4 | Sin registro | «¿Quiénes no han marcado en 3.º B?» | `api.relacion_diaria` | Registro manual |
+| 5 | Justificaciones | «¿Qué estudiantes tienen justificación?» (hoy si no se dice otro periodo) | `api.justificaciones_listar` | Lista de justificaciones |
+| 6 | Ranking de faltas | «¿Qué estudiante tiene más faltas en secundaria?» | **Consulta nueva** (los 5 con más faltas sin justificar en el periodo y ámbito) | Ficha y alertas |
+| 7 | Comparar aulas o grados | «¿Qué aula tuvo más faltas esta semana?», «¿qué grado tiene más tardanzas?», «porcentaje de 5.º A en noviembre» | `api.estadisticas` | Estadísticas |
+| 8 | Estudiante: mes | «¿Cuántas faltas tiene este mes?», «¿su porcentaje?», «¿tiene justificaciones?» | `api.estudiante_mes` | Calendario de la ficha |
+| 9 | Estudiante: día | «¿Vino hoy? ¿A qué hora llegó?», «quiero justificar su falta del jueves» | Día del estudiante (corrección) | Corregir asistencia con estudiante y fecha |
+| 10 | Estudiante: situación | «¿Está suspendido?», «¿su carnet está activo?» | Suspensiones vigentes y credenciales | Ficha |
+| 11 | Alertas | «¿Hay alertas nuevas?», «¿este estudiante tiene alertas?» | Bandeja de alertas | Alertas |
+| 12 | Salidas y fuera | «¿Quiénes salieron antes hoy?», «¿quién está fuera ahora?» | Movimientos (`/movimientos/fuera`) | Movimientos |
+| 13 | Cierres pendientes | «¿Falta cerrar algún día?», «¿falta cerrar el mes?» | Cierres diarios y mensuales pendientes | Cierre |
+| 14 | Casos en revisión | «¿Hay casos en revisión?» | Casos en revisión | Casos |
+| 15 | Solicitudes de familias | «¿Hay solicitudes por aprobar?» | Bandeja de vínculos | Bandeja |
+| 16 | Estudiantes sin aula | «¿Hay estudiantes sin aula?» | Estudiantes sin asignación | Sin aula |
+| 17 | Calendario | «¿Mañana hay clases?», «¿el lunes es feriado?» | Calendario del año | Calendario |
+| 18 | Horario | «¿A qué hora es la entrada? ¿Cuánta tolerancia hay?» | Horario vigente | Horarios |
+| 19 | Reporte mensual | «Dame el reporte de noviembre de 5.º A» | — | Reporte mensual con aula y mes |
+| 20 | Ayuda | «¿Cómo justifico una falta?», «¿qué hago si no hay internet?», «¿qué significa J, U o sin registro?», «¿cómo registro un ingreso a mano?», «¿cómo imprimo carnets?», «¿cómo apruebo a un apoderado?» | Capítulos de la ayuda | Capítulo y pantalla |
+| — | No permitida / no entendida | Notas, conducta, datos personales; frases fuera de la lista | — | Sugerencias |
+
 ## 7. Reglas temporales, clasificación y estados
 
 ### 7.1 Tiempo
@@ -836,6 +880,7 @@ No se afirma el cumplimiento automático de la Ley N.º 29733. La institución v
 | Web Push (E3) | VAPID propio (sin costo) y la Edge Function `despacho-avisos` de Supabase | Sin proveedor de pago. La función solo se invoca si hay avisos pendientes, de 06:00 a 20:00 (N-160). Configuración: `docs/operacion/web-push.md` |
 | Monitoreo | UptimeRobot o cron-job.org | Alerta por correo al responsable. |
 | Repositorio y CI | GitHub (gratuito) | Ningún dato real en el repositorio ni en los artefactos de CI. |
+| Asistente de consultas (F17) | **Cloudflare Workers AI** (10 000 neuronas al día, se reinicia a las 19:00 de Lima), en la misma cuenta del sitio | Solo recibe la frase filtrada (RF-ASE-02, ADR-18); no entrena con ella ni la conserva. Sin cupo o sin servicio, botones de preguntas frecuentes (RF-ASE-08). |
 
 ### 12.2 Consecuencias aceptadas
 
@@ -935,6 +980,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | **F14 — IA** | **Alertas tempranas de patrones de asistencia** (idea 3 de N-166, aprobada por el monitor el 04-11-2026; §6.16, N-203 a N-208, ADR-17): detección diaria en SQL con líneas base propias y del aula, bandeja con revisión humana, Inicio, ficha y campana. Bloques: B0 Base y ADR · B1 migraciones con pgTAP y datos sintéticos · B2 API · B3 interfaz · B4 Playwright · B5 cierre | Patrones sintéticos conocidos detectados y ninguna falsa alarma con justificaciones, suspensiones, cierres deshechos y días atípicos (pgTAP, E-25); el auxiliar recalcula, revisa y descarta (Playwright); la familia no ve nada (E-26) |
 | **F15 — Ayuda en la aplicación y manual** | Lo aprobado en `docs/auditoria/2026-10-revision-usuaria-2.md` (N-187 a N-190), en subfases: **F15a** estructura de la ayuda, capítulos en Markdown, botón «?» y ayuda pública de familia; **F15b** redacción de todos los capítulos con capturas de las pantallas clave; **F15c** recorrido general por rol; **F15d** recorridos por pantalla en las clave; **F15e** manual PDF. Solo frontend y contenido. Se hace antes que F12 y F14 (decisión de la usuaria del 28-10-2026) | ✅ F15a–F15d fusionadas (PR #30 a #33); F15e cerrada (`docs/avances/F15e-manual.md`). La segunda revisión queda completa |
 | **F16 — Mejoras de la tercera revisión de la usuaria** | Lo aprobado en `docs/auditoria/2026-11-revision-usuaria-3.md` (N-202 en adelante), en subfases: **F16a** ingreso manual dentro del horario (W1, N-202) | F16a: el ingreso manual de hoy fuera de la franja se rechaza y con habilitación se acepta (pgTAP y Playwright); los días anteriores siguen abiertos |
+| **F17 — IA: asistente de consultas** | **Asistente del personal en lenguaje natural** (idea 1 de N-166, decidida por la responsable el 01-12-2026; §6.17, N-231, ADR-18), **después del piloto**: B0 Base y ADR · B1 prueba de concepto con Cloudflare Workers AI y unas 50 frases de prueba ficticias para elegir el modelo · B2 consulta nueva del ranking de faltas (migración y pgTAP) y registro de uso · B3 API (filtro de la frase, validación, plantillas, permisos) · B4 interfaz (pantalla, buscador, atajos, botones sin servicio) y utilidad de las alertas · B5 Playwright y cierre | Al menos 90 % de intenciones acertadas en las frases de prueba; ninguna frase enviada con un nombre registrado ni un número de documento (pytest); el docente de curso y el tutor no obtienen nada fuera de su ámbito (pytest y Playwright); sin servicio, los botones funcionan (Playwright) |
 
 ## 16. Pruebas y aceptación
 
@@ -1246,6 +1292,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-228 | **Requisitos de rendimiento (decidido por la responsable el 29-11-2026, §8):** **RNF-07 se retira** del alcance: el ensayo de carga (5 comandos por segundo durante 10 minutos, unas 3.000 marcaciones) no se hará antes de la entrega por falta de tiempo; queda como trabajo futuro. Como referencia, el uso real del piloto fue de **27 ingresos en menos de 10 minutos** (≈ 0,05 por segundo) y toda la secundaria con cinco puestos llegaría a ≈ 2,5 por segundo. El identificador no se reutiliza. Comprobaciones de la responsable en producción (el plan gratuito, con el servidor despierto): **RNF-06**, unos **2 s** de la lectura al resultado con el carnet bien enfocado ante la cámara (observación en el piloto, sin muestras cronometradas); **RNF-08**, espera del servidor de **367 ms** en Estudiantes (20 filas) y **754 ms** en la Relación diaria, ninguna medición sobre 2 s (herramientas del navegador, pestaña Red); **RNF-09**, importar o exportar no frenó el escaneo |
 | N-229 | **Comprobaciones de campo de la responsable (29-11-2026, §8 y §16):** **RNF-13**, el sistema funcionó en Edge, Firefox y Brave en su laptop, en Android (su celular) y en un iPhone con Safari (otra persona), sin problemas; **RNF-12**, revisado por ella (uso con teclado y mensajes claros), sin una auditoría WCAG formal; **sin conexión** (F12b), el escáner funciona sin red. **RNF-11** queda **parcial**: la restauración está ensayada (N-226), pero el **respaldo diario no se implementó** ni se acordó con el CIST; mientras tanto el respaldo es manual (`docs/operacion/respaldo-y-restauracion.md`). No hay lector QR USB, así que E-15 sigue sin probar |
 | N-230 | **Calendario del estudiante para el personal (pedido por el asesor de la responsable; decidido el 29-11-2026; RF-REP-09):** hasta ahora el personal solo veía en la ficha la estadística del periodo, y para saber qué días asistió había que abrir el reporte mensual del aula (el tutor no puede). La ficha muestra el **calendario del mes** con el mismo contenido que ve la familia (app.dia_familia), sin **quién registró** (decisión de la responsable: no hace falta). Lo ven el **administrador y el auxiliar**, de cualquier estudiante, y el **tutor**, solo en sus aulas de tutoría (matriz §5, «Consultar historial»): los días en que el estudiante estuvo en otra aula salen como «En otra aula», sin detalle, y no entran en sus resúmenes. Al **docente de curso** se le niega (403). Solo el **año escolar actual** (como la familia, N-138); los años cerrados siguen en el reporte mensual. RPC `api.estudiante_mes` |
+| N-231 | **Asistente de consultas del personal (decidido por la responsable el 01-12-2026; idea 1 de N-166; §6.17, ADR-18, F17):** se aprueba la opción del modelo externo gratuito que **solo recibe la frase** (la del modelo en el navegador queda descartada). Lo usan el administrador y el auxiliar (todo), el tutor (sus aulas de tutoría) y el docente de curso (solo la asistencia del día de sus aulas asignadas y la ayuda), sin ampliar ningún permiso. Lista inicial de 20 intenciones a partir de 30 preguntas de la responsable y del auxiliar, con **ranking de faltas sin justificar** (consulta nueva), **atajos** a las pantallas (la persona confirma y guarda) y la **utilidad de las alertas** de F14. Proveedor: **Cloudflare Workers AI** (no entrena con el contenido); descartados Gemini gratuito (usa lo enviado para mejorar sus productos) y los de pago (§12). Se pueden agregar preguntas después. **Se implementa después del piloto** (04-12-2026). Pendiente: presentarlo al asesor y al monitor |
 
 **Abiertos**
 
@@ -1258,7 +1305,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-193 | **Datos de los estudiantes que ya no continúan (abierto el 29-10-2026):** la limpieza de un año (N-191) conserva la identidad de todos los estudiantes. Qué hacer con los datos personales de quienes ya no tienen asignación vigente ni la tendrán (retirados, trasladados, egresados) lo decide la institución al ratificar la política de conservación (N-09) | Se conservan |
 | N-219 | **Avisos al celular para el personal (pedido por la responsable el 12-11-2026; amplía RF-NOT-01 y N-210):** hoy una solicitud nueva de apoderado avisa al administrador, al auxiliar y a la tutora del aula solo **dentro del sistema** (campana y contador del menú, que se actualizan cada minuto con la pestaña abierta); el aviso al celular con el sistema cerrado existe solo para las familias. Propuesta, **sin implementar**: que el personal pueda activar en su dispositivo los avisos al celular, empezando por «nueva solicitud de apoderado», reutilizando el envío que ya usan las familias. Requiere migración, API, pantalla y pruebas. Límites conocidos: en iPhone solo llegan con el sistema instalado en la pantalla de inicio y algunos navegadores los traen apagados. | Se acuerdan dos momentos al día para revisar la bandeja (por ejemplo, mediodía y 18:00) y se informa a las familias que la aprobación puede tardar hasta cinco días hábiles. |
 
-Los pendientes nuevos se registran aquí con el siguiente número (N-231…).
+Los pendientes nuevos se registran aquí con el siguiente número (N-232…).
 
 ## 19. Riesgos vigentes
 
@@ -1270,6 +1317,7 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-231…).
 | Una sola persona desarrolla | Fases pequeñas, documentación por fase, revisión de compañeros y del monitor |
 | Nóminas PDF con fuentes sin tabla Unicode (texto desplazado) | Lector por caracteres y fuente; conteo contra el Resumen; registro individual como alternativa |
 | Las alertas de asistencia (§6.16) se leen como diagnóstico o sanción | Texto solo con cifras y «para que una persona lo revise»; nunca llegan a la familia; revisión y descarte auditados; el administrador puede desactivarlas (N-205, N-207) |
+| El asistente (§6.17) envía por error un dato personal escrito en la frase | Elegir al estudiante con el buscador; filtro de nombres registrados y números de 8 o más dígitos antes de enviar; proveedor que no entrena con el contenido ni lo conserva; la frase no se guarda (RF-ASE-02, RF-ASE-09) |
 | Datos reales de menores en la carpeta de trabajo (`Documentos Sensibles/`) | Mantenerla **fuera del repositorio**; nunca subirla a GitHub ni a la CI; borrarla cuando ya no se necesite |
 | Precedencias mal implementadas | Función única de recálculo y escenario E-16 completo |
 | Copiar el código anterior por prisa | Regla de la sección 17 |
@@ -1278,6 +1326,15 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-231…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.69 — 1 de diciembre de 2026
+
+- **N-231, §6.17 y ADR-18 (decisión de la responsable):** asistente de consultas del personal en
+  lenguaje natural (idea 1 de N-166). Un modelo de Cloudflare Workers AI solo traduce la frase
+  filtrada a una de 20 intenciones; el sistema consulta con los permisos de la persona y arma la
+  respuesta; los atajos llevan a la pantalla y la persona guarda. Incluye el ranking de faltas sin
+  justificar y la utilidad de las alertas de F14. Nueva fase **F17**, después del piloto. Nuevo
+  servicio en §12.1 y un riesgo en §19. Queda abierto **N-219**. Siguiente pendiente: **N-232**.
 
 ### v2.68 — 29 de noviembre de 2026
 
