@@ -104,7 +104,12 @@ export const servicioEstudiantes = {
   cambiarAula: (
     operationId: string,
     id: string,
-    datos: { aula_id: string; fecha_efectiva: string; motivo: string },
+    datos: {
+      aula_id: string
+      fecha_efectiva: string
+      motivo: string
+      correccion_grado?: boolean
+    },
   ) =>
     solicitar<ResultadoEstudiante>(
       'POST',

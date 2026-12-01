@@ -23,7 +23,10 @@ docente de curso no.
    motivo) y **Agregar documento** (por ejemplo, el DNI cuando llega; el código anterior queda
    en el historial).
 3. **Aulas asignadas**: **Cambiar de aula** (desde una fecha; la anterior termina el día antes),
-   **Traslado o retiro** (con fecha efectiva y causa) o **Incorporar** si no tiene aula.
+   **Traslado o retiro** (con fecha efectiva y causa) o **Incorporar** si no tiene aula. Durante
+   el año solo se cambia de **sección dentro del mismo grado** (de 5.º A a 5.º B). Si el grado
+   se registró por error, el **administrador** marca «Corregir un grado registrado por error» y
+   explica el error en el motivo.
 4. **Asistencia** del periodo, con **Corregir asistencia** para un día concreto.
 5. **Calendario de asistencia**: el mes con la letra de cada día (**P** puntual, **T**
    tardanza, **F** falta, **J** justificada). Toca un día para ver la hora de llegada, la
