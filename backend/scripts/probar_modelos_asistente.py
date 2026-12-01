@@ -13,7 +13,6 @@ credenciales tiene CLOUDFLARE_ACCOUNT_ID y CLOUDFLARE_AI_TOKEN; nunca se imprime
 """
 
 import json
-import re
 import sys
 import time
 from pathlib import Path
@@ -25,6 +24,7 @@ from pydantic import ValidationError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.modules.assistant.intenciones import INSTRUCCIONES, Interpretacion
+from app.modules.assistant.modelo import extraer_json, texto_de
 
 FRASES = Path(__file__).resolve().parents[1] / "tests" / "assistant" / "frases_prueba.json"
 
@@ -37,27 +37,6 @@ def leer_credenciales(ruta: str) -> tuple[str, str]:
             clave, _, valor = linea.partition("=")
             valores[clave.strip()] = valor.strip()
     return valores["CLOUDFLARE_ACCOUNT_ID"], valores["CLOUDFLARE_AI_TOKEN"]
-
-
-def texto_de(resultado: dict[str, Any]) -> tuple[str, str]:
-    if "choices" in resultado:
-        mensaje = resultado["choices"][0]["message"]
-        return mensaje.get("content") or "", str(resultado.get("model", ""))
-    respuesta = resultado.get("response")
-    if isinstance(respuesta, dict):
-        return json.dumps(respuesta), "(sin campo model)"
-    return str(respuesta or ""), "(sin campo model)"
-
-
-def extraer_json(texto: str) -> dict[str, Any] | None:
-    coincide = re.search(r"\{.*\}", texto, re.DOTALL)
-    if not coincide:
-        return None
-    try:
-        valor = json.loads(coincide.group(0))
-    except json.JSONDecodeError:
-        return None
-    return valor if isinstance(valor, dict) else None
 
 
 def probar(modelo: str, cuenta: str, token: str, frases: list[dict[str, Any]]) -> None:
