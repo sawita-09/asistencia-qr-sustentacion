@@ -291,6 +291,8 @@ class CambioAulaEntrada(_Entrada):
     aula_id: UUID
     fecha_efectiva: date
     motivo: Motivo
+    # N-232: solo el administrador corrige un grado registrado por error (lo decide SQL).
+    correccion_grado: bool = False
 
 
 class TerminoEntrada(_Entrada):

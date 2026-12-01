@@ -258,6 +258,7 @@ async def cambiar_aula(
             p_aula_id=datos.aula_id,
             p_fecha_efectiva=datos.fecha_efectiva,
             p_motivo=datos.motivo,
+            p_correccion_grado=datos.correccion_grado,
         ),
         token,
         request_id,

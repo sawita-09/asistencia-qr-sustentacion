@@ -294,8 +294,28 @@ def test_cambio_de_aula_exige_motivo_y_reenvia_la_fecha(
             "p_aula_id": AULA_ID,
             "p_fecha_efectiva": "2026-05-04",
             "p_motivo": "Reubicación",
+            "p_correccion_grado": False,
         },
     )
+
+
+def test_cambio_de_aula_reenvia_la_correccion_de_grado(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    supabase.respuestas["estudiante_cambiar_aula"] = RESULTADO
+    ruta = f"/api/v1/estudiantes/{ESTUDIANTE_ID}/cambio-aula"
+    cuerpo = {
+        "operation_id": OP,
+        "aula_id": AULA_ID,
+        "fecha_efectiva": "2026-05-04",
+        "motivo": "Se registró en 5.º por error",
+        "correccion_grado": True,
+    }
+
+    assert cliente.post(ruta, headers=CABECERAS, json=cuerpo).status_code == 200
+    assert supabase.llamadas[0][1]["p_correccion_grado"] is True
+    invalido = {**cuerpo, "correccion_grado": "quizá"}
+    assert cliente.post(ruta, headers=CABECERAS, json=invalido).status_code == 422
 
 
 def test_termino_solo_acepta_causas_manuales(cliente: TestClient, supabase: SupabaseFalso) -> None:
