@@ -116,3 +116,19 @@ def test_cada_intencion_declara_sus_parametros() -> None:
     for caso in FRASES:
         for intencion in caso["acepta"]:
             assert set(caso["parametros"]) <= RELEVANTES[Intencion(intencion)], caso["frase"]
+
+
+@pytest.mark.parametrize(
+    ("escrito", "normalizado"),
+    [("fecha:5-viernes", "dia:viernes"), ("el viernes", "dia:viernes"), ("noviembre", "mes:11")],
+)
+def test_rescata_el_dia_o_el_mes(escrito: str, normalizado: str) -> None:
+    # Caso real (01-12-2026): el modelo devolvió «fecha:5-viernes».
+    assert Interpretacion.model_validate(
+        {"intencion": "estudiante_dia", "cuando": escrito}
+    ).cuando == (normalizado)
+
+
+def test_no_inventa_si_hay_dos_dias() -> None:
+    with pytest.raises(ValidationError):
+        Interpretacion.model_validate({"intencion": "estudiante_dia", "cuando": "lunes o martes"})

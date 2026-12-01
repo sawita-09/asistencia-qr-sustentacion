@@ -295,5 +295,23 @@
    "no_entendida"
   ],
   "parametros": {}
+ },
+ {
+  "frase": "que aula falto mas este mes",
+  "acepta": [
+   "estadisticas"
+  ],
+  "parametros": {
+   "cuando": "este_mes"
+  }
+ },
+ {
+  "frase": "que seccion tiene mas tardanzas",
+  "acepta": [
+   "estadisticas"
+  ],
+  "parametros": {
+   "indicador": "tardanzas"
+  }
  }
 ]

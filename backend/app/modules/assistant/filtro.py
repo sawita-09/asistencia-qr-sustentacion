@@ -204,8 +204,12 @@ def filtrar(
         ultimo = encontrada.end()
     partes.append(texto[ultimo:])
     filtrado = _UNION.sub(MARCA_ESTUDIANTE, "".join(partes))
-    menciones = [ids if visibles is None else ids & visibles for ids in tapadas.values()]
-    return FraseFiltrada(texto=filtrado, candidatos=_candidatos([m for m in menciones if m]))
+    # Primero se busca entre todos: «Camila Navarro» es UNA estudiante aunque haya otras Camilas
+    # y otros Navarro. Si quien coincide no es visible, no se ofrece a nadie en su lugar.
+    candidatos = _candidatos(list(tapadas.values()))
+    if visibles is not None:
+        candidatos = tuple(c for c in candidatos if c in visibles)
+    return FraseFiltrada(texto=filtrado, candidatos=candidatos)
 
 
 def _vecinas(posicion: int, normales: Sequence[str]) -> list[int]:

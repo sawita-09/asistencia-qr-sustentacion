@@ -318,12 +318,13 @@ def _ruta(base: str, **parametros: object) -> str:
     return f"{base}?{urlencode({k: str(v) for k, v in parametros.items()})}"
 
 
-def _alcance_texto(aula: AulaVisible | None, grado: int | None) -> str:
+def _alcance_texto(aula: AulaVisible | None, grado: int | None, propias: bool = False) -> str:
     if aula is not None:
         return aula.nombre
     if grado is not None:
         return f"{grado}.º grado"
-    return "Secundaria"
+    # El docente solo ve sus aulas: no se le dice «Secundaria».
+    return "Tus aulas" if propias else "Secundaria"
 
 
 async def _consultar(
@@ -337,6 +338,7 @@ async def _consultar(
 ) -> Respuesta:
     grado = None if aula is not None else interpretacion.grado
     corrige = bool(contexto.roles & ROLES_QUE_CORRIGEN)
+    propias = contexto.visibles is not None
     if intencion in (
         Intencion.FALTAS_CUANTAS,
         Intencion.FALTAS_QUIENES,
@@ -346,9 +348,11 @@ async def _consultar(
         if intencion is Intencion.SIN_REGISTRO or periodo.un_dia:
             fecha = contexto.hoy if intencion is Intencion.SIN_REGISTRO else periodo.desde
             relacion = await consultas.relacion(fecha, aula.id if aula else None, grado)
-            return _del_dia(intencion, relacion, fecha, contexto.hoy, aula, grado, corrige)
+            return _del_dia(intencion, relacion, fecha, contexto.hoy, aula, grado, corrige, propias)
         if intencion is Intencion.FALTAS_CUANTAS:
-            return await _estadisticas(intencion, interpretacion, periodo, aula, grado, consultas)
+            return await _estadisticas(
+                intencion, interpretacion, periodo, aula, grado, consultas, propias
+            )
         return Respuesta(
             tipo="respuesta",
             intencion=intencion,
@@ -359,7 +363,7 @@ async def _consultar(
         ranking = await consultas.ranking(
             periodo.desde, periodo.hasta, aula.id if aula else None, grado
         )
-        donde = _alcance_texto(aula, grado)
+        donde = _alcance_texto(aula, grado, propias)
         if not ranking.filas:
             texto = f"{donde}, {periodo.texto}: no hay faltas sin justificar."
         else:
@@ -388,8 +392,11 @@ async def _consultar(
             ],
         )
     if intencion is Intencion.ESTADISTICAS:
-        return await _estadisticas(intencion, interpretacion, periodo, aula, grado, consultas)
+        return await _estadisticas(
+            intencion, interpretacion, periodo, aula, grado, consultas, propias
+        )
     if intencion is Intencion.JUSTIFICACIONES:
+        donde = _alcance_texto(aula, grado, propias)
         pagina = await consultas.justificaciones(
             periodo.desde, periodo.hasta, aula.id if aula else None
         )
@@ -403,9 +410,9 @@ async def _consultar(
         return Respuesta(
             tipo="respuesta",
             intencion=intencion,
-            texto=f"{_alcance_texto(aula, grado)}, {periodo.texto}: {cuantas} vigentes."
+            texto=f"{_alcance_texto(aula, grado, propias)}, {periodo.texto}: {cuantas} vigentes."
             if pagina.total
-            else f"{_alcance_texto(aula, grado)}, {periodo.texto}: no hay justificaciones.",
+            else f"{donde}, {periodo.texto}: no hay justificaciones.",
             lineas=_recortar(lineas, pagina.total),
             atajos=[Atajo(texto="Ver justificaciones", ruta="/asistencia/justificaciones")],
         )
@@ -450,9 +457,10 @@ def _del_dia(
     aula: AulaVisible | None,
     grado: int | None,
     corrige: bool,
+    propias: bool = False,
 ) -> Respuesta:
     cuando = f"hoy, {fecha_larga(fecha)}" if fecha == hoy else fecha_larga(fecha)
-    donde = _alcance_texto(aula, grado)
+    donde = _alcance_texto(aula, grado, propias)
     if relacion.aulas and not any(a.lectivo for a in relacion.aulas):
         return Respuesta(
             tipo="respuesta", intencion=intencion, texto=f"{donde}, {cuando}: no hubo clases."
@@ -569,11 +577,20 @@ async def _estadisticas(
     aula: AulaVisible | None,
     grado: int | None,
     consultas: Consultas,
+    propias: bool = False,
 ) -> Respuesta:
     alcance: Alcance = "AULA" if aula else "GRADO" if grado else "SECUNDARIA"
     datos = await consultas.estadisticas(
         periodo.desde, periodo.hasta, alcance, aula.id if aula else None, grado
     )
+    donde = _alcance_texto(aula, grado, propias)
+    if datos.total.porcentaje is None and not datos.total.faltas and not datos.total.pendientes:
+        return Respuesta(
+            tipo="respuesta",
+            intencion=intencion,
+            texto=f"{donde}, {periodo.texto}: todavía no hay días cerrados para comparar.",
+            atajos=[Atajo(texto="Ver estadísticas", ruta="/reportes/estadisticas")],
+        )
     indicador = interpretacion.indicador or Indicador.FALTAS
     lineas: list[str] = []
     if alcance != "AULA" and intencion is Intencion.ESTADISTICAS:
@@ -594,7 +611,7 @@ async def _estadisticas(
     return Respuesta(
         tipo="respuesta",
         intencion=intencion,
-        texto=f"{_alcance_texto(aula, grado)}, {periodo.texto}: {_resumen(datos.total)}.{aviso}",
+        texto=f"{donde}, {periodo.texto}: {_resumen(datos.total)}.{aviso}",
         lineas=lineas,
         atajos=[Atajo(texto="Ver estadísticas", ruta="/reportes/estadisticas")],
     )

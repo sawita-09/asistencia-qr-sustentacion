@@ -407,3 +407,23 @@ async def test_registra_lo_entendido_sin_el_estudiante() -> None:
         {"intencion": "estudiante_mes", "cuando": "este_mes", "indicador": "faltas"},
     )
     assert r.parametros == {"cuando": "este_mes", "indicador": "faltas"}
+
+
+async def test_el_docente_ve_tus_aulas_y_no_secundaria() -> None:
+    r, _, _ = await preguntar(
+        "quienes faltaron hoy",
+        {"intencion": "faltas_quienes"},
+        roles={"DOCENTE"},
+        visibles={ANA.id},
+    )
+    assert r.texto.startswith("Tus aulas, hoy")
+
+
+async def test_el_nombre_completo_de_otra_aula_no_ofrece_a_otros() -> None:
+    # Rosa García no es visible: no se ofrece a Juan García (otro García) en su lugar.
+    r, _, consultas = await preguntar(
+        "Rosa Garcia vino?", {"intencion": "estudiante_dia"}, visibles={JUAN.id, ANA.id}
+    )
+    assert r.tipo == "elegir_estudiante"
+    assert r.candidatos == []
+    assert consultas.llamadas == []

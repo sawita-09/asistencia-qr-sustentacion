@@ -104,3 +104,9 @@ def test_tapa_tambien_a_quien_la_persona_no_puede_ver() -> None:
     assert filtrada.candidatos == ()
     garcia = filtrar("garcia vino?", INDICE, visibles=frozenset({ROSA.id}))
     assert garcia.candidatos == (ROSA.id,)
+
+
+def test_el_nombre_completo_manda_sobre_las_coincidencias_sueltas() -> None:
+    # «Rosa Garcia» es Rosa; si no es visible, no se ofrece a Juan García en su lugar.
+    filtrada = filtrar("Rosa Garcia vino?", INDICE, visibles=frozenset({JUAN.id}))
+    assert filtrada.candidatos == ()

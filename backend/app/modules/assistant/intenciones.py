@@ -68,6 +68,21 @@ _CUANDO = re.compile(
 )
 # «5A», «5 a», «5to A», «5.º A», «5° a», «quinto A», «5-'A'» → "5A".
 _AULA = re.compile(r"^([1-5])[^A-Z0-9]*(?:RO|DO|ER|TO|VO|NO)?[^A-Z0-9]*([A-Z])$")
+_DIAS = ("lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo")
+_MESES = (
+    "enero",
+    "febrero",
+    "marzo",
+    "abril",
+    "mayo",
+    "junio",
+    "julio",
+    "agosto",
+    "septiembre",
+    "octubre",
+    "noviembre",
+    "diciembre",
+)
 _GRADO_EN_PALABRAS = {
     "PRIMERO": "1",
     "PRIMER": "1",
@@ -156,9 +171,18 @@ class Interpretacion(BaseModel):
             return None
         valor = re.sub(r"\s*:\s*", ":", valor.strip().lower())
         valor = valor.translate(str.maketrans("áéíóúñ", "aeioun"))
-        if not _CUANDO.match(valor):
-            raise ValueError("cuando con formato desconocido")
-        return valor
+        if _CUANDO.match(valor):
+            return valor
+        # El modelo a veces escribe «fecha:5-viernes», «el viernes» o «noviembre»: se rescata el
+        # día de la semana o el mes; si no hay ninguno, no valida.
+        palabras = re.findall(r"[a-z]+", valor)
+        dias = [p for p in palabras if p in _DIAS]
+        meses = [p for p in palabras if p in _MESES]
+        if len(dias) == 1 and not meses:
+            return f"dia:{dias[0]}"
+        if len(meses) == 1 and not dias:
+            return f"mes:{_MESES.index(meses[0]) + 1}"
+        raise ValueError("cuando con formato desconocido")
 
     @field_validator("aula")
     @classmethod
@@ -196,8 +220,9 @@ intencion (una):
 - tardanzas_quienes: qué estudiantes llegaron tarde.
 - sin_registro: quiénes no han marcado todavía hoy.
 - justificaciones: qué estudiantes tienen justificación.
-- ranking_faltas: quién o quiénes faltan más.
-- estadisticas: porcentajes y comparaciones entre aulas o grados en un periodo.
+- ranking_faltas: qué ESTUDIANTE o estudiantes faltan más (personas, no aulas).
+- estadisticas: porcentajes y comparaciones entre aulas, salones o grados en un periodo \
+(«qué aula o qué grado falta más»).
 - estudiante_mes: faltas, tardanzas, justificaciones o porcentaje de UN estudiante en un mes.
 - estudiante_dia: si UN estudiante vino, a qué hora llegó, si marcó, si está en el colegio, o \
 justificar/corregir un día suyo.
