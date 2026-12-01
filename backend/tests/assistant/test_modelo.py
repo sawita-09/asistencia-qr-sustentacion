@@ -81,3 +81,12 @@ async def test_rechaza_modelos_atendidos_como_external() -> None:
     respuesta = _ok('{"intencion": "ayuda"}', modelo="@cf/google/gemma-4-26b-a4b-it-external")
     with pytest.raises(ModeloNoDisponibleError, match="external"):
         await _interprete(lambda _: respuesta).interpretar("hola")
+
+
+async def test_el_429_es_cupo_agotado() -> None:
+    try:
+        await _interprete(lambda _: httpx.Response(429, text="neurons")).interpretar("hola")
+    except ModeloNoDisponibleError as error:
+        assert error.cupo_agotado
+    else:
+        raise AssertionError("debía lanzar ModeloNoDisponibleError")

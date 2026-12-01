@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { Link, MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { ContextoSesion, type ValorSesion } from '../../auth/contexto'
@@ -15,6 +15,7 @@ import { AsistenteFlotante } from './AsistenteFlotante'
 import { AsistentePage } from './AsistentePage'
 import { ProveedorAsistente } from './ContextoAsistente'
 import { olvidarConversaciones } from './memoria'
+import { useAsistente } from './usoAsistente'
 
 // Datos ficticios.
 const ANA = '00000000-0000-0000-0000-000000000001'
@@ -304,5 +305,75 @@ describe('AsistentePage (F17)', () => {
       indicador: 'faltas',
     })
     expect(await screen.findByText('Noviembre: 4 faltas.')).toBeInTheDocument()
+  })
+
+  test('el estudiante elegido en la ficha se suelta al salir de ella', async () => {
+    vi.spyOn(servicioAsistente, 'frecuentes').mockResolvedValue([])
+    function FichaFalsa() {
+      const { abrir } = useAsistente()
+      return (
+        <>
+          <button type="button" onClick={() => abrir({ id: ANA, nombre: 'Quispe Rojas, Ana' })}>
+            Preguntar al asistente
+          </button>
+          <Link to="/">Ir a inicio</Link>
+        </>
+      )
+    }
+    const cuenta: CuentaActual = { ...ADMIN, roles: ['AUXILIAR'] }
+    const usuario = userEvent.setup()
+    render(
+      <ContextoSesion.Provider
+        value={{
+          sesion: { estado: 'autenticado', cuenta },
+          ingresar: vi.fn(),
+          completarIngreso: vi.fn(),
+          cerrarSesion: vi.fn(),
+          reintentar: vi.fn(),
+        }}
+      >
+        <MemoryRouter initialEntries={[`/estudiantes/${ANA}`]}>
+          <ProveedorAsistente>
+            <Routes>
+              <Route path="/estudiantes/:id" element={<FichaFalsa />} />
+              <Route path="/" element={<p>Inicio</p>} />
+            </Routes>
+            <AsistenteFlotante />
+          </ProveedorAsistente>
+        </MemoryRouter>
+      </ContextoSesion.Provider>,
+    )
+
+    await usuario.click(screen.getByRole('button', { name: 'Preguntar al asistente' }))
+    expect(screen.getByText('Quispe Rojas, Ana')).toBeInTheDocument()
+    await usuario.click(screen.getByRole('link', { name: 'Ir a inicio' }))
+    await screen.findByText('Inicio')
+    expect(screen.queryByText('Quispe Rojas, Ana')).toBeNull()
+  })
+
+  test('«Sobre» solo queda en las preguntas que fueron sobre el estudiante', async () => {
+    vi.spyOn(servicioAsistente, 'frecuentes').mockResolvedValue([])
+    vi.spyOn(servicioEstudiantes, 'obtener').mockResolvedValue({
+      id: ANA,
+      codigo: 'EST-000001',
+      apellidos: 'Quispe Rojas',
+      nombres: 'Ana',
+    } as EstudianteDetalle)
+    vi.spyOn(servicioAsistente, 'preguntar')
+      .mockResolvedValueOnce(respuesta({ intencion: 'justificaciones', texto: 'No hay.' }))
+      .mockResolvedValueOnce(respuesta({ intencion: 'estudiante_mes', texto: '2 faltas.' }))
+    const usuario = userEvent.setup()
+    abrir(`/asistente?estudiante=${ANA}`)
+    await screen.findByText('Quispe Rojas, Ana')
+
+    await usuario.type(screen.getByLabelText('Tu pregunta'), 'cuantas justificaciones hay?')
+    await usuario.click(screen.getByRole('button', { name: 'Preguntar' }))
+    await screen.findByText('No hay.')
+    expect(screen.queryByText('Sobre: Quispe Rojas, Ana')).toBeNull()
+
+    await usuario.type(screen.getByLabelText('Tu pregunta'), 'y sus faltas?')
+    await usuario.click(screen.getByRole('button', { name: 'Preguntar' }))
+    await screen.findByText('2 faltas.')
+    expect(screen.getByText('Sobre: Quispe Rojas, Ana')).toBeInTheDocument()
   })
 })

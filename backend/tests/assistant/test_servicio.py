@@ -55,7 +55,7 @@ class ModeloFalso:
         self.frases.append(frase)
         self.anteriores.append(anterior)
         if self.caido:
-            raise ModeloNoDisponibleError("HTTP 429")
+            raise ModeloNoDisponibleError("HTTP 503")
         return Interpretacion.model_validate(self.respuesta) if self.respuesta else None
 
 
@@ -476,3 +476,15 @@ async def test_saluda_y_agradece_sin_consultar_datos() -> None:
     r, _, _ = await preguntar("gracias", {"intencion": "agradecimiento"})
     assert r.texto.startswith("¡De nada!")
     assert consultas.llamadas == []
+
+
+async def test_sin_cupo_lo_dice_con_la_hora() -> None:
+    class SinCupo(ModeloFalso):
+        async def interpretar(
+            self, frase: str, anterior: Interpretacion | None = None
+        ) -> Interpretacion | None:
+            raise ModeloNoDisponibleError("HTTP 429", cupo_agotado=True)
+
+    r = await Asistente(SinCupo()).responder("cuantos faltaron", contexto(), ConsultasFalsas())
+    assert r.tipo == "sin_servicio"
+    assert "se agotó el cupo gratuito" in r.texto and "19:00" in r.texto

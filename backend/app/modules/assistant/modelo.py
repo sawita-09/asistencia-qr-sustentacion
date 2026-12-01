@@ -21,6 +21,10 @@ MODELO_POR_DEFECTO = "@cf/mistralai/mistral-small-3.1-24b-instruct"
 class ModeloNoDisponibleError(Exception):
     """El servicio no respondió, se agotó el cupo diario o falta la configuración."""
 
+    def __init__(self, motivo: str, cupo_agotado: bool = False) -> None:
+        super().__init__(motivo)
+        self.cupo_agotado = cupo_agotado
+
 
 class Interprete(Protocol):
     async def interpretar(
@@ -88,7 +92,9 @@ class InterpreteWorkersAI:
         if respuesta.status_code != 200:
             # 429: cupo agotado; 401/403: clave mal; 5xx: servicio caído. Nunca se muestra el
             # cuerpo (podría repetir la frase).
-            raise ModeloNoDisponibleError(f"HTTP {respuesta.status_code}")
+            raise ModeloNoDisponibleError(
+                f"HTTP {respuesta.status_code}", cupo_agotado=respuesta.status_code == 429
+            )
         try:
             texto, servido = texto_de(respuesta.json()["result"])
         except (ValueError, KeyError, IndexError, TypeError) as error:

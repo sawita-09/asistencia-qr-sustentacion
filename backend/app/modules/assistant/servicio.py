@@ -8,6 +8,7 @@
 5. La respuesta la arma una plantilla; los atajos llevan a la pantalla y la persona guarda.
 """
 
+import logging
 import time
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -29,6 +30,7 @@ from app.modules.corrections.schemas import PaginaJustificaciones
 from app.modules.reports.schemas import Conteo, Estadisticas
 from app.modules.students.schemas import MesEstudiante
 
+logger = logging.getLogger(__name__)
 Alcance = Literal["AULA", "GRADO", "SECUNDARIA"]
 ROLES_QUE_CORRIGEN = frozenset({"ADMIN", "AUXILIAR"})
 MAX_LINEAS = 30
@@ -155,6 +157,11 @@ NO_ENTENDIDA = (
     "No entendí la pregunta. Puedo ayudarte con faltas, tardanzas y justificaciones (de un "
     "estudiante, un aula o la secundaria), alertas, cierres y cómo usar el sistema."
 )
+# El cupo gratuito de Workers AI se reinicia a las 00:00 UTC: las 19:00 de Lima.
+SIN_CUPO = (
+    "Por hoy se agotó el cupo gratuito del asistente. Vuelve a estar disponible a las 19:00. "
+    "Mientras tanto, usa estas preguntas frecuentes o abre la pantalla directamente."
+)
 SIN_SERVICIO = (
     "El asistente no está disponible en este momento. Puedes usar estas preguntas frecuentes o "
     "abrir la pantalla directamente."
@@ -198,8 +205,11 @@ class Asistente:
         filtrada = filtrar(frase, contexto.indice, contexto.visibles)
         try:
             interpretacion = await self._interpretar(filtrada, anterior)
-        except ModeloNoDisponibleError:
-            return Respuesta(tipo="sin_servicio", texto=SIN_SERVICIO)
+        except ModeloNoDisponibleError as error:
+            # El motivo (HTTP 429, sin red, sin configuración) va al registro; nunca la frase.
+            logger.warning("Asistente sin servicio: %s", error)
+            texto = SIN_CUPO if error.cupo_agotado else SIN_SERVICIO
+            return Respuesta(tipo="sin_servicio", texto=texto)
         if interpretacion is None or interpretacion.intencion is Intencion.NO_ENTENDIDA:
             return Respuesta(tipo="no_entendida", texto=NO_ENTENDIDA)
         respuesta = await self._con_interpretacion(

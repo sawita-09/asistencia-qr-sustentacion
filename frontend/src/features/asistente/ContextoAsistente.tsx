@@ -1,4 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router'
 
 import { useCuenta } from '../../auth/contexto'
 import { ErrorApi } from '../../services/api'
@@ -16,6 +17,8 @@ import {
  * pantalla, la ventanita flotante y la pantalla completa comparten la misma, y se guarda solo
  * en esta pestaña (memoria.ts).
  */
+const SOBRE_UN_ESTUDIANTE = ['estudiante_mes', 'estudiante_dia', 'estudiante_situacion']
+
 export function ProveedorAsistente({ children }: { children: ReactNode }) {
   const cuenta = useCuenta()
   const [abierto, setAbierto] = useState(false)
@@ -23,6 +26,21 @@ export function ProveedorAsistente({ children }: { children: ReactNode }) {
     leer<Turno>(cuenta.id).filter((t) => t.estado !== 'cargando'),
   )
   const [estudiante, setEstudiante] = useState<EstudianteElegido | null>(null)
+  // Dónde se eligió: al salir de esa pantalla (por ejemplo, la ficha) se deja de preguntar sobre
+  // ese estudiante (observación de la responsable, 01-12-2026).
+  const { pathname } = useLocation()
+  const [origen, setOrigen] = useState<string | null>(null)
+  const elegirEstudiante = useCallback(
+    (elegido: EstudianteElegido | null) => {
+      setEstudiante(elegido)
+      setOrigen(elegido ? pathname : null)
+    },
+    [pathname],
+  )
+  if (estudiante && origen && pathname !== origen) {
+    setEstudiante(null)
+    setOrigen(null)
+  }
   const siguiente = useRef(turnos.reduce((mayor, t) => Math.max(mayor, t.id), 0) + 1)
   const ocupado = turnos.some((t) => t.estado === 'cargando')
 
@@ -52,8 +70,16 @@ export function ProveedorAsistente({ children }: { children: ReactNode }) {
       ])
       try {
         const respuesta = await servicioAsistente.preguntar(limpia, sobre?.id ?? null, anterior)
+        // «Sobre: …» solo en lo que de verdad fue sobre ese estudiante.
+        const deEstudiante =
+          respuesta.tipo === 'elegir_estudiante' ||
+          SOBRE_UN_ESTUDIANTE.includes(respuesta.intencion ?? '')
         setTurnos((previos) =>
-          previos.map((t) => (t.id === id ? { ...t, estado: 'listo', respuesta } : t)),
+          previos.map((t) =>
+            t.id === id
+              ? { ...t, estado: 'listo', respuesta, sobre: deEstudiante ? t.sobre : null }
+              : t,
+          ),
         )
       } catch (error) {
         const mensaje =
@@ -79,10 +105,13 @@ export function ProveedorAsistente({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const abrir = useCallback((elegido?: EstudianteElegido | null) => {
-    if (elegido !== undefined) setEstudiante(elegido)
-    setAbierto(true)
-  }, [])
+  const abrir = useCallback(
+    (elegido?: EstudianteElegido | null) => {
+      if (elegido !== undefined) elegirEstudiante(elegido)
+      setAbierto(true)
+    },
+    [elegirEstudiante],
+  )
   const cerrar = useCallback(() => setAbierto(false), [])
   const alternar = useCallback(() => setAbierto((a) => !a), [])
 
@@ -94,12 +123,12 @@ export function ProveedorAsistente({ children }: { children: ReactNode }) {
     turnos,
     ocupado,
     estudiante,
-    elegirEstudiante: setEstudiante,
+    elegirEstudiante,
     preguntar,
     valorar,
     nuevaConversacion: () => {
       setTurnos([])
-      setEstudiante(null)
+      elegirEstudiante(null)
     },
   }
   return <ContextoAsistente.Provider value={valor}>{children}</ContextoAsistente.Provider>
