@@ -43,6 +43,18 @@ class Settings(BaseSettings):
     # para suscribirse. Sin ella, los avisos figuran como no disponibles (como N-119).
     vapid_public_key: str = ""
 
+    # Asistente de consultas (F17, ADR-18): Cloudflare Workers AI. Sin cuenta o sin token, el
+    # asistente funciona solo con los botones de preguntas frecuentes (RF-ASE-08).
+    cloudflare_account_id: str = ""
+    cloudflare_ai_token: SecretStr = SecretStr("")
+    asistente_modelo: str = "@cf/mistralai/mistral-small-3.1-24b-instruct"
+
+    def asistente_configurado(self) -> bool:
+        return bool(
+            self.cloudflare_account_id.strip()
+            and self.cloudflare_ai_token.get_secret_value().strip()
+        )
+
     def captcha_obligatorio(self) -> bool:
         return self.app_env != "test"
 

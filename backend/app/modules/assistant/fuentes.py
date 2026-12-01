@@ -1,0 +1,165 @@
+"""De dónde salen los datos del asistente: las RPC de Supabase (F17-B2).
+
+- El contexto de quien pregunta, con SU sesión (api.asistente_contexto).
+- Los nombres de TODOS los estudiantes, con la clave secreta del backend
+  (api.asistente_nombres): solo para taparlos en la frase; nunca se devuelven a nadie.
+- Las consultas de datos, siempre con el JWT de la persona (ADR-04).
+"""
+
+import time
+from datetime import date
+from typing import Any
+from uuid import UUID
+
+from pydantic import BaseModel
+
+from app.core.supabase import SupabaseClient
+from app.modules.assistant.filtro import EstudianteNombre, IndiceNombres
+from app.modules.assistant.servicio import Alcance, AulaVisible, Contexto, RankingFaltas
+from app.modules.attendance.schemas import RelacionDiaria
+from app.modules.corrections.schemas import PaginaJustificaciones
+from app.modules.reports.schemas import Estadisticas
+from app.modules.students.schemas import MesEstudiante
+
+
+class _Nombre(BaseModel):
+    id: UUID
+    apellidos: str
+    nombres: str
+    aula: str | None = None
+
+
+class _AulaContexto(BaseModel):
+    id: UUID
+    grado: int
+    seccion: str
+    nombre: str
+
+
+class _ContextoBase(BaseModel):
+    hoy: date
+    roles: list[str]
+    todos_visibles: bool
+    aulas: list[_AulaContexto]
+    estudiantes: list[_Nombre]
+
+
+def _mostrar(estudiante: _Nombre) -> str:
+    aula = f" — {estudiante.aula}" if estudiante.aula else ""
+    return f"{estudiante.apellidos}, {estudiante.nombres}{aula}"
+
+
+class NombresEnMemoria:
+    """Los nombres de todos los estudiantes, guardados unos minutos (cambian poco)."""
+
+    def __init__(self, segundos: float = 300) -> None:
+        self._segundos = segundos
+        self._guardado: tuple[float, list[_Nombre]] | None = None
+
+    async def obtener(self, cliente: SupabaseClient, request_id: str) -> list[_Nombre]:
+        if self._guardado and time.monotonic() - self._guardado[0] < self._segundos:
+            return self._guardado[1]
+        crudos = await cliente.rpc_servicio("asistente_nombres", {}, request_id)
+        nombres = [_Nombre.model_validate(n) for n in crudos or []]
+        self._guardado = (time.monotonic(), nombres)
+        return nombres
+
+
+async def construir_contexto(
+    cliente: SupabaseClient, token: str, request_id: str, memoria: NombresEnMemoria
+) -> Contexto:
+    base = _ContextoBase.model_validate(
+        await cliente.rpc("asistente_contexto", {}, token, request_id)
+    )
+    todos = await memoria.obtener(cliente, request_id)
+    if base.todos_visibles:
+        visibles: frozenset[UUID] | None = None
+        mostrables = todos
+    else:
+        visibles = frozenset(e.id for e in base.estudiantes)
+        mostrables = base.estudiantes
+    return Contexto(
+        hoy=base.hoy,
+        indice=IndiceNombres(EstudianteNombre(n.id, n.apellidos, n.nombres) for n in todos),
+        visibles=visibles,
+        nombres={e.id: _mostrar(e) for e in mostrables},
+        aulas=tuple(AulaVisible(a.id, a.grado, a.seccion, a.nombre) for a in base.aulas),
+        roles=frozenset(base.roles),
+    )
+
+
+def _iso(valor: date | UUID | None) -> str | None:
+    return None if valor is None else str(valor) if isinstance(valor, UUID) else valor.isoformat()
+
+
+class ConsultasSupabase:
+    """Las RPC de lectura que ya existen, con el JWT de la persona."""
+
+    def __init__(self, cliente: SupabaseClient, token: str, request_id: str) -> None:
+        self._cliente = cliente
+        self._token = token
+        self._request_id = request_id
+
+    async def _rpc(self, nombre: str, parametros: dict[str, Any]) -> Any:
+        return await self._cliente.rpc(nombre, parametros, self._token, self._request_id)
+
+    async def estadisticas(
+        self, desde: date, hasta: date, alcance: Alcance, aula_id: UUID | None, grado: int | None
+    ) -> Estadisticas:
+        resultado = await self._rpc(
+            "estadisticas",
+            {
+                "p_desde": _iso(desde),
+                "p_hasta": _iso(hasta),
+                "p_alcance": alcance,
+                "p_aula_id": _iso(aula_id),
+                "p_grado": grado,
+            },
+        )
+        return Estadisticas.model_validate(resultado)
+
+    async def relacion(
+        self, fecha: date, aula_id: UUID | None, grado: int | None
+    ) -> RelacionDiaria:
+        resultado = await self._rpc(
+            "relacion_diaria",
+            {"p_fecha": _iso(fecha), "p_aula_id": _iso(aula_id), "p_grado": grado},
+        )
+        return RelacionDiaria.model_validate(resultado)
+
+    async def estudiante_mes(self, estudiante_id: UUID, mes: date) -> MesEstudiante:
+        resultado = await self._rpc(
+            "estudiante_mes", {"p_estudiante_id": _iso(estudiante_id), "p_mes": _iso(mes)}
+        )
+        return MesEstudiante.model_validate(resultado)
+
+    async def justificaciones(
+        self, desde: date, hasta: date, aula_id: UUID | None
+    ) -> PaginaJustificaciones:
+        resultado = await self._rpc(
+            "justificaciones_listar",
+            {
+                "p_estado": "ACTIVA",
+                "p_desde": _iso(desde),
+                "p_hasta": _iso(hasta),
+                "p_aula_id": _iso(aula_id),
+                "p_limite": 50,
+                "p_desplazamiento": 0,
+            },
+        )
+        return PaginaJustificaciones.model_validate(resultado)
+
+    async def ranking(
+        self, desde: date, hasta: date, aula_id: UUID | None, grado: int | None
+    ) -> RankingFaltas:
+        resultado = await self._rpc(
+            "ranking_faltas",
+            {
+                "p_desde": _iso(desde),
+                "p_hasta": _iso(hasta),
+                "p_aula_id": _iso(aula_id),
+                "p_grado": grado,
+                "p_limite": 5,
+            },
+        )
+        return RankingFaltas.model_validate(resultado)

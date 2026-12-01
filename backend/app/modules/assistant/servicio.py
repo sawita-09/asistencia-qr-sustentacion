@@ -16,6 +16,8 @@ from typing import Literal, Protocol
 from urllib.parse import urlencode
 from uuid import UUID
 
+from pydantic import BaseModel
+
 from app.core.errors import ApiError
 from app.modules.assistant.fechas import FechaInvalidaError, Periodo, fecha_larga, resolver
 from app.modules.assistant.filtro import FraseFiltrada, IndiceNombres, filtrar
@@ -72,6 +74,26 @@ class Consultas(Protocol):
         self, desde: date, hasta: date, aula_id: UUID | None
     ) -> PaginaJustificaciones: ...
 
+    async def ranking(
+        self, desde: date, hasta: date, aula_id: UUID | None, grado: int | None
+    ) -> "RankingFaltas": ...
+
+
+class FilaRanking(BaseModel):
+    estudiante_id: UUID
+    apellidos: str
+    nombres: str
+    aula: str | None
+    faltas: int
+
+
+class RankingFaltas(BaseModel):
+    """api.ranking_faltas: más faltas sin justificar en el periodo (intención 6)."""
+
+    desde: date
+    hasta: date
+    filas: list[FilaRanking]
+
 
 SOBRE_UN_ESTUDIANTE = frozenset(
     {Intencion.ESTUDIANTE_MES, Intencion.ESTUDIANTE_DIA, Intencion.ESTUDIANTE_SITUACION}
@@ -92,7 +114,6 @@ CAPITULOS: dict[TemaAyuda, tuple[str, str]] = {
 
 # Intenciones que, por ahora, se responden llevando a su pantalla (los datos llegan en F17-B2).
 PANTALLAS: dict[Intencion, tuple[str, str]] = {
-    Intencion.RANKING_FALTAS: ("Estadísticas", "/reportes/estadisticas"),
     Intencion.ALERTAS: ("Alertas de asistencia", "/asistencia/alertas"),
     Intencion.SALIDAS_FUERA: ("Movimientos", "/asistencia/movimientos"),
     Intencion.CIERRES_PENDIENTES: ("Cierre del día", "/asistencia/cierre"),
@@ -166,6 +187,22 @@ class Asistente:
             return Respuesta(tipo="sin_servicio", texto=SIN_SERVICIO)
         if interpretacion is None or interpretacion.intencion is Intencion.NO_ENTENDIDA:
             return Respuesta(tipo="no_entendida", texto=NO_ENTENDIDA)
+        respuesta = await self._con_interpretacion(
+            interpretacion, filtrada, contexto, consultas, estudiante_id
+        )
+        respuesta.parametros = interpretacion.model_dump(
+            mode="json", exclude={"intencion"}, exclude_none=True
+        )
+        return respuesta
+
+    async def _con_interpretacion(
+        self,
+        interpretacion: Interpretacion,
+        filtrada: FraseFiltrada,
+        contexto: Contexto,
+        consultas: Consultas,
+        estudiante_id: UUID | None,
+    ) -> Respuesta:
         intencion = interpretacion.intencion
         if intencion is Intencion.NO_PERMITIDA:
             return Respuesta(tipo="no_permitida", intencion=intencion, texto=NO_PERMITIDA)
@@ -178,11 +215,16 @@ class Asistente:
             if pedir is not None:
                 return pedir
         try:
-            periodo = resolver(
-                interpretacion.cuando,
-                contexto.hoy,
-                futuro=intencion in (Intencion.CALENDARIO, Intencion.HORARIO),
-            )
+            if intencion is Intencion.RANKING_FALTAS and interpretacion.cuando is None:
+                periodo = Periodo(
+                    date(contexto.hoy.year, 1, 1), contexto.hoy, "en lo que va del año"
+                )
+            else:
+                periodo = resolver(
+                    interpretacion.cuando,
+                    contexto.hoy,
+                    futuro=intencion in (Intencion.CALENDARIO, Intencion.HORARIO),
+                )
         except FechaInvalidaError as error:
             return Respuesta(tipo="respuesta", intencion=intencion, texto=str(error))
         aula = _aula(interpretacion.aula, contexto.aulas)
@@ -312,6 +354,38 @@ async def _consultar(
             intencion=intencion,
             texto=f"Para {periodo.texto} puedo darte el conteo; la lista es día por día.",
             atajos=[Atajo(texto="Ver estadísticas", ruta="/reportes/estadisticas")],
+        )
+    if intencion is Intencion.RANKING_FALTAS:
+        ranking = await consultas.ranking(
+            periodo.desde, periodo.hasta, aula.id if aula else None, grado
+        )
+        donde = _alcance_texto(aula, grado)
+        if not ranking.filas:
+            texto = f"{donde}, {periodo.texto}: no hay faltas sin justificar."
+        else:
+            texto = f"{donde}, {periodo.texto}: estudiantes con más faltas sin justificar."
+        return Respuesta(
+            tipo="respuesta",
+            intencion=intencion,
+            texto=texto + " Para saber si es un patrón, revisa las alertas de asistencia."
+            if ranking.filas
+            else texto,
+            lineas=[
+                f"{i}. {f.apellidos}, {f.nombres}"
+                + (f" — {f.aula}" if f.aula else "")
+                + f": {f.faltas} falta{'s' if f.faltas != 1 else ''}"
+                for i, f in enumerate(ranking.filas, start=1)
+            ],
+            atajos=[
+                Atajo(texto="Ver alertas de asistencia", ruta="/asistencia/alertas"),
+                *(
+                    Atajo(
+                        texto=f"Ficha de {f.apellidos}, {f.nombres}",
+                        ruta=f"/estudiantes/{f.estudiante_id}",
+                    )
+                    for f in ranking.filas[:5]
+                ),
+            ],
         )
     if intencion is Intencion.ESTADISTICAS:
         return await _estadisticas(intencion, interpretacion, periodo, aula, grado, consultas)

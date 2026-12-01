@@ -8,7 +8,13 @@ from app.core.errors import ApiError
 from app.modules.assistant.filtro import EstudianteNombre, IndiceNombres
 from app.modules.assistant.intenciones import Interpretacion
 from app.modules.assistant.modelo import ModeloNoDisponibleError
-from app.modules.assistant.servicio import Alcance, Asistente, AulaVisible, Contexto
+from app.modules.assistant.servicio import (
+    Alcance,
+    Asistente,
+    AulaVisible,
+    Contexto,
+    RankingFaltas,
+)
 from app.modules.attendance.schemas import RelacionDiaria
 from app.modules.corrections.schemas import PaginaJustificaciones
 from app.modules.reports.schemas import Estadisticas
@@ -171,6 +177,34 @@ class ConsultasFalsas:
         self.llamadas.append(("justificaciones", desde, hasta, aula_id))
         return PaginaJustificaciones.model_validate(
             {"total": 0, "limite": 50, "desplazamiento": 0, "filas": []}
+        )
+
+    async def ranking(
+        self, desde: date, hasta: date, aula_id: UUID | None, grado: int | None
+    ) -> RankingFaltas:
+        self.llamadas.append(("ranking", desde, hasta, aula_id, grado))
+        self._revisar()
+        return RankingFaltas.model_validate(
+            {
+                "desde": desde,
+                "hasta": hasta,
+                "filas": [
+                    {
+                        "estudiante_id": str(ANA.id),
+                        "apellidos": ANA.apellidos,
+                        "nombres": ANA.nombres,
+                        "aula": "5.º A",
+                        "faltas": 3,
+                    },
+                    {
+                        "estudiante_id": str(ROSA.id),
+                        "apellidos": ROSA.apellidos,
+                        "nombres": ROSA.nombres,
+                        "aula": "4.º B",
+                        "faltas": 1,
+                    },
+                ],
+            }
         )
 
 
@@ -352,3 +386,24 @@ async def test_una_fecha_que_no_existe() -> None:
     )
     assert r.texto == "El 31 de febrero no existe."
     assert consultas.llamadas == []
+
+
+async def test_ranking_de_faltas_en_lo_que_va_del_anio() -> None:
+    r, _, consultas = await preguntar(
+        "quien es el alumno que mas falta en secundaria", {"intencion": "ranking_faltas"}
+    )
+    assert consultas.llamadas == [("ranking", date(2026, 1, 1), HOY, None, None)]
+    assert r.texto.startswith("Secundaria, en lo que va del año: estudiantes con más faltas")
+    assert r.lineas == [
+        "1. Quispe Rojas, Ana Lucía — 5.º A: 3 faltas",
+        "2. García Paz, Rosa — 4.º B: 1 falta",
+    ]
+    assert r.atajos[0].ruta == "/asistencia/alertas"
+
+
+async def test_registra_lo_entendido_sin_el_estudiante() -> None:
+    r, _, _ = await preguntar(
+        "cuantas faltas tiene Ana este mes",
+        {"intencion": "estudiante_mes", "cuando": "este_mes", "indicador": "faltas"},
+    )
+    assert r.parametros == {"cuando": "este_mes", "indicador": "faltas"}

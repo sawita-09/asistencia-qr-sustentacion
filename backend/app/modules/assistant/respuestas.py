@@ -42,6 +42,9 @@ class Candidato(BaseModel):
 class Respuesta(BaseModel):
     tipo: TipoRespuesta
     intencion: Intencion | None = None
+    # Lo que se entendió (cuándo, aula, grado, indicador, tema): se registra para las preguntas
+    # frecuentes (RF-ASE-09, 11). Nunca el estudiante ni la frase.
+    parametros: dict[str, object] = Field(default_factory=dict)
     texto: str
     lineas: list[str] = Field(default_factory=list)
     atajos: list[Atajo] = Field(default_factory=list)
