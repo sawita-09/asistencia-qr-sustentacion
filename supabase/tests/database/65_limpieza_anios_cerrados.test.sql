@@ -25,7 +25,7 @@ create function pg_temp.cerrar_mes(p_mes date, p_aula uuid) returns text languag
 create function pg_temp.n(p_sql text) returns int language plpgsql security definer set search_path = '' as $$
 declare r int; begin execute p_sql into r; return r; end; $$;
 
-select (date_trunc('month', pg_temp.hoy()) - interval '1 month')::date as mes1 \gset
+select (date_trunc('month', pg_temp.hoy() - 1) - interval '1 month')::date as mes1 \gset
 select date_trunc('month', pg_temp.hoy() - 1)::date as mes2 \gset
 select (pg_temp.hoy() - 1) as fin \gset
 select (select d::date from generate_series(:'mes1'::date, :'mes1'::date + 6, interval '1 day') d where extract(isodow from d) <= 5 limit 1) as d1 \gset
