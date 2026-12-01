@@ -8,7 +8,8 @@ No va en la CI: gasta cupo de Workers AI. Uso, desde backend/:
     uv run python scripts/probar_modelos_asistente.py ~/.config/asistencia-qr/workers-ai.env \\
         @cf/meta/llama-4-scout-17b-16e-instruct @cf/openai/gpt-oss-20b
 
-El archivo de credenciales tiene CLOUDFLARE_ACCOUNT_ID y CLOUDFLARE_AI_TOKEN; nunca se imprime.
+Con --frases frases_variantes.json usa otro archivo de tests/assistant/. El archivo de
+credenciales tiene CLOUDFLARE_ACCOUNT_ID y CLOUDFLARE_AI_TOKEN; nunca se imprime.
 """
 
 import json
@@ -130,9 +131,15 @@ def probar(modelo: str, cuenta: str, token: str, frases: list[dict[str, Any]]) -
 def main() -> None:
     if len(sys.argv) < 3:
         sys.exit("Uso: probar_modelos_asistente.py <archivo de credenciales> <modelo> [...]")
-    cuenta, token = leer_credenciales(sys.argv[1])
-    frases = json.loads(FRASES.read_text(encoding="utf-8"))
-    for modelo in sys.argv[2:]:
+    argumentos = sys.argv[1:]
+    archivo = FRASES
+    if "--frases" in argumentos:
+        posicion = argumentos.index("--frases")
+        archivo = FRASES.with_name(argumentos[posicion + 1])
+        del argumentos[posicion : posicion + 2]
+    cuenta, token = leer_credenciales(argumentos[0])
+    frases = json.loads(archivo.read_text(encoding="utf-8"))
+    for modelo in argumentos[1:]:
         probar(modelo, cuenta, token, frases)
 
 

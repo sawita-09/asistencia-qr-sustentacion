@@ -1,0 +1,299 @@
+[
+ {
+  "frase": "¿cuantos alumnos faltaron hoy",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "cuando": "hoy"
+  }
+ },
+ {
+  "frase": "cuantos chicos faltaron oy",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "cuando": "hoy"
+  }
+ },
+ {
+  "frase": "kuantos faltaron en quinto a",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "aula": "5A"
+  }
+ },
+ {
+  "frase": "faltaron muchos en 5a?",
+  "acepta": [
+   "faltas_cuantas",
+   "faltas_quienes"
+  ],
+  "parametros": {
+   "aula": "5A"
+  }
+ },
+ {
+  "frase": "¿Cuántos estudiantes no vinieron hoy en 3ro B?",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "cuando": "hoy",
+   "aula": "3B"
+  }
+ },
+ {
+  "frase": "que alumnos faltaron en primero c",
+  "acepta": [
+   "faltas_quienes"
+  ],
+  "parametros": {
+   "aula": "1C"
+  }
+ },
+ {
+  "frase": "lista de los q faltaron ayer de 4to b",
+  "acepta": [
+   "faltas_quienes"
+  ],
+  "parametros": {
+   "cuando": "ayer",
+   "aula": "4B"
+  }
+ },
+ {
+  "frase": "quienes faltaron del segundo grado",
+  "acepta": [
+   "faltas_quienes"
+  ],
+  "parametros": {
+   "grado": 2
+  }
+ },
+ {
+  "frase": "quienes yegaron tarde hoy",
+  "acepta": [
+   "tardanzas_quienes"
+  ],
+  "parametros": {
+   "cuando": "hoy"
+  }
+ },
+ {
+  "frase": "¿que chicos llegaron tarde en 5to A",
+  "acepta": [
+   "tardanzas_quienes"
+  ],
+  "parametros": {
+   "aula": "5A"
+  }
+ },
+ {
+  "frase": "kienes no marcaron todavia",
+  "acepta": [
+   "sin_registro"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "faltan marcar los de quinto B?",
+  "acepta": [
+   "sin_registro"
+  ],
+  "parametros": {
+   "aula": "5B"
+  }
+ },
+ {
+  "frase": "[ESTUDIANTE] bino hoy",
+  "acepta": [
+   "estudiante_dia"
+  ],
+  "parametros": {
+   "cuando": "hoy"
+  }
+ },
+ {
+  "frase": "¿[ESTUDIANTE] ya llego",
+  "acepta": [
+   "estudiante_dia"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "el alumno [ESTUDIANTE] esta en el cole?",
+  "acepta": [
+   "estudiante_dia"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "a q hora entro [ESTUDIANTE]",
+  "acepta": [
+   "estudiante_dia"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "[ESTUDIANTE] marco su ingreso",
+  "acepta": [
+   "estudiante_dia"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "cuantas faltas lleva [ESTUDIANTE]",
+  "acepta": [
+   "estudiante_mes"
+  ],
+  "parametros": {
+   "indicador": "faltas"
+  }
+ },
+ {
+  "frase": "[ESTUDIANTE] cuantas tardanzas tiene en noviembre",
+  "acepta": [
+   "estudiante_mes"
+  ],
+  "parametros": {
+   "cuando": "mes:11",
+   "indicador": "tardanzas"
+  }
+ },
+ {
+  "frase": "q estudiantes tienen justificasion hoy",
+  "acepta": [
+   "justificaciones"
+  ],
+  "parametros": {
+   "cuando": "hoy"
+  }
+ },
+ {
+  "frase": "el que mas falta de 5A",
+  "acepta": [
+   "ranking_faltas"
+  ],
+  "parametros": {
+   "aula": "5A"
+  }
+ },
+ {
+  "frase": "que salon tiene mas faltas este mes",
+  "acepta": [
+   "estadisticas",
+   "ranking_faltas"
+  ],
+  "parametros": {
+   "cuando": "este_mes"
+  }
+ },
+ {
+  "frase": "asistencia de quinto a de noviembre en porcentaje",
+  "acepta": [
+   "estadisticas"
+  ],
+  "parametros": {
+   "aula": "5A",
+   "cuando": "mes:11"
+  }
+ },
+ {
+  "frase": "ay alertas",
+  "acepta": [
+   "alertas"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "ai papas q quieren vincularse",
+  "acepta": [
+   "solicitudes_familia"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "ya cerre el dia de hoy?",
+  "acepta": [
+   "cierres_pendientes"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "mañana ay clases",
+  "acepta": [
+   "calendario"
+  ],
+  "parametros": {
+   "cuando": "manana"
+  }
+ },
+ {
+  "frase": "a q hora es la salida",
+  "acepta": [
+   "horario"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "reporte mensual del 5to a",
+  "acepta": [
+   "reporte_mensual"
+  ],
+  "parametros": {
+   "aula": "5A"
+  }
+ },
+ {
+  "frase": "como justifico la falta de un alumno",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {
+   "tema": "justificar"
+  }
+ },
+ {
+  "frase": "q hago si no ay internet",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {
+   "tema": "sin_internet"
+  }
+ },
+ {
+  "frase": "komo corrijo una asistencia",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {
+   "tema": "corregir"
+  }
+ },
+ {
+  "frase": "cual es el telefono de la mama de [ESTUDIANTE]",
+  "acepta": [
+   "no_permitida"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "que conducta tiene [ESTUDIANTE]",
+  "acepta": [
+   "no_permitida"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "jajaja",
+  "acepta": [
+   "no_entendida"
+  ],
+  "parametros": {}
+ }
+]
