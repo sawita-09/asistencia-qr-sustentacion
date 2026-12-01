@@ -67,3 +67,14 @@ def test_lo_que_no_esta_en_la_lista_no_valida(malo: dict[str, object]) -> None:
 @pytest.mark.parametrize("cuando", ["hoy", "dia:jueves", "mes:11", "fecha:26", "fecha:26-11"])
 def test_cuando_simbolico_valido(cuando: str) -> None:
     assert Interpretacion.model_validate({"intencion": "faltas_cuantas", "cuando": cuando}).cuando
+
+
+def test_tolera_errores_de_forma_del_modelo() -> None:
+    interpretacion = Interpretacion.model_validate(
+        {"intencion": "calendario", "cuando": "mañana", "aula": "null", "grado": "", "tema": None}
+    )
+    assert interpretacion.cuando == "manana"
+    assert interpretacion.aula is None
+    assert interpretacion.grado is None
+    espaciado = Interpretacion.model_validate({"intencion": "calendario", "cuando": "dia : Jueves"})
+    assert espaciado.cuando == "dia:jueves"

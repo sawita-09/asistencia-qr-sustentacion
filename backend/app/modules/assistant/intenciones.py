@@ -9,7 +9,7 @@ import re
 from enum import StrEnum
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class Intencion(StrEnum):
@@ -81,12 +81,26 @@ class Interpretacion(BaseModel):
     indicador: Indicador | None = None
     tema: TemaAyuda | None = None
 
+    @model_validator(mode="before")
+    @classmethod
+    def _nulos_escritos(cls, datos: object) -> object:
+        # Algunos modelos escriben "null" o "" en lugar de null: es lo mismo.
+        if isinstance(datos, dict):
+            return {
+                clave: None
+                if isinstance(valor, str) and valor.strip().lower() in ("", "null")
+                else valor
+                for clave, valor in datos.items()
+            }
+        return datos
+
     @field_validator("cuando")
     @classmethod
     def _cuando(cls, valor: str | None) -> str | None:
         if valor is None:
             return None
-        valor = valor.strip().lower()
+        valor = re.sub(r"\s*:\s*", ":", valor.strip().lower())
+        valor = valor.translate(str.maketrans("áéíóúñ", "aeioun"))
         if not _CUANDO.match(valor):
             raise ValueError("cuando con formato desconocido")
         return valor
@@ -129,7 +143,8 @@ justificar/corregir un día suyo.
 - calendario: si hay clases, feriados, vacaciones.
 - horario: hora de entrada, tolerancia, salida.
 - reporte_mensual: descargar o ver el reporte mensual de un aula.
-- ayuda: cómo se hace algo en el sistema o qué significa algo.
+- ayuda: «cómo…» se hace algo en el sistema o «qué significa…» algo, aunque mencione \
+justificaciones, apoderados, carnets o reportes.
 - no_permitida: notas, conducta, causas o diagnósticos de las faltas, datos personales \
 (DNI, dirección, teléfono, edad).
 - no_entendida: cualquier otra cosa (saludos, temas ajenos al colegio).
@@ -139,9 +154,10 @@ un estudiante ya elegido.
 
 cuando: hoy | ayer | manana | esta_semana | semana_pasada | este_mes | mes_pasado | \
 dia:<lunes…domingo> | mes:<1-12> | fecha:<día> | fecha:<día>-<mes>. Si no se dice y la \
-pregunta es sobre el día, usa hoy.
+pregunta es sobre el día, usa hoy. «Del mes» o «este mes» → este_mes.
 aula: grado y sección juntos, por ejemplo «5to A» o «5.º A» → "5A".
 grado: solo si se habla de un grado entero (1 a 5); «primero» → 1.
 indicador: faltas | tardanzas | justificadas | asistencia.
-tema (solo para ayuda): justificar | corregir | registro_manual | sin_internet | codigos | \
-carnets | apoderados | cierre | importar | otro."""
+tema (solo para ayuda): justificar | corregir | registro_manual | sin_internet | \
+codigos (letras o estados: P, T, F, J, U, sin registro) | carnets | apoderados | cierre | \
+importar | otro."""

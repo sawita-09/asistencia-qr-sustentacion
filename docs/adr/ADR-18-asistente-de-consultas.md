@@ -49,6 +49,12 @@ Restricciones que no se negocian:
    `…-external`, un identificador que Cloudflare no ha explicado (podría atenderlo otro
    proveedor); se descarta mientras no lo aclare. Solo se usan modelos que Cloudflare atiende con
    su propio nombre.
+   **Modelo elegido (prueba de concepto del 01-12-2026, 55 frases ficticias):** **Mistral Small
+   3.1 24B** (`@cf/mistralai/mistral-small-3.1-24b-instruct`): 98 % de intenciones y parámetros
+   correctos, 1,1 s de mediana, unas 28 neuronas por pregunta (≈ 360 preguntas al día con el
+   cupo gratuito). Comparados: Llama 4 Scout 87 %, GPT-OSS 20B 84 % (con una respuesta de 60 s),
+   Granite 4.0 Micro 15 % (no respeta el formato). El script es
+   `backend/scripts/probar_modelos_asistente.py`.
 4. **El backend valida y consulta.** La intención se valida contra la lista (Pydantic); lo que no
    valide se trata como «no entendí». Con una intención válida, el backend llama a la **RPC de
    lectura que ya existe**, con el JWT de la persona: los permisos y ámbitos los sigue imponiendo
