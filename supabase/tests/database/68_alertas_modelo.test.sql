@@ -49,7 +49,7 @@ select throws_ok('update app.alerta_configuracion set ventana_reciente_minima = 
   'la ventana mínima no supera a la ventana reciente');
 
 -- Año con un aula y dos estudiantes, como en la prueba 65 --------------------------------------------
-select (date_trunc('month', pg_temp.hoy()) - interval '1 month')::date as mes1 \gset
+select (date_trunc('month', pg_temp.hoy() - 1) - interval '1 month')::date as mes1 \gset
 select date_trunc('month', pg_temp.hoy() - 1)::date as mes2 \gset
 select (pg_temp.hoy() - 1) as fin \gset
 select pg_temp.actuar_como(:'admin', :'s_admin');
