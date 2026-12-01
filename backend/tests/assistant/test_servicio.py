@@ -231,7 +231,7 @@ async def test_cuantos_faltaron_hoy_por_grado_y_avisa_lo_no_cerrado() -> None:
     assert r.texto.startswith("Secundaria, hoy, martes 1 de diciembre: 2 faltas.")
     assert "1 sin registro" in r.texto
     assert r.lineas == ["4.º: 1", "5.º: 1"]
-    assert r.atajos[0].ruta == "/asistencia/relacion"
+    assert r.atajos[0].ruta == "/asistencia/relacion?fecha=2026-12-01"
 
 
 async def test_quienes_faltaron_en_un_aula_con_atajos_para_justificar() -> None:
@@ -241,6 +241,8 @@ async def test_quienes_faltaron_en_un_aula_con_atajos_para_justificar() -> None:
     )
     assert consultas.llamadas == [("relacion", date(2026, 11, 30), A4B.id, None)]
     assert "García Paz, Rosa — 4.º B" in r.lineas
+    # El atajo abre ese día, esa aula y solo las faltas (antes había que volver a filtrar).
+    assert r.atajos[0].ruta == f"/asistencia/relacion?fecha=2026-11-30&aula={A4B.id}&estado=FALTA"
     rutas = [a.ruta for a in r.atajos]
     assert f"/asistencia/correccion?estudiante={ROSA.id}&fecha=2026-11-30" in rutas
 
@@ -324,6 +326,9 @@ async def test_que_aula_falto_mas_ordena_las_aulas() -> None:
         ("estadisticas", date(2026, 11, 30), HOY, "SECUNDARIA", None, None)
     ]
     assert r.lineas[0].startswith("4.º B: 6 faltas")
+    assert r.atajos[0].ruta == (
+        "/reportes/estadisticas?desde=2026-11-30&hasta=2026-12-01&alcance=SECUNDARIA"
+    )
 
 
 async def test_un_aula_que_no_es_suya() -> None:

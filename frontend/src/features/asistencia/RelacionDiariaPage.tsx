@@ -1,5 +1,6 @@
 import { ChevronRight, Download, ListChecks, Search } from 'lucide-react'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { Link } from 'react-router'
 
 import { tieneAlgunRol, useCuenta } from '../../auth/contexto'
@@ -45,8 +46,21 @@ export function RelacionDiariaPage() {
   const gestiona = tieneAlgunRol(cuenta.roles, ['ADMIN', 'AUXILIAR'])
   const anios = useAnioElegido()
   const aulas = useAulas(anios.elegido?.id ?? null)
-  const [fecha, setFecha] = useState(hoyIso())
-  const [filtro, setFiltro] = useState('') // '' = todo · 'g:1' = grado · 'a:<id>' = aula
+  // F17: un atajo del asistente abre el día, el aula o grado y el estado ya puestos
+  // (?fecha=AAAA-MM-DD&aula=<id> o &grado=N&estado=FALTA).
+  const [parametros] = useSearchParams()
+  const [fecha, setFecha] = useState(() => {
+    const pedida = parametros.get('fecha')
+    return pedida && /^\d{4}-\d{2}-\d{2}$/.test(pedida) && pedida <= hoyIso() ? pedida : hoyIso()
+  })
+  const [filtro, setFiltro] = useState(() => {
+    // '' = todo · 'g:1' = grado · 'a:<id>' = aula
+    const aula = parametros.get('aula')
+    const grado = parametros.get('grado')
+    if (aula) return `a:${aula}`
+    if (grado && /^[1-5]$/.test(grado)) return `g:${grado}`
+    return ''
+  })
 
   const consulta = {
     fecha,
@@ -57,7 +71,7 @@ export function RelacionDiariaPage() {
     fecha ? servicioAsistencia.relacion(consulta, senal) : Promise.resolve(null),
   )
   const datos = relacion.datos
-  const [estado, setEstado] = useState('TODOS')
+  const [estado, setEstado] = useState(() => parametros.get('estado') ?? 'TODOS')
   const [buscar, setBuscar] = useState('')
   const filas = datos
     ? filtrarPorEstado(datos.filas, estado).filter((f) => coincide(f, buscar))

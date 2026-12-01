@@ -318,6 +318,35 @@ def _ruta(base: str, **parametros: object) -> str:
     return f"{base}?{urlencode({k: str(v) for k, v in parametros.items()})}"
 
 
+def _ruta_relacion(
+    fecha: date, aula: AulaVisible | None, grado: int | None, estado: str | None = None
+) -> str:
+    """La relación diaria abierta en ese día, aula o grado y estado (F17)."""
+    parametros: dict[str, object] = {"fecha": fecha.isoformat()}
+    if aula is not None:
+        parametros["aula"] = aula.id
+    elif grado is not None:
+        parametros["grado"] = grado
+    if estado:
+        parametros["estado"] = estado
+    return _ruta("/asistencia/relacion", **parametros)
+
+
+def _ruta_estadisticas(periodo: Periodo, aula: AulaVisible | None, grado: int | None) -> str:
+    """Las estadísticas con el periodo y el alcance de la pregunta (la pantalla los lee)."""
+    parametros: dict[str, object] = {
+        "desde": periodo.desde.isoformat(),
+        "hasta": periodo.hasta.isoformat(),
+    }
+    if aula is not None:
+        parametros |= {"alcance": "AULA", "aula": aula.id}
+    elif grado is not None:
+        parametros |= {"alcance": "GRADO", "grado": grado}
+    else:
+        parametros["alcance"] = "SECUNDARIA"
+    return _ruta("/reportes/estadisticas", **parametros)
+
+
 def _alcance_texto(aula: AulaVisible | None, grado: int | None, propias: bool = False) -> str:
     if aula is not None:
         return aula.nombre
@@ -357,7 +386,7 @@ async def _consultar(
             tipo="respuesta",
             intencion=intencion,
             texto=f"Para {periodo.texto} puedo darte el conteo; la lista es día por día.",
-            atajos=[Atajo(texto="Ver estadísticas", ruta="/reportes/estadisticas")],
+            atajos=[Atajo(texto="Ver estadísticas", ruta=_ruta_estadisticas(periodo, aula, grado))],
         )
     if intencion is Intencion.RANKING_FALTAS:
         ranking = await consultas.ranking(
@@ -474,7 +503,14 @@ def _del_dia(
         if sin_registro and abiertas
         else ""
     )
-    atajos = [Atajo(texto="Abrir la relación diaria", ruta="/asistencia/relacion")]
+    estado = {
+        Intencion.FALTAS_QUIENES: "FALTA",
+        Intencion.TARDANZAS_QUIENES: "TARDANZA",
+        Intencion.SIN_REGISTRO: "SIN_INGRESO",
+    }.get(intencion)
+    atajos = [
+        Atajo(texto="Abrir la relación diaria", ruta=_ruta_relacion(fecha, aula, grado, estado))
+    ]
     if intencion is Intencion.FALTAS_CUANTAS:
         lineas: list[str] = []
         if aula is None:
@@ -589,7 +625,7 @@ async def _estadisticas(
             tipo="respuesta",
             intencion=intencion,
             texto=f"{donde}, {periodo.texto}: todavía no hay días cerrados para comparar.",
-            atajos=[Atajo(texto="Ver estadísticas", ruta="/reportes/estadisticas")],
+            atajos=[Atajo(texto="Ver estadísticas", ruta=_ruta_estadisticas(periodo, aula, grado))],
         )
     indicador = interpretacion.indicador or Indicador.FALTAS
     lineas: list[str] = []
@@ -613,7 +649,7 @@ async def _estadisticas(
         intencion=intencion,
         texto=f"{donde}, {periodo.texto}: {_resumen(datos.total)}.{aviso}",
         lineas=lineas,
-        atajos=[Atajo(texto="Ver estadísticas", ruta="/reportes/estadisticas")],
+        atajos=[Atajo(texto="Ver estadísticas", ruta=_ruta_estadisticas(periodo, aula, grado))],
     )
 
 
