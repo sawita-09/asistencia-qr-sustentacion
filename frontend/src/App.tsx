@@ -23,6 +23,7 @@ import { RelacionDiariaPage } from './features/asistencia/RelacionDiariaPage'
 import { CarnetsPage } from './features/carnets/CarnetsPage'
 import { CasosRevisionPage } from './features/correcciones/CasosRevisionPage'
 import { AlertasPage } from './features/alertas/AlertasPage'
+import { AsistentePage } from './features/asistente/AsistentePage'
 import { DetalleAlertaPage } from './features/alertas/DetalleAlertaPage'
 import { CorreccionPage } from './features/correcciones/CorreccionPage'
 import { ListaOFicha, Redirigir } from './features/correcciones/redirecciones'
@@ -122,6 +123,8 @@ export default function App() {
                 <Route path="/incidencias" element={<IncidenciasPage />} />
                 <Route path="/incidencias/:id" element={<DetalleIncidenciaPage />} />
                 {/* F14 (N-205): el tutor solo lee las de sus aulas; la RPC lo decide. */}
+                {/* F17 (§6.17): el asistente; permisos y ámbito los decide la base. */}
+                <Route path="/asistente" element={<AsistentePage />} />
                 <Route path="/asistencia/alertas" element={<AlertasPage />} />
                 <Route path="/asistencia/alertas/:id" element={<DetalleAlertaPage />} />
                 {/* N-210: la tutora resuelve las de su aula; la RPC aplica el ámbito. */}

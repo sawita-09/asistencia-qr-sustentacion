@@ -5,6 +5,7 @@ import {
   FilePlus2,
   LogOut,
   Pencil,
+  Sparkles,
   UserRoundPlus,
 } from 'lucide-react'
 import { useState } from 'react'
@@ -127,19 +128,31 @@ export function FichaEstudiantePage() {
               : 'Hoy no tiene aula asignada.'}
           </p>
         </div>
-        {gestiona ? (
+        {gestiona || esSuTutora ? (
           <div className="flex flex-wrap gap-2">
+            {/* F17: el asistente abre con este estudiante elegido. */}
             <Link
-              to={`/asistencia/correccion?estudiante=${estudiante.id}`}
+              to={`/asistente?estudiante=${estudiante.id}`}
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-borde bg-superficie px-4 text-sm font-medium text-texto hover:bg-fondo"
             >
-              <FilePen className="size-4" aria-hidden="true" />
-              Corregir asistencia
+              <Sparkles className="size-4" aria-hidden="true" />
+              Preguntar al asistente
             </Link>
-            <Boton variante="secundario" onClick={() => setAccion({ tipo: 'datos' })}>
-              <Pencil className="size-4" aria-hidden="true" />
-              Corregir datos
-            </Boton>
+            {gestiona ? (
+              <>
+                <Link
+                  to={`/asistencia/correccion?estudiante=${estudiante.id}`}
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-borde bg-superficie px-4 text-sm font-medium text-texto hover:bg-fondo"
+                >
+                  <FilePen className="size-4" aria-hidden="true" />
+                  Corregir asistencia
+                </Link>
+                <Boton variante="secundario" onClick={() => setAccion({ tipo: 'datos' })}>
+                  <Pencil className="size-4" aria-hidden="true" />
+                  Corregir datos
+                </Boton>
+              </>
+            ) : null}
           </div>
         ) : null}
       </header>

@@ -70,6 +70,7 @@ describe('LayoutAutenticado', () => {
     ])
     expect(enlaces()).toEqual([
       'Inicio',
+      'Asistente',
       'Incidencias',
       'Escáner',
       'Registro manual',
@@ -223,6 +224,7 @@ describe('LayoutAutenticado', () => {
     // Estadísticas: el tutor ve las de sus tutorías (Base §5).
     expect(enlaces()).toEqual([
       'Inicio',
+      'Asistente',
       'Incidencias',
       'Relación diaria',
       'Alertas de asistencia',

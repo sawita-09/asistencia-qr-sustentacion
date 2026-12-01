@@ -1,4 +1,5 @@
 import {
+  Sparkles,
   Activity,
   ArrowLeftRight,
   Backpack,
@@ -72,6 +73,13 @@ export const SECCIONES_MENU: SeccionMenu[] = [
     titulo: null,
     entradas: [
       { ruta: '/', texto: 'Inicio', Icono: House, roles: null },
+      // F17 (§6.17): preguntas en lenguaje natural; cada rol ve lo que ya podía ver.
+      {
+        ruta: '/asistente',
+        texto: 'Asistente',
+        Icono: Sparkles,
+        roles: ['ADMIN', 'AUXILIAR', 'DOCENTE'],
+      },
       {
         ruta: '/incidencias',
         texto: 'Incidencias',
