@@ -6,6 +6,7 @@ lo que no valide se trata como «no entendí».
 """
 
 import re
+import unicodedata
 from enum import StrEnum
 from typing import Annotated
 
@@ -65,8 +66,53 @@ _CUANDO = re.compile(
     r"|mes:(1[0-2]|[1-9])"
     r"|fecha:([1-9]|[12][0-9]|3[01])(-(1[0-2]|[1-9]))?)$"
 )
-# «5A», «5 A», «5to A», «5.º A», «5° a» → "5A".
+# «5A», «5 a», «5to A», «5.º A», «5° a», «quinto A», «5-'A'» → "5A".
 _AULA = re.compile(r"^([1-5])[^A-Z0-9]*(?:RO|DO|ER|TO|VO|NO)?[^A-Z0-9]*([A-Z])$")
+_GRADO_EN_PALABRAS = {
+    "PRIMERO": "1",
+    "PRIMER": "1",
+    "SEGUNDO": "2",
+    "TERCERO": "3",
+    "TERCER": "3",
+    "CUARTO": "4",
+    "QUINTO": "5",
+}
+_GRADO_PALABRA = re.compile(r"^(" + "|".join(_GRADO_EN_PALABRAS) + r")")
+
+
+def _sin_tildes(texto: str) -> str:
+    return "".join(
+        c for c in unicodedata.normalize("NFD", texto) if unicodedata.category(c) != "Mn"
+    )
+
+
+# Qué parámetros usa cada intención. Los demás se descartan antes de validar: si el modelo
+# agrega uno que no corresponde (aunque tenga un valor raro), no estropea una intención correcta.
+RELEVANTES: dict[Intencion, frozenset[str]] = {
+    Intencion.FALTAS_CUANTAS: frozenset({"cuando", "aula", "grado"}),
+    Intencion.FALTAS_QUIENES: frozenset({"cuando", "aula", "grado"}),
+    Intencion.TARDANZAS_QUIENES: frozenset({"cuando", "aula", "grado"}),
+    Intencion.SIN_REGISTRO: frozenset({"aula", "grado"}),
+    Intencion.JUSTIFICACIONES: frozenset({"cuando", "aula", "grado"}),
+    Intencion.RANKING_FALTAS: frozenset({"cuando", "aula", "grado"}),
+    Intencion.ESTADISTICAS: frozenset({"cuando", "aula", "grado", "indicador"}),
+    Intencion.ESTUDIANTE_MES: frozenset({"cuando", "indicador"}),
+    Intencion.ESTUDIANTE_DIA: frozenset({"cuando"}),
+    Intencion.ESTUDIANTE_SITUACION: frozenset(),
+    Intencion.ALERTAS: frozenset({"aula", "grado"}),
+    Intencion.SALIDAS_FUERA: frozenset({"cuando", "aula", "grado"}),
+    Intencion.CIERRES_PENDIENTES: frozenset({"cuando"}),
+    Intencion.CASOS_REVISION: frozenset(),
+    Intencion.SOLICITUDES_FAMILIA: frozenset(),
+    Intencion.SIN_AULA: frozenset(),
+    Intencion.CALENDARIO: frozenset({"cuando"}),
+    Intencion.HORARIO: frozenset({"cuando"}),
+    Intencion.REPORTE_MENSUAL: frozenset({"cuando", "aula"}),
+    Intencion.AYUDA: frozenset({"tema"}),
+    Intencion.NO_PERMITIDA: frozenset(),
+    Intencion.NO_ENTENDIDA: frozenset(),
+}
+_PARAMETROS = frozenset({"cuando", "aula", "grado", "indicador", "tema"})
 
 
 class Interpretacion(BaseModel):
@@ -83,16 +129,25 @@ class Interpretacion(BaseModel):
 
     @model_validator(mode="before")
     @classmethod
-    def _nulos_escritos(cls, datos: object) -> object:
+    def _preparar(cls, datos: object) -> object:
+        if not isinstance(datos, dict):
+            return datos
         # Algunos modelos escriben "null" o "" en lugar de null: es lo mismo.
-        if isinstance(datos, dict):
-            return {
-                clave: None
-                if isinstance(valor, str) and valor.strip().lower() in ("", "null")
-                else valor
-                for clave, valor in datos.items()
-            }
-        return datos
+        limpio = {
+            clave: None
+            if isinstance(valor, str) and valor.strip().lower() in ("", "null")
+            else valor
+            for clave, valor in datos.items()
+        }
+        try:
+            relevantes = RELEVANTES[Intencion(str(limpio.get("intencion")))]
+        except ValueError:
+            return limpio  # intención desconocida: la validación la rechaza
+        return {
+            clave: valor
+            for clave, valor in limpio.items()
+            if clave not in _PARAMETROS or clave in relevantes
+        }
 
     @field_validator("cuando")
     @classmethod
@@ -110,10 +165,23 @@ class Interpretacion(BaseModel):
     def _aula(cls, valor: str | None) -> str | None:
         if valor is None:
             return None
-        coincide = _AULA.match(re.sub(r"\s", "", valor.upper()))
+        compacto = re.sub(r"[\s\"']", "", _sin_tildes(valor).upper())
+        compacto = _GRADO_PALABRA.sub(lambda m: _GRADO_EN_PALABRAS[m.group(1)], compacto)
+        coincide = _AULA.match(compacto)
         if not coincide:
             raise ValueError("aula con formato desconocido")
         return coincide.group(1) + coincide.group(2)
+
+    @field_validator("grado", mode="before")
+    @classmethod
+    def _grado(cls, valor: object) -> object:
+        # «quinto», «5to», «5.º» → 5. Un número ya viene bien.
+        if not isinstance(valor, str):
+            return valor
+        compacto = re.sub(r"[^A-Z0-9]", "", _sin_tildes(valor).upper())
+        compacto = _GRADO_PALABRA.sub(lambda m: _GRADO_EN_PALABRAS[m.group(1)], compacto)
+        coincide = re.match(r"^([1-5])(?:RO|DO|ER|TO|VO|NO|O)?$", compacto)
+        return int(coincide.group(1)) if coincide else valor
 
 
 INSTRUCCIONES = """Eres el clasificador de preguntas del sistema de asistencia de un colegio \
@@ -149,13 +217,15 @@ justificaciones, apoderados, carnets o reportes.
 (DNI, dirección, teléfono, edad).
 - no_entendida: cualquier otra cosa (saludos, temas ajenos al colegio).
 
+«alumno», «estudiante», «chico», «chica» y «niño» significan lo mismo. Las preguntas pueden \
+venir sin tildes, sin signos de interrogación y con faltas de ortografía.
 [ESTUDIANTE] reemplaza el nombre de un estudiante; «su», «él» o «ella» también se refieren a \
 un estudiante ya elegido.
 
 cuando: hoy | ayer | manana | esta_semana | semana_pasada | este_mes | mes_pasado | \
 dia:<lunes…domingo> | mes:<1-12> | fecha:<día> | fecha:<día>-<mes>. Si no se dice y la \
 pregunta es sobre el día, usa hoy. «Del mes» o «este mes» → este_mes.
-aula: grado y sección juntos, por ejemplo «5to A» o «5.º A» → "5A".
+aula: grado y sección juntos, por ejemplo «5to A», «5.º A», «5a» o «quinto A» → "5A".
 grado: solo si se habla de un grado entero (1 a 5); «primero» → 1.
 indicador: faltas | tardanzas | justificadas | asistencia.
 tema (solo para ayuda): justificar | corregir | registro_manual | sin_internet | \

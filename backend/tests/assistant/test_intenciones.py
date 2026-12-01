@@ -7,9 +7,18 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from app.modules.assistant.intenciones import INSTRUCCIONES, Intencion, Interpretacion
+from app.modules.assistant.intenciones import (
+    INSTRUCCIONES,
+    RELEVANTES,
+    Intencion,
+    Interpretacion,
+)
 
-FRASES = json.loads((Path(__file__).parent / "frases_prueba.json").read_text(encoding="utf-8"))
+FRASES = [
+    caso
+    for archivo in ("frases_prueba.json", "frases_variantes.json")
+    for caso in json.loads((Path(__file__).parent / archivo).read_text(encoding="utf-8"))
+]
 
 
 def test_las_frases_de_prueba_usan_intenciones_y_parametros_validos() -> None:
@@ -41,6 +50,12 @@ def test_las_instrucciones_nombran_todas_las_intenciones() -> None:
         ("5.º A", "5A"),
         ("3ro c", "3C"),
         ("1° B", "1B"),
+        ("5a", "5A"),
+        ("quinto A", "5A"),
+        ("Quinto 'a'", "5A"),
+        ("primero b", "1B"),
+        ("tercer C", "3C"),
+        ("5-A", "5A"),
     ],
 )
 def test_el_aula_se_normaliza(escrito: str, normalizado: str) -> None:
@@ -78,3 +93,26 @@ def test_tolera_errores_de_forma_del_modelo() -> None:
     assert interpretacion.grado is None
     espaciado = Interpretacion.model_validate({"intencion": "calendario", "cuando": "dia : Jueves"})
     assert espaciado.cuando == "dia:jueves"
+
+
+@pytest.mark.parametrize(("escrito", "numero"), [("quinto", 5), ("5to", 5), ("1ro", 1), ("2", 2)])
+def test_el_grado_en_palabras(escrito: str, numero: int) -> None:
+    assert Interpretacion.model_validate({"intencion": "sin_registro", "grado": escrito}).grado == (
+        numero
+    )
+
+
+def test_un_parametro_que_no_corresponde_se_descarta() -> None:
+    # Caso real de la prueba: «tiene el carnet activo?» → indicador «carnets» (no existe).
+    interpretacion = Interpretacion.model_validate(
+        {"intencion": "estudiante_situacion", "indicador": "carnets", "aula": "9Z"}
+    )
+    assert interpretacion.indicador is None
+    assert interpretacion.aula is None
+
+
+def test_cada_intencion_declara_sus_parametros() -> None:
+    assert set(RELEVANTES) == set(Intencion)
+    for caso in FRASES:
+        for intencion in caso["acepta"]:
+            assert set(caso["parametros"]) <= RELEVANTES[Intencion(intencion)], caso["frase"]
