@@ -172,7 +172,7 @@ export const RECORRIDOS_PANTALLA: Record<string, readonly PasoRecorrido[]> = {
     paso(
       'pantalla:ficha-estudiante:aulas',
       'Aulas asignadas',
-      '«Cambiar de aula» desde una fecha, «Traslado o retiro» con fecha efectiva y causa, o «Incorporar» si no tiene aula. Nada se borra.',
+      '«Cambiar de aula» (otra sección del mismo grado) desde una fecha, «Traslado o retiro» con fecha efectiva y causa, o «Incorporar» si no tiene aula. Nada se borra.',
     ),
   ],
   'importar-nominas': [

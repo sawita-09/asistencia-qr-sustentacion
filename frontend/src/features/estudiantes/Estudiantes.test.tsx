@@ -16,6 +16,7 @@ import { FichaEstudiantePage } from './FichaEstudiantePage'
 
 // Datos ficticios.
 const AULA_1B = { ...AULA_1A, id: 'aula-1b', seccion: 'B', nombre: '1.º B' }
+const AULA_2A = { ...AULA_1A, id: 'aula-2a', grado: 2, grado_nombre: 'Segundo', nombre: '2.º A' }
 
 const ANA: EstudianteResumen = {
   id: 'est-1',
@@ -522,8 +523,58 @@ describe('FichaEstudiantePage', () => {
       aula_id: AULA_1B.id,
       fecha_efectiva: '2026-05-04',
       motivo: 'Reubicación por pedido',
+      correccion_grado: false,
     })
     expect(await screen.findByText('Cambio de aula registrado.')).toBeInTheDocument()
+  })
+
+  test('el cambio de aula solo ofrece secciones del mismo grado (N-232)', async () => {
+    organizacion()
+    vi.spyOn(servicioOrganizacion, 'listarAulas').mockResolvedValue([AULA_1A, AULA_1B, AULA_2A])
+    vi.spyOn(servicioEstudiantes, 'obtener').mockResolvedValue(FICHA)
+    const usuario = userEvent.setup()
+    como(['AUXILIAR'], <FichaEstudiantePage />, '/estudiantes/est-1')
+
+    await usuario.click(await screen.findByRole('button', { name: /Cambiar de aula/ }))
+    const dialogo = await screen.findByRole('dialog', { name: 'Cambiar de aula' })
+    const selector = within(dialogo).getByLabelText('Nueva aula')
+    expect(await within(selector).findByRole('option', { name: '1.º B' })).toBeInTheDocument()
+    expect(within(selector).queryByRole('option', { name: '2.º A' })).toBeNull()
+    expect(within(dialogo).queryByLabelText(/Corregir un grado/)).toBeNull()
+  })
+
+  test('el administrador corrige un grado registrado por error (N-232)', async () => {
+    organizacion()
+    vi.spyOn(servicioOrganizacion, 'listarAulas').mockResolvedValue([AULA_1A, AULA_1B, AULA_2A])
+    vi.spyOn(servicioEstudiantes, 'obtener').mockResolvedValue(FICHA)
+    const cambiar = vi
+      .spyOn(servicioEstudiantes, 'cambiarAula')
+      .mockResolvedValue({ estudiante: FICHA, advertencias: [] })
+    const usuario = userEvent.setup()
+    como(['ADMIN'], <FichaEstudiantePage />, '/estudiantes/est-1')
+
+    await usuario.click(await screen.findByRole('button', { name: /Cambiar de aula/ }))
+    let dialogo = await screen.findByRole('dialog', { name: 'Cambiar de aula' })
+    await usuario.click(within(dialogo).getByLabelText(/Corregir un grado registrado por error/))
+    dialogo = await screen.findByRole('dialog', { name: 'Corregir el grado' })
+    expect(
+      within(dialogo).getByText('Solo para corregir un error de registro.'),
+    ).toBeInTheDocument()
+    const selector = within(dialogo).getByLabelText('Nueva aula')
+    expect(within(selector).queryByRole('option', { name: '1.º B' })).toBeNull()
+    await usuario.selectOptions(selector, AULA_2A.id)
+    const fecha = within(dialogo).getByLabelText('Fecha efectiva')
+    await usuario.clear(fecha)
+    await usuario.type(fecha, '2026-05-04')
+    await usuario.type(within(dialogo).getByLabelText('Motivo'), 'Se registró en 1.º por error')
+    await usuario.click(within(dialogo).getByRole('button', { name: 'Corregir el grado' }))
+
+    expect(cambiar).toHaveBeenCalledWith(expect.any(String), 'est-1', {
+      aula_id: AULA_2A.id,
+      fecha_efectiva: '2026-05-04',
+      motivo: 'Se registró en 1.º por error',
+      correccion_grado: true,
+    })
   })
 
   test('el docente ve solo nombre, ID y aula', async () => {

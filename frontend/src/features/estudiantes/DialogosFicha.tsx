@@ -5,6 +5,7 @@
  */
 import { useState } from 'react'
 
+import { Aviso } from '../../components/Aviso'
 import { Campo } from '../../components/Campo'
 import { Selector } from '../../components/Selector'
 import { servicioEstudiantes } from '../../services/estudiantes'
@@ -192,30 +193,41 @@ function FormularioDocumento({
 
 // --- Cambio de aula (RF-EST-06) ------------------------------------------------------------
 
+/**
+ * Durante el año solo se cambia de sección dentro del mismo grado (N-232). El administrador
+ * puede corregir un grado registrado por error: marca la casilla, elige un aula de otro grado
+ * y queda auditado como corrección de grado. La regla la impone la base.
+ */
 export function DialogoCambiarAula({
   estudiante,
   actual,
+  esAdmin,
   abierto,
   alCerrar,
   alCompletar,
 }: {
   estudiante: EstudianteDetalle
   actual: AsignacionEstudiante
+  esAdmin: boolean
   abierto: boolean
   alCerrar: () => void
   alCompletar: (resultado: ResultadoEstudiante) => void
 }) {
+  const [correccion, setCorreccion] = useState(false)
   const aulas = useAulas(abierto ? actual.aula.anio_id : null).filter(
-    (a) => a.estado === 'ACTIVA' && a.id !== actual.aula.id,
+    (a) =>
+      a.estado === 'ACTIVA' &&
+      a.id !== actual.aula.id &&
+      (correccion ? a.grado !== actual.aula.grado : a.grado === actual.aula.grado),
   )
   const [aulaId, setAulaId] = useState('')
   const [fecha, setFecha] = useState(() => fechaPropuestaCambio(actual))
   return (
     <DialogoMotivo
       abierto={abierto}
-      titulo="Cambiar de aula"
-      descripcion={`${nombre(estudiante)} sigue en ${actual.aula.nombre} hasta el día anterior a la fecha efectiva y pasa a la nueva aula desde esa fecha.`}
-      textoBoton="Cambiar de aula"
+      titulo={correccion ? 'Corregir el grado' : 'Cambiar de aula'}
+      descripcion={`${nombre(estudiante)} sigue en ${actual.aula.nombre} hasta el día anterior a la fecha efectiva y pasa a la nueva aula desde esa fecha. Durante el año solo se cambia de sección dentro del mismo grado.`}
+      textoBoton={correccion ? 'Corregir el grado' : 'Cambiar de aula'}
       validar={() =>
         !aulaId ? 'Elige la nueva aula.' : !fecha ? 'Indica la fecha efectiva.' : null
       }
@@ -224,11 +236,38 @@ export function DialogoCambiarAula({
           aula_id: aulaId,
           fecha_efectiva: fecha,
           motivo,
+          correccion_grado: correccion,
         })
       }
       alCerrar={alCerrar}
       alCompletar={alCompletar}
     >
+      {esAdmin ? (
+        <label className="flex items-start gap-2 text-sm text-texto">
+          <input
+            type="checkbox"
+            className="mt-0.5 size-4 accent-primario"
+            checked={correccion}
+            onChange={(e) => {
+              setCorreccion(e.target.checked)
+              setAulaId('')
+            }}
+          />
+          <span>Corregir un grado registrado por error (solo el administrador)</span>
+        </label>
+      ) : null}
+      {correccion ? (
+        <Aviso tipo="error">
+          <span className="font-semibold">Solo para corregir un error de registro.</span> Un
+          estudiante no sube ni baja de grado durante el año. Explica el error en el motivo: queda
+          en la auditoría como corrección de grado.
+        </Aviso>
+      ) : null}
+      {aulas.length === 0 && !correccion ? (
+        <p className="text-sm text-texto-suave">
+          No hay otra sección activa de {actual.aula.grado}.º en este año.
+        </p>
+      ) : null}
       <div className="grid gap-3 sm:grid-cols-2">
         <Selector etiqueta="Nueva aula" value={aulaId} onChange={(e) => setAulaId(e.target.value)}>
           <option value="">Elige un aula</option>

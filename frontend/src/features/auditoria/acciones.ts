@@ -201,6 +201,7 @@ export const ACCIONES: Record<string, Accion> = {
   'estudiante.registrar': { frase: 'registró al estudiante', sobre: '' },
   'estudiante.incorporar': { frase: 'incorporó a un aula a', sobre: '' },
   'estudiante.cambiar_aula': { frase: 'cambió de aula a', sobre: '' },
+  'estudiante.corregir_grado': { frase: 'corrigió el grado registrado por error de', sobre: '' },
   'estudiante.terminar_asignacion': { frase: 'terminó la asignación de aula', sobre: DE },
   'estudiante.corregir_datos': { frase: 'corrigió los datos', sobre: DE },
   'estudiante.documento_agregar': { frase: 'agregó un documento de identidad', sobre: 'a' },

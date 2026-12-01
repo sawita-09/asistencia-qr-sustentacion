@@ -300,6 +300,7 @@ export function FichaEstudiantePage() {
             <DialogoCambiarAula
               estudiante={estudiante}
               actual={actual}
+              esAdmin={tieneAlgunRol(cuenta.roles, ['ADMIN'])}
               abierto
               alCerrar={() => setAccion(null)}
               alCompletar={(r) => completado('Cambio de aula registrado.', r.advertencias)}
