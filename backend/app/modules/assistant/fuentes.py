@@ -30,8 +30,9 @@ from app.modules.assistant.servicio import (
 )
 from app.modules.attendance.schemas import RelacionDiaria
 from app.modules.corrections.schemas import PaginaJustificaciones, Suspension, SuspensionesVigentes
-from app.modules.credentials.schemas import Credencial
+from app.modules.credentials.schemas import Credencial, ListadoCarnets
 from app.modules.reports.schemas import Estadisticas
+from app.modules.school.schemas import AsignacionDocente
 from app.modules.students.schemas import (
     ApoderadosDelEstudiante,
     EstudianteDetalle,
@@ -258,6 +259,14 @@ class ConsultasSupabase:
                 for v in aprobados
             ],
         )
+
+    async def mis_asignaciones(self) -> list[AsignacionDocente]:
+        resultado = await self._rpc("mis_asignaciones_docentes", {})
+        return [AsignacionDocente.model_validate(a) for a in resultado]
+
+    async def carnets(self, aula_id: UUID) -> ListadoCarnets | None:
+        resultado = await self._si_puede("credenciales_listar", {"p_aula_id": str(aula_id)})
+        return None if resultado is None else ListadoCarnets.model_validate(resultado)
 
     async def _si_puede(self, nombre: str, parametros: dict[str, Any]) -> Any:
         """None si el rol no tiene permiso (el tutor no ve suspensiones ni carnets)."""

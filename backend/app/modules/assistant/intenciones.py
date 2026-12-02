@@ -31,6 +31,8 @@ class Intencion(StrEnum):
     SOLICITUDES_FAMILIA = "solicitudes_familia"
     INCIDENCIAS = "incidencias"
     SUSPENSIONES = "suspensiones"
+    MIS_AULAS = "mis_aulas"
+    CARNETS_PENDIENTES = "carnets_pendientes"
     SIN_AULA = "sin_aula"
     LISTA_ESTUDIANTES = "lista_estudiantes"
     CALENDARIO = "calendario"
@@ -61,6 +63,9 @@ class TemaAyuda(StrEnum):
     CIERRE = "cierre"
     IMPORTAR = "importar"
     ALERTAS = "alertas"
+    INCIDENCIAS = "incidencias"
+    SUSPENSIONES = "suspensiones"
+    ESTADISTICAS = "estadisticas"
     OTRO = "otro"
 
 
@@ -127,6 +132,8 @@ RELEVANTES: dict[Intencion, frozenset[str]] = {
     Intencion.SOLICITUDES_FAMILIA: frozenset(),
     Intencion.INCIDENCIAS: frozenset(),
     Intencion.SUSPENSIONES: frozenset({"cuando"}),
+    Intencion.MIS_AULAS: frozenset(),
+    Intencion.CARNETS_PENDIENTES: frozenset({"aula", "grado"}),
     Intencion.SIN_AULA: frozenset(),
     Intencion.LISTA_ESTUDIANTES: frozenset({"aula", "grado"}),
     Intencion.CALENDARIO: frozenset({"cuando"}),
@@ -250,6 +257,9 @@ justificar/corregir un día suyo.
 - estudiante_situacion: si UN estudiante está suspendido, si su carnet está activo o si tiene \
 apoderado vinculado.
 - suspensiones: qué o cuántos estudiantes están suspendidos (en general, sin nombrar a uno).
+- mis_aulas: de qué aula es tutor quien pregunta, qué aulas o cuántas tiene asignadas.
+- carnets_pendientes: qué o cuántos estudiantes no tienen carnet (o no lo tienen activo), \
+de un aula, un grado o todos.
 - alertas: alertas de asistencia (de todos o de un estudiante); también qué o cuántos \
 estudiantes necesitan seguimiento o están en riesgo.
 - salidas_fuera: quiénes salieron antes o están fuera del colegio ahora.
@@ -291,7 +301,8 @@ grado: solo si se habla de un grado entero (1 a 5); «primero» → 1.
 indicador: faltas | tardanzas | justificadas | asistencia.
 tema (solo para ayuda): justificar | corregir | registro_manual | sin_internet | \
 codigos (letras o estados: P, T, F, J, U, sin registro) | carnets | apoderados | cierre | \
-importar | alertas (qué significa una alerta, por ejemplo «faltó en promedio el 10 % … lo \
+importar | incidencias (cómo reportar, hacer o resolver una incidencia) | suspensiones | \
+estadisticas | alertas (qué significa una alerta, por ejemplo «faltó en promedio el 10 % … lo \
 habitual es …» o «racha») | otro."""
 
 

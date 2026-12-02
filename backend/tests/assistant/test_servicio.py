@@ -28,8 +28,9 @@ from app.modules.corrections.schemas import (
     Suspension,
     SuspensionesVigentes,
 )
-from app.modules.credentials.schemas import Credencial
+from app.modules.credentials.schemas import Credencial, ListadoCarnets
 from app.modules.reports.schemas import Estadisticas
+from app.modules.school.schemas import AsignacionDocente
 from app.modules.students.schemas import ApoderadosDelEstudiante, MesEstudiante
 
 HOY = date(2026, 12, 1)
@@ -342,6 +343,76 @@ class ConsultasFalsas:
             parentescos=["madre"],
         )
 
+    async def mis_asignaciones(self) -> list[AsignacionDocente]:
+        self.llamadas.append(("mis_asignaciones",))
+        return [
+            _asignacion(A5A, "TUTORIA"),
+            _asignacion(A4B, "CURSO"),
+            _asignacion(A5A, "CURSO"),
+        ]
+
+    async def carnets(self, aula_id: UUID) -> ListadoCarnets | None:
+        self.llamadas.append(("carnets", aula_id))
+        if aula_id == A4B.id:
+            return None  # el rol no la ve
+        filas = []
+        if aula_id == A5A.id:
+            filas = [
+                _carnet(ANA, activo=True),
+                _carnet(LUIS, activo=False),
+            ]
+        return ListadoCarnets.model_validate({"aula_id": aula_id, "fecha": HOY, "filas": filas})
+
+
+def _asignacion(aula: AulaVisible, tipo: str) -> AsignacionDocente:
+    return AsignacionDocente.model_validate(
+        {
+            "id": str(UUID(int=600 + aula.grado * 10 + (tipo == "CURSO"))),
+            "cuenta": {
+                "id": str(UUID(int=5)),
+                "nombres": "Doc",
+                "apellidos": "Ente",
+                "correo": None,
+            },
+            "aula": {
+                "id": str(aula.id),
+                "anio_id": str(UUID(int=1)),
+                "anio": 2026,
+                "nombre": aula.nombre,
+                "estado": "ACTIVA",
+            },
+            "tipo": tipo,
+            "inicio": "2026-03-16",
+            "fin": "2026-12-18",
+            "vigente": True,
+            "vigente_al_empezar": True,
+            "motivo_termino": None,
+            "creada_en": "2026-03-01T15:00:00Z",
+        }
+    )
+
+
+def _carnet(e: EstudianteNombre, activo: bool) -> dict[str, Any]:
+    return {
+        "estudiante_id": str(e.id),
+        "codigo": "EST-1",
+        "apellidos": e.apellidos,
+        "nombres": e.nombres,
+        "credencial": None
+        if not activo
+        else {
+            "id": str(UUID(int=910)),
+            "estudiante_id": str(e.id),
+            "estado": "ACTIVA",
+            "lote_id": str(UUID(int=911)),
+            "emitida_en": "2026-03-20T15:00:00Z",
+            "revocada_en": None,
+            "motivo_revocacion": None,
+            "credencial_anterior_id": None,
+        },
+        "total_emitidas": 1 if activo else 0,
+    }
+
 
 def _suspension(estudiante_id: UUID, desde: date, hasta: date) -> dict[str, Any]:
     return {
@@ -516,8 +587,16 @@ async def test_un_aula_que_no_es_suya() -> None:
     r, _, consultas = await preguntar(
         "cuantos faltaron en 3C", {"intencion": "faltas_cuantas", "aula": "3C"}
     )
-    assert r.texto == "No encontré el aula 3.º C entre las tuyas."
+    assert r.texto == "No hay un aula 3.º C este año. Las aulas son: 5.º A, 5.º B, 4.º B."
     assert consultas.llamadas == []
+    # Al docente se le dicen sus aulas (observación del 02-12-2026).
+    r, _, _ = await preguntar(
+        "cuantos faltaron en 3C",
+        {"intencion": "faltas_cuantas", "aula": "3C"},
+        roles={"DOCENTE"},
+        visibles={ANA.id},
+    )
+    assert r.texto == "3.º C no es una de tus aulas. Tus aulas son: 5.º A, 5.º B, 4.º B."
 
 
 async def test_el_permiso_lo_decide_la_base() -> None:
@@ -673,7 +752,8 @@ async def test_la_lista_de_estudiantes_abre_estudiantes_filtrado() -> None:
         "podrias darme la lista de los estudiantes de 5A",
         {"intencion": "lista_estudiantes", "aula": "5A"},
     )
-    assert r.texto == "La lista de estudiantes de 5.º A está en «Estudiantes»."
+    # La relación falsa trae 4 estudiantes (no filtra por aula).
+    assert r.texto == "5.º A: 4 estudiantes. La lista está en «Estudiantes»."
     assert r.atajos[0].ruta == f"/estudiantes?aula={A5A.id}"
     r, _, _ = await preguntar(
         "lista de alumnos de quinto", {"intencion": "lista_estudiantes", "grado": 5}
@@ -684,7 +764,8 @@ async def test_la_lista_de_estudiantes_abre_estudiantes_filtrado() -> None:
         "lista de mis alumnos", {"intencion": "lista_estudiantes"}, roles={"DOCENTE"}
     )
     assert r.atajos[0].ruta == "/estudiantes"
-    assert consultas.llamadas == []
+    # Solo lectura: la relación de hoy, para contar.
+    assert {c[0] for c in consultas.llamadas} == {"relacion"}
 
 
 async def test_que_significa_una_alerta_abre_el_capitulo_de_alertas() -> None:
@@ -890,3 +971,40 @@ async def test_con_la_ficha_abierta_tiene_es_sobre_el_estudiante(
         clasificada["aula"] = "4B"
     r, _, _ = await preguntar(frase, clasificada, estudiante_id=ANA.id)
     assert r.intencion == esperada
+
+
+async def test_de_que_aula_soy_tutor() -> None:
+    r, _, _ = await preguntar(
+        "soy tutor de que aula?", {"intencion": "mis_aulas"}, roles={"DOCENTE"}, visibles={ANA.id}
+    )
+    assert r.texto == "Tienes 2 aulas asignadas."
+    assert r.lineas == ["Tutor de: 5.º A.", "Docente de curso en: 4.º B."]
+    r, _, _ = await preguntar("cuantas aulas tengo?", {"intencion": "mis_aulas"})
+    assert r.texto == "Por tu rol ves todas las aulas del año (3): 5.º A, 5.º B, 4.º B."
+
+
+async def test_quienes_no_tienen_carnet_activo() -> None:
+    r, _, consultas = await preguntar(
+        "algun estudiante falta carnet?", {"intencion": "carnets_pendientes"}
+    )
+    # 4.º B no se ve (403): se omite; 5.º B no tiene estudiantes.
+    assert len([c for c in consultas.llamadas if c[0] == "carnets"]) == 3
+    assert r.texto == "Secundaria: 1 estudiante sin carnet activo."
+    assert r.lineas == ["Mamani Flores, Luis — 5.º A"]
+    r, _, _ = await preguntar(
+        "falta carnet en 4B?", {"intencion": "carnets_pendientes", "aula": "4B"}
+    )
+    assert r.tipo == "sin_permiso"
+
+
+async def test_como_hago_una_incidencia_lleva_a_la_ayuda_y_a_la_pantalla() -> None:
+    r, _, _ = await preguntar(
+        "como puedo hacer una incidencia?",
+        {"intencion": "ayuda", "tema": "incidencias"},
+        roles={"DOCENTE"},
+    )
+    assert [a.ruta for a in r.atajos] == ["/ayuda/incidencias", "/incidencias"]
+    r, _, _ = await preguntar(
+        "como justifico?", {"intencion": "ayuda", "tema": "justificar"}, roles={"DOCENTE"}
+    )
+    assert [a.ruta for a in r.atajos] == ["/ayuda/justificaciones"]  # el docente no justifica

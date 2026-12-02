@@ -649,5 +649,80 @@
   "parametros": {
    "cuando": "hoy"
   }
+ },
+ {
+  "frase": "En 1A cuantos estudiantes hay>",
+  "acepta": [
+   "lista_estudiantes"
+  ],
+  "parametros": {
+   "aula": "1A"
+  }
+ },
+ {
+  "frase": "en 1 B cuantos estudiante hay?",
+  "acepta": [
+   "lista_estudiantes"
+  ],
+  "parametros": {
+   "aula": "1B"
+  }
+ },
+ {
+  "frase": "algun estudiante falta carnet?",
+  "acepta": [
+   "carnets_pendientes"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "quienes no tienen carnet en el 2A",
+  "acepta": [
+   "carnets_pendientes"
+  ],
+  "parametros": {
+   "aula": "2A"
+  }
+ },
+ {
+  "frase": "como puedo hacer una incidendcia?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {
+   "tema": "incidencias"
+  }
+ },
+ {
+  "frase": "como realizar una incidencia a [ESTUDIANTE]",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {
+   "tema": "incidencias"
+  }
+ },
+ {
+  "frase": "soy tutor de que aula?",
+  "acepta": [
+   "mis_aulas"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "cuantas aulas tengo asignadas?",
+  "acepta": [
+   "mis_aulas"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "como registro una suspension?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {
+   "tema": "suspensiones"
+  }
  }
 ]

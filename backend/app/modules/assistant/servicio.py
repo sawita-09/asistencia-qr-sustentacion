@@ -8,6 +8,7 @@
 5. La respuesta la arma una plantilla; los atajos llevan a la pantalla y la persona guarda.
 """
 
+import asyncio
 import logging
 import re
 import time
@@ -40,8 +41,9 @@ from app.modules.corrections.schemas import (
     Suspension,
     SuspensionesVigentes,
 )
-from app.modules.credentials.schemas import Credencial
+from app.modules.credentials.schemas import Credencial, ListadoCarnets
 from app.modules.reports.schemas import Conteo, Estadisticas
+from app.modules.school.schemas import AsignacionDocente
 from app.modules.students.schemas import ApoderadosDelEstudiante, MesEstudiante
 
 logger = logging.getLogger(__name__)
@@ -105,6 +107,12 @@ class Consultas(Protocol):
     async def suspendidos(self, fecha: date) -> SuspensionesVigentes: ...
 
     async def situacion(self, estudiante_id: UUID) -> "SituacionEstudiante": ...
+
+    async def mis_asignaciones(self) -> list[AsignacionDocente]: ...
+
+    async def carnets(self, aula_id: UUID) -> ListadoCarnets | None:
+        """None si el rol no ve los carnets de esa aula (403)."""
+        ...
 
 
 class FilaRanking(BaseModel):
@@ -191,6 +199,27 @@ CAPITULOS: dict[TemaAyuda, tuple[str, str]] = {
     TemaAyuda.CIERRE: ("cierre-dia", "Cierre del día"),
     TemaAyuda.IMPORTAR: ("importar-nominas", "Importar nóminas"),
     TemaAyuda.ALERTAS: ("alertas", "Alertas de asistencia"),
+    TemaAyuda.INCIDENCIAS: ("incidencias", "Incidencias"),
+    TemaAyuda.SUSPENSIONES: ("suspensiones", "Suspensiones"),
+    TemaAyuda.ESTADISTICAS: ("estadisticas", "Estadísticas"),
+}
+# Además del capítulo, la pantalla donde se hace (si el rol la abre: App.tsx).
+PANTALLAS_DE_AYUDA: dict[TemaAyuda, tuple[str, str, frozenset[str]]] = {
+    TemaAyuda.INCIDENCIAS: (
+        "Abrir «Incidencias»",
+        "/incidencias",
+        frozenset({"ADMIN", "AUXILIAR", "DOCENTE"}),
+    ),
+    TemaAyuda.JUSTIFICAR: (
+        "Abrir «Justificaciones»",
+        "/asistencia/justificaciones",
+        frozenset({"ADMIN", "AUXILIAR"}),
+    ),
+    TemaAyuda.SUSPENSIONES: (
+        "Abrir «Suspendidos»",
+        "/asistencia/suspensiones",
+        frozenset({"ADMIN", "AUXILIAR"}),
+    ),
 }
 
 # Intenciones que, por ahora, se responden llevando a su pantalla (los datos llegan en F17-B2).
@@ -331,7 +360,7 @@ class Asistente:
         if intencion is Intencion.NO_PERMITIDA:
             return Respuesta(tipo="no_permitida", intencion=intencion, texto=NO_PERMITIDA)
         if intencion is Intencion.AYUDA:
-            return _ayuda(interpretacion)
+            return _ayuda(interpretacion, contexto.roles)
 
         elegido: UUID | None = None
         if intencion is Intencion.ALERTAS:
@@ -362,7 +391,7 @@ class Asistente:
             return Respuesta(
                 tipo="respuesta",
                 intencion=intencion,
-                texto=f"No encontré el aula {_nombre_aula(interpretacion.aula)} entre las tuyas.",
+                texto=_aula_no_encontrada(interpretacion.aula, contexto),
             )
         try:
             return await _consultar(
@@ -439,7 +468,7 @@ def _dia_semana_nombrado(texto: str) -> int | None:
     return nombrados[0] if len(nombrados) == 1 else None
 
 
-def _ayuda(interpretacion: Interpretacion) -> Respuesta:
+def _ayuda(interpretacion: Interpretacion, roles: frozenset[str] = frozenset()) -> Respuesta:
     capitulo = CAPITULOS.get(interpretacion.tema) if interpretacion.tema else None
     if capitulo is None:
         return Respuesta(
@@ -449,11 +478,15 @@ def _ayuda(interpretacion: Interpretacion) -> Respuesta:
             atajos=[Atajo(texto="Abrir la ayuda", ruta="/ayuda")],
         )
     identificador, titulo = capitulo
+    atajos = [Atajo(texto=f"Leer «{titulo}» en la ayuda", ruta=f"/ayuda/{identificador}")]
+    pantalla = PANTALLAS_DE_AYUDA.get(interpretacion.tema) if interpretacion.tema else None
+    if pantalla is not None and roles & pantalla[2]:
+        atajos.append(Atajo(texto=pantalla[0], ruta=pantalla[1]))
     return Respuesta(
         tipo="respuesta",
         intencion=Intencion.AYUDA,
         texto=f"Está explicado paso a paso en la ayuda: «{titulo}».",
-        atajos=[Atajo(texto=f"Abrir «{titulo}»", ruta=f"/ayuda/{identificador}")],
+        atajos=atajos,
     )
 
 
@@ -497,6 +530,14 @@ def _aula(codigo: str | None, aulas: Iterable[AulaVisible]) -> AulaVisible | Non
         return None
     grado, seccion = int(codigo[0]), codigo[1:]
     return next((a for a in aulas if a.grado == grado and a.seccion.upper() == seccion), None)
+
+
+def _aula_no_encontrada(codigo: str, contexto: Contexto) -> str:
+    nombres = ", ".join(a.nombre for a in contexto.aulas)
+    if contexto.visibles is not None:
+        cuales = f"Tus aulas son: {nombres}." if nombres else "No tienes aulas asignadas."
+        return f"{_nombre_aula(codigo)} no es una de tus aulas. {cuales}"
+    return f"No hay un aula {_nombre_aula(codigo)} este año. Las aulas son: {nombres}."
 
 
 def _nombre_aula(codigo: str) -> str:
@@ -659,19 +700,30 @@ async def _consultar(
         return _solicitudes(await consultas.solicitudes())
     if intencion is Intencion.INCIDENCIAS:
         return _incidencias(await consultas.incidencias())
+    if intencion is Intencion.MIS_AULAS:
+        return _mis_aulas(await consultas.mis_asignaciones(), contexto)
+    if intencion is Intencion.CARNETS_PENDIENTES:
+        return await _carnets_pendientes(consultas, contexto, aula, grado)
     if intencion is Intencion.LISTA_ESTUDIANTES:
         # La lista se ve en «Estudiantes», ya filtrada (pedido de la responsable, 02-12-2026);
-        # el docente la abre también: la pantalla le muestra solo sus aulas.
+        # el docente la abre también: la pantalla le muestra solo sus aulas. El número sale de
+        # la relación de hoy (los que hoy están en esas aulas).
+        relacion = await consultas.relacion(contexto.hoy, aula.id if aula else None, grado)
+        por_aula: dict[str, int] = {}
+        for fila in relacion.filas:
+            por_aula[fila.aula] = por_aula.get(fila.aula, 0) + 1
         parametros: dict[str, object] = {}
         if aula is not None:
             parametros["aula"] = aula.id
         elif grado is not None:
             parametros["grado"] = grado
         alcance = _alcance_texto(aula, grado, propias)
+        total = len(relacion.filas)
         return Respuesta(
             tipo="respuesta",
             intencion=intencion,
-            texto=f"La lista de estudiantes de {alcance} está en «Estudiantes».",
+            texto=f"{alcance}: {_cuantas(total, 'estudiante')}. La lista está en «Estudiantes».",
+            lineas=[] if aula else [f"{a}: {n}" for a, n in sorted(por_aula.items())],
             atajos=[
                 Atajo(
                     texto="Abrir la lista de estudiantes",
@@ -930,6 +982,76 @@ def _situacion(situacion: SituacionEstudiante, estudiante_id: UUID, hoy: date) -
         texto=f"{situacion.nombre}:",
         lineas=lineas,
         atajos=[Atajo(texto="Abrir la ficha", ruta=f"/estudiantes/{estudiante_id}")],
+    )
+
+
+_TIPO_ASIGNACION = {"TUTORIA": "tutor", "CURSO": "docente de curso"}
+
+
+def _mis_aulas(asignaciones: list[AsignacionDocente], contexto: Contexto) -> Respuesta:
+    vigentes = [a for a in asignaciones if a.vigente or a.vigente_al_empezar]
+    tutorias = sorted({a.aula.nombre for a in vigentes if a.tipo == "TUTORIA"})
+    cursos = sorted({a.aula.nombre for a in vigentes if a.tipo != "TUTORIA"} - set(tutorias))
+    lineas = []
+    if tutorias:
+        lineas.append(f"Tutor de: {', '.join(tutorias)}.")
+    if cursos:
+        lineas.append(f"Docente de curso en: {', '.join(cursos)}.")
+    if contexto.visibles is None:
+        texto = (
+            f"Por tu rol ves todas las aulas del año ({len(contexto.aulas)}): "
+            + ", ".join(a.nombre for a in contexto.aulas)
+            + "."
+        )
+    elif vigentes:
+        total = len(set(tutorias) | set(cursos))
+        texto = f"Tienes {_cuantas(total, 'aula asignada')}."
+    else:
+        texto = "No tienes aulas asignadas este año. Las asigna el administrador."
+    return Respuesta(tipo="respuesta", intencion=Intencion.MIS_AULAS, texto=texto, lineas=lineas)
+
+
+async def _carnets_pendientes(
+    consultas: "Consultas", contexto: Contexto, aula: AulaVisible | None, grado: int | None
+) -> Respuesta:
+    aulas = [
+        a
+        for a in contexto.aulas
+        if (aula is None or a.id == aula.id) and (grado is None or a.grado == grado)
+    ]
+    listados = await asyncio.gather(*(consultas.carnets(a.id) for a in aulas))
+    vistos = [(a, listado) for a, listado in zip(aulas, listados, strict=True) if listado]
+    atajos = [Atajo(texto="Abrir «Carnets»", ruta="/carnets")]
+    if not vistos:
+        return Respuesta(
+            tipo="sin_permiso",
+            intencion=Intencion.CARNETS_PENDIENTES,
+            texto="Los carnets los ven el administrador, el auxiliar y el tutor de cada aula.",
+        )
+    sin: list[tuple[str, str]] = []
+    for a, listado in vistos:
+        for fila in listado.filas:
+            if fila.credencial is None or fila.credencial.estado != "ACTIVA":
+                sin.append((a.nombre, f"{fila.apellidos}, {fila.nombres}"))
+    donde = _alcance_texto(aula, grado, contexto.visibles is not None)
+    if not sin:
+        texto = f"{donde}: todos tienen su carnet activo."
+        lineas: list[str] = []
+    else:
+        texto = f"{donde}: {_cuantas(len(sin), 'estudiante')} sin carnet activo."
+        if aula is not None or len(sin) <= MAX_LINEAS:
+            lineas = [f"{nombre} — {nombre_aula}" for nombre_aula, nombre in sin]
+        else:
+            por: dict[str, int] = {}
+            for nombre_aula, _ in sin:
+                por[nombre_aula] = por.get(nombre_aula, 0) + 1
+            lineas = [f"{nombre_aula}: {n}" for nombre_aula, n in sorted(por.items())]
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.CARNETS_PENDIENTES,
+        texto=texto,
+        lineas=_recortar(lineas),
+        atajos=atajos,
     )
 
 
