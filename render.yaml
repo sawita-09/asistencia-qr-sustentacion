@@ -48,3 +48,9 @@ services:
       # Secreto compartido con la función de Pages (hallazgo P1): el mismo valor en ambos.
       - key: PROXY_SECRETO
         sync: false
+      # Asistente de consultas (F17, ADR-18): Cloudflare Workers AI. Vacías: el asistente
+      # responde solo con los botones de preguntas frecuentes y el resto funciona.
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: CLOUDFLARE_AI_TOKEN
+        sync: false

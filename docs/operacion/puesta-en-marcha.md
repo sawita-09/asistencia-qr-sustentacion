@@ -33,6 +33,7 @@ Tiempo estimado: una jornada para las fases A a E, más la carga de datos (fase 
 | Clave **privada** VAPID y `DESPACHO_TOKEN` | Secretos de la Edge Function (y el token también en Vault) | Render, Cloudflare, repositorio |
 | Clave **pública** VAPID | Render (`VAPID_PUBLIC_KEY`, es pública) | — |
 | `PROXY_SECRETO` (sitio ↔ API) | Render y Cloudflare Pages (cifrada), el mismo valor; copia en el gestor | Repositorio, `VITE_…` |
+| Token de Workers AI del asistente (`CLOUDFLARE_AI_TOKEN`) | Render; copia en el gestor | Cloudflare Pages, `VITE_…`, repositorio |
 
 ## A. Cuentas y accesos
 
@@ -78,6 +79,8 @@ Tiempo estimado: una jornada para las fases A a E, más la carga de datos (fase 
 - [ ] Render con `render.yaml` (§1). Variables: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`,
       `SUPABASE_SECRET_KEY`, `FRONTEND_URL` (provisional); `TURNSTILE_SECRET_KEY` y
       `VAPID_PUBLIC_KEY` pueden quedar vacías hasta las fases D y E.
+- [ ] Asistente (§1.1): `CLOUDFLARE_ACCOUNT_ID` y un `CLOUDFLARE_AI_TOKEN` **nuevo**, creado en
+      la cuenta de Cloudflare de la institución.
 - [ ] `https://<servicio>.onrender.com/api/v1/health` responde `{"status":"ok", …}`.
 - [ ] Cloudflare Pages (§2): raíz `frontend`, variables `NODE_VERSION`, `VITE_SUPABASE_URL`,
       `VITE_SUPABASE_PUBLISHABLE_KEY` y `BACKEND_URL`.

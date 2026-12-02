@@ -56,7 +56,7 @@ escribió el nombre completo de uno de otra aula.
 - **RF-ASE-10** (utilidad de las alertas en la bandeja de F14): no se hizo en esta fase.
 - Intenciones que por ahora llevan a su pantalla sin datos: alertas, salidas, cierres, casos,
   solicitudes, sin aula, calendario, horario y reporte mensual.
-- **Publicación:** `db push` de `20261206100000`; en Render, `CLOUDFLARE_ACCOUNT_ID` y un
+- **Publicación:** `db push` de `20261206100000`; en Render (`docs/operacion/despliegue.md` §1.1), `CLOUDFLARE_ACCOUNT_ID` y un
   `CLOUDFLARE_AI_TOKEN` **propio de producción** (no el de pruebas); regla 3.1 de `AGENTS.md`
   (permitir solo el envío de la frase filtrada); mencionar el asistente en el aviso de privacidad.
 - Presentarlo al asesor y al monitor; probarlo con el auxiliar y un docente.
