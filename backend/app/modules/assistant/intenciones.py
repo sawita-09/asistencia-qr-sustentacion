@@ -30,6 +30,7 @@ class Intencion(StrEnum):
     CASOS_REVISION = "casos_revision"
     SOLICITUDES_FAMILIA = "solicitudes_familia"
     INCIDENCIAS = "incidencias"
+    SUSPENSIONES = "suspensiones"
     SIN_AULA = "sin_aula"
     LISTA_ESTUDIANTES = "lista_estudiantes"
     CALENDARIO = "calendario"
@@ -125,6 +126,7 @@ RELEVANTES: dict[Intencion, frozenset[str]] = {
     Intencion.CASOS_REVISION: frozenset(),
     Intencion.SOLICITUDES_FAMILIA: frozenset(),
     Intencion.INCIDENCIAS: frozenset(),
+    Intencion.SUSPENSIONES: frozenset({"cuando"}),
     Intencion.SIN_AULA: frozenset(),
     Intencion.LISTA_ESTUDIANTES: frozenset({"aula", "grado"}),
     Intencion.CALENDARIO: frozenset({"cuando"}),
@@ -245,8 +247,11 @@ intencion (una):
 en el año (para el año entero usa cuando = este_anio; no existe «estudiante_anio»).
 - estudiante_dia: si UN estudiante vino, a qué hora llegó, si marcó, si está en el colegio, o \
 justificar/corregir un día suyo.
-- estudiante_situacion: si UN estudiante está suspendido o si su carnet está activo.
-- alertas: alertas de asistencia (de todos o de un estudiante).
+- estudiante_situacion: si UN estudiante está suspendido, si su carnet está activo o si tiene \
+apoderado vinculado.
+- suspensiones: qué o cuántos estudiantes están suspendidos (en general, sin nombrar a uno).
+- alertas: alertas de asistencia (de todos o de un estudiante); también qué o cuántos \
+estudiantes necesitan seguimiento o están en riesgo.
 - salidas_fuera: quiénes salieron antes o están fuera del colegio ahora.
 - cierres_pendientes: si falta cerrar algún día o algún mes.
 - casos_revision: casos de asistencia en revisión (lecturas dudosas del escáner).
@@ -299,10 +304,22 @@ pregunta dice (otra aula, otro grado, otra fecha, otro indicador) REEMPLAZA al d
 anterior. Si la nueva pregunta se entiende sola, clasifícala sin mirar la anterior."""
 
 
-def instrucciones(anterior: Interpretacion | None = None) -> str:
+_CON_ESTUDIANTE = """
+
+La persona ya eligió a un estudiante (por ejemplo, tiene abierta su ficha). Si la pregunta no \
+nombra a otro estudiante, un aula ni un grado, ni pide una lista o quién falta más («cuántas \
+faltas tiene», «cuántas faltas tienen en el mes anterior», «tiene apoderado?», «vino hoy?»), es \
+sobre ese estudiante: usa estudiante_mes, estudiante_dia, estudiante_situacion o alertas. \
+«Tienen», en plural, también se refiere a él (es una forma de hablar), no a todos."""
+
+
+def instrucciones(anterior: Interpretacion | None = None, con_estudiante: bool = False) -> str:
     """Las instrucciones fijas y, si hay, la pregunta anterior (solo intención y parámetros: sin
-    la frase ni el estudiante), para entender las preguntas que continúan otra."""
-    if anterior is None:
-        return INSTRUCCIONES
-    resumen = anterior.model_dump_json(exclude_none=True)
-    return INSTRUCCIONES + _SEGUIMIENTO.format(anterior=resumen)
+    la frase ni el estudiante), para entender las preguntas que continúan otra. con_estudiante
+    solo avisa que hay uno elegido: nunca va su nombre."""
+    texto = INSTRUCCIONES
+    if anterior is not None:
+        texto += _SEGUIMIENTO.format(anterior=anterior.model_dump_json(exclude_none=True))
+    if con_estudiante:
+        texto += _CON_ESTUDIANTE
+    return texto

@@ -56,7 +56,10 @@ def probar(modelo: str, cuenta: str, token: str, frases: list[dict[str, Any]]) -
         for caso in frases:
             cuerpo = {
                 "messages": [
-                    {"role": "system", "content": instrucciones(anterior(caso))},
+                    {
+                        "role": "system",
+                        "content": instrucciones(anterior(caso), bool(caso.get("con_estudiante"))),
+                    },
                     {"role": "user", "content": caso["frase"]},
                 ],
                 "max_tokens": 700,

@@ -4,7 +4,10 @@ from datetime import date, timedelta
 from typing import Any
 from uuid import UUID
 
+import pytest
+
 from app.core.errors import ApiError
+from app.modules.alerts.schemas import Bandeja
 from app.modules.assistant.filtro import EstudianteNombre, IndiceNombres
 from app.modules.assistant.intenciones import Interpretacion
 from app.modules.assistant.modelo import ModeloNoDisponibleError
@@ -17,11 +20,17 @@ from app.modules.assistant.servicio import (
     ConteoSolicitudes,
     Contexto,
     RankingFaltas,
+    SituacionEstudiante,
 )
 from app.modules.attendance.schemas import RelacionDiaria
-from app.modules.corrections.schemas import PaginaJustificaciones
+from app.modules.corrections.schemas import (
+    PaginaJustificaciones,
+    Suspension,
+    SuspensionesVigentes,
+)
+from app.modules.credentials.schemas import Credencial
 from app.modules.reports.schemas import Estadisticas
-from app.modules.students.schemas import MesEstudiante
+from app.modules.students.schemas import ApoderadosDelEstudiante, MesEstudiante
 
 HOY = date(2026, 12, 1)
 A5A = AulaVisible(UUID(int=51), 5, "A", "5.º A")
@@ -51,12 +60,14 @@ class ModeloFalso:
         self.caido = caido
         self.frases: list[str] = []
         self.anteriores: list[Interpretacion | None] = []
+        self.con_estudiante: list[bool] = []
 
     async def interpretar(
-        self, frase: str, anterior: Interpretacion | None = None
+        self, frase: str, anterior: Interpretacion | None = None, con_estudiante: bool = False
     ) -> Interpretacion | None:
         self.frases.append(frase)
         self.anteriores.append(anterior)
+        self.con_estudiante.append(con_estudiante)
         if self.caido:
             raise ModeloNoDisponibleError("HTTP 503")
         return Interpretacion.model_validate(self.respuesta) if self.respuesta else None
@@ -268,6 +279,111 @@ class ConsultasFalsas:
         self._revisar()
         return ConteoIncidencias(vista="RECIBIDAS", pendientes=2, en_atencion=1, resueltas=7)
 
+    async def alertas(self, estudiante_id: UUID | None, aula_id: UUID | None) -> Bandeja:
+        self.llamadas.append(("alertas", estudiante_id, aula_id))
+        self._revisar()
+        filas = [
+            _alerta(ANA, A5A, "RACHA_FALTAS", "ALTA"),
+            _alerta(None, A4B, "AULA_FALTAS", "MEDIA"),
+        ]
+        if estudiante_id is not None:
+            filas = [
+                f for f in filas if f["estudiante"] and f["estudiante"]["id"] == str(estudiante_id)
+            ]
+        return Bandeja.model_validate(
+            {
+                "total": len(filas),
+                "abiertas": len(filas),
+                "limite": 5,
+                "desplazamiento": 0,
+                "filas": filas,
+            }
+        )
+
+    async def suspendidos(self, fecha: date) -> SuspensionesVigentes:
+        self.llamadas.append(("suspendidos", fecha))
+        self._revisar()
+        fila = _suspension(ANA.id, date(2026, 11, 30), date(2026, 12, 2)) | {
+            "estudiante": {
+                "id": str(ANA.id),
+                "codigo": "EST-000001",
+                "apellidos": ANA.apellidos,
+                "nombres": ANA.nombres,
+                "aula": "5.º A",
+            }
+        }
+        return SuspensionesVigentes.model_validate({"fecha": fecha, "total": 1, "filas": [fila]})
+
+    async def situacion(self, estudiante_id: UUID) -> SituacionEstudiante:
+        self.llamadas.append(("situacion", estudiante_id))
+        self._revisar()
+        return SituacionEstudiante(
+            nombre="Quispe Rojas, Ana Lucía",
+            suspensiones=[
+                Suspension.model_validate(
+                    _suspension(estudiante_id, date(2026, 12, 7), date(2026, 12, 9))
+                )
+            ],
+            carnets=[
+                Credencial.model_validate(
+                    {
+                        "id": str(UUID(int=900)),
+                        "estudiante_id": str(estudiante_id),
+                        "estado": "ACTIVA",
+                        "lote_id": str(UUID(int=901)),
+                        "emitida_en": "2026-03-20T15:00:00Z",
+                        "revocada_en": None,
+                        "motivo_revocacion": None,
+                        "credencial_anterior_id": None,
+                    }
+                )
+            ],
+            apoderados=ApoderadosDelEstudiante(aprobados=1, pendientes=0),
+        )
+
+
+def _suspension(estudiante_id: UUID, desde: date, hasta: date) -> dict[str, Any]:
+    return {
+        "id": str(UUID(int=800)),
+        "estudiante_id": str(estudiante_id),
+        "desde": desde,
+        "hasta": hasta,
+        "hasta_efectivo": hasta,
+        "referencia": "Oficio 1",
+        "motivo": "Disciplina",
+        "creada_en": "2026-11-28T15:00:00Z",
+        "creada_por": "Dirección",
+        "levantada_desde": None,
+        "levantada_en": None,
+        "motivo_levantamiento": None,
+        "excepciones": [],
+    }
+
+
+def _alerta(e: EstudianteNombre | None, aula: AulaVisible, tipo: str, nivel: str) -> dict[str, Any]:
+    return {
+        "id": str(UUID(int=700 + aula.grado)),
+        "tipo": tipo,
+        "estado": "ABIERTA",
+        "nivel": nivel,
+        "desde": "2026-11-25",
+        "hasta": "2026-12-01",
+        "explicacion": "Lleva 3 días evaluables seguidos con falta sin justificar (26/11 a 30/11).",
+        "detectada_en": "2026-12-01T05:00:00Z",
+        "actualizada_en": "2026-12-01T05:00:00Z",
+        "actualizaciones": 0,
+        "cerrada_en": None,
+        "cerrada_por": None,
+        "nota": None,
+        "motivo": None,
+        "motivo_caducidad": None,
+        "estudiante": None
+        if e is None
+        else {"id": str(e.id), "codigo": "EST-1", "apellidos": e.apellidos, "nombres": e.nombres},
+        "aula": {"id": str(aula.id), "nombre": aula.nombre},
+        "anio": {"id": str(UUID(int=1)), "anio": 2026, "estado": "ACTIVO"},
+    }
+
 
 async def preguntar(
     frase: str,
@@ -289,7 +405,10 @@ async def test_cuantos_faltaron_hoy_por_grado_y_avisa_lo_no_cerrado() -> None:
         "Cuantos alumnos faltaron hoy?", {"intencion": "faltas_cuantas", "cuando": "hoy"}
     )
     assert consultas.llamadas == [("relacion", HOY, None, None)]
-    assert r.texto.startswith("Secundaria, hoy, martes 1 de diciembre: 2 faltas.")
+    # Ana y Rosa faltaron; Juan vino tarde; Luis aún sin registro.
+    assert r.texto.startswith(
+        "Secundaria, hoy, martes 1 de diciembre: vinieron 1 (1 con tardanza) y faltaron 2."
+    )
     assert "1 sin registro" in r.texto
     assert r.lineas == ["4.º: 1", "5.º: 1"]
     assert r.atajos[0].ruta == "/asistencia/relacion?fecha=2026-12-01"
@@ -538,7 +657,7 @@ async def test_saluda_y_agradece_sin_consultar_datos() -> None:
 async def test_sin_cupo_lo_dice_sin_prometer_una_hora() -> None:
     class SinCupo(ModeloFalso):
         async def interpretar(
-            self, frase: str, anterior: Interpretacion | None = None
+            self, frase: str, anterior: Interpretacion | None = None, con_estudiante: bool = False
         ) -> Interpretacion | None:
             raise ModeloNoDisponibleError("HTTP 429", cupo_agotado=True)
 
@@ -694,3 +813,79 @@ async def test_los_dias_fuera_del_anio_van_en_una_sola_linea() -> None:
         "hay feriados este mes?", {"intencion": "calendario", "cuando": "este_mes"}, FinDeAnio()
     )
     assert r.lineas == ["Desde el sábado 19 de diciembre: terminó el año escolar."]
+
+
+async def test_quienes_necesitan_seguimiento_son_las_alertas_abiertas() -> None:
+    r, _, consultas = await preguntar(
+        "cuantos estudiantes necesitan seguimiento?", {"intencion": "alertas"}
+    )
+    assert consultas.llamadas == [("alertas", None, None)]
+    assert r.texto.startswith("Necesitan seguimiento: 2 alertas abiertas, 1 de nivel alto")
+    assert r.lineas == [
+        "Quispe Rojas, Ana Lucía — 5.º A: racha de faltas (nivel alta)",
+        "4.º B: caída del aula (nivel media)",
+    ]
+
+
+async def test_las_alertas_del_estudiante_elegido() -> None:
+    r, _, consultas = await preguntar(
+        "tiene alguna alerta?", {"intencion": "alertas"}, estudiante_id=ANA.id
+    )
+    assert consultas.llamadas == [("alertas", ANA.id, None)]
+    assert r.texto.startswith("Quispe Rojas, Ana Lucía: 1 alerta abierta.")
+    assert r.lineas[0].startswith("Racha de faltas (nivel alta): Lleva 3 días")
+    assert r.atajos[0].ruta == f"/asistencia/alertas/{UUID(int=705)}"
+
+
+async def test_suspendidos_hoy() -> None:
+    r, _, _ = await preguntar(
+        "algun estudiante tiene suspencion? cuantos?", {"intencion": "suspensiones"}
+    )
+    assert r.texto == "Hoy hay 1 estudiante suspendido."
+    assert r.lineas == ["Quispe Rojas, Ana Lucía — 5.º A: del 30/11 al 02/12"]
+    assert r.atajos[0].ruta == "/asistencia/suspensiones"
+
+
+async def test_situacion_del_estudiante_con_suspension_carnet_y_apoderados() -> None:
+    r, _, consultas = await preguntar(
+        "tiene apoderado vinculado?", {"intencion": "estudiante_situacion"}, estudiante_id=ANA.id
+    )
+    assert consultas.llamadas == [("situacion", ANA.id)]
+    assert r.texto == "Quispe Rojas, Ana Lucía:"
+    assert r.lineas == [
+        "Suspensión: tiene una programada del 07/12 al 09/12.",
+        "Carnet: activo, emitido el 20/03/2026.",
+        "Apoderados: 1 apoderado vinculado.",
+    ]
+
+
+async def test_con_un_estudiante_elegido_el_modelo_lo_sabe_sin_su_nombre() -> None:
+    _, modelo, _ = await preguntar(
+        "cuantas faltas tienen en el anterior mes?",
+        {"intencion": "estudiante_mes", "cuando": "mes_pasado"},
+        estudiante_id=ANA.id,
+    )
+    assert modelo.con_estudiante == [True]
+    assert "Quispe" not in modelo.frases[0]
+
+
+@pytest.mark.parametrize(
+    ("frase", "modelo", "esperada"),
+    [
+        # El modelo lo tomó como general (02-12-2026): con la ficha abierta es sobre ella.
+        ("cuantas faltas tienen en el anterior mes?", "estadisticas", "estudiante_mes"),
+        ("cuantas faltas tiene", "faltas_cuantas", "estudiante_mes"),
+        # Estas sí son generales, aunque haya un estudiante elegido.
+        ("cuantos faltaron hoy?", "faltas_cuantas", "faltas_cuantas"),
+        ("que estudiantes tienen mas faltas?", "ranking_faltas", "ranking_faltas"),
+        ("cuantas faltas tienen en el 2B?", "estadisticas", "estadisticas"),
+    ],
+)
+async def test_con_la_ficha_abierta_tiene_es_sobre_el_estudiante(
+    frase: str, modelo: str, esperada: str
+) -> None:
+    clasificada: dict[str, Any] = {"intencion": modelo, "cuando": "mes_pasado"}
+    if "2B" in frase:
+        clasificada["aula"] = "4B"
+    r, _, _ = await preguntar(frase, clasificada, estudiante_id=ANA.id)
+    assert r.intencion == esperada

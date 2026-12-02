@@ -33,7 +33,7 @@ class ModeloFalso:
         self.anteriores: list[Interpretacion | None] = []
 
     async def interpretar(
-        self, frase: str, anterior: Interpretacion | None = None
+        self, frase: str, anterior: Interpretacion | None = None, con_estudiante: bool = False
     ) -> Interpretacion | None:
         self.frases.append(frase)
         self.anteriores.append(anterior)
@@ -112,7 +112,7 @@ def test_pregunta_registra_sin_la_frase_ni_el_estudiante(
 def test_sin_sesion_de_personal_no_llega_al_modelo(
     cliente: TestClient, supabase: SupabaseFalso
 ) -> None:
-    modelo = _preparar(cliente, supabase, {"intencion": "alertas"})
+    modelo = _preparar(cliente, supabase, {"intencion": "casos_revision"})
     supabase.respuestas["asistente_contexto"] = ApiError(
         403, "permiso_denegado", "No tienes permiso."
     )
@@ -131,7 +131,7 @@ def test_frase_vacia_o_larga(cliente: TestClient, supabase: SupabaseFalso) -> No
 
 
 def test_limite_por_hora(cliente: TestClient, supabase: SupabaseFalso) -> None:
-    _preparar(cliente, supabase, {"intencion": "alertas"})
+    _preparar(cliente, supabase, {"intencion": "casos_revision"})
     limite = _Limite()
     app: Any = cliente.app
     app.dependency_overrides[obtener_limite] = lambda: limite
@@ -144,7 +144,7 @@ def test_limite_por_hora(cliente: TestClient, supabase: SupabaseFalso) -> None:
 
 
 def test_si_no_se_registra_igual_responde(cliente: TestClient, supabase: SupabaseFalso) -> None:
-    _preparar(cliente, supabase, {"intencion": "alertas"})
+    _preparar(cliente, supabase, {"intencion": "casos_revision"})
     supabase.respuestas["asistente_registrar"] = ApiError(503, "servicio_no_disponible", "x")
     respuesta = cliente.post(
         "/api/v1/asistente/preguntar", headers=CABECERAS, json={"frase": "alertas"}
@@ -190,7 +190,7 @@ def test_frases_de_las_frecuentes() -> None:
 def test_la_pregunta_anterior_se_valida_y_se_reenvia(
     cliente: TestClient, supabase: SupabaseFalso
 ) -> None:
-    modelo = _preparar(cliente, supabase, {"intencion": "alertas"})
+    modelo = _preparar(cliente, supabase, {"intencion": "casos_revision"})
     ruta = "/api/v1/asistente/preguntar"
     anterior = {"intencion": "estudiante_mes", "cuando": "este_mes", "indicador": "faltas"}
     cliente.post(ruta, headers=CABECERAS, json={"frase": "y en noviembre?", "anterior": anterior})

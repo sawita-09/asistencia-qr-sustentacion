@@ -21,6 +21,7 @@ from uuid import UUID
 from pydantic import BaseModel
 
 from app.core.errors import ApiError
+from app.modules.alerts.schemas import Bandeja
 from app.modules.assistant.explicar import Explicacion, explicar_alerta
 from app.modules.assistant.fechas import (
     DIAS,
@@ -34,9 +35,14 @@ from app.modules.assistant.intenciones import Indicador, Intencion, Interpretaci
 from app.modules.assistant.modelo import Interprete, ModeloNoDisponibleError
 from app.modules.assistant.respuestas import Atajo, Candidato, Respuesta
 from app.modules.attendance.schemas import FilaRelacion, RelacionDiaria
-from app.modules.corrections.schemas import PaginaJustificaciones
+from app.modules.corrections.schemas import (
+    PaginaJustificaciones,
+    Suspension,
+    SuspensionesVigentes,
+)
+from app.modules.credentials.schemas import Credencial
 from app.modules.reports.schemas import Conteo, Estadisticas
-from app.modules.students.schemas import MesEstudiante
+from app.modules.students.schemas import ApoderadosDelEstudiante, MesEstudiante
 
 logger = logging.getLogger(__name__)
 Alcance = Literal["AULA", "GRADO", "SECUNDARIA"]
@@ -94,6 +100,12 @@ class Consultas(Protocol):
 
     async def incidencias(self) -> "ConteoIncidencias": ...
 
+    async def alertas(self, estudiante_id: UUID | None, aula_id: UUID | None) -> Bandeja: ...
+
+    async def suspendidos(self, fecha: date) -> SuspensionesVigentes: ...
+
+    async def situacion(self, estudiante_id: UUID) -> "SituacionEstudiante": ...
+
 
 class FilaRanking(BaseModel):
     estudiante_id: UUID
@@ -142,6 +154,16 @@ class ConteoIncidencias(BaseModel):
     en_atencion: int = 0
     resueltas: int = 0
     canceladas: int = 0
+
+
+@dataclass
+class SituacionEstudiante:
+    """Suspensiones, carnets y apoderados de un estudiante; None: el rol no lo puede ver."""
+
+    nombre: str
+    suspensiones: list[Suspension] | None
+    carnets: list[Credencial] | None
+    apoderados: ApoderadosDelEstudiante | None
 
 
 class RankingFaltas(BaseModel):
@@ -235,7 +257,10 @@ class Asistente:
         self._memoria_segundos = memoria_segundos
 
     async def _interpretar(
-        self, frase: FraseFiltrada, anterior: Interpretacion | None = None
+        self,
+        frase: FraseFiltrada,
+        anterior: Interpretacion | None = None,
+        con_estudiante: bool = False,
     ) -> Interpretacion | None:
         """La misma frase filtrada no se vuelve a enviar durante un rato (RF-ASE-08)."""
         if self._interprete is None:
@@ -243,10 +268,12 @@ class Asistente:
         clave = " ".join(frase.texto.lower().split())
         if anterior is not None:
             clave += " | " + anterior.model_dump_json(exclude_none=True)
+        if con_estudiante:
+            clave += " | con estudiante"
         guardada = self._memoria.get(clave)
         if guardada and time.monotonic() - guardada[0] < self._memoria_segundos:
             return guardada[1]
-        interpretacion = await self._interprete.interpretar(frase.texto, anterior)
+        interpretacion = await self._interprete.interpretar(frase.texto, anterior, con_estudiante)
         if len(self._memoria) > 500:
             self._memoria.clear()
         self._memoria[clave] = (time.monotonic(), interpretacion)
@@ -267,7 +294,9 @@ class Asistente:
         if (explicacion := explicar_alerta(filtrada.texto, contexto.hoy)) is not None:
             return _respuesta_explicacion(explicacion, contexto)
         try:
-            interpretacion = await self._interpretar(filtrada, anterior)
+            interpretacion = await self._interpretar(
+                filtrada, anterior, con_estudiante=estudiante_id is not None
+            )
         except ModeloNoDisponibleError as error:
             # El motivo (HTTP 429, sin red, sin configuración) va al registro; nunca la frase.
             logger.warning("Asistente sin servicio: %s", error)
@@ -275,6 +304,8 @@ class Asistente:
             return Respuesta(tipo="sin_servicio", texto=texto)
         if interpretacion is None or interpretacion.intencion is Intencion.NO_ENTENDIDA:
             return Respuesta(tipo="no_entendida", texto=NO_ENTENDIDA)
+        if estudiante_id is not None:
+            interpretacion = _sobre_el_elegido(interpretacion, filtrada.texto)
         respuesta = await self._con_interpretacion(
             interpretacion, filtrada, contexto, consultas, estudiante_id
         )
@@ -302,6 +333,11 @@ class Asistente:
             return _ayuda(interpretacion)
 
         elegido: UUID | None = None
+        if intencion is Intencion.ALERTAS:
+            # Las alertas de un estudiante si hay uno elegido o nombrado; si no, todas.
+            elegido = estudiante_id or (
+                filtrada.candidatos[0] if len(filtrada.candidatos) == 1 else None
+            )
         if intencion in SOBRE_UN_ESTUDIANTE:
             elegido, pedir = _estudiante(intencion, filtrada, contexto, estudiante_id)
             if pedir is not None:
@@ -361,6 +397,37 @@ def _respuesta_explicacion(explicacion: Explicacion, contexto: Contexto) -> Resp
         texto=explicacion.texto,
         lineas=explicacion.lineas,
         atajos=atajos,
+    )
+
+
+_CONTEOS_GENERALES = frozenset(
+    {Intencion.FALTAS_CUANTAS, Intencion.ESTADISTICAS, Intencion.RANKING_FALTAS}
+)
+_DE_ALGUIEN = re.compile(r"\b(tiene|tienen|tuvo|tuvieron|lleva|llevan)\b")
+_DE_TODOS = re.compile(
+    r"\b(estudiantes|alumnos|alumnas|chicos|aula|aulas|salon|grado|grados|secundaria|colegio"
+    r"|todos|quien|quienes|cuantos)\b"
+)
+
+
+def _sobre_el_elegido(interpretacion: Interpretacion, texto: str) -> Interpretacion:
+    """Con un estudiante elegido, «¿cuántas faltas tienen en el mes anterior?» es sobre él,
+    aunque el modelo lo tome como un conteo general (pasó el 02-12-2026)."""
+    if (
+        interpretacion.intencion not in _CONTEOS_GENERALES
+        or interpretacion.aula
+        or interpretacion.grado
+    ):
+        return interpretacion
+    normal = normalizar(texto)
+    if not _DE_ALGUIEN.search(normal) or _DE_TODOS.search(normal):
+        return interpretacion
+    return Interpretacion.model_validate(
+        {
+            "intencion": Intencion.ESTUDIANTE_MES.value,
+            "cuando": interpretacion.cuando or "este_mes",
+            "indicador": interpretacion.indicador,
+        }
     )
 
 
@@ -576,12 +643,14 @@ async def _consultar(
             return _mes_estudiante(mes, interpretacion.indicador, periodo, anual)
         return _dia_estudiante(mes, periodo.desde, contexto.hoy, corrige)
     if intencion is Intencion.ESTUDIANTE_SITUACION and estudiante_id is not None:
-        return Respuesta(
-            tipo="respuesta",
-            intencion=intencion,
-            texto="La suspensión y el carnet se ven en su ficha.",
-            atajos=[Atajo(texto="Abrir la ficha", ruta=f"/estudiantes/{estudiante_id}")],
-        )
+        situacion = await consultas.situacion(estudiante_id)
+        return _situacion(situacion, estudiante_id, contexto.hoy)
+    if intencion is Intencion.ALERTAS:
+        bandeja = await consultas.alertas(estudiante_id, aula.id if aula else None)
+        return _alertas(bandeja, estudiante_id, aula)
+    if intencion is Intencion.SUSPENSIONES:
+        fecha = periodo.desde if periodo.un_dia else contexto.hoy
+        return _suspendidos(await consultas.suspendidos(fecha), fecha, contexto.hoy)
     if intencion is Intencion.CALENDARIO and (periodo.hasta - periodo.desde).days <= 31:
         calendario = await consultas.calendario(periodo.desde, periodo.hasta)
         return _calendario(calendario, periodo, corrige, propias)
@@ -718,8 +787,155 @@ def _calendario(
     )
 
 
-def _cuantas(n: int, palabra: str) -> str:
-    return f"{n} {palabra}" if n == 1 else f"{n} {palabra}s"
+_TIPOS_ALERTA = {
+    "FALTAS": "más faltas de lo habitual",
+    "TARDANZAS": "más tardanzas de lo habitual",
+    "RACHA_FALTAS": "racha de faltas",
+    "AULA_FALTAS": "caída del aula",
+}
+
+
+def _alertas(bandeja: Bandeja, estudiante_id: UUID | None, aula: AulaVisible | None) -> Respuesta:
+    atajos = [Atajo(texto="Ver alertas de asistencia", ruta="/asistencia/alertas")]
+    if estudiante_id is not None:
+        if not bandeja.filas:
+            texto = "No tiene alertas abiertas."
+        else:
+            e = bandeja.filas[0].estudiante
+            quien = f"{e.apellidos}, {e.nombres}" if e else "Tiene"
+            texto = f"{quien}: {_cuantas(len(bandeja.filas), 'alerta abierta')}."
+        lineas = [
+            f"{_TIPOS_ALERTA[a.tipo].capitalize()} (nivel {a.nivel.lower()}): {a.explicacion}"
+            for a in bandeja.filas
+        ]
+        if bandeja.filas:
+            atajos.insert(
+                0, Atajo(texto="Ver la alerta", ruta=f"/asistencia/alertas/{bandeja.filas[0].id}")
+            )
+        return Respuesta(
+            tipo="respuesta",
+            intencion=Intencion.ALERTAS,
+            texto=texto
+            + (" Pega su explicación aquí si quieres que te la explique." if lineas else ""),
+            lineas=lineas,
+            atajos=atajos,
+        )
+    donde = f" en {aula.nombre}" if aula else ""
+    if bandeja.total == 0:
+        return Respuesta(
+            tipo="respuesta",
+            intencion=Intencion.ALERTAS,
+            texto=f"No hay alertas abiertas{donde}: nadie se sale de lo habitual.",
+            atajos=atajos,
+        )
+    altas = sum(1 for a in bandeja.filas if a.nivel == "ALTA")
+    lineas = []
+    for a in bandeja.filas:
+        if a.estudiante is not None:
+            quien = f"{a.estudiante.apellidos}, {a.estudiante.nombres} — {a.aula.nombre}"
+        else:
+            quien = a.aula.nombre
+        lineas.append(f"{quien}: {_TIPOS_ALERTA[a.tipo]} (nivel {a.nivel.lower()})")
+    texto = (
+        f"Necesitan seguimiento{donde}: {_cuantas(bandeja.total, 'alerta abierta')}"
+        + (
+            ""
+            if not altas
+            else f", {altas} de nivel alto"
+            if bandeja.total <= len(bandeja.filas)
+            else f", {altas} de nivel alto entre las {len(bandeja.filas)} primeras"
+        )
+        + "."
+        + " Una alerta es una señal para revisar, no una sanción."
+    )
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.ALERTAS,
+        texto=texto,
+        lineas=_recortar(lineas, bandeja.total),
+        atajos=atajos,
+    )
+
+
+def _suspendidos(vigentes: SuspensionesVigentes, fecha: date, hoy: date) -> Respuesta:
+    cuando = "hoy" if fecha == hoy else f"el {fecha_larga(fecha)}"
+    atajos = [Atajo(texto="Ver suspendidos", ruta="/asistencia/suspensiones")]
+    if vigentes.total == 0:
+        texto = f"No hay estudiantes suspendidos {cuando}."
+    else:
+        texto = f"{cuando.capitalize()} hay {_cuantas(vigentes.total, 'estudiante suspendido')}."
+    lineas = [
+        f"{f.estudiante.apellidos}, {f.estudiante.nombres}"
+        + (f" — {f.estudiante.aula}" if f.estudiante.aula else "")
+        + f": del {f.desde.strftime('%d/%m')} al {f.hasta_efectivo.strftime('%d/%m')}"
+        for f in vigentes.filas
+    ]
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.SUSPENSIONES,
+        texto=texto,
+        lineas=_recortar(lineas, vigentes.total),
+        atajos=atajos,
+    )
+
+
+def _situacion(situacion: SituacionEstudiante, estudiante_id: UUID, hoy: date) -> Respuesta:
+    lineas = []
+    if situacion.suspensiones is not None:
+        vigente = next(
+            (s for s in situacion.suspensiones if s.desde <= hoy <= s.hasta_efectivo), None
+        )
+        proxima = next((s for s in situacion.suspensiones if s.desde > hoy), None)
+        if vigente:
+            lineas.append(
+                f"Suspensión: suspendido del {vigente.desde.strftime('%d/%m')} al "
+                f"{vigente.hasta_efectivo.strftime('%d/%m')}."
+            )
+        elif proxima:
+            lineas.append(
+                f"Suspensión: tiene una programada del {proxima.desde.strftime('%d/%m')} al "
+                f"{proxima.hasta_efectivo.strftime('%d/%m')}."
+            )
+        else:
+            lineas.append("Suspensión: no tiene una suspensión vigente.")
+    if situacion.carnets is not None:
+        activo = next((c for c in situacion.carnets if c.estado == "ACTIVA"), None)
+        lineas.append(
+            f"Carnet: activo, emitido el {activo.emitida_en.strftime('%d/%m/%Y')}."
+            if activo
+            else "Carnet: no tiene un carnet activo."
+        )
+    if situacion.apoderados is not None:
+        a = situacion.apoderados
+        vinculos = (
+            "no tiene apoderado vinculado"
+            if a.aprobados == 0
+            else _cuantas(a.aprobados, "apoderado vinculado")
+        )
+        pendientes = (
+            f" y {_cuantas(a.pendientes, 'solicitud pendiente')}".replace(
+                "pendientes", "pendientes"
+            )
+            if a.pendientes
+            else ""
+        )
+        lineas.append(f"Apoderados: {vinculos}{pendientes}.")
+    if not lineas:
+        lineas.append("Tu rol no ve la suspensión, el carnet ni los apoderados.")
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.ESTUDIANTE_SITUACION,
+        texto=f"{situacion.nombre}:",
+        lineas=lineas,
+        atajos=[Atajo(texto="Abrir la ficha", ruta=f"/estudiantes/{estudiante_id}")],
+    )
+
+
+def _cuantas(n: int, palabras: str) -> str:
+    """«1 alerta abierta», «2 alertas abiertas» (cada palabra en plural)."""
+    if n == 1:
+        return f"{n} {palabras}"
+    return f"{n} " + " ".join(p + "s" for p in palabras.split())
 
 
 def _solicitudes(conteo: ConteoSolicitudes) -> Respuesta:
@@ -784,6 +1000,9 @@ def _nombre_fila(fila: FilaRelacion) -> str:
     return f"{fila.apellidos}, {fila.nombres} — {fila.aula}"
 
 
+_VINIERON = frozenset({"PUNTUAL", "TARDANZA", "TARDANZA_JUSTIFICADA"})
+
+
 def _del_dia(
     intencion: Intencion,
     relacion: RelacionDiaria,
@@ -825,7 +1044,13 @@ def _del_dia(
                 clave = fila.aula if grado is not None else f"{fila.grado}.º"
                 por[clave] = por.get(clave, 0) + 1
             lineas = [f"{clave}: {n}" for clave, n in sorted(por.items())]
-        texto = f"{donde}, {cuando}: {len(faltas)} falta{'s' if len(faltas) != 1 else ''}.{aviso}"
+        vinieron = [f for f in relacion.filas if f.estado in _VINIERON]
+        llegaron_tarde = sum(1 for f in vinieron if f.estado != "PUNTUAL")
+        con_tardanza = f" ({llegaron_tarde} con tardanza)" if llegaron_tarde else ""
+        texto = (
+            f"{donde}, {cuando}: vinieron {len(vinieron)}{con_tardanza} y faltaron "
+            f"{len(faltas)}.{aviso}"
+        )
         return Respuesta(
             tipo="respuesta", intencion=intencion, texto=texto, lineas=lineas, atajos=atajos
         )

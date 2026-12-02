@@ -556,5 +556,98 @@
    "casos_revision"
   ],
   "parametros": {}
+ },
+ {
+  "frase": "cuantos estudiantes asistieron hoy?",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "cuando": "hoy"
+  }
+ },
+ {
+  "frase": "cuantos estudiantes necesitan seguimiento?",
+  "acepta": [
+   "alertas"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "algun estudiante tiene suspencio? cuantos?",
+  "acepta": [
+   "suspensiones"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "hay alumnos suspendidos?",
+  "acepta": [
+   "suspensiones"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "[ESTUDIANTE] tiene apoderado vinculado?",
+  "acepta": [
+   "estudiante_situacion"
+  ],
+  "parametros": {}
+ },
+ {
+  "con_estudiante": true,
+  "frase": "cuantas faltas tienen en el anterior mes?",
+  "acepta": [
+   "estudiante_mes"
+  ],
+  "parametros": {
+   "cuando": "mes_pasado"
+  }
+ },
+ {
+  "con_estudiante": true,
+  "frase": "tiene apoderado vinculado?",
+  "acepta": [
+   "estudiante_situacion"
+  ],
+  "parametros": {}
+ },
+ {
+  "con_estudiante": true,
+  "frase": "cuantas faltas tiene en el mes de Octubre?",
+  "acepta": [
+   "estudiante_mes"
+  ],
+  "parametros": {
+   "cuando": "mes:10"
+  }
+ },
+ {
+  "con_estudiante": true,
+  "frase": "que estudiante tiene mas faltas en el 2B?",
+  "acepta": [
+   "ranking_faltas"
+  ],
+  "parametros": {
+   "aula": "2B"
+  }
+ },
+ {
+  "con_estudiante": true,
+  "frase": "tiene alertas?",
+  "acepta": [
+   "alertas"
+  ],
+  "parametros": {}
+ },
+ {
+  "con_estudiante": true,
+  "frase": "cuantos faltaron hoy?",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "cuando": "hoy"
+  }
  }
 ]

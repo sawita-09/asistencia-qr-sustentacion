@@ -28,7 +28,7 @@ class ModeloNoDisponibleError(Exception):
 
 class Interprete(Protocol):
     async def interpretar(
-        self, frase: str, anterior: Interpretacion | None = None
+        self, frase: str, anterior: Interpretacion | None = None, con_estudiante: bool = False
     ) -> Interpretacion | None: ...
 
 
@@ -70,11 +70,11 @@ class InterpreteWorkersAI:
         self._transporte = transporte
 
     async def interpretar(
-        self, frase: str, anterior: Interpretacion | None = None
+        self, frase: str, anterior: Interpretacion | None = None, con_estudiante: bool = False
     ) -> Interpretacion | None:
         cuerpo = {
             "messages": [
-                {"role": "system", "content": instrucciones(anterior)},
+                {"role": "system", "content": instrucciones(anterior, con_estudiante)},
                 {"role": "user", "content": frase},
             ],
             "max_tokens": 200,

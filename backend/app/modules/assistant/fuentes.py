@@ -14,7 +14,9 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
+from app.core.errors import ApiError
 from app.core.supabase import SupabaseClient
+from app.modules.alerts.schemas import Bandeja
 from app.modules.assistant.filtro import EstudianteNombre, IndiceNombres
 from app.modules.assistant.servicio import (
     Alcance,
@@ -24,11 +26,13 @@ from app.modules.assistant.servicio import (
     ConteoSolicitudes,
     Contexto,
     RankingFaltas,
+    SituacionEstudiante,
 )
 from app.modules.attendance.schemas import RelacionDiaria
-from app.modules.corrections.schemas import PaginaJustificaciones
+from app.modules.corrections.schemas import PaginaJustificaciones, Suspension, SuspensionesVigentes
+from app.modules.credentials.schemas import Credencial
 from app.modules.reports.schemas import Estadisticas
-from app.modules.students.schemas import MesEstudiante
+from app.modules.students.schemas import EstudianteDetalle, MesEstudiante
 
 
 class _Nombre(BaseModel):
@@ -196,3 +200,44 @@ class ConsultasSupabase:
             resueltas=estados["RESUELTA"],
             canceladas=estados["CANCELADA"],
         )
+
+    async def alertas(self, estudiante_id: UUID | None, aula_id: UUID | None) -> Bandeja:
+        resultado = await self._rpc(
+            "alertas_listar",
+            {
+                "p_estado": "ABIERTA",
+                "p_aula_id": _iso(aula_id),
+                "p_estudiante_id": _iso(estudiante_id),
+                "p_limite": 5,
+                "p_desplazamiento": 0,
+            },
+        )
+        return Bandeja.model_validate(resultado)
+
+    async def suspendidos(self, fecha: date) -> SuspensionesVigentes:
+        resultado = await self._rpc("suspensiones_vigentes", {"p_fecha": _iso(fecha)})
+        return SuspensionesVigentes.model_validate(resultado)
+
+    async def situacion(self, estudiante_id: UUID) -> SituacionEstudiante:
+        """La ficha (nombre y apoderados) y, si el rol las ve, suspensiones y carnets."""
+        parametro = {"p_estudiante_id": str(estudiante_id)}
+        detalle = EstudianteDetalle.model_validate(await self._rpc("estudiante_obtener", parametro))
+        suspensiones = await self._si_puede("suspensiones_del_estudiante", parametro)
+        carnets = await self._si_puede("credencial_historial", parametro)
+        return SituacionEstudiante(
+            nombre=f"{detalle.apellidos}, {detalle.nombres}",
+            suspensiones=None
+            if suspensiones is None
+            else [Suspension.model_validate(s) for s in suspensiones],
+            carnets=None if carnets is None else [Credencial.model_validate(c) for c in carnets],
+            apoderados=detalle.apoderados,
+        )
+
+    async def _si_puede(self, nombre: str, parametros: dict[str, Any]) -> Any:
+        """None si el rol no tiene permiso (el tutor no ve suspensiones ni carnets)."""
+        try:
+            return await self._rpc(nombre, parametros)
+        except ApiError as error:
+            if error.status_code == 403:
+                return None
+            raise
