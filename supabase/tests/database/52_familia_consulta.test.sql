@@ -120,7 +120,9 @@ select is(api.familia_dia(:'e1', pg_temp.hoy() + 1) ->> 'estado', 'FUTURO', 'un 
 select api.familia_mes(:'e1', :'d1') as mes \gset
 select is((:'mes'::jsonb) ->> 'mes', date_trunc('month', :'d1'::date)::date::text, 'devuelve el mes pedido');
 select is(jsonb_array_length((:'mes'::jsonb) -> 'dias'),
-  extract(day from date_trunc('month', :'d1'::date) + interval '1 month - 1 day')::int, 'con todos sus días');
+  -- Hasta el fin del mes o del año de la prueba (30-12): en diciembre son 30 días.
+  extract(day from least(date_trunc('month', :'d1'::date) + interval '1 month - 1 day',
+                         make_date(:y, 12, 30)))::int, 'con todos sus días');
 select is(((:'mes'::jsonb) -> 'resumen_anio' ->> 'puntuales')::int, 1, 'el resumen del año cuenta los puntuales');
 select is(((:'mes'::jsonb) -> 'resumen_anio' ->> 'porcentaje')::numeric, 100.0,
   'el porcentaje del año usa la fórmula de las estadísticas (J fuera, T cuenta como asistencia)');

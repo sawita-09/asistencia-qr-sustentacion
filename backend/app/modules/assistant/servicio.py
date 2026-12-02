@@ -88,6 +88,12 @@ class Consultas(Protocol):
         self, desde: date, hasta: date, aula_id: UUID | None, grado: int | None
     ) -> "RankingFaltas": ...
 
+    async def calendario(self, desde: date, hasta: date) -> "CalendarioAulas": ...
+
+    async def solicitudes(self) -> "ConteoSolicitudes": ...
+
+    async def incidencias(self) -> "ConteoIncidencias": ...
+
 
 class FilaRanking(BaseModel):
     estudiante_id: UUID
@@ -95,6 +101,47 @@ class FilaRanking(BaseModel):
     nombres: str
     aula: str | None
     faltas: int
+
+
+class ExcepcionDia(BaseModel):
+    aula: str
+    origen: str
+    tipo: str | None = None
+    hora_interrupcion: str | None = None
+    motivo: str | None = None
+
+
+class DiaCalendario(BaseModel):
+    fecha: date
+    lectivas: int
+    excepciones: list[ExcepcionDia]
+
+
+class CalendarioAulas(BaseModel):
+    """api.asistente_calendario: por día, cuántas aulas de quien pregunta tienen clases."""
+
+    aulas: int
+    dias: list[DiaCalendario]
+
+
+class ConteoSolicitudes(BaseModel):
+    """Los conteos de api.vinculos_listar (las solicitudes que la persona puede ver)."""
+
+    pendientes: int = 0
+    aprobados: int = 0
+    rechazados: int = 0
+    revocados: int = 0
+    retirados: int = 0
+
+
+class ConteoIncidencias(BaseModel):
+    """api.incidencias_listar contada por estado (sin leer nombres ni observaciones)."""
+
+    vista: str
+    pendientes: int = 0
+    en_atencion: int = 0
+    resueltas: int = 0
+    canceladas: int = 0
 
 
 class RankingFaltas(BaseModel):
@@ -130,6 +177,7 @@ PANTALLAS: dict[Intencion, tuple[str, str]] = {
     Intencion.CIERRES_PENDIENTES: ("Cierre del día", "/asistencia/cierre"),
     Intencion.CASOS_REVISION: ("Casos en revisión", "/asistencia/casos"),
     Intencion.SOLICITUDES_FAMILIA: ("Solicitudes de apoderados", "/apoderados/solicitudes"),
+    Intencion.INCIDENCIAS: ("Incidencias", "/incidencias"),
     Intencion.SIN_AULA: ("Estudiantes sin aula", "/estudiantes/sin-aula"),
     Intencion.CALENDARIO: ("Calendario", "/organizacion/calendario"),
     Intencion.HORARIO: ("Horarios", "/organizacion/horarios"),
@@ -137,7 +185,9 @@ PANTALLAS: dict[Intencion, tuple[str, str]] = {
 }
 
 # Pantallas de PANTALLAS que también abre el docente (las demás son de administración).
-PANTALLAS_DEL_DOCENTE = frozenset({Intencion.ALERTAS, Intencion.SOLICITUDES_FAMILIA})
+PANTALLAS_DEL_DOCENTE = frozenset(
+    {Intencion.ALERTAS, Intencion.SOLICITUDES_FAMILIA, Intencion.INCIDENCIAS}
+)
 
 ESTADO_DIA = {
     "PUNTUAL": "puntual",
@@ -532,6 +582,13 @@ async def _consultar(
             texto="La suspensión y el carnet se ven en su ficha.",
             atajos=[Atajo(texto="Abrir la ficha", ruta=f"/estudiantes/{estudiante_id}")],
         )
+    if intencion is Intencion.CALENDARIO and (periodo.hasta - periodo.desde).days <= 31:
+        calendario = await consultas.calendario(periodo.desde, periodo.hasta)
+        return _calendario(calendario, periodo, corrige, propias)
+    if intencion is Intencion.SOLICITUDES_FAMILIA:
+        return _solicitudes(await consultas.solicitudes())
+    if intencion is Intencion.INCIDENCIAS:
+        return _incidencias(await consultas.incidencias())
     if intencion is Intencion.LISTA_ESTUDIANTES:
         # La lista se ve en «Estudiantes», ya filtrada (pedido de la responsable, 02-12-2026);
         # el docente la abre también: la pantalla le muestra solo sus aulas.
@@ -565,6 +622,134 @@ async def _consultar(
         intencion=intencion,
         texto=f"Eso se ve en «{pantalla}».",
         atajos=[Atajo(texto=f"Abrir «{pantalla}»", ruta=ruta)],
+    )
+
+
+_PANTALLA_CALENDARIO = Atajo(texto="Abrir «Calendario»", ruta="/organizacion/calendario")
+
+
+def _lista_aulas(nombres: list[str], total: int) -> str:
+    return "todas las aulas" if len(nombres) == total else ", ".join(nombres)
+
+
+def _excepciones_del_dia(dia: DiaCalendario, total: int) -> list[str]:
+    """Las excepciones agrupadas por motivo: «Sin clases en 5.º B: Visita de estudios»."""
+    grupos: dict[tuple[str | None, str | None, str | None], list[str]] = {}
+    for e in dia.excepciones:
+        grupos.setdefault((e.tipo, e.motivo, e.hora_interrupcion), []).append(e.aula)
+    lineas = []
+    for (tipo, motivo, hora), aulas in grupos.items():
+        donde = _lista_aulas(aulas, total)
+        detalle = f": {motivo}" if motivo else ""
+        if tipo == "NO_LECTIVO":
+            lineas.append(f"Sin clases en {donde}{detalle}.")
+        elif tipo == "INTERRUPCION":
+            a_las = f" a las {hora[:5]}" if hora else ""
+            lineas.append(f"Clases interrumpidas{a_las} en {donde}{detalle}.")
+        elif tipo == "JORNADA_ESPECIAL":
+            lineas.append(f"Jornada especial en {donde}{detalle}.")
+        else:  # fuera del año escolar
+            lineas.append(f"Fuera del año escolar en {donde}.")
+    return lineas
+
+
+def _calendario(
+    calendario: CalendarioAulas, periodo: Periodo, corrige: bool, propias: bool
+) -> Respuesta:
+    atajos = [_PANTALLA_CALENDARIO] if corrige else []
+    total = calendario.aulas
+    if total == 0 or not calendario.dias:
+        return Respuesta(
+            tipo="respuesta",
+            intencion=Intencion.CALENDARIO,
+            texto="No tienes aulas este año para consultar su calendario.",
+        )
+    donde = "en tus aulas" if propias else "en la secundaria"
+    if periodo.un_dia:
+        dia = calendario.dias[0]
+        cuando = periodo.texto[:1].upper() + periodo.texto[1:]
+        lineas = _excepciones_del_dia(dia, total)
+        if dia.lectivas == total:
+            texto = f"Sí. {cuando}: hay clases {donde}."
+        elif dia.lectivas == 0 and not dia.excepciones:
+            texto = f"No. {cuando} no hay clases: no es un día hábil."
+        elif dia.lectivas == 0:
+            texto = f"No. {cuando} no hay clases {donde}."
+        else:
+            texto = f"{cuando}: hay clases en {dia.lectivas} de {total} aulas."
+        return Respuesta(
+            tipo="respuesta",
+            intencion=Intencion.CALENDARIO,
+            texto=texto,
+            lineas=lineas,
+            atajos=atajos,
+        )
+    # Un periodo: los días hábiles con algo distinto (sin clases, interrupción, jornada especial).
+    lineas = []
+    for dia in calendario.dias:
+        if dia.excepciones:
+            for linea in _excepciones_del_dia(dia, total):
+                lineas.append(
+                    f"{fecha_larga(dia.fecha).capitalize()}: {linea[0].lower()}{linea[1:]}"
+                )
+    cuando = periodo.texto[:1].upper() + periodo.texto[1:]
+    if not lineas:
+        texto = f"{cuando}: clases normales {donde}, sin feriados ni cambios."
+    else:
+        texto = f"{cuando}, días con cambios {donde}:"
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.CALENDARIO,
+        texto=texto,
+        lineas=_recortar(lineas),
+        atajos=atajos,
+    )
+
+
+def _solicitudes(conteo: ConteoSolicitudes) -> Respuesta:
+    partes = [
+        f"{conteo.aprobados} aprobadas",
+        f"{conteo.rechazados} rechazadas",
+    ]
+    if conteo.revocados:
+        partes.append(f"{conteo.revocados} revocadas")
+    if conteo.retirados:
+        partes.append(f"{conteo.retirados} retiradas por la familia")
+    pendientes = (
+        "no hay solicitudes pendientes"
+        if conteo.pendientes == 0
+        else f"{conteo.pendientes} pendiente{'s' if conteo.pendientes != 1 else ''} por revisar"
+    )
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.SOLICITUDES_FAMILIA,
+        texto=f"Solicitudes de apoderados: {pendientes}; {', '.join(partes)}.",
+        atajos=[Atajo(texto="Abrir «Solicitudes de apoderados»", ruta="/apoderados/solicitudes")],
+    )
+
+
+_VISTA_INCIDENCIAS = {
+    "TODAS": "Incidencias",
+    "RECIBIDAS": "Incidencias dirigidas a ti",
+    "PROPIAS": "Incidencias que reportaste",
+}
+
+
+def _incidencias(conteo: ConteoIncidencias) -> Respuesta:
+    cuales = _VISTA_INCIDENCIAS.get(conteo.vista, "Incidencias")
+    if conteo.pendientes == 0 and conteo.en_atencion == 0:
+        texto = f"{cuales}: no hay pendientes ni en atención."
+    else:
+        texto = (
+            f"{cuales}: {conteo.pendientes} pendiente{'s' if conteo.pendientes != 1 else ''} "
+            f"(nadie la asumió todavía) y {conteo.en_atencion} en atención."
+        )
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.INCIDENCIAS,
+        texto=texto,
+        lineas=[f"Resueltas: {conteo.resueltas}. Canceladas: {conteo.canceladas}."],
+        atajos=[Atajo(texto="Abrir «Incidencias»", ruta="/incidencias")],
     )
 
 

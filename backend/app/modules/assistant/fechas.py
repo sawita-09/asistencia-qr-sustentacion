@@ -65,6 +65,14 @@ def resolver(
         return _dia(hoy - timedelta(days=1), "ayer, ")
     if cuando == "manana":
         return _dia(hoy + timedelta(days=1), "mañana, ")
+    if cuando == "esta_semana" and futuro:
+        lunes = hoy - timedelta(days=hoy.weekday())
+        viernes = lunes + timedelta(days=4)
+        return Periodo(
+            lunes, viernes, f"esta semana (del {fecha_larga(lunes)} al {fecha_larga(viernes)})"
+        )
+    if cuando == "este_mes" and futuro:
+        return _mes(hoy.year, hoy.month, hoy - timedelta(days=hoy.day))  # el mes entero
     if cuando == "esta_semana":
         lunes = hoy - timedelta(days=hoy.weekday())
         return Periodo(

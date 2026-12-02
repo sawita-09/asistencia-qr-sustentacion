@@ -74,3 +74,14 @@ def test_el_dia_de_la_semana_nombrado_manda_sobre_el_mes(cuando: str, esperado: 
 def test_un_dia_sin_mes_hacia_el_futuro_es_el_proximo() -> None:
     assert resolver("fecha:26", HOY, futuro=True).desde == date(2026, 12, 26)
     assert resolver("fecha:23", HOY, futuro=True, dia_semana=2).desde == date(2026, 12, 23)
+
+
+def test_en_el_calendario_la_semana_y_el_mes_van_hasta_el_final() -> None:
+    semana = resolver("esta_semana", HOY, futuro=True)
+    assert (semana.desde, semana.hasta) == (date(2026, 11, 30), date(2026, 12, 4))
+    mes = resolver("este_mes", HOY, futuro=True)
+    assert (mes.desde, mes.hasta, mes.texto) == (
+        date(2026, 12, 1),
+        date(2026, 12, 31),
+        "diciembre de 2026",
+    )

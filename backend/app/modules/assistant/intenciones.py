@@ -29,6 +29,7 @@ class Intencion(StrEnum):
     CIERRES_PENDIENTES = "cierres_pendientes"
     CASOS_REVISION = "casos_revision"
     SOLICITUDES_FAMILIA = "solicitudes_familia"
+    INCIDENCIAS = "incidencias"
     SIN_AULA = "sin_aula"
     LISTA_ESTUDIANTES = "lista_estudiantes"
     CALENDARIO = "calendario"
@@ -123,6 +124,7 @@ RELEVANTES: dict[Intencion, frozenset[str]] = {
     Intencion.CIERRES_PENDIENTES: frozenset({"cuando"}),
     Intencion.CASOS_REVISION: frozenset(),
     Intencion.SOLICITUDES_FAMILIA: frozenset(),
+    Intencion.INCIDENCIAS: frozenset(),
     Intencion.SIN_AULA: frozenset(),
     Intencion.LISTA_ESTUDIANTES: frozenset({"aula", "grado"}),
     Intencion.CALENDARIO: frozenset({"cuando"}),
@@ -247,12 +249,16 @@ justificar/corregir un día suyo.
 - alertas: alertas de asistencia (de todos o de un estudiante).
 - salidas_fuera: quiénes salieron antes o están fuera del colegio ahora.
 - cierres_pendientes: si falta cerrar algún día o algún mes.
-- casos_revision: casos en revisión.
-- solicitudes_familia: solicitudes de padres o apoderados por aprobar.
+- casos_revision: casos de asistencia en revisión (lecturas dudosas del escáner).
+- solicitudes_familia: solicitudes de padres o apoderados para vincularse con un estudiante: \
+cuántas hay pendientes, aprobadas o rechazadas.
+- incidencias: incidencias que reportan los docentes a los auxiliares (pendientes, en \
+atención, resueltas).
 - sin_aula: estudiantes sin aula asignada.
 - lista_estudiantes: la lista, nómina o relación de los estudiantes de un aula o un grado \
 (quiénes son, cuántos hay), sin hablar de faltas ni tardanzas.
-- calendario: si hay clases, feriados, vacaciones.
+- calendario: si hay clases un día o en un periodo, feriados, vacaciones («¿mañana hay \
+clases?» → cuando = manana).
 - horario: hora de entrada, tolerancia, salida.
 - reporte_mensual: descargar o ver el reporte mensual de un aula.
 - ayuda: «cómo…» se hace algo en el sistema o «qué significa…» algo, aunque mencione \

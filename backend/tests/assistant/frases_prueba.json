@@ -494,5 +494,67 @@
   "parametros": {
    "tema": "alertas"
   }
+ },
+ {
+  "frase": "mañana abra clases?",
+  "acepta": [
+   "calendario"
+  ],
+  "parametros": {
+   "cuando": "manana"
+  }
+ },
+ {
+  "frase": "hay clases el lunes?",
+  "acepta": [
+   "calendario"
+  ],
+  "parametros": {
+   "cuando": "dia:lunes"
+  }
+ },
+ {
+  "frase": "hay feriados este mes?",
+  "acepta": [
+   "calendario"
+  ],
+  "parametros": {
+   "cuando": "este_mes"
+  }
+ },
+ {
+  "frase": "cuantas solicitudes de padre estan aprobadas?",
+  "acepta": [
+   "solicitudes_familia"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "¿cuántas solicitudes están aprobadas?",
+  "acepta": [
+   "solicitudes_familia"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "hay alguna incidencia pendiente?",
+  "acepta": [
+   "incidencias"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "cuantas incidencias hay sin atender",
+  "acepta": [
+   "incidencias"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "hay casos en revision?",
+  "acepta": [
+   "casos_revision"
+  ],
+  "parametros": {}
  }
 ]

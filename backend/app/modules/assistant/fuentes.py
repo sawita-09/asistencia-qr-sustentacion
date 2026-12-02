@@ -7,6 +7,7 @@
 """
 
 import time
+from collections import Counter
 from datetime import date
 from typing import Any
 from uuid import UUID
@@ -15,7 +16,15 @@ from pydantic import BaseModel
 
 from app.core.supabase import SupabaseClient
 from app.modules.assistant.filtro import EstudianteNombre, IndiceNombres
-from app.modules.assistant.servicio import Alcance, AulaVisible, Contexto, RankingFaltas
+from app.modules.assistant.servicio import (
+    Alcance,
+    AulaVisible,
+    CalendarioAulas,
+    ConteoIncidencias,
+    ConteoSolicitudes,
+    Contexto,
+    RankingFaltas,
+)
 from app.modules.attendance.schemas import RelacionDiaria
 from app.modules.corrections.schemas import PaginaJustificaciones
 from app.modules.reports.schemas import Estadisticas
@@ -163,3 +172,27 @@ class ConsultasSupabase:
             },
         )
         return RankingFaltas.model_validate(resultado)
+
+    async def calendario(self, desde: date, hasta: date) -> CalendarioAulas:
+        resultado = await self._rpc(
+            "asistente_calendario", {"p_desde": _iso(desde), "p_hasta": _iso(hasta)}
+        )
+        return CalendarioAulas.model_validate(resultado)
+
+    async def solicitudes(self) -> ConteoSolicitudes:
+        resultado = await self._rpc(
+            "vinculos_listar", {"p_estado": "PENDIENTE", "p_limite": 1, "p_desplazamiento": 0}
+        )
+        return ConteoSolicitudes.model_validate(resultado["conteos"])
+
+    async def incidencias(self) -> ConteoIncidencias:
+        resultado = await self._rpc("incidencias_listar", {})
+        # Solo se cuenta el estado: los nombres y las observaciones no se leen.
+        estados = Counter(i["estado"] for i in resultado.get("incidencias", []))
+        return ConteoIncidencias(
+            vista=resultado.get("vista", ""),
+            pendientes=estados["PENDIENTE"],
+            en_atencion=estados["EN_ATENCION"],
+            resueltas=estados["RESUELTA"],
+            canceladas=estados["CANCELADA"],
+        )

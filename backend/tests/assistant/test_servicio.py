@@ -1,6 +1,6 @@
 """El asistente completo con un modelo y consultas simulados (Base §6.17). Datos ficticios."""
 
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -12,6 +12,9 @@ from app.modules.assistant.servicio import (
     Alcance,
     Asistente,
     AulaVisible,
+    CalendarioAulas,
+    ConteoIncidencias,
+    ConteoSolicitudes,
     Contexto,
     RankingFaltas,
 )
@@ -210,6 +213,60 @@ class ConsultasFalsas:
                 ],
             }
         )
+
+    async def calendario(self, desde: date, hasta: date) -> CalendarioAulas:
+        """Dos aulas; el 08-12 feriado, el 03-12 sin clases solo en 5.º A y el 04-12 jornada
+        especial; sábados y domingos sin clases."""
+        self.llamadas.append(("calendario", desde, hasta))
+        self._revisar()
+        dias = []
+        for n in range((hasta - desde).days + 1):
+            fecha = desde + timedelta(days=n)
+            excepciones: list[dict[str, Any]] = []
+            lectivas = 2 if fecha.weekday() < 5 else 0
+            if fecha == date(2026, 12, 8):
+                lectivas = 0
+                excepciones = [
+                    {
+                        "aula": a,
+                        "origen": "EXCEPCION_INSTITUCION",
+                        "tipo": "NO_LECTIVO",
+                        "motivo": "Inmaculada Concepción",
+                    }
+                    for a in ("4.º B", "5.º A")
+                ]
+            elif fecha == date(2026, 12, 3):
+                lectivas = 1
+                excepciones = [
+                    {
+                        "aula": "5.º A",
+                        "origen": "EXCEPCION_AULA",
+                        "tipo": "NO_LECTIVO",
+                        "motivo": "Visita de estudios",
+                    }
+                ]
+            elif fecha == date(2026, 12, 4):
+                excepciones = [
+                    {
+                        "aula": "5.º A",
+                        "origen": "EXCEPCION_AULA",
+                        "tipo": "INTERRUPCION",
+                        "hora_interrupcion": "11:00:00",
+                        "motivo": "Simulacro",
+                    }
+                ]
+            dias.append({"fecha": fecha, "lectivas": lectivas, "excepciones": excepciones})
+        return CalendarioAulas.model_validate({"aulas": 2, "dias": dias})
+
+    async def solicitudes(self) -> ConteoSolicitudes:
+        self.llamadas.append(("solicitudes",))
+        self._revisar()
+        return ConteoSolicitudes(pendientes=3, aprobados=40, rechazados=2, retirados=1)
+
+    async def incidencias(self) -> ConteoIncidencias:
+        self.llamadas.append(("incidencias",))
+        self._revisar()
+        return ConteoIncidencias(vista="RECIBIDAS", pendientes=2, en_atencion=1, resueltas=7)
 
 
 async def preguntar(
@@ -452,7 +509,7 @@ async def test_la_pregunta_anterior_llega_al_modelo_y_cuenta_para_la_memoria() -
 
 async def test_al_docente_no_se_le_ofrece_una_pantalla_que_no_abre() -> None:
     r, _, _ = await preguntar(
-        "y en noviembre?", {"intencion": "calendario", "cuando": "mes:11"}, roles={"DOCENTE"}
+        "a que hora es la entrada?", {"intencion": "horario"}, roles={"DOCENTE"}
     )
     assert r.atajos == []
     assert "administrador y el auxiliar" in r.texto
@@ -542,3 +599,72 @@ async def test_una_alerta_pegada_se_explica_sin_el_modelo() -> None:
         "/ayuda/alertas",
     ]
     assert r.parametros == {"tema": "alertas"}
+
+
+async def test_manana_hay_clases() -> None:
+    r, _, consultas = await preguntar(
+        "mañana abra clases?", {"intencion": "calendario", "cuando": "manana"}
+    )
+    assert consultas.llamadas == [("calendario", date(2026, 12, 2), date(2026, 12, 2))]
+    assert r.texto == "Sí. Mañana, miércoles 2 de diciembre: hay clases en la secundaria."
+    assert r.atajos[0].ruta == "/organizacion/calendario"
+
+
+async def test_un_feriado_dice_el_motivo() -> None:
+    r, _, _ = await preguntar("hay clases el 8?", {"intencion": "calendario", "cuando": "fecha:8"})
+    assert r.texto == "No. Martes 8 de diciembre no hay clases en la secundaria."
+    assert r.lineas == ["Sin clases en todas las aulas: Inmaculada Concepción."]
+
+
+async def test_sin_clases_solo_en_un_aula_y_fin_de_semana() -> None:
+    r, _, _ = await preguntar(
+        "el jueves hay clases?", {"intencion": "calendario", "cuando": "dia:jueves"}
+    )
+    assert r.texto == "Jueves 3 de diciembre: hay clases en 1 de 2 aulas."
+    assert r.lineas == ["Sin clases en 5.º A: Visita de estudios."]
+    r, _, _ = await preguntar(
+        "el sabado hay clases?", {"intencion": "calendario", "cuando": "dia:sabado"}
+    )
+    assert r.texto == "No. Sábado 5 de diciembre no hay clases: no es un día hábil."
+
+
+async def test_el_calendario_de_un_periodo_lista_solo_los_cambios() -> None:
+    r, _, _ = await preguntar(
+        "hay feriados este mes?", {"intencion": "calendario", "cuando": "este_mes"}
+    )
+    assert r.lineas == [
+        "Jueves 3 de diciembre: sin clases en 5.º A: Visita de estudios.",
+        "Viernes 4 de diciembre: clases interrumpidas a las 11:00 en 5.º A: Simulacro.",
+        "Martes 8 de diciembre: sin clases en todas las aulas: Inmaculada Concepción.",
+    ]
+
+
+async def test_el_docente_ve_el_calendario_de_sus_aulas_sin_atajo() -> None:
+    r, _, _ = await preguntar(
+        "mañana hay clases?",
+        {"intencion": "calendario", "cuando": "manana"},
+        roles={"DOCENTE"},
+        visibles={ANA.id},
+    )
+    assert r.texto == "Sí. Mañana, miércoles 2 de diciembre: hay clases en tus aulas."
+    assert r.atajos == []
+
+
+async def test_solicitudes_de_apoderados_con_numeros() -> None:
+    r, _, _ = await preguntar("cuantas estan aprobadas?", {"intencion": "solicitudes_familia"})
+    assert r.texto == (
+        "Solicitudes de apoderados: 3 pendientes por revisar; 40 aprobadas, 2 rechazadas, "
+        "1 retiradas por la familia."
+    )
+    assert r.atajos[0].ruta == "/apoderados/solicitudes"
+
+
+async def test_incidencias_pendientes() -> None:
+    r, _, consultas = await preguntar(
+        "hay alguna incidencia pendiente?", {"intencion": "incidencias"}
+    )
+    assert consultas.llamadas == [("incidencias",)]
+    assert r.texto == (
+        "Incidencias dirigidas a ti: 2 pendientes (nadie la asumió todavía) y 1 en atención."
+    )
+    assert r.atajos[0].ruta == "/incidencias"
