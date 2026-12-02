@@ -339,6 +339,7 @@ class ConsultasFalsas:
                 )
             ],
             apoderados=ApoderadosDelEstudiante(aprobados=1, pendientes=0),
+            parentescos=["madre"],
         )
 
 
@@ -855,7 +856,7 @@ async def test_situacion_del_estudiante_con_suspension_carnet_y_apoderados() -> 
     assert r.lineas == [
         "Suspensión: tiene una programada del 07/12 al 09/12.",
         "Carnet: activo, emitido el 20/03/2026.",
-        "Apoderados: 1 apoderado vinculado.",
+        "Apoderados: 1 apoderado vinculado (madre).",
     ]
 
 

@@ -164,6 +164,7 @@ class SituacionEstudiante:
     suspensiones: list[Suspension] | None
     carnets: list[Credencial] | None
     apoderados: ApoderadosDelEstudiante | None
+    parentescos: list[str] | None = None
 
 
 class RankingFaltas(BaseModel):
@@ -919,7 +920,8 @@ def _situacion(situacion: SituacionEstudiante, estudiante_id: UUID, hoy: date) -
             if a.pendientes
             else ""
         )
-        lineas.append(f"Apoderados: {vinculos}{pendientes}.")
+        quienes = f" ({', '.join(situacion.parentescos)})" if situacion.parentescos else ""
+        lineas.append(f"Apoderados: {vinculos}{quienes}{pendientes}.")
     if not lineas:
         lineas.append("Tu rol no ve la suspensión, el carnet ni los apoderados.")
     return Respuesta(

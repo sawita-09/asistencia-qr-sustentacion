@@ -32,7 +32,11 @@ from app.modules.attendance.schemas import RelacionDiaria
 from app.modules.corrections.schemas import PaginaJustificaciones, Suspension, SuspensionesVigentes
 from app.modules.credentials.schemas import Credencial
 from app.modules.reports.schemas import Estadisticas
-from app.modules.students.schemas import EstudianteDetalle, MesEstudiante
+from app.modules.students.schemas import (
+    ApoderadosDelEstudiante,
+    EstudianteDetalle,
+    MesEstudiante,
+)
 
 
 class _Nombre(BaseModel):
@@ -103,6 +107,16 @@ async def construir_contexto(
 
 def _iso(valor: date | UUID | None) -> str | None:
     return None if valor is None else str(valor) if isinstance(valor, UUID) else valor.isoformat()
+
+
+_PARENTESCOS = {
+    "MADRE": "madre",
+    "PADRE": "padre",
+    "TUTOR_LEGAL": "tutor legal",
+    "ABUELO": "abuelo/a",
+    "TIO": "tío/a",
+    "HERMANO_MAYOR": "hermano/a mayor",
+}
 
 
 class ConsultasSupabase:
@@ -219,18 +233,30 @@ class ConsultasSupabase:
         return SuspensionesVigentes.model_validate(resultado)
 
     async def situacion(self, estudiante_id: UUID) -> SituacionEstudiante:
-        """La ficha (nombre y apoderados) y, si el rol las ve, suspensiones y carnets."""
+        """El nombre (de la ficha) y, si el rol los ve, suspensiones, carnets y apoderados."""
         parametro = {"p_estudiante_id": str(estudiante_id)}
         detalle = EstudianteDetalle.model_validate(await self._rpc("estudiante_obtener", parametro))
         suspensiones = await self._si_puede("suspensiones_del_estudiante", parametro)
         carnets = await self._si_puede("credencial_historial", parametro)
+        # Solo estado y parentesco: el nombre y el teléfono del apoderado no se leen.
+        vinculos = await self._si_puede("estudiante_apoderados", parametro)
+        aprobados = [v for v in vinculos or [] if v["estado"] == "APROBADO"]
         return SituacionEstudiante(
             nombre=f"{detalle.apellidos}, {detalle.nombres}",
             suspensiones=None
             if suspensiones is None
             else [Suspension.model_validate(s) for s in suspensiones],
             carnets=None if carnets is None else [Credencial.model_validate(c) for c in carnets],
-            apoderados=detalle.apoderados,
+            apoderados=None
+            if vinculos is None
+            else ApoderadosDelEstudiante(
+                aprobados=len(aprobados),
+                pendientes=sum(1 for v in vinculos if v["estado"] == "PENDIENTE"),
+            ),
+            parentescos=[
+                v.get("parentesco_otro") or _PARENTESCOS.get(v["parentesco"], "otro")
+                for v in aprobados
+            ],
         )
 
     async def _si_puede(self, nombre: str, parametros: dict[str, Any]) -> Any:
