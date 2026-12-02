@@ -654,7 +654,7 @@ async def test_solicitudes_de_apoderados_con_numeros() -> None:
     r, _, _ = await preguntar("cuantas estan aprobadas?", {"intencion": "solicitudes_familia"})
     assert r.texto == (
         "Solicitudes de apoderados: 3 pendientes por revisar; 40 aprobadas, 2 rechazadas, "
-        "1 retiradas por la familia."
+        "1 retirada por la familia."
     )
     assert r.atajos[0].ruta == "/apoderados/solicitudes"
 
@@ -665,6 +665,32 @@ async def test_incidencias_pendientes() -> None:
     )
     assert consultas.llamadas == [("incidencias",)]
     assert r.texto == (
-        "Incidencias dirigidas a ti: 2 pendientes (nadie la asumió todavía) y 1 en atención."
+        "Incidencias dirigidas a ti: 2 pendientes (nadie las asumió todavía) y 1 en atención."
     )
     assert r.atajos[0].ruta == "/incidencias"
+
+
+async def test_los_dias_fuera_del_anio_van_en_una_sola_linea() -> None:
+    class FinDeAnio(ConsultasFalsas):
+        async def calendario(self, desde: date, hasta: date) -> CalendarioAulas:
+            dias = []
+            for n in range((hasta - desde).days + 1):
+                fecha = desde + timedelta(days=n)
+                fuera = fecha > date(2026, 12, 18)
+                dias.append(
+                    {
+                        "fecha": fecha,
+                        "lectivas": 0 if fuera or fecha.weekday() > 4 else 2,
+                        "excepciones": [
+                            {"aula": a, "origen": "FUERA_DEL_ANIO"} for a in ("4.º B", "5.º A")
+                        ]
+                        if fuera
+                        else [],
+                    }
+                )
+            return CalendarioAulas.model_validate({"aulas": 2, "dias": dias})
+
+    r, _, _ = await preguntar(
+        "hay feriados este mes?", {"intencion": "calendario", "cuando": "este_mes"}, FinDeAnio()
+    )
+    assert r.lineas == ["Desde el sábado 19 de diciembre: terminó el año escolar."]

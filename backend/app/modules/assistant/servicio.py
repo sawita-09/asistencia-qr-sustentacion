@@ -686,12 +686,24 @@ def _calendario(
         )
     # Un periodo: los días hábiles con algo distinto (sin clases, interrupción, jornada especial).
     lineas = []
+    fuera = [
+        d.fecha
+        for d in calendario.dias
+        if d.excepciones and all(e.origen == "FUERA_DEL_ANIO" for e in d.excepciones)
+    ]
     for dia in calendario.dias:
+        if dia.fecha in fuera:
+            continue
         if dia.excepciones:
             for linea in _excepciones_del_dia(dia, total):
                 lineas.append(
                     f"{fecha_larga(dia.fecha).capitalize()}: {linea[0].lower()}{linea[1:]}"
                 )
+    # Los días fuera del año escolar, en una sola línea (no uno por día).
+    if fuera and fuera[0] > calendario.dias[0].fecha:
+        lineas.append(f"Desde el {fecha_larga(fuera[0])}: terminó el año escolar.")
+    elif fuera:
+        lineas.insert(0, f"Hasta el {fecha_larga(fuera[-1])}: el año escolar aún no empieza.")
     cuando = periodo.texto[:1].upper() + periodo.texto[1:]
     if not lineas:
         texto = f"{cuando}: clases normales {donde}, sin feriados ni cambios."
@@ -706,19 +718,20 @@ def _calendario(
     )
 
 
+def _cuantas(n: int, palabra: str) -> str:
+    return f"{n} {palabra}" if n == 1 else f"{n} {palabra}s"
+
+
 def _solicitudes(conteo: ConteoSolicitudes) -> Respuesta:
-    partes = [
-        f"{conteo.aprobados} aprobadas",
-        f"{conteo.rechazados} rechazadas",
-    ]
+    partes = [_cuantas(conteo.aprobados, "aprobada"), _cuantas(conteo.rechazados, "rechazada")]
     if conteo.revocados:
-        partes.append(f"{conteo.revocados} revocadas")
+        partes.append(_cuantas(conteo.revocados, "revocada"))
     if conteo.retirados:
-        partes.append(f"{conteo.retirados} retiradas por la familia")
+        partes.append(_cuantas(conteo.retirados, "retirada") + " por la familia")
     pendientes = (
         "no hay solicitudes pendientes"
         if conteo.pendientes == 0
-        else f"{conteo.pendientes} pendiente{'s' if conteo.pendientes != 1 else ''} por revisar"
+        else _cuantas(conteo.pendientes, "pendiente") + " por revisar"
     )
     return Respuesta(
         tipo="respuesta",
@@ -740,9 +753,16 @@ def _incidencias(conteo: ConteoIncidencias) -> Respuesta:
     if conteo.pendientes == 0 and conteo.en_atencion == 0:
         texto = f"{cuales}: no hay pendientes ni en atención."
     else:
+        sin_asumir = (
+            ""
+            if conteo.pendientes == 0
+            else " (nadie la asumió todavía)"
+            if conteo.pendientes == 1
+            else " (nadie las asumió todavía)"
+        )
         texto = (
-            f"{cuales}: {conteo.pendientes} pendiente{'s' if conteo.pendientes != 1 else ''} "
-            f"(nadie la asumió todavía) y {conteo.en_atencion} en atención."
+            f"{cuales}: {_cuantas(conteo.pendientes, 'pendiente')}{sin_asumir} y "
+            f"{conteo.en_atencion} en atención."
         )
     return Respuesta(
         tipo="respuesta",
