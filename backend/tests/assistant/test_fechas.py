@@ -25,7 +25,8 @@ HOY = date(2026, 12, 1)  # martes
         ("dia:jueves", date(2026, 11, 26), date(2026, 11, 26)),
         ("dia:martes", date(2026, 12, 1), date(2026, 12, 1)),
         ("dia:lunes", date(2026, 11, 30), date(2026, 11, 30)),
-        ("fecha:26", date(2026, 12, 26), date(2026, 12, 26)),
+        ("fecha:26", date(2026, 11, 26), date(2026, 11, 26)),  # sin mes: el 26 ya pasado
+        ("fecha:1", date(2026, 12, 1), date(2026, 12, 1)),
         ("fecha:26-11", date(2026, 11, 26), date(2026, 11, 26)),
     ],
 )
@@ -53,3 +54,23 @@ def test_el_texto_dice_que_periodo_se_uso() -> None:
 def test_una_fecha_que_no_existe_se_dice() -> None:
     with pytest.raises(FechaInvalidaError, match="El 31 de febrero no existe"):
         resolver("fecha:31-2", HOY)
+
+
+@pytest.mark.parametrize(
+    ("cuando", "esperado"),
+    [
+        (
+            "fecha:23-10",
+            date(2026, 11, 23),
+        ),  # el modelo inventó octubre: el lunes 23 es de noviembre
+        ("fecha:23", date(2026, 11, 23)),
+        ("fecha:23-11", date(2026, 11, 23)),
+    ],
+)
+def test_el_dia_de_la_semana_nombrado_manda_sobre_el_mes(cuando: str, esperado: date) -> None:
+    assert resolver(cuando, HOY, dia_semana=0).desde == esperado
+
+
+def test_un_dia_sin_mes_hacia_el_futuro_es_el_proximo() -> None:
+    assert resolver("fecha:26", HOY, futuro=True).desde == date(2026, 12, 26)
+    assert resolver("fecha:23", HOY, futuro=True, dia_semana=2).desde == date(2026, 12, 23)

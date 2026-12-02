@@ -516,3 +516,29 @@ async def test_que_significa_una_alerta_abre_el_capitulo_de_alertas() -> None:
         {"intencion": "ayuda", "tema": "alertas"},
     )
     assert r.atajos[0].ruta == "/ayuda/alertas"
+
+
+async def test_el_lunes_23_no_se_va_a_otro_mes() -> None:
+    r, _, _ = await preguntar(
+        "solo el Lunes 23", {"intencion": "faltas_cuantas", "cuando": "fecha:23-10"}
+    )
+    assert "lunes 23 de noviembre" in r.texto
+
+
+async def test_una_alerta_pegada_se_explica_sin_el_modelo() -> None:
+    frase = (
+        "que significa esto? En 5.º A faltó en promedio el 10.0 % de los estudiantes en sus "
+        "últimos 5 días cerrados (25/11–01/12); lo habitual en el aula es 3.0 % (± 4.3) en los "  # noqa: RUF001
+        "30 días anteriores."
+    )
+    r, modelo, consultas = await preguntar(frase, {"intencion": "no_entendida"})
+    assert modelo.frases == []  # ni el modelo ni el cupo
+    assert consultas.llamadas == []
+    assert r.texto.startswith("Es una alerta de «Caída del aula»")
+    assert len(r.lineas) >= 4
+    assert [a.ruta for a in r.atajos] == [
+        "/asistencia/alertas",
+        f"/reportes/estadisticas?desde=2026-11-25&hasta=2026-12-01&alcance=AULA&aula={A5A.id}",
+        "/ayuda/alertas",
+    ]
+    assert r.parametros == {"tema": "alertas"}

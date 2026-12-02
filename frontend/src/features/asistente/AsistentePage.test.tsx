@@ -11,6 +11,7 @@ import type { CuentaActual } from '../../types/acceso'
 import type { RespuestaAsistente } from '../../types/asistente'
 import type { EstudianteDetalle } from '../../types/estudiantes'
 import { ADMIN } from '../organizacion/pruebas'
+import { FichaEstudiantePage } from '../estudiantes/FichaEstudiantePage'
 import { AsistenteFlotante } from './AsistenteFlotante'
 import { AsistentePage } from './AsistentePage'
 import { ProveedorAsistente } from './ContextoAsistente'
@@ -349,6 +350,51 @@ describe('AsistentePage (F17)', () => {
     await usuario.click(screen.getByRole('link', { name: 'Ir a inicio' }))
     await screen.findByText('Inicio')
     expect(screen.queryByText('Quispe Rojas, Ana')).toBeNull()
+  })
+
+  test('con la ficha abierta, la ventanita ya pregunta sobre ese estudiante', async () => {
+    vi.spyOn(servicioAsistente, 'frecuentes').mockResolvedValue([])
+    vi.spyOn(servicioEstudiantes, 'obtener').mockResolvedValue({
+      id: ANA,
+      codigo: 'EST-000001',
+      apellidos: 'Quispe Rojas',
+      nombres: 'Ana',
+      asignaciones: [],
+    } as unknown as EstudianteDetalle)
+    const preguntar = vi
+      .spyOn(servicioAsistente, 'preguntar')
+      .mockResolvedValue(respuesta({ intencion: 'estudiante_mes', texto: '3 faltas.' }))
+    const cuenta: CuentaActual = { ...ADMIN, roles: ['AUXILIAR'] }
+    const usuario = userEvent.setup()
+    render(
+      <ContextoSesion.Provider
+        value={{
+          sesion: { estado: 'autenticado', cuenta },
+          ingresar: vi.fn(),
+          completarIngreso: vi.fn(),
+          cerrarSesion: vi.fn(),
+          reintentar: vi.fn(),
+        }}
+      >
+        <MemoryRouter initialEntries={[`/estudiantes/${ANA}`]}>
+          <ProveedorAsistente>
+            <Routes>
+              <Route path="/estudiantes/:id" element={<FichaEstudiantePage />} />
+            </Routes>
+            <AsistenteFlotante />
+          </ProveedorAsistente>
+        </MemoryRouter>
+      </ContextoSesion.Provider>,
+    )
+    await screen.findByRole('heading', { name: 'Quispe Rojas, Ana' })
+
+    // Sin tocar «Preguntar al asistente»: solo el botón redondo.
+    await usuario.click(screen.getByRole('button', { name: 'Abrir el asistente' }))
+    const ventana = screen.getByRole('dialog', { name: 'Asistente' })
+    expect(within(ventana).getByText('Quispe Rojas, Ana')).toBeInTheDocument()
+    await usuario.type(within(ventana).getByLabelText('Tu pregunta'), 'cuantas faltas tiene?')
+    await usuario.click(within(ventana).getByRole('button', { name: 'Preguntar' }))
+    expect(preguntar).toHaveBeenCalledWith('cuantas faltas tiene?', ANA, null)
   })
 
   test('«Sobre» solo queda en las preguntas que fueron sobre el estudiante', async () => {

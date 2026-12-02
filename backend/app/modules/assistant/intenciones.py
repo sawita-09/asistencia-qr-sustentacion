@@ -269,7 +269,9 @@ venir sin tildes, sin signos de interrogación y con faltas de ortografía.
 un estudiante ya elegido.
 
 cuando: hoy | ayer | manana | esta_semana | semana_pasada | este_mes | mes_pasado | este_anio | \
-dia:<lunes…domingo> | mes:<1-12> | fecha:<día> | fecha:<día>-<mes>. Si no se dice y la \
+dia:<lunes…domingo> | mes:<1-12> | fecha:<día> | fecha:<día>-<mes>. Tú no sabes qué día es \
+hoy: si la pregunta no nombra el mes, usa fecha:<día> SIN mes («el lunes 23» → fecha:23); \
+nunca inventes el mes. Si no se dice y la \
 pregunta es sobre el día, usa hoy. «Del mes» o «este mes» → este_mes. «Todo el año», «en el \
 año», «hasta ahora», «en lo que va del año» → este_anio. Un mes nombrado («noviembre») → \
 mes:<número>, nunca mes_pasado.

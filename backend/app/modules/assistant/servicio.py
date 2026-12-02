@@ -9,6 +9,7 @@
 """
 
 import logging
+import re
 import time
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -20,8 +21,15 @@ from uuid import UUID
 from pydantic import BaseModel
 
 from app.core.errors import ApiError
-from app.modules.assistant.fechas import FechaInvalidaError, Periodo, fecha_larga, resolver
-from app.modules.assistant.filtro import FraseFiltrada, IndiceNombres, filtrar
+from app.modules.assistant.explicar import Explicacion, explicar_alerta
+from app.modules.assistant.fechas import (
+    DIAS,
+    FechaInvalidaError,
+    Periodo,
+    fecha_larga,
+    resolver,
+)
+from app.modules.assistant.filtro import FraseFiltrada, IndiceNombres, filtrar, normalizar
 from app.modules.assistant.intenciones import Indicador, Intencion, Interpretacion, TemaAyuda
 from app.modules.assistant.modelo import Interprete, ModeloNoDisponibleError
 from app.modules.assistant.respuestas import Atajo, Candidato, Respuesta
@@ -205,6 +213,9 @@ class Asistente:
         """anterior: lo que se entendió de la pregunta previa (sin frase ni estudiante), para
         entender «¿y en noviembre?»."""
         filtrada = filtrar(frase, contexto.indice, contexto.visibles)
+        # El texto de una alerta pegado se explica aquí, sin el modelo (explicar.py).
+        if (explicacion := explicar_alerta(filtrada.texto, contexto.hoy)) is not None:
+            return _respuesta_explicacion(explicacion, contexto)
         try:
             interpretacion = await self._interpretar(filtrada, anterior)
         except ModeloNoDisponibleError as error:
@@ -255,6 +266,7 @@ class Asistente:
                     interpretacion.cuando,
                     contexto.hoy,
                     futuro=intencion in (Intencion.CALENDARIO, Intencion.HORARIO),
+                    dia_semana=_dia_semana_nombrado(filtrada.texto),
                 )
         except FechaInvalidaError as error:
             return Respuesta(tipo="respuesta", intencion=intencion, texto=str(error))
@@ -279,6 +291,34 @@ class Asistente:
             if error.status_code in (404, 409, 422):
                 return Respuesta(tipo="respuesta", intencion=intencion, texto=error.mensaje)
             raise
+
+
+def _respuesta_explicacion(explicacion: Explicacion, contexto: Contexto) -> Respuesta:
+    atajos = [Atajo(texto="Ver alertas de asistencia", ruta="/asistencia/alertas")]
+    aula = _aula(explicacion.aula, contexto.aulas)
+    if aula is not None and explicacion.desde and explicacion.hasta:
+        periodo = Periodo(explicacion.desde, explicacion.hasta, "")
+        atajos.append(
+            Atajo(
+                texto="Ver esos días en estadísticas", ruta=_ruta_estadisticas(periodo, aula, None)
+            )
+        )
+    atajos.append(Atajo(texto="Abrir «Alertas de asistencia» en la ayuda", ruta="/ayuda/alertas"))
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.AYUDA,
+        parametros={"tema": TemaAyuda.ALERTAS.value},
+        texto=explicacion.texto,
+        lineas=explicacion.lineas,
+        atajos=atajos,
+    )
+
+
+def _dia_semana_nombrado(texto: str) -> int | None:
+    """El día de la semana que nombra la frase («el lunes 23»), si nombra uno solo."""
+    palabras = set(re.findall(r"[a-z]+", normalizar(texto)))
+    nombrados = [i for i, dia in enumerate(DIAS) if dia in palabras]
+    return nombrados[0] if len(nombrados) == 1 else None
 
 
 def _ayuda(interpretacion: Interpretacion) -> Respuesta:

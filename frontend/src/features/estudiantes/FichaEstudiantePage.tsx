@@ -8,7 +8,7 @@ import {
   Sparkles,
   UserRoundPlus,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 
 import { tieneAlgunRol, useCuenta } from '../../auth/contexto'
@@ -78,6 +78,19 @@ export function FichaEstudiantePage() {
   // Sube cuando cambia una suspensión o un caso, para refrescar el estado de arriba.
   const [version, setVersion] = useState(0)
   const estudiante = consulta.datos
+  // F17: con la ficha abierta, el asistente pregunta sobre este estudiante sin tocar ningún
+  // botón (observación de la responsable, 02-12-2026); al salir de la ficha se suelta solo.
+  const elegirEnAsistente = asistente?.elegirEstudiante
+  const puedePreguntar =
+    !!estudiante &&
+    (gestiona ||
+      (tutorias?.includes((estudiante.aula ?? estudiante.proxima_aula)?.id ?? '') ?? false))
+  const nombreCompleto = estudiante ? `${estudiante.apellidos}, ${estudiante.nombres}` : ''
+  useEffect(() => {
+    if (puedePreguntar && elegirEnAsistente && estudiante?.id) {
+      elegirEnAsistente({ id: estudiante.id, nombre: nombreCompleto })
+    }
+  }, [puedePreguntar, elegirEnAsistente, estudiante?.id, nombreCompleto])
 
   function completado(exito: string, advertencias: Advertencia[] = []) {
     setAviso({ exito, advertencias })
