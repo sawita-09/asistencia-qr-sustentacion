@@ -1034,6 +1034,9 @@ async def _carnets_pendientes(
             if fila.credencial is None or fila.credencial.estado != "ACTIVA":
                 sin.append((a.nombre, f"{fila.apellidos}, {fila.nombres}"))
     donde = _alcance_texto(aula, grado, contexto.visibles is not None)
+    if len(vistos) < len(aulas):
+        # Solo se dice lo que se revisó (el tutor ve los carnets de su tutoría, no los demás).
+        donde = ", ".join(a.nombre for a, _ in vistos)
     if not sin:
         texto = f"{donde}: todos tienen su carnet activo."
         lineas: list[str] = []

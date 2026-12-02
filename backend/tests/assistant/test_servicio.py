@@ -989,7 +989,7 @@ async def test_quienes_no_tienen_carnet_activo() -> None:
     )
     # 4.º B no se ve (403): se omite; 5.º B no tiene estudiantes.
     assert len([c for c in consultas.llamadas if c[0] == "carnets"]) == 3
-    assert r.texto == "Secundaria: 1 estudiante sin carnet activo."
+    assert r.texto == "5.º A, 5.º B: 1 estudiante sin carnet activo."
     assert r.lineas == ["Mamani Flores, Luis — 5.º A"]
     r, _, _ = await preguntar(
         "falta carnet en 4B?", {"intencion": "carnets_pendientes", "aula": "4B"}
