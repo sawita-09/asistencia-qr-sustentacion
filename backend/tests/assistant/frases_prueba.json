@@ -458,5 +458,41 @@
   "parametros": {
    "cuando": "hoy"
   }
+ },
+ {
+  "frase": "podrias darme la lista de los estudiantes de 1A",
+  "acepta": [
+   "lista_estudiantes"
+  ],
+  "parametros": {
+   "aula": "1A"
+  }
+ },
+ {
+  "frase": "quienes son los alumnos del 3b",
+  "acepta": [
+   "lista_estudiantes"
+  ],
+  "parametros": {
+   "aula": "3B"
+  }
+ },
+ {
+  "frase": "cuantos estudiantes hay en segundo",
+  "acepta": [
+   "lista_estudiantes"
+  ],
+  "parametros": {
+   "grado": 2
+  }
+ },
+ {
+  "frase": "que significa esto: En 3.º A faltó en promedio el 10.0 % de los estudiantes en sus últimos 5 días cerrados; lo habitual en el aula es 3.0 % (± 4.3)",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {
+   "tema": "alertas"
+  }
  }
 ]

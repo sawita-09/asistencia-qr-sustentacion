@@ -30,6 +30,7 @@ class Intencion(StrEnum):
     CASOS_REVISION = "casos_revision"
     SOLICITUDES_FAMILIA = "solicitudes_familia"
     SIN_AULA = "sin_aula"
+    LISTA_ESTUDIANTES = "lista_estudiantes"
     CALENDARIO = "calendario"
     HORARIO = "horario"
     REPORTE_MENSUAL = "reporte_mensual"
@@ -57,6 +58,7 @@ class TemaAyuda(StrEnum):
     APODERADOS = "apoderados"
     CIERRE = "cierre"
     IMPORTAR = "importar"
+    ALERTAS = "alertas"
     OTRO = "otro"
 
 
@@ -122,6 +124,7 @@ RELEVANTES: dict[Intencion, frozenset[str]] = {
     Intencion.CASOS_REVISION: frozenset(),
     Intencion.SOLICITUDES_FAMILIA: frozenset(),
     Intencion.SIN_AULA: frozenset(),
+    Intencion.LISTA_ESTUDIANTES: frozenset({"aula", "grado"}),
     Intencion.CALENDARIO: frozenset({"cuando"}),
     Intencion.HORARIO: frozenset({"cuando"}),
     Intencion.REPORTE_MENSUAL: frozenset({"cuando", "aula"}),
@@ -247,6 +250,8 @@ justificar/corregir un día suyo.
 - casos_revision: casos en revisión.
 - solicitudes_familia: solicitudes de padres o apoderados por aprobar.
 - sin_aula: estudiantes sin aula asignada.
+- lista_estudiantes: la lista, nómina o relación de los estudiantes de un aula o un grado \
+(quiénes son, cuántos hay), sin hablar de faltas ni tardanzas.
 - calendario: si hay clases, feriados, vacaciones.
 - horario: hora de entrada, tolerancia, salida.
 - reporte_mensual: descargar o ver el reporte mensual de un aula.
@@ -273,7 +278,8 @@ grado: solo si se habla de un grado entero (1 a 5); «primero» → 1.
 indicador: faltas | tardanzas | justificadas | asistencia.
 tema (solo para ayuda): justificar | corregir | registro_manual | sin_internet | \
 codigos (letras o estados: P, T, F, J, U, sin registro) | carnets | apoderados | cierre | \
-importar | otro."""
+importar | alertas (qué significa una alerta, por ejemplo «faltó en promedio el 10 % … lo \
+habitual es …» o «racha») | otro."""
 
 
 _SEGUIMIENTO = """

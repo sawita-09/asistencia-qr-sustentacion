@@ -112,6 +112,7 @@ CAPITULOS: dict[TemaAyuda, tuple[str, str]] = {
     TemaAyuda.APODERADOS: ("solicitudes-apoderados", "Solicitudes de apoderados"),
     TemaAyuda.CIERRE: ("cierre-dia", "Cierre del día"),
     TemaAyuda.IMPORTAR: ("importar-nominas", "Importar nóminas"),
+    TemaAyuda.ALERTAS: ("alertas", "Alertas de asistencia"),
 }
 
 # Intenciones que, por ahora, se responden llevando a su pantalla (los datos llegan en F17-B2).
@@ -157,9 +158,10 @@ NO_ENTENDIDA = (
     "No entendí la pregunta. Puedo ayudarte con faltas, tardanzas y justificaciones (de un "
     "estudiante, un aula o la secundaria), alertas, cierres y cómo usar el sistema."
 )
-# El cupo gratuito de Workers AI se reinicia a las 00:00 UTC: las 19:00 de Lima.
+# Cloudflare dice que el cupo gratuito se renueva a las 00:00 UTC, pero el 01-12 no se renovó a
+# esa hora: no se promete una hora.
 SIN_CUPO = (
-    "Por hoy se agotó el cupo gratuito del asistente. Vuelve a estar disponible a las 19:00. "
+    "Por hoy se agotó el cupo gratuito del asistente. Vuelve a estar disponible mañana. "
     "Mientras tanto, usa estas preguntas frecuentes o abre la pantalla directamente."
 )
 SIN_SERVICIO = (
@@ -489,6 +491,26 @@ async def _consultar(
             intencion=intencion,
             texto="La suspensión y el carnet se ven en su ficha.",
             atajos=[Atajo(texto="Abrir la ficha", ruta=f"/estudiantes/{estudiante_id}")],
+        )
+    if intencion is Intencion.LISTA_ESTUDIANTES:
+        # La lista se ve en «Estudiantes», ya filtrada (pedido de la responsable, 02-12-2026);
+        # el docente la abre también: la pantalla le muestra solo sus aulas.
+        parametros: dict[str, object] = {}
+        if aula is not None:
+            parametros["aula"] = aula.id
+        elif grado is not None:
+            parametros["grado"] = grado
+        alcance = _alcance_texto(aula, grado, propias)
+        return Respuesta(
+            tipo="respuesta",
+            intencion=intencion,
+            texto=f"La lista de estudiantes de {alcance} está en «Estudiantes».",
+            atajos=[
+                Atajo(
+                    texto="Abrir la lista de estudiantes",
+                    ruta=_ruta("/estudiantes", **parametros) if parametros else "/estudiantes",
+                )
+            ],
         )
     pantalla, ruta = PANTALLAS.get(intencion, ("Inicio", "/"))
     if not corrige and intencion not in PANTALLAS_DEL_DOCENTE:

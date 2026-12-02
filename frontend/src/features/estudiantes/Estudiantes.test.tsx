@@ -150,6 +150,35 @@ describe('EstudiantesPage', () => {
     expect(buscar.mock.lastCall![0]).toMatchObject({ grado: 1, aula_id: 'aula-1b' })
   })
 
+  test('el atajo del asistente abre la lista ya filtrada por aula o por grado', async () => {
+    organizacion()
+    const buscar = vi.spyOn(servicioEstudiantes, 'buscar').mockResolvedValue({
+      total: 1,
+      limite: 20,
+      desplazamiento: 0,
+      fecha: '2026-10-19',
+      filas: [ANA],
+    })
+    const { unmount } = como(['AUXILIAR'], <EstudiantesPage />, '/estudiantes?aula=aula-1b')
+    await screen.findByRole('table')
+    expect(buscar.mock.calls[0]![0]).toMatchObject({ aula_id: 'aula-1b', grado: undefined })
+    await waitFor(() => expect(screen.getByLabelText('Sección / aula')).toHaveValue('aula-1b'))
+    unmount()
+
+    buscar.mockClear()
+    const segundo = como(['AUXILIAR'], <EstudiantesPage />, '/estudiantes?grado=2')
+    await screen.findByRole('table')
+    expect(buscar.mock.calls[0]![0]).toMatchObject({ grado: 2, aula_id: undefined })
+    expect(screen.getByLabelText('Grado')).toHaveValue('2')
+    segundo.unmount()
+
+    // Un grado que no existe se ignora.
+    buscar.mockClear()
+    como(['AUXILIAR'], <EstudiantesPage />, '/estudiantes?grado=9')
+    await screen.findByRole('table')
+    expect(buscar.mock.calls[0]![0]).toMatchObject({ grado: undefined })
+  })
+
   test('quien empieza en una fecha futura muestra su próxima aula, no «Sin aula»', async () => {
     organizacion()
     vi.spyOn(servicioEstudiantes, 'buscar').mockResolvedValue({

@@ -478,7 +478,7 @@ async def test_saluda_y_agradece_sin_consultar_datos() -> None:
     assert consultas.llamadas == []
 
 
-async def test_sin_cupo_lo_dice_con_la_hora() -> None:
+async def test_sin_cupo_lo_dice_sin_prometer_una_hora() -> None:
     class SinCupo(ModeloFalso):
         async def interpretar(
             self, frase: str, anterior: Interpretacion | None = None
@@ -487,4 +487,32 @@ async def test_sin_cupo_lo_dice_con_la_hora() -> None:
 
     r = await Asistente(SinCupo()).responder("cuantos faltaron", contexto(), ConsultasFalsas())
     assert r.tipo == "sin_servicio"
-    assert "se agotó el cupo gratuito" in r.texto and "19:00" in r.texto
+    assert "se agotó el cupo gratuito" in r.texto and "mañana" in r.texto
+    assert "19:00" not in r.texto
+
+
+async def test_la_lista_de_estudiantes_abre_estudiantes_filtrado() -> None:
+    r, _, consultas = await preguntar(
+        "podrias darme la lista de los estudiantes de 5A",
+        {"intencion": "lista_estudiantes", "aula": "5A"},
+    )
+    assert r.texto == "La lista de estudiantes de 5.º A está en «Estudiantes»."
+    assert r.atajos[0].ruta == f"/estudiantes?aula={A5A.id}"
+    r, _, _ = await preguntar(
+        "lista de alumnos de quinto", {"intencion": "lista_estudiantes", "grado": 5}
+    )
+    assert r.atajos[0].ruta == "/estudiantes?grado=5"
+    # El docente también abre «Estudiantes» (la pantalla le muestra solo sus aulas).
+    r, _, _ = await preguntar(
+        "lista de mis alumnos", {"intencion": "lista_estudiantes"}, roles={"DOCENTE"}
+    )
+    assert r.atajos[0].ruta == "/estudiantes"
+    assert consultas.llamadas == []
+
+
+async def test_que_significa_una_alerta_abre_el_capitulo_de_alertas() -> None:
+    r, _, _ = await preguntar(
+        "que significa esto: faltó en promedio el 10 % … lo habitual es 3 %",
+        {"intencion": "ayuda", "tema": "alertas"},
+    )
+    assert r.atajos[0].ruta == "/ayuda/alertas"
