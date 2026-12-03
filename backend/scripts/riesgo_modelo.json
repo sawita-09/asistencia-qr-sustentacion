@@ -1,0 +1,144 @@
+{
+ "version": "1",
+ "origen_datos": "SIMULADOS",
+ "descripcion": "Regresión logística entrenada con asistencia SIMULADA (backend/scripts/simulacion_asistencia.py, 24 aulas, semilla 20261208); objetivo: 3 o más faltas sin justificar en los 20 días evaluables siguientes.",
+ "entrenado_en": "2026-12-03T04:36:11",
+ "caracteristicas": [
+  "f10",
+  "f20",
+  "f40",
+  "tendencia",
+  "racha",
+  "t20",
+  "dias_ultima",
+  "max_dia",
+  "tasa_aula"
+ ],
+ "medias": {
+  "f10": 0.5406,
+  "f20": 1.0705,
+  "f40": 2.0944,
+  "tendencia": 0.0466,
+  "racha": 0.0797,
+  "t20": 1.4185,
+  "dias_ultima": 17.9875,
+  "max_dia": 1.2193,
+  "tasa_aula": 0.0535
+ },
+ "coeficientes": {
+  "f10": 0.059991,
+  "f20": 0.256981,
+  "f40": 0.230792,
+  "tendencia": -0.094369,
+  "racha": 0.129706,
+  "t20": -0.050997,
+  "dias_ultima": -0.015724,
+  "max_dia": 0.032954,
+  "tasa_aula": -4.87765
+ },
+ "intercepto": -2.741467,
+ "umbral_alto": 0.4,
+ "umbral_medio": 0.2,
+ "metricas": {
+  "entrenamiento": {
+   "puntos": 9408,
+   "positivos": 999,
+   "hasta": "2026-08-31"
+  },
+  "evaluacion": {
+   "puntos": 6720,
+   "positivos": 930,
+   "prevalencia": 0.138,
+   "desde": "2026-09-03",
+   "hasta": "2026-11-06"
+  },
+  "auc": 0.799,
+  "por_umbral": [
+   {
+    "umbral": 0.2,
+    "precision": 0.505,
+    "exhaustividad": 0.448,
+    "marcados": 826
+   },
+   {
+    "umbral": 0.3,
+    "precision": 0.595,
+    "exhaustividad": 0.306,
+    "marcados": 479
+   },
+   {
+    "umbral": 0.4,
+    "precision": 0.657,
+    "exhaustividad": 0.198,
+    "marcados": 280
+   },
+   {
+    "umbral": 0.5,
+    "precision": 0.713,
+    "exhaustividad": 0.128,
+    "marcados": 167
+   },
+   {
+    "umbral": 0.6,
+    "precision": 0.75,
+    "exhaustividad": 0.081,
+    "marcados": 100
+   }
+  ],
+  "umbral_alto": {
+   "umbral": 0.4,
+   "precision": 0.657,
+   "exhaustividad": 0.198,
+   "marcados": 280
+  },
+  "umbral_medio": {
+   "umbral": 0.2,
+   "precision": 0.505,
+   "exhaustividad": 0.448,
+   "marcados": 826
+  },
+  "regla_simple": {
+   "precision": 0.348,
+   "exhaustividad": 0.624,
+   "marcados": 1668,
+   "auc": 0.7178728619978828
+  },
+  "calibracion": [
+   {
+    "desde": 0.0,
+    "hasta": 0.2,
+    "n": 5894,
+    "prevista": 0.064,
+    "observada": 0.087
+   },
+   {
+    "desde": 0.2,
+    "hasta": 0.4,
+    "n": 546,
+    "prevista": 0.281,
+    "observada": 0.427
+   },
+   {
+    "desde": 0.4,
+    "hasta": 0.6,
+    "n": 180,
+    "prevista": 0.485,
+    "observada": 0.606
+   },
+   {
+    "desde": 0.6,
+    "hasta": 0.8,
+    "n": 62,
+    "prevista": 0.689,
+    "observada": 0.677
+   },
+   {
+    "desde": 0.8,
+    "hasta": 1.0,
+    "n": 38,
+    "prevista": 0.916,
+    "observada": 0.868
+   }
+  ]
+ }
+}
