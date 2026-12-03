@@ -17,6 +17,7 @@ from app.modules.assistant.servicio import (
     AulaVisible,
     CalendarioAulas,
     ConteoIncidencias,
+    ConteoPersonal,
     ConteoSolicitudes,
     Contexto,
     RankingFaltas,
@@ -111,6 +112,7 @@ class ConsultasFalsas:
     def __init__(self, prohibido: bool = False) -> None:
         self.llamadas: list[tuple[Any, ...]] = []
         self.prohibido = prohibido
+        self.sin_personal = False
 
     def _revisar(self) -> None:
         if self.prohibido:
@@ -363,6 +365,12 @@ class ConsultasFalsas:
             ]
         return ListadoCarnets.model_validate({"aula_id": aula_id, "fecha": HOY, "filas": filas})
 
+    async def personal(self) -> ConteoPersonal | None:
+        self.llamadas.append(("personal",))
+        if self.sin_personal:
+            return None
+        return ConteoPersonal(total=8, administradores=1, auxiliares=2, docentes=6)
+
 
 def _asignacion(aula: AulaVisible, tipo: str) -> AsignacionDocente:
     return AsignacionDocente.model_validate(
@@ -466,8 +474,13 @@ async def preguntar(
     modelo = ModeloFalso(respuesta)
     consultas = consultas or ConsultasFalsas()
     estudiante_id = opciones.pop("estudiante_id", None)
+    anterior = opciones.pop("anterior", None)
     resultado = await Asistente(modelo).responder(
-        frase, contexto(**opciones), consultas, estudiante_id=estudiante_id
+        frase,
+        contexto(**opciones),
+        consultas,
+        estudiante_id=estudiante_id,
+        anterior=Interpretacion.model_validate(anterior) if anterior else None,
     )
     return resultado, modelo, consultas
 
@@ -479,7 +492,8 @@ async def test_cuantos_faltaron_hoy_por_grado_y_avisa_lo_no_cerrado() -> None:
     assert consultas.llamadas == [("relacion", HOY, None, None)]
     # Ana y Rosa faltaron; Juan vino tarde; Luis aún sin registro.
     assert r.texto.startswith(
-        "Secundaria, hoy, martes 1 de diciembre: vinieron 1 (1 con tardanza) y faltaron 2."
+        "Secundaria, hoy, martes 1 de diciembre: por ahora vinieron 1 (1 con tardanza) y "
+        "faltaron 2. El día no está cerrado en 1 aula:"
     )
     assert "1 sin registro" in r.texto
     assert r.lineas == ["4.º: 1", "5.º: 1"]
@@ -1008,3 +1022,54 @@ async def test_como_hago_una_incidencia_lleva_a_la_ayuda_y_a_la_pantalla() -> No
         "como justifico?", {"intencion": "ayuda", "tema": "justificar"}, roles={"DOCENTE"}
     )
     assert [a.ruta for a in r.atajos] == ["/ayuda/justificaciones"]  # el docente no justifica
+
+
+# 02-12-2026: «el martes de la semana pasada» daba la semana entera (HOY es martes 1-12).
+async def test_el_martes_de_la_semana_pasada_es_ese_dia() -> None:
+    r, _, consultas = await preguntar(
+        "cuantos estudiantes de 5 faltaron el dia martes de la semana pasada?",
+        {"intencion": "faltas_cuantas", "cuando": "semana_pasada", "grado": 5},
+    )
+    assert consultas.llamadas == [("relacion", date(2026, 11, 24), None, 5)]
+    assert r.parametros["cuando"] == "fecha:24-11"
+    assert "martes 24 de noviembre" in r.texto
+
+
+async def test_el_martes_de_la_semana_anterior_aunque_el_modelo_diga_dia() -> None:
+    _, _, consultas = await preguntar(
+        "cuantos faltaron el martes de la semana anterior",
+        {"intencion": "faltas_cuantas", "cuando": "dia:martes", "aula": "5A"},
+    )
+    assert consultas.llamadas == [("relacion", date(2026, 11, 24), A5A.id, None)]
+
+
+async def test_solo_el_martes_sigue_a_la_semana_pasada_y_conserva_el_grado() -> None:
+    _, _, consultas = await preguntar(
+        "solo el martes",
+        {"intencion": "faltas_cuantas", "cuando": "dia:martes"},
+        anterior={"intencion": "faltas_cuantas", "cuando": "semana_pasada", "grado": 5},
+    )
+    assert consultas.llamadas == [("relacion", date(2026, 11, 24), None, 5)]
+
+
+async def test_una_pregunta_general_no_hereda_el_aula_de_la_anterior() -> None:
+    _, _, consultas = await preguntar(
+        "cuantos estudiantes faltaron el martes?",
+        {"intencion": "faltas_cuantas", "cuando": "dia:martes"},
+        anterior={"intencion": "faltas_cuantas", "cuando": "hoy", "aula": "5A"},
+    )
+    # Hoy es martes y la anterior no era de la semana pasada: el martes es hoy, en todas.
+    assert consultas.llamadas == [("relacion", HOY, None, None)]
+
+
+async def test_cuanto_personal_hay_solo_lo_ve_el_administrador() -> None:
+    r, _, _ = await preguntar("cuantos docentes hay registrados?", {"intencion": "personal"})
+    assert r.texto == (
+        "Personal con cuenta activa: 8 personas (1 administrador, 2 auxiliares y 6 docentes)."
+        " Una persona puede tener más de un rol, por eso la suma es mayor."
+    )
+    assert [a.ruta for a in r.atajos] == ["/personal"]
+    falsas = ConsultasFalsas()
+    falsas.sin_personal = True
+    r, _, _ = await preguntar("cuantos auxiliares hay?", {"intencion": "personal"}, falsas)
+    assert r.tipo == "sin_permiso"

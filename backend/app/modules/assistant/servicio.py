@@ -14,7 +14,7 @@ import re
 import time
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from typing import Literal, Protocol
 from urllib.parse import urlencode
 from uuid import UUID
@@ -32,7 +32,13 @@ from app.modules.assistant.fechas import (
     resolver,
 )
 from app.modules.assistant.filtro import FraseFiltrada, IndiceNombres, filtrar, normalizar
-from app.modules.assistant.intenciones import Indicador, Intencion, Interpretacion, TemaAyuda
+from app.modules.assistant.intenciones import (
+    RELEVANTES,
+    Indicador,
+    Intencion,
+    Interpretacion,
+    TemaAyuda,
+)
 from app.modules.assistant.modelo import Interprete, ModeloNoDisponibleError
 from app.modules.assistant.respuestas import Atajo, Candidato, Respuesta
 from app.modules.attendance.schemas import FilaRelacion, RelacionDiaria
@@ -114,6 +120,10 @@ class Consultas(Protocol):
         """None si el rol no ve los carnets de esa aula (403)."""
         ...
 
+    async def personal(self) -> "ConteoPersonal | None":
+        """None si el rol no ve el personal (solo el administrador)."""
+        ...
+
 
 class FilaRanking(BaseModel):
     estudiante_id: UUID
@@ -152,6 +162,15 @@ class ConteoSolicitudes(BaseModel):
     rechazados: int = 0
     revocados: int = 0
     retirados: int = 0
+
+
+class ConteoPersonal(BaseModel):
+    """api.personal_listar con cuenta activa: el total y cuántos hay por rol (sin nombres)."""
+
+    total: int = 0
+    administradores: int = 0
+    auxiliares: int = 0
+    docentes: int = 0
 
 
 class ConteoIncidencias(BaseModel):
@@ -336,6 +355,7 @@ class Asistente:
             return Respuesta(tipo="no_entendida", texto=NO_ENTENDIDA)
         if estudiante_id is not None:
             interpretacion = _sobre_el_elegido(interpretacion, filtrada.texto)
+        interpretacion = _con_la_anterior(interpretacion, filtrada.texto, anterior, contexto.hoy)
         respuesta = await self._con_interpretacion(
             interpretacion, filtrada, contexto, consultas, estudiante_id
         )
@@ -459,6 +479,76 @@ def _sobre_el_elegido(interpretacion: Interpretacion, texto: str) -> Interpretac
             "indicador": interpretacion.indicador,
         }
     )
+
+
+_SEMANA_PASADA = re.compile(r"\bsemana (pasada|anterior)\b")
+_ASISTENCIA_GENERAL = frozenset(
+    {
+        Intencion.FALTAS_CUANTAS,
+        Intencion.FALTAS_QUIENES,
+        Intencion.TARDANZAS_QUIENES,
+        Intencion.JUSTIFICACIONES,
+        Intencion.SIN_REGISTRO,
+        Intencion.ESTADISTICAS,
+        Intencion.RANKING_FALTAS,
+    }
+)
+
+
+def _semana_pasada(hoy: date) -> tuple[date, date]:
+    lunes = hoy - timedelta(days=hoy.weekday() + 7)
+    return lunes, lunes + timedelta(days=6)
+
+
+def _con_la_anterior(
+    interpretacion: Interpretacion, texto: str, anterior: Interpretacion | None, hoy: date
+) -> Interpretacion:
+    """Lo que el modelo pierde al combinar la pregunta con la anterior (02-12-2026):
+
+    - «el martes de la semana pasada» (o «solo el martes» después de una pregunta sobre la
+      semana pasada) es ese martes, no la semana entera ni el martes de esta semana;
+    - una pregunta corta que sigue a otra («solo el martes», «martes de la semana anterior»)
+      sin decir de quiénes conserva el aula o el grado de la anterior."""
+    relevantes = RELEVANTES[interpretacion.intencion]
+    normal = normalizar(texto)
+    cambios: dict[str, object] = {}
+    dia = _dia_semana_nombrado(texto)
+    cuando = interpretacion.cuando
+    if (
+        "cuando" in relevantes
+        and dia is not None
+        and (cuando in (None, "hoy", "semana_pasada") or (cuando or "").startswith("dia:"))
+        and (_SEMANA_PASADA.search(normal) or _de_la_semana_pasada(anterior, hoy))
+    ):
+        elegido = _semana_pasada(hoy)[0] + timedelta(days=dia)
+        cambios["cuando"] = f"fecha:{elegido.day}-{elegido.month}"
+    if (
+        anterior is not None
+        and interpretacion.intencion in _ASISTENCIA_GENERAL
+        and anterior.intencion in _ASISTENCIA_GENERAL
+        and not interpretacion.aula
+        and not interpretacion.grado
+        and (anterior.aula or anterior.grado)
+        and len(normal.split()) <= 5
+        and not _DE_TODOS.search(normal)
+    ):
+        cambios["aula"] = anterior.aula
+        cambios["grado"] = anterior.grado
+    if not cambios:
+        return interpretacion
+    return interpretacion.model_copy(update=cambios)
+
+
+def _de_la_semana_pasada(anterior: Interpretacion | None, hoy: date) -> bool:
+    """Si la pregunta anterior era sobre la semana pasada (entera o un día de ella)."""
+    if anterior is None or anterior.cuando is None:
+        return False
+    try:
+        periodo = resolver(anterior.cuando, hoy)
+    except FechaInvalidaError:
+        return False
+    lunes, domingo = _semana_pasada(hoy)
+    return lunes <= periodo.desde and periodo.hasta <= domingo
 
 
 def _dia_semana_nombrado(texto: str) -> int | None:
@@ -700,6 +790,8 @@ async def _consultar(
         return _solicitudes(await consultas.solicitudes())
     if intencion is Intencion.INCIDENCIAS:
         return _incidencias(await consultas.incidencias())
+    if intencion is Intencion.PERSONAL:
+        return _personal(await consultas.personal())
     if intencion is Intencion.MIS_AULAS:
         return _mis_aulas(await consultas.mis_asignaciones(), contexto)
     if intencion is Intencion.CARNETS_PENDIENTES:
@@ -1084,6 +1176,32 @@ def _solicitudes(conteo: ConteoSolicitudes) -> Respuesta:
     )
 
 
+def _personal(conteo: ConteoPersonal | None) -> Respuesta:
+    if conteo is None:
+        return Respuesta(
+            tipo="sin_permiso",
+            intencion=Intencion.PERSONAL,
+            texto="Solo el administrador ve cuántas personas del personal hay registradas.",
+        )
+    roles = [
+        f"{conteo.administradores} administrador{'' if conteo.administradores == 1 else 'es'}",
+        f"{conteo.auxiliares} auxiliar{'' if conteo.auxiliares == 1 else 'es'}",
+        _cuantas(conteo.docentes, "docente"),
+    ]
+    texto = (
+        f"Personal con cuenta activa: {_cuantas(conteo.total, 'persona')} "
+        f"({', '.join(roles[:2])} y {roles[2]})."
+    )
+    if conteo.administradores + conteo.auxiliares + conteo.docentes > conteo.total:
+        texto += " Una persona puede tener más de un rol, por eso la suma es mayor."
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.PERSONAL,
+        texto=texto,
+        atajos=[Atajo(texto="Abrir «Personal»", ruta="/personal")],
+    )
+
+
 _VISTA_INCIDENCIAS = {
     "TODAS": "Incidencias",
     "RECIBIDAS": "Incidencias dirigidas a ti",
@@ -1150,8 +1268,8 @@ def _del_dia(
     sin_registro = [f for f in relacion.filas if f.estado == "SIN_INGRESO"]
     abiertas = [a.aula for a in relacion.aulas if a.lectivo and not a.cerrada]
     aviso = (
-        f" El día no está cerrado en {len(abiertas)} aula(s): {len(sin_registro)} sin registro"
-        " todavía no cuentan como falta."
+        f" El día no está cerrado en {_cuantas(len(abiertas), 'aula')}:"
+        f" {len(sin_registro)} sin registro todavía no cuentan como falta."
         if sin_registro and abiertas
         else ""
     )
@@ -1175,15 +1293,15 @@ def _del_dia(
         llegaron_tarde = sum(1 for f in vinieron if f.estado != "PUNTUAL")
         con_tardanza = f" ({llegaron_tarde} con tardanza)" if llegaron_tarde else ""
         texto = (
-            f"{donde}, {cuando}: vinieron {len(vinieron)}{con_tardanza} y faltaron "
-            f"{len(faltas)}.{aviso}"
+            f"{donde}, {cuando}: {'por ahora ' if aviso else ''}vinieron {len(vinieron)}"
+            f"{con_tardanza} y faltaron {len(faltas)}.{aviso}"
         )
         return Respuesta(
             tipo="respuesta", intencion=intencion, texto=texto, lineas=lineas, atajos=atajos
         )
     if intencion is Intencion.SIN_REGISTRO:
         texto = (
-            f"{donde}, {cuando}: {len(sin_registro)} estudiante(s) sin registro todavía."
+            f"{donde}, {cuando}: {_cuantas(len(sin_registro), 'estudiante')} sin registro todavía."
             if sin_registro
             else f"{donde}, {cuando}: todos tienen registro."
         )
@@ -1294,11 +1412,12 @@ async def _estadisticas(
         ordenadas = sorted(datos.aulas, key=lambda a: _valor(a, indicador), reverse=descendente)
         lineas = [f"{a.aula}: {_resumen(a)}" for a in ordenadas[:10]]
     elif alcance == "SECUNDARIA":
-        lineas = [f"{g.grado}.º: {g.faltas} faltas" for g in datos.grados]
+        lineas = [f"{g.grado}.º: {_cuantas(g.faltas, 'falta')}" for g in datos.grados]
     elif alcance == "GRADO":
-        lineas = [f"{a.aula}: {a.faltas} faltas" for a in datos.aulas]
+        lineas = [f"{a.aula}: {_cuantas(a.faltas, 'falta')}" for a in datos.aulas]
     aviso = (
-        f" Hay {datos.total.pendientes} registro(s) de días sin cerrar: aún no cuentan como falta."
+        f" Hay {_cuantas(datos.total.pendientes, 'registro')} de días sin cerrar: aún no cuentan"
+        " como falta."
         if datos.total.pendientes
         else ""
     )
@@ -1318,8 +1437,8 @@ def _mes_estudiante(
     r = mes.resumen_anio if anual else mes.resumen_mes
     detalle = {
         Indicador.FALTAS: f"{r.faltas} falta{'s' if r.faltas != 1 else ''} sin justificar",
-        Indicador.TARDANZAS: f"{r.tardanzas + r.tardanzas_justificadas} tardanza(s)",
-        Indicador.JUSTIFICADAS: f"{r.justificadas} falta(s) justificada(s)",
+        Indicador.TARDANZAS: _cuantas(r.tardanzas + r.tardanzas_justificadas, "tardanza"),
+        Indicador.JUSTIFICADAS: _cuantas(r.justificadas, "falta justificada"),
         Indicador.ASISTENCIA: "sin días evaluables"
         if r.porcentaje is None
         else f"{r.porcentaje:.0f} % de asistencia",
@@ -1363,7 +1482,7 @@ def _dia_estudiante(mes: MesEstudiante, fecha: date, hoy: date, corrige: bool) -
         partes.append(f"salió a las {dia.hora_salida[:5]}")
     fuera = [m for m in dia.movimientos if m.tipo in ("SALIDA_TEMPORAL", "SALIDA_ANTICIPADA")]
     if fuera:
-        partes.append(f"{len(fuera)} salida(s) durante el día")
+        partes.append(_cuantas(len(fuera), "salida") + " durante el día")
     if dia.estado == "SIN_REGISTRO" and fecha == hoy:
         partes = ["todavía no marca su ingreso"]
     if corrige and dia.estado in ("FALTA", "TARDANZA", "SIN_REGISTRO"):

@@ -23,6 +23,7 @@ from app.modules.assistant.servicio import (
     AulaVisible,
     CalendarioAulas,
     ConteoIncidencias,
+    ConteoPersonal,
     ConteoSolicitudes,
     Contexto,
     RankingFaltas,
@@ -267,6 +268,20 @@ class ConsultasSupabase:
     async def carnets(self, aula_id: UUID) -> ListadoCarnets | None:
         resultado = await self._si_puede("credenciales_listar", {"p_aula_id": str(aula_id)})
         return None if resultado is None else ListadoCarnets.model_validate(resultado)
+
+    async def personal(self) -> ConteoPersonal | None:
+        resultado = await self._si_puede(
+            "personal_listar", {"p_estado": "ACTIVA", "p_limite": 1, "p_desplazamiento": 0}
+        )
+        if resultado is None:
+            return None
+        por_rol = resultado.get("por_rol", {})
+        return ConteoPersonal(
+            total=resultado["total"],
+            administradores=por_rol.get("ADMIN", 0),
+            auxiliares=por_rol.get("AUXILIAR", 0),
+            docentes=por_rol.get("DOCENTE", 0),
+        )
 
     async def _si_puede(self, nombre: str, parametros: dict[str, Any]) -> Any:
         """None si el rol no tiene permiso (el tutor no ve suspensiones ni carnets)."""

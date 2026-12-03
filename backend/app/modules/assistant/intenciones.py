@@ -33,6 +33,7 @@ class Intencion(StrEnum):
     SUSPENSIONES = "suspensiones"
     MIS_AULAS = "mis_aulas"
     CARNETS_PENDIENTES = "carnets_pendientes"
+    PERSONAL = "personal"
     SIN_AULA = "sin_aula"
     LISTA_ESTUDIANTES = "lista_estudiantes"
     CALENDARIO = "calendario"
@@ -134,6 +135,7 @@ RELEVANTES: dict[Intencion, frozenset[str]] = {
     Intencion.SUSPENSIONES: frozenset({"cuando"}),
     Intencion.MIS_AULAS: frozenset(),
     Intencion.CARNETS_PENDIENTES: frozenset({"aula", "grado"}),
+    Intencion.PERSONAL: frozenset(),
     Intencion.SIN_AULA: frozenset(),
     Intencion.LISTA_ESTUDIANTES: frozenset({"aula", "grado"}),
     Intencion.CALENDARIO: frozenset({"cuando"}),
@@ -260,6 +262,8 @@ apoderado vinculado.
 - mis_aulas: de qué aula es tutor quien pregunta, qué aulas o cuántas tiene asignadas.
 - carnets_pendientes: qué o cuántos estudiantes no tienen carnet (o no lo tienen activo), \
 de un aula, un grado o todos.
+- personal: cuántos docentes, auxiliares o administradores (el personal de la institución) \
+hay registrados o con cuenta.
 - alertas: alertas de asistencia (de todos o de un estudiante); también qué o cuántos \
 estudiantes necesitan seguimiento o están en riesgo.
 - salidas_fuera: quiénes salieron antes o están fuera del colegio ahora.

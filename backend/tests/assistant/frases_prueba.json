@@ -724,5 +724,37 @@
   "parametros": {
    "tema": "suspensiones"
   }
+ },
+ {
+  "frase": "cuantos docente hay registrados?",
+  "acepta": [
+   "personal"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "cuantos auxiliares hay registrados?",
+  "acepta": [
+   "personal"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "cuantos estudiantes de 1 faltaron el dia martes de la semana pasada?",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "grado": 1
+  }
+ },
+ {
+  "frase": "cuantos estudiante de 3A faltaron el martes de la semana anterior?",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "aula": "3A"
+  }
  }
 ]
