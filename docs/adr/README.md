@@ -23,3 +23,4 @@ Cada decisión importante se registra en un archivo `ADR-NN-tema.md`. Una decisi
 | [ADR-17](ADR-17-deteccion-de-patrones-de-asistencia.md) | Detección de patrones de asistencia dentro de PostgreSQL (F14, IA) |
 | [ADR-18](ADR-18-asistente-de-consultas.md) | Asistente de consultas con un modelo externo que solo recibe la frase (F17, IA; en pausa) |
 | [ADR-19](ADR-19-patrones-de-asistencia.md) | Patrones de asistencia como tipos nuevos de alerta (F18, IA; solo demostración) |
+| [ADR-20](ADR-20-prediccion-del-riesgo.md) | Predicción del riesgo de inasistencia con un modelo explicable entrenado fuera (F19, IA; solo demostración, datos simulados) |
