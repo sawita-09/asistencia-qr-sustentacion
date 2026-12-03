@@ -42,6 +42,7 @@ import {
   DialogoTerminar,
 } from './DialogosFicha'
 import { AlertasDelEstudiante } from '../alertas/AlertasDelEstudiante'
+import { useMarcasPatron } from '../alertas/marcasPatron'
 import { SeccionApoderados } from '../apoderados/SeccionApoderados'
 import { CasosDelEstudiante } from '../correcciones/CasosDelEstudiante'
 import { PanelJustificaciones } from '../correcciones/PanelJustificaciones'
@@ -75,6 +76,11 @@ export function FichaEstudiantePage() {
   // Sube cuando cambia una suspensión o un caso, para refrescar el estado de arriba.
   const [version, setVersion] = useState(0)
   const estudiante = consulta.datos
+  // F18: días de sus patrones de asistencia marcados en el calendario (quien ve las alertas).
+  const veAlertas =
+    gestiona ||
+    (tutorias?.includes((estudiante?.aula ?? estudiante?.proxima_aula)?.id ?? '') ?? false)
+  const marcas = useMarcasPatron(id, veAlertas)
 
   function completado(exito: string, advertencias: Advertencia[] = []) {
     setAviso({ exito, advertencias })
@@ -166,7 +172,9 @@ export function FichaEstudiantePage() {
       {vigente ? <AsistenciaEstudiante estudianteId={estudiante.id} asignacion={vigente} /> : null}
 
       {/* N-230: el docente de curso no lo ve. */}
-      {gestiona || esSuTutora ? <CalendarioEstudiante estudianteId={estudiante.id} /> : null}
+      {gestiona || esSuTutora ? (
+        <CalendarioEstudiante estudianteId={estudiante.id} marcas={marcas} />
+      ) : null}
 
       {esSuTutora ? (
         <SeccionApoderados estudianteId={estudiante.id} estudianteNombres={estudiante.nombres} />

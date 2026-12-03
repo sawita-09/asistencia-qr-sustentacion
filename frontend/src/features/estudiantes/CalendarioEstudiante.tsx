@@ -11,7 +11,14 @@ import { hoyIso } from '../organizacion/formato'
  * del mes sin abrir el reporte mensual. Lo ven el administrador, el auxiliar y el tutor; el
  * servidor decide el ámbito (al tutor, los días en otra aula le llegan sin detalle).
  */
-export function CalendarioEstudiante({ estudianteId }: { estudianteId: string }) {
+export function CalendarioEstudiante({
+  estudianteId,
+  marcas,
+}: {
+  estudianteId: string
+  /** Días de un patrón de asistencia (F18): fecha → qué patrón. */
+  marcas?: Record<string, string>
+}) {
   const hoy = hoyIso()
   const [mes, setMes] = useState(`${hoy.slice(0, 7)}-01`)
   const [elegido, setElegido] = useState(hoy)
@@ -54,8 +61,9 @@ export function CalendarioEstudiante({ estudianteId }: { estudianteId: string })
             cambiarMes={cambiarMes}
             puedeAtras={puedeAtras}
             puedeAdelante={puedeAdelante}
+            marcas={marcas}
           />
-          {dia ? <DetalleDia dia={dia} hoy={hoy} /> : null}
+          {dia ? <DetalleDia dia={dia} hoy={hoy} marca={marcas?.[dia.fecha]} /> : null}
         </div>
       )}
     </section>

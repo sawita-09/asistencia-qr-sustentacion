@@ -26,6 +26,7 @@ export function CalendarioMes({
   cambiarMes,
   puedeAtras,
   puedeAdelante,
+  marcas,
 }: {
   mes: string
   dias: DiaCalendario[]
@@ -34,11 +35,14 @@ export function CalendarioMes({
   cambiarMes: (n: number) => void
   puedeAtras: boolean
   puedeAdelante: boolean
+  /** Días de un patrón de asistencia (F18, solo en la ficha del personal): fecha → qué patrón. */
+  marcas?: Record<string, string>
 }) {
   // Huecos al inicio para que el día 1 caiga en su columna (lunes primero).
   const primero = dias[0]?.fecha
   const huecos = primero ? (new Date(`${primero}T12:00:00Z`).getUTCDay() + 6) % 7 : 0
   const hayOtraAula = dias.some((d) => d.estado === 'OTRA_AULA')
+  const hayMarcas = dias.some((d) => marcas?.[d.fecha])
 
   return (
     <section
@@ -80,7 +84,13 @@ export function CalendarioMes({
           <span key={`h${n}`} aria-hidden="true" />
         ))}
         {dias.map((d) => (
-          <CeldaDia key={d.fecha} dia={d} elegido={d.fecha === elegido} elegir={elegir} />
+          <CeldaDia
+            key={d.fecha}
+            dia={d}
+            elegido={d.fecha === elegido}
+            elegir={elegir}
+            marca={marcas?.[d.fecha]}
+          />
         ))}
       </div>
       <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-texto-suave" aria-hidden="true">
@@ -101,6 +111,12 @@ export function CalendarioMes({
         </span>
         {hayOtraAula ? <span>Borde punteado: en otra aula</span> : null}
       </p>
+      {hayMarcas ? (
+        <p className="flex items-center gap-1.5 text-xs text-texto-suave">
+          <span className="size-2 rounded-full bg-peligro" aria-hidden="true" />
+          Día de un patrón de asistencia
+        </p>
+      ) : null}
     </section>
   )
 }
@@ -109,14 +125,16 @@ function CeldaDia({
   dia,
   elegido,
   elegir,
+  marca,
 }: {
   dia: DiaCalendario
   elegido: boolean
   elegir: (fecha: string) => void
+  marca?: string
 }) {
   const estado = ESTADO_DIA[dia.estado]
   const numero = Number(dia.fecha.slice(8))
-  const etiqueta = `${fechaLegible(dia.fecha)}: ${resumenDia(dia) || 'sin datos'}`
+  const etiqueta = `${fechaLegible(dia.fecha)}: ${resumenDia(dia) || 'sin datos'}${marca ? ` · ${marca}` : ''}`
   return (
     <button
       type="button"
@@ -124,7 +142,7 @@ function CeldaDia({
       aria-label={etiqueta}
       aria-selected={elegido}
       onClick={() => elegir(dia.fecha)}
-      className={`flex aspect-square flex-col items-center justify-center rounded-lg ${CLASES_TONO[estado.tono]} ${
+      className={`relative flex aspect-square flex-col items-center justify-center rounded-lg ${CLASES_TONO[estado.tono]} ${
         elegido ? 'ring-2 ring-primario' : ''
       } ${dia.estado === 'FUTURO' ? 'opacity-50' : ''} ${
         dia.estado === 'OTRA_AULA' ? 'border border-dashed border-texto-suave/50' : ''
@@ -134,12 +152,26 @@ function CeldaDia({
       <span className="text-sm font-bold" aria-hidden="true">
         {estado.letra}
       </span>
+      {marca ? (
+        <span
+          className="absolute top-1 right-1 size-2 rounded-full bg-peligro"
+          aria-hidden="true"
+        />
+      ) : null}
     </button>
   )
 }
 
 /** El día elegido: estado, justificación, salida y movimientos (N-133 a N-137). */
-export function DetalleDia({ dia, hoy }: { dia: DiaCalendario; hoy: string }) {
+export function DetalleDia({
+  dia,
+  hoy,
+  marca,
+}: {
+  dia: DiaCalendario
+  hoy: string
+  marca?: string
+}) {
   const estado = ESTADO_DIA[dia.estado]
   return (
     <section
@@ -175,6 +207,7 @@ export function DetalleDia({ dia, hoy }: { dia: DiaCalendario; hoy: string }) {
             </p>
           ) : null}
           {dia.hora_salida ? <p className="text-texto">Salida: {dia.hora_salida}</p> : null}
+          {marca ? <p className="font-medium text-peligro">{marca}</p> : null}
           {dia.movimientos && dia.movimientos.length > 0 ? (
             <ul className="flex flex-col gap-0.5 text-texto" aria-label="Movimientos">
               {dia.movimientos.map((m, n) => (

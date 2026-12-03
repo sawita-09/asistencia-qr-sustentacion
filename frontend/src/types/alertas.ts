@@ -1,6 +1,14 @@
 /** Contratos de las alertas tempranas de asistencia (F14, Base §6.16): backend/app/modules/alerts. */
 
-export type TipoAlerta = 'FALTAS' | 'TARDANZAS' | 'RACHA_FALTAS' | 'AULA_FALTAS'
+/** F18 (§6.18, solo demostración): DIA_FALTAS, DIA_TARDANZAS y FALTAN_JUNTOS son patrones. */
+export type TipoAlerta =
+  | 'FALTAS'
+  | 'TARDANZAS'
+  | 'RACHA_FALTAS'
+  | 'AULA_FALTAS'
+  | 'DIA_FALTAS'
+  | 'DIA_TARDANZAS'
+  | 'FALTAN_JUNTOS'
 export type EstadoAlerta = 'ABIERTA' | 'REVISADA' | 'DESCARTADA' | 'CADUCADA'
 export type NivelAlerta = 'ALTA' | 'MEDIA'
 export type MotivoCaducidad =
@@ -11,7 +19,16 @@ export const ETIQUETA_TIPO_ALERTA: Record<TipoAlerta, string> = {
   TARDANZAS: 'Más tardanzas de lo habitual',
   RACHA_FALTAS: 'Racha de faltas',
   AULA_FALTAS: 'Caída del aula',
+  DIA_FALTAS: 'Faltas en un día de la semana',
+  DIA_TARDANZAS: 'Tardanzas en un día de la semana',
+  FALTAN_JUNTOS: 'Faltan juntos',
 }
+
+/** Patrones de F18: regularidades del estudiante, no cambios recientes. */
+export const TIPOS_PATRON: readonly TipoAlerta[] = ['DIA_FALTAS', 'DIA_TARDANZAS', 'FALTAN_JUNTOS']
+
+/** «Faltan juntos» relaciona a estudiantes entre sí: solo administrador y auxiliar (N-235). */
+export const TIPOS_SOLO_GESTION: readonly TipoAlerta[] = ['FALTAN_JUNTOS']
 
 export const ETIQUETA_ESTADO_ALERTA: Record<EstadoAlerta, string> = {
   ABIERTA: 'Abierta',
@@ -60,6 +77,49 @@ export type CifrasAula = {
   diferencia: number
 }
 
+/** Cifras de un día de la semana con patrón (P1, N-236). */
+export type DiaPatron = {
+  dia: number
+  nombre: string
+  n: number
+  x: number
+  desde: string
+  hasta: string
+  fechas: string[]
+  otros: { n: number; x: number }
+  aula: { n: number; x: number }
+  p: number
+  tasa: number
+  cola: number
+  cola_ajustada: number
+}
+
+export type CifrasDia = { dias: DiaPatron[] }
+
+/** Cifras de «faltan juntos» (P3): un elemento por compañero, sin nombres. */
+export type CifrasJuntos = {
+  pares_aula: number
+  companeros: {
+    estudiante_id: string
+    juntos: number
+    faltas_propias: number
+    faltas_otro: number
+    dias: number
+    esperado: number
+    cola: number
+    cola_ajustada: number
+    fechas: string[]
+  }[]
+}
+
+export type CompaneroAlerta = {
+  id: string
+  codigo: string
+  apellidos: string
+  nombres: string
+  juntos: number
+}
+
 export type Alerta = {
   id: string
   tipo: TipoAlerta
@@ -83,6 +143,8 @@ export type Alerta = {
   cifras: Record<string, unknown> | null
   /** Solo en el detalle: lo que el actor puede hacer. */
   acciones?: { revisar: boolean; descartar: boolean }
+  /** Solo en el detalle de «faltan juntos» (F18). */
+  companeros?: CompaneroAlerta[] | null
 }
 
 export type BandejaAlertas = {

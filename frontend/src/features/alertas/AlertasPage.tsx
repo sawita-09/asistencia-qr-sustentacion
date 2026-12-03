@@ -18,6 +18,7 @@ import {
   ETIQUETA_ESTADO_ALERTA,
   ETIQUETA_NIVEL_ALERTA,
   ETIQUETA_TIPO_ALERTA,
+  TIPOS_SOLO_GESTION,
   type Alerta,
   type EstadoAlerta,
   type NivelAlerta,
@@ -205,11 +206,13 @@ export function AlertasPage() {
           onChange={(e) => filtrar(() => setTipo(e.target.value as TipoAlerta | ''))}
         >
           <option value="">Todos los tipos</option>
-          {(Object.keys(ETIQUETA_TIPO_ALERTA) as TipoAlerta[]).map((t) => (
-            <option key={t} value={t}>
-              {ETIQUETA_TIPO_ALERTA[t]}
-            </option>
-          ))}
+          {(Object.keys(ETIQUETA_TIPO_ALERTA) as TipoAlerta[])
+            .filter((t) => actua || !TIPOS_SOLO_GESTION.includes(t))
+            .map((t) => (
+              <option key={t} value={t}>
+                {ETIQUETA_TIPO_ALERTA[t]}
+              </option>
+            ))}
         </Selector>
         <Selector
           etiqueta="Nivel"
