@@ -8,6 +8,48 @@
   (**N-231**). Reglas en la Base **§6.17** (RF-ASE-01 a 12) y **ADR-18**. Un modelo de lenguaje
   externo **solo clasifica** la frase, ya filtrada; nunca ve datos ni nombres.
 
+## Estado: en pausa (02-12-2026)
+
+Decisión de la responsable: el asistente **no se elimina ni se publica por ahora**. La rama
+`fase-17/asistente-b1-prueba` queda **solo en la PC** (28 commits sobre `main`, sin subir) y el
+trabajo de IA sigue con las fases nuevas de análisis de asistencia (patrones y predicción). Motivo:
+en la prueba con la demostración, un chat libre falla en preguntas que el modelo no clasifica
+bien, sobre todo las fechas («el jueves de la semana pasada»). Si se retoma, lo primero es
+leer las fechas, el aula y el grado dentro del sistema, con reglas, y dejar al modelo solo
+la intención.
+
+Lo agregado después de la primera versión (01-12 noche y 02-12), todo probado con la
+responsable en la demostración:
+
+- **Con datos (antes solo llevaban a su pantalla):**
+  - calendario: «¿mañana hay clases?», con la migración **`20261207100000`**,
+    `api.asistente_calendario`, y la pgTAP 86;
+  - solicitudes de apoderados e incidencias (solo se cuenta su estado);
+  - alertas y seguimiento;
+  - suspendidos y situación del estudiante (suspensión, carnet, apoderado);
+  - «mis aulas», carnets pendientes, cuántos estudiantes hay en un aula y personal por rol.
+- **Explicación de alertas:** el texto de una alerta pegado se explica cifra por cifra, dentro
+  del sistema y sin el modelo (`explicar.py`).
+- **Ficha y estudiante:** con la ficha abierta, las preguntas son sobre ese estudiante.
+- **Fechas:**
+  - el modelo no inventa el mes;
+  - «el martes de la semana pasada» es ese martes, y una pregunta corta que sigue a otra
+    conserva su aula o grado.
+- **Pantallas y ayuda:**
+  - «lista de estudiantes de 1A» abre «Estudiantes» filtrado;
+  - la ayuda ofrece el botón a la pantalla solo si el rol puede abrirla.
+
+Verificación al 02-12:
+
+- **pytest 447** y **Vitest 662**;
+- SQL: **2314 pgTAP en 87 archivos**, lint y concurrencia;
+- modelo real: todas las frases nuevas bien entendidas;
+- mutaciones detectadas en SQL, backend y frontend.
+
+**Playwright no se volvió a correr** después del 01-12. Si se retoma: correr Playwright y las
+frases completas, rebasar sobre `main` y actualizar la Base (la versión que toque y la
+migración `20261207100000`).
+
 ## Qué se hizo
 
 | Bloque | Contenido |
