@@ -24,6 +24,7 @@ import { CarnetsPage } from './features/carnets/CarnetsPage'
 import { CasosRevisionPage } from './features/correcciones/CasosRevisionPage'
 import { AlertasPage } from './features/alertas/AlertasPage'
 import { DetalleAlertaPage } from './features/alertas/DetalleAlertaPage'
+import { RiesgoPage } from './features/riesgo/RiesgoPage'
 import { CorreccionPage } from './features/correcciones/CorreccionPage'
 import { ListaOFicha, Redirigir } from './features/correcciones/redirecciones'
 import { ListaJustificacionesPage } from './features/correcciones/ListaJustificacionesPage'
@@ -124,6 +125,7 @@ export default function App() {
                 {/* F14 (N-205): el tutor solo lee las de sus aulas; la RPC lo decide. */}
                 <Route path="/asistencia/alertas" element={<AlertasPage />} />
                 <Route path="/asistencia/alertas/:id" element={<DetalleAlertaPage />} />
+                <Route path="/asistencia/riesgo" element={<RiesgoPage />} />
                 {/* N-210: la tutora resuelve las de su aula; la RPC aplica el ámbito. */}
                 <Route path="/apoderados/solicitudes" element={<SolicitudesApoderadosPage />} />
                 <Route path="/apoderados/solicitudes/:id" element={<DetalleSolicitudPage />} />

@@ -151,6 +151,14 @@ export const SECCIONES_MENU: SeccionMenu[] = [
             roles: ['ADMIN', 'AUXILIAR', 'DOCENTE'],
             contador: 'alertas',
           },
+          {
+            // F19 (solo demostración): riesgo estimado con un modelo entrenado con datos simulados.
+            ruta: '/asistencia/riesgo',
+            texto: 'Riesgo estimado',
+            Icono: Activity,
+            roles: ['ADMIN', 'AUXILIAR', 'DOCENTE'],
+            requiereTutoria: true,
+          },
         ],
       },
       {

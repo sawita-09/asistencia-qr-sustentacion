@@ -144,6 +144,13 @@ export const CAPITULOS: readonly Capitulo[] = [
     rutas: ['/asistencia/alertas', '/asistencia/alertas/:id'],
   },
   {
+    id: 'riesgo',
+    titulo: 'Riesgo estimado de inasistencia',
+    grupo: 'Asistencia',
+    roles: AAD,
+    rutas: ['/asistencia/riesgo'],
+  },
+  {
     id: 'relacion-diaria',
     titulo: 'Relación diaria',
     grupo: 'Asistencia',

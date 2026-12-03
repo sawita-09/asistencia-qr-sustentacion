@@ -80,6 +80,7 @@ describe('LayoutAutenticado', () => {
       'Suspensiones',
       'Casos en revisión',
       'Alertas de asistencia',
+      'Riesgo estimado',
       'Cierre del día',
       'Corregir asistencia',
       'Cierre mensual',

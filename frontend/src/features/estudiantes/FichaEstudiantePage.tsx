@@ -43,6 +43,7 @@ import {
 } from './DialogosFicha'
 import { AlertasDelEstudiante } from '../alertas/AlertasDelEstudiante'
 import { useAlertasEstudiante, useMarcasPatron } from '../alertas/marcasPatron'
+import { RiesgoDelEstudiante } from '../riesgo/RiesgoDelEstudiante'
 import { SeccionApoderados } from '../apoderados/SeccionApoderados'
 import { CasosDelEstudiante } from '../correcciones/CasosDelEstudiante'
 import { PanelJustificaciones } from '../correcciones/PanelJustificaciones'
@@ -167,6 +168,8 @@ export function FichaEstudiantePage() {
         />
       ) : null}
       {gestiona ? <AlertasDelEstudiante estudianteId={estudiante.id} alertas={alertas} /> : null}
+      {/* F19 (solo demostración): el servidor decide; el tutor solo ve a los de su aula. */}
+      {gestiona || tutoraDelAula ? <RiesgoDelEstudiante estudianteId={estudiante.id} /> : null}
 
       {vigente ? <AsistenciaEstudiante estudianteId={estudiante.id} asignacion={vigente} /> : null}
 
