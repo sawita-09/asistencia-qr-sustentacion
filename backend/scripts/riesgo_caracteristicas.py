@@ -22,12 +22,12 @@ MINIMO_DIAS = 40
 HORIZONTE = 20
 UMBRAL_OBJETIVO = 3
 
-# Orden fijo de las características: el mismo en el JSON del modelo y en SQL.
+# Orden fijo de las características: el mismo en el JSON del modelo y en SQL. No hay «tendencia»
+# (2·f20 - f40): sería una combinación lineal exacta de otras dos y sus pesos no se podrían leer.
 NOMBRES: tuple[str, ...] = (
     "f10",
     "f20",
     "f40",
-    "tendencia",
     "racha",
     "t20",
     "dias_ultima",
@@ -39,7 +39,6 @@ ETIQUETAS: dict[str, str] = {
     "f10": "faltas sin justificar en sus últimos 10 días",
     "f20": "faltas sin justificar en sus últimos 20 días",
     "f40": "faltas sin justificar en sus últimos 40 días",
-    "tendencia": "más faltas en los últimos 20 días que en los 20 anteriores",
     "racha": "días seguidos con falta sin justificar",
     "t20": "tardanzas en sus últimos 20 días",
     "dias_ultima": "días desde su última falta sin justificar",
@@ -83,7 +82,6 @@ def caracteristicas(dias: Sequence[Dia], tasa_aula: float) -> dict[str, float] |
         "f10": float(_faltas(u10)),
         "f20": float(f20),
         "f40": float(f40),
-        "tendencia": float(f20 - (f40 - f20)),
         "racha": float(racha),
         "t20": float(sum(1 for d in u20 if d.clasificacion == "TARDANZA")),
         "dias_ultima": float(dias_ultima),

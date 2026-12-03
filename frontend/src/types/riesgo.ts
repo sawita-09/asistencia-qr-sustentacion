@@ -13,7 +13,6 @@ export const ETIQUETA_CARACTERISTICA: Record<string, string> = {
   f10: 'faltas sin justificar en sus últimos 10 días',
   f20: 'faltas sin justificar en sus últimos 20 días',
   f40: 'faltas sin justificar en sus últimos 40 días',
-  tendencia: 'faltas de los últimos 20 días frente a los 20 anteriores',
   racha: 'días seguidos con falta sin justificar',
   t20: 'tardanzas en sus últimos 20 días',
   dias_ultima: 'días desde su última falta sin justificar',

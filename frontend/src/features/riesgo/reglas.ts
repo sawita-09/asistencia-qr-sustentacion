@@ -16,12 +16,7 @@ export function probabilidadLegible(p: number): string {
 /** «6 faltas sin justificar en sus últimos 40 días (sube el riesgo)». */
 export function factorLegible(f: Factor): string {
   const etiqueta = ETIQUETA_CARACTERISTICA[f.nombre] ?? f.nombre
-  const valor =
-    f.nombre === 'tasa_aula'
-      ? porcentajeLegible(f.valor * 100)
-      : f.nombre === 'tendencia'
-        ? `${f.valor > 0 ? '+' : ''}${f.valor}`
-        : String(f.valor)
+  const valor = f.nombre === 'tasa_aula' ? porcentajeLegible(f.valor * 100) : String(f.valor)
   return `${valor} · ${etiqueta} (${f.efecto === 'SUBE' ? 'sube' : 'baja'} el riesgo)`
 }
 

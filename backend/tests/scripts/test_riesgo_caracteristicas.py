@@ -39,7 +39,6 @@ def test_ventanas_racha_ultima_falta_y_dia_concentrado() -> None:
     x = caracteristicas(_dias(antiguos + recientes), 0.05)
     assert x is not None
     assert x["f10"] == 3 and x["f20"] == 4 and x["f40"] == 6
-    assert x["tendencia"] == 4 - 2
     assert x["racha"] == 2
     assert x["t20"] == 1
     assert x["dias_ultima"] == 0

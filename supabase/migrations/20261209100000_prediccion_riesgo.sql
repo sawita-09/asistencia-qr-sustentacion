@@ -2,7 +2,7 @@
 -- Predicción del riesgo de inasistencia (F19, B2): modelo, características y puntuación
 -- Requisitos: RF-PRE-01 a 05 · Base Maestra §6.19 · N-239 a N-241 · ADR-20
 -- Qué hace:   guarda el modelo entrenado en la PC con DATOS SIMULADOS (coeficientes de
---             una regresión logística sobre 9 características, con sus métricas), calcula
+--             una regresión logística sobre 8 características, con sus métricas), calcula
 --             las características en SQL con la misma definición que
 --             backend/scripts/riesgo_caracteristicas.py, puntúa cada noche a los
 --             estudiantes evaluados (probabilidad de 3 o más faltas sin justificar en sus
@@ -99,12 +99,12 @@ insert into app.prediccion_modelo (version, origen_datos, descripcion, entrenado
 values (
   '1', 'SIMULADOS',
   'Regresión logística entrenada con asistencia SIMULADA (backend/scripts/simulacion_asistencia.py, 24 aulas, semilla 20261208); objetivo: 3 o más faltas sin justificar en los 20 días evaluables siguientes.',
-  '2026-12-03T04:36:11',
-  array['f10', 'f20', 'f40', 'tendencia', 'racha', 't20', 'dias_ultima', 'max_dia', 'tasa_aula']::text[],
-  '{"f10": 0.5406, "f20": 1.0705, "f40": 2.0944, "tendencia": 0.0466, "racha": 0.0797, "t20": 1.4185, "dias_ultima": 17.9875, "max_dia": 1.2193, "tasa_aula": 0.0535}'::jsonb,
-  '{"f10": 0.059991, "f20": 0.256981, "f40": 0.230792, "tendencia": -0.094369, "racha": 0.129706, "t20": -0.050997, "dias_ultima": -0.015724, "max_dia": 0.032954, "tasa_aula": -4.87765}'::jsonb,
-  -2.741467, 0.4, 0.2,
-  '{"entrenamiento": {"puntos": 9408, "positivos": 999, "hasta": "2026-08-31"}, "evaluacion": {"puntos": 6720, "positivos": 930, "prevalencia": 0.138, "desde": "2026-09-03", "hasta": "2026-11-06"}, "auc": 0.799, "por_umbral": [{"umbral": 0.2, "precision": 0.505, "exhaustividad": 0.448, "marcados": 826}, {"umbral": 0.3, "precision": 0.595, "exhaustividad": 0.306, "marcados": 479}, {"umbral": 0.4, "precision": 0.657, "exhaustividad": 0.198, "marcados": 280}, {"umbral": 0.5, "precision": 0.713, "exhaustividad": 0.128, "marcados": 167}, {"umbral": 0.6, "precision": 0.75, "exhaustividad": 0.081, "marcados": 100}], "umbral_alto": {"umbral": 0.4, "precision": 0.657, "exhaustividad": 0.198, "marcados": 280}, "umbral_medio": {"umbral": 0.2, "precision": 0.505, "exhaustividad": 0.448, "marcados": 826}, "regla_simple": {"precision": 0.348, "exhaustividad": 0.624, "marcados": 1668, "auc": 0.7178728619978828}, "calibracion": [{"desde": 0.0, "hasta": 0.2, "n": 5894, "prevista": 0.064, "observada": 0.087}, {"desde": 0.2, "hasta": 0.4, "n": 546, "prevista": 0.281, "observada": 0.427}, {"desde": 0.4, "hasta": 0.6, "n": 180, "prevista": 0.485, "observada": 0.606}, {"desde": 0.6, "hasta": 0.8, "n": 62, "prevista": 0.689, "observada": 0.677}, {"desde": 0.8, "hasta": 1.0, "n": 38, "prevista": 0.916, "observada": 0.868}]}'::jsonb,
+  '2026-12-03T05:01:24',
+  array['f10', 'f20', 'f40', 'racha', 't20', 'dias_ultima', 'max_dia', 'tasa_aula']::text[],
+  '{"f10": 0.5406, "f20": 1.0705, "f40": 2.0944, "racha": 0.0797, "t20": 1.4185, "dias_ultima": 17.9875, "max_dia": 1.2193, "tasa_aula": 0.0535}'::jsonb,
+  '{"f10": 0.058403, "f20": 0.070748, "f40": 0.323462, "racha": 0.128471, "t20": -0.050928, "dias_ultima": -0.015835, "max_dia": 0.033954, "tasa_aula": -4.894341}'::jsonb,
+  -2.737549, 0.4, 0.2,
+  '{"entrenamiento": {"puntos": 9408, "positivos": 999, "hasta": "2026-08-31"}, "evaluacion": {"puntos": 6720, "positivos": 930, "prevalencia": 0.138, "desde": "2026-09-03", "hasta": "2026-11-06"}, "auc": 0.799, "por_umbral": [{"umbral": 0.2, "precision": 0.504, "exhaustividad": 0.447, "marcados": 825}, {"umbral": 0.3, "precision": 0.597, "exhaustividad": 0.309, "marcados": 481}, {"umbral": 0.4, "precision": 0.658, "exhaustividad": 0.199, "marcados": 281}, {"umbral": 0.5, "precision": 0.711, "exhaustividad": 0.127, "marcados": 166}, {"umbral": 0.6, "precision": 0.762, "exhaustividad": 0.083, "marcados": 101}], "umbral_alto": {"umbral": 0.4, "precision": 0.658, "exhaustividad": 0.199, "marcados": 281}, "umbral_medio": {"umbral": 0.2, "precision": 0.504, "exhaustividad": 0.447, "marcados": 825}, "regla_simple": {"precision": 0.348, "exhaustividad": 0.624, "marcados": 1668, "auc": 0.7178728619978828}, "calibracion": [{"desde": 0.0, "hasta": 0.2, "n": 5895, "prevista": 0.064, "observada": 0.087}, {"desde": 0.2, "hasta": 0.4, "n": 544, "prevista": 0.281, "observada": 0.425}, {"desde": 0.4, "hasta": 0.6, "n": 180, "prevista": 0.483, "observada": 0.6}, {"desde": 0.6, "hasta": 0.8, "n": 63, "prevista": 0.688, "observada": 0.698}, {"desde": 0.8, "hasta": 1.0, "n": 38, "prevista": 0.915, "observada": 0.868}]}'::jsonb,
   true);
 
 -- -----------------------------------------------------------------------------
@@ -116,7 +116,7 @@ values (
 create function app.riesgo_caracteristicas(p_anio_id uuid, p_hasta date)
 returns table (
   estudiante_id uuid, aula_id uuid, fecha date, dias integer,
-  f10 integer, f20 integer, f40 integer, tendencia integer, racha integer, t20 integer,
+  f10 integer, f20 integer, f40 integer, racha integer, t20 integer,
   dias_ultima integer, max_dia integer, tasa_aula numeric
 )
 language sql
@@ -160,7 +160,7 @@ as $$
   propio as (
     select r.estudiante_id, count(*) as n, count(*) filter (where r.falta) as f from recientes r group by r.estudiante_id
   )
-  select b.estudiante_id, b.aula_id, b.fecha, b.n, b.f10, b.f20, b.f40, b.f20 - (b.f40 - b.f20), b.racha, b.t20,
+  select b.estudiante_id, b.aula_id, b.fecha, b.n, b.f10, b.f20, b.f40, b.racha, b.t20,
          b.dias_ultima, coalesce(pd.max_dia, 0),
          case when coalesce(a.n, 0) - p.n > 0 then round((a.f - p.f)::numeric / (a.n - p.n), 4) else 0 end
     from base b
@@ -187,7 +187,7 @@ as $$
   with m as (select * from app.prediccion_modelo where activo),
   x as (
     select c.*, jsonb_build_object(
-      'f10', c.f10, 'f20', c.f20, 'f40', c.f40, 'tendencia', c.tendencia, 'racha', c.racha, 't20', c.t20,
+      'f10', c.f10, 'f20', c.f20, 'f40', c.f40, 'racha', c.racha, 't20', c.t20,
       'dias_ultima', c.dias_ultima, 'max_dia', c.max_dia, 'tasa_aula', c.tasa_aula) as xs
       from app.riesgo_caracteristicas(p_anio_id, p_hasta) c
   ),

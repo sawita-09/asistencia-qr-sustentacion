@@ -125,9 +125,9 @@ export function RiesgoPage() {
               <div className="mt-2 flex flex-col gap-2">
                 <p>
                   Una regresión logística: cada característica (faltas en sus últimos 10, 20 y 40
-                  días, tendencia, racha, tardanzas, días desde la última falta, faltas concentradas
-                  en un día de la semana y faltas del resto de su aula) tiene un peso aprendido; la
-                  suma da la probabilidad. Riesgo alto desde{' '}
+                  días, racha, tardanzas, días desde la última falta, faltas concentradas en un día
+                  de la semana y faltas del resto de su aula) tiene un peso aprendido; la suma da la
+                  probabilidad. Riesgo alto desde{' '}
                   {probabilidadLegible(datos.modelo?.umbral_alto ?? 0)}, medio desde{' '}
                   {probabilidadLegible(datos.modelo?.umbral_medio ?? 0)}.
                 </p>

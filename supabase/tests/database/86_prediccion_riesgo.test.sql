@@ -2,7 +2,7 @@
 -- Datos sintéticos en el año 2025 ficticio con instante fijo (viernes 28-11-2025, 20:30 de Lima):
 -- 60 días lectivos cerrados (D1 = 05-09-2025, D60 = 28-11-2025) en 3.º A (7 estudiantes):
 --   Riesgo       faltas en D22, D31, D45, D55, D59 y D60; tardanza en D53 → f10 3, f20 4, f40 6,
---                tendencia 2, racha 2, t20 1, última 0, max_dia 3 (viernes 45, 55 y 60). El resto de
+--                racha 2, t20 1, última 0, max_dia 3 (viernes 45, 55 y 60). El resto de
 --                su aula (6 estudiantes, Nuevo incluido) faltó 2 de 120 estudiante-días: 0,0167
 --   Estable      siempre presente
 --   RellenoUno   faltas en D50 y D58 (para la tasa del aula de los demás)
@@ -70,7 +70,7 @@ end $$;
 -- Modelo guardado ---------------------------------------------------------------------------------------
 select is((select count(*)::int from app.prediccion_modelo where activo), 1, 'hay un modelo activo');
 select is((select origen_datos from app.prediccion_modelo where activo), 'SIMULADOS', 'entrenado con datos simulados');
-select is((select cardinality(caracteristicas) from app.prediccion_modelo where activo), 9, 'con las 9 características');
+select is((select cardinality(caracteristicas) from app.prediccion_modelo where activo), 8, 'con las 8 características');
 select throws_ok($$insert into app.prediccion_modelo (version, origen_datos, descripcion, entrenado_en, caracteristicas, medias,
                     coeficientes, intercepto, umbral_alto, umbral_medio, activo)
                   values ('x', 'SIMULADOS', 'x', now(), array['f10'], '{"f10": 0}', '{"f10": 0}', 0, 0.4, 0.2, true)$$,
@@ -83,8 +83,8 @@ select is((select prediccion_activa from app.alerta_configuracion), false, 'la p
 
 -- Características (N-239) ----------------------------------------------------------------------------------
 select * into temp riesgo_x from app.riesgo_caracteristicas('a0000000-0000-0000-0000-000000002025', date '2025-11-28') where estudiante_id = :'riesgo';
-select is((select (f10, f20, f40, tendencia, racha, t20, dias_ultima, max_dia)::text from riesgo_x),
-  '(3,4,6,2,2,1,0,3)', 'Riesgo: f10, f20, f40, tendencia, racha, t20, días desde la última y día concentrado');
+select is((select (f10, f20, f40, racha, t20, dias_ultima, max_dia)::text from riesgo_x),
+  '(3,4,6,2,1,0,3)', 'Riesgo: f10, f20, f40, racha, t20, días desde la última y día concentrado');
 select is((select tasa_aula from riesgo_x), 0.0167, 'Riesgo: el resto del aula faltó 2 de 120 estudiante-días (Nuevo cuenta en el aula)');
 select is((select dias from riesgo_x), 60, 'Riesgo: 60 días evaluables');
 select is((select (f40, racha, dias_ultima, max_dia, tasa_aula)::text from app.riesgo_caracteristicas('a0000000-0000-0000-0000-000000002025', date '2025-11-28')
@@ -99,14 +99,14 @@ select is((select (f20, f40, racha)::text from app.riesgo_caracteristicas('a0000
 
 -- Evaluación y niveles -------------------------------------------------------------------------------------
 select * into temp riesgo_ev from app.riesgo_evaluar('a0000000-0000-0000-0000-000000002025', date '2025-11-28');
-select is((select probabilidad from riesgo_ev where estudiante_id = :'riesgo'), 0.4721, 'Riesgo: probabilidad con la fórmula logística (igual que Python: 0,4721)');
+select is((select probabilidad from riesgo_ev where estudiante_id = :'riesgo'), 0.4719, 'Riesgo: probabilidad con la fórmula logística (igual que Python: 0,4719)');
 select is((select nivel from riesgo_ev where estudiante_id = :'riesgo'), 'ALTO', 'Riesgo: nivel ALTO (≥ 0,4)');
 select is((select probabilidad from riesgo_ev where estudiante_id = :'estable'), 0.0262, 'Estable: probabilidad baja (Python: 0,0262)');
 select is((select nivel from riesgo_ev where estudiante_id = :'estable'), 'BAJO', 'Estable: nivel BAJO');
 select is((select jsonb_array_length(factores) from riesgo_ev where estudiante_id = :'riesgo'), 3, 'tres factores');
 select is((select factores -> 0 ->> 'nombre' from riesgo_ev where estudiante_id = :'riesgo'), 'f40', 'el que más pesa: faltas en 40 días');
 select is((select factores -> 0 ->> 'efecto' from riesgo_ev where estudiante_id = :'riesgo'), 'SUBE', '…y sube el riesgo');
-select is((select factores -> 1 ->> 'nombre' from riesgo_ev where estudiante_id = :'riesgo'), 'f20', 'segundo: faltas en 20 días');
+select is((select factores -> 1 ->> 'nombre' from riesgo_ev where estudiante_id = :'riesgo'), 'dias_ultima', 'segundo: días desde la última falta (0)');
 
 -- Puntuación nocturna (N-241) ------------------------------------------------------------------------------
 create function pg_temp.ejecutar() returns jsonb language sql as $$

@@ -27,7 +27,7 @@ El docente de curso y la familia no la ven.
 3. Abre la **ficha del estudiante** (su nombre es un enlace): ahí está el mismo riesgo con sus
    factores, junto a sus alertas y su calendario, para revisar antes de decidir algo.
 4. Despliega **Cómo se calcula y qué tan bien acierta** para ver el método (una regresión
-   logística con nueve características), los umbrales y las cifras de la evaluación comparadas
+   logística con ocho características), los umbrales y las cifras de la evaluación comparadas
    con la regla simple «faltó 2 o más en las últimas 4 semanas».
 
 ## Preguntas frecuentes

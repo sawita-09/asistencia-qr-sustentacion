@@ -24,10 +24,12 @@ no hay datos reales con los que entrenar nada, y el jurado lo sabe.
 1. **Qué se predice (D5):** la probabilidad de que un estudiante acumule **3 o más faltas sin
    justificar en sus próximos 20 días evaluables**. Se muestra como riesgo **alto** (≥ 0,4),
    **medio** (≥ 0,2) o **bajo**, con el porcentaje y los **3 factores** que más pesan.
-2. **Con qué (D6): regresión logística** sobre nueve características calculadas en días
-   evaluables del propio estudiante (faltas en sus últimos 10, 20 y 40 días, tendencia, racha,
-   tardanzas, días desde la última falta, faltas concentradas en un día de la semana y faltas del
-   resto de su aula). Cada característica tiene un peso que se puede mostrar; la suma da la
+2. **Con qué (D6): regresión logística** sobre ocho características calculadas en días
+   evaluables del propio estudiante (faltas en sus últimos 10, 20 y 40 días, racha, tardanzas,
+   días desde la última falta, faltas concentradas en un día de la semana y faltas del resto de
+   su aula). Se descartó una «tendencia» (faltas de los últimos 20 días menos las de los 20
+   anteriores) porque es exactamente `2·f20 − f40`, una combinación lineal de otras dos: el
+   modelo la aceptaba, pero sus pesos salían con signos imposibles de explicar. Cada característica tiene un peso que se puede mostrar; la suma da la
    probabilidad. Se compara **siempre** con la regla simple «faltó 2 o más en las últimas 4
    semanas»: si no la superara, se diría.
 3. **Dónde se entrena y dónde corre (D7):** se entrena **una vez en la PC** con
