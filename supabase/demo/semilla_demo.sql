@@ -7,12 +7,19 @@
 --
 -- Qué deja: 3 cuentas del personal y 1 de familia (vínculo aprobado), el año escolar activo con
 -- feriados y vacaciones, un horario real y una excepción de horario para el día de la demo,
--- 5 aulas (1.º A, 1.º B, 2.º A, 2.º B, 3.º A) con ~100 estudiantes y carnets, todos los días
--- lectivos cerrados hasta la víspera (asistencia creíble por estudiante), los meses anteriores
--- cerrados (salvo el último en 1.º A y 1.º B, para cerrarlo en la demo), justificaciones, una
--- regularización, una suspensión vigente, una salida temporal con retorno, una permanencia para el
--- día de la demo, una incidencia pendiente del docente y las alertas de asistencia ya calculadas
--- (patrones conocidos en 3.º A). Los ingresos van como QR del auxiliar; nada queda «de prueba».
+-- 5 aulas (1.º A, 1.º B, 2.º A, 2.º B, 3.º A) con 137 estudiantes y carnets, todos los días
+-- lectivos cerrados hasta la víspera, los meses anteriores cerrados (salvo el último en 1.º A y
+-- 1.º B, para cerrarlo en la demo), justificaciones, una regularización, una suspensión vigente,
+-- una salida temporal con retorno, una permanencia para el día de la demo, una incidencia
+-- pendiente del docente y las alertas de asistencia ya calculadas. Los ingresos van como QR del
+-- auxiliar; nada queda «de prueba».
+--
+-- La asistencia es SIMULADA (F18-B1): la genera backend/scripts/simulacion_asistencia.py con
+-- perfiles de estudiante (estable, falta los lunes, pareja que falta junta, empeora, abandona…)
+-- y entorno_demo.sh pone su fragmento SQL ANTES de este archivo. El fragmento deja las tablas
+-- temporales demo_parametros, demo_calendario, demo_aula y demo_plan (un registro por
+-- estudiante y día lectivo) y la VERDAD de cada estudiante en simulacion.verdad, para medir si
+-- los patrones se detectan. Sin ese fragmento la semilla falla al empezar.
 \set ON_ERROR_STOP on
 \set QUIET on
 -- Sin «begin … commit» global: cada bloque es su propia transacción y la historia confirma día
@@ -65,13 +72,14 @@ declare
   v_fecha date := coalesce(nullif(current_setting('demo.fecha'), '')::date, app.fecha_escolar());
   v_hora time := coalesce(nullif(current_setting('demo.hora'), '')::time, time '09:00');
   v_anio int := extract(year from v_fecha)::int;
-  v_anio_id uuid; v_inicio date; v_fin date; v_lunes date; r record;
+  v_anio_id uuid; v_inicio date; v_fin date;
 begin
-  v_inicio := make_date(v_anio, 3, 16);
-  v_fin := make_date(v_anio, 12, 18);
-  -- Una demo temprana en el año: que haya al menos dos meses y medio de historia.
-  if v_fecha < v_inicio + 75 then v_inicio := greatest(make_date(v_anio, 1, 5), v_fecha - 75); end if;
-  if v_fecha > v_fin then v_fin := make_date(v_anio, 12, 31); end if;
+  -- Inicio, fin y días no lectivos los fija el generador (un solo origen para el calendario).
+  select p.inicio, p.fin into v_inicio, v_fin from demo_parametros p where p.fecha = v_fecha;
+  if not found then
+    raise exception 'El fragmento simulado es de otra fecha (%, la demo es el %).',
+      (select fecha from demo_parametros), v_fecha;
+  end if;
   insert into app.anio_escolar (anio, inicio, fin, estado) values
     (v_anio - 2, make_date(v_anio - 2, 3, 11), make_date(v_anio - 2, 12, 13), 'CERRADO'),
     (v_anio - 1, make_date(v_anio - 1, 3, 10), make_date(v_anio - 1, 12, 12), 'CERRADO'),
@@ -83,33 +91,10 @@ begin
   perform set_config('demo.fecha', v_fecha::text, false);
   perform set_config('demo.hora', v_hora::text, false);
 
-  -- Feriados nacionales en día de semana dentro del año (Semana Santa solo en 2026: 2 y 3 de abril).
-  for r in
-    select * from (values
-      (make_date(v_anio, 4, 2), 'Jueves Santo'), (make_date(v_anio, 4, 3), 'Viernes Santo'),
-      (make_date(v_anio, 5, 1), 'Día del Trabajo'), (make_date(v_anio, 6, 29), 'San Pedro y San Pablo'),
-      (make_date(v_anio, 7, 28), 'Fiestas Patrias'), (make_date(v_anio, 7, 29), 'Fiestas Patrias'),
-      (make_date(v_anio, 8, 30), 'Santa Rosa de Lima'), (make_date(v_anio, 10, 8), 'Combate de Angamos'),
-      (make_date(v_anio, 11, 1), 'Día de Todos los Santos'), (make_date(v_anio, 12, 8), 'Inmaculada Concepción'),
-      (make_date(v_anio, 12, 9), 'Batalla de Ayacucho')
-    ) v(fecha, motivo)
-    where v.fecha between v_inicio and v_fin and extract(isodow from v.fecha) <= 5 and v.fecha <> v_fecha
-      and (v_anio = 2026 or extract(month from v.fecha) <> 4)
-  loop
-    insert into app.calendario_excepcion (anio_id, fecha, alcance, tipo, categoria, motivo, creada_por)
-    values (v_anio_id, r.fecha, 'INSTITUCION', 'NO_LECTIVO', 'FERIADO', r.motivo, v_admin);
-  end loop;
-  -- Vacaciones de medio año: dos semanas desde el último lunes de julio.
-  v_lunes := make_date(v_anio, 7, 27);
-  v_lunes := v_lunes - (extract(isodow from v_lunes)::int - 1);
-  for r in
-    select g::date as fecha from generate_series(v_lunes, v_lunes + 11, interval '1 day') g
-    where extract(isodow from g) <= 5 and g::date between v_inicio and v_fin and g::date <> v_fecha
-      and not exists (select 1 from app.calendario_excepcion c where c.fecha = g::date)
-  loop
-    insert into app.calendario_excepcion (anio_id, fecha, alcance, tipo, categoria, motivo, creada_por)
-    values (v_anio_id, r.fecha, 'INSTITUCION', 'NO_LECTIVO', 'VACACIONES', 'Vacaciones de medio año', v_admin);
-  end loop;
+  -- Feriados nacionales y vacaciones de medio año (del generador).
+  insert into app.calendario_excepcion (anio_id, fecha, alcance, tipo, categoria, motivo, creada_por)
+  select v_anio_id, c.fecha, 'INSTITUCION', 'NO_LECTIVO', c.categoria, c.motivo, v_admin
+    from demo_calendario c order by c.fecha;
   -- El día de la demo es lectivo aunque caiga en fin de semana.
   if extract(isodow from v_fecha) > 5 then
     insert into app.calendario_excepcion (anio_id, fecha, alcance, tipo, motivo, creada_por)
@@ -133,7 +118,7 @@ begin
           'Jornada de demostración del sistema', v_admin, (v_fecha::timestamp) at time zone 'America/Lima');
 
   insert into app.aula (anio_id, grado, seccion)
-  select v_anio_id, g, s from (values (1, 'A'), (1, 'B'), (2, 'A'), (2, 'B'), (3, 'A')) v(g, s);
+  select v_anio_id, a.grado, a.seccion from demo_aula a order by a.grado, a.seccion;
   -- La docente es tutora de 1.º A y dicta un curso en 2.º A.
   insert into app.asignacion_docente (cuenta_id, aula_id, tipo, vigencia, creada_por)
   select v_doc, x.id, case when x.grado = 1 then 'TUTORIA' else 'CURSO' end, daterange(v_inicio, v_fin + 1, '[)'), v_admin
@@ -142,7 +127,8 @@ end $$;
 
 -- 3. Estudiantes, documentos, asignaciones y carnets ----------------------------------------
 create temp table demo_est (
-  grado int, seccion text, idx int, aula_id uuid, estudiante_id uuid, asignacion_id uuid, credencial_id uuid, perfil int
+  grado int, seccion text, idx int, aula_id uuid, estudiante_id uuid, asignacion_id uuid, credencial_id uuid,
+  clave text primary key, perfil text
 );
 do $$
 declare
@@ -166,9 +152,9 @@ declare
 begin
   v_emision := ((v_inicio + 3)::timestamp + interval '10 hours') at time zone 'America/Lima';
   for r in
-    select x.id, x.grado, x.seccion,
-           case x.grado::text || x.seccion when '1A' then 22 when '1B' then 20 when '2A' then 21 when '2B' then 19 else 20 end as n
-      from app.aula x where x.anio_id = v_anio_id order by x.grado, x.seccion
+    select x.id, x.grado, x.seccion, a.n
+      from app.aula x join demo_aula a on (a.grado, a.seccion) = (x.grado, x.seccion)
+     where x.anio_id = v_anio_id order by x.grado, x.seccion
   loop
     k := k + 1;
     insert into app.lote_credencial (tipo, aula_id, cantidad, huella_lote, emitido_por, emitido_en)
@@ -200,7 +186,11 @@ begin
       insert into app.credencial (estudiante_id, token_hash, lote_id, emitida_por, emitida_en)
       values (v_est, encode(sha256(convert_to(v_token, 'UTF8')), 'hex'), v_lote, v_admin, v_emision)
       returning id into v_cred;
-      insert into demo_est values (r.grado, r.seccion, i, r.id, v_est, v_asig, v_cred, abs(hashtext(v_est::text)) % 100);
+      insert into demo_est
+      select r.grado, r.seccion, i, r.id, v_est, v_asig, v_cred, v.clave, v.perfil
+        from simulacion.verdad v where v.clave = r.grado || r.seccion || '-' || lpad(i::text, 2, '0');
+      if not found then raise exception 'Sin verdad simulada para %.º % n.º %', r.grado, r.seccion, i; end if;
+      update simulacion.verdad set estudiante_id = v_est where clave = r.grado || r.seccion || '-' || lpad(i::text, 2, '0');
     end loop;
   end loop;
   -- Una estudiante sin aula (lista «Estudiantes sin aula», RF-EST-10).
@@ -211,7 +201,9 @@ begin
 end $$;
 
 -- 4. Historia: ingresos por QR y cierres diarios hasta la víspera -------------------------
--- Día por día y con un commit por día (ver la nota del inicio).
+-- Día por día y con un commit por día (ver la nota del inicio). Lo que pasa cada día con cada
+-- estudiante viene del plan simulado: PUNTUAL y TARDANZA dejan su ingreso por QR; FALTA y
+-- FALTA_JUSTIFICADA no dejan ingreso y el cierre diario pone la falta (la justificación va en 5).
 do $$
 declare
   v_aux uuid := current_setting('demo.aux')::uuid;
@@ -230,41 +222,25 @@ begin
     raise notice 'Sin días lectivos antes de la fecha de la demo: sin historia de asistencia.';
     return;
   end if;
+  -- El plan debe cubrir exactamente estos días y a todos los estudiantes.
+  if (select array_agg(distinct fecha order by fecha) from demo_plan) is distinct from v_dias then
+    raise exception 'Los días del plan simulado no coinciden con los días lectivos de la semilla.';
+  end if;
+  if (select count(*) from demo_plan p join demo_est e on e.clave = p.clave) <> L * (select count(*) from demo_est) then
+    raise exception 'El plan simulado no tiene un registro por estudiante y día.';
+  end if;
   select id into v_hv from app.horario_version order by vigente_desde asc limit 1;
   select array_agg(id) into v_aulas from app.aula where anio_id = v_anio_id;
 
-  -- Clasificación determinista por estudiante y día: perfil < 12 → falta 9 % · 12 a 24 → tardanza
-  -- 23 % · resto → falta 2,5 % y tardanza 7 %. En 3.º A, tres patrones para las alertas: n.º 1
-  -- «sube» (4 faltas en sus últimos 10 días), n.º 2 «racha» (los 3 últimos) y n.º 3 «tardanzas»
-  -- (6 de los últimos 10); el resto de 3.º A asiste normal, para que la línea base del aula sea baja.
   for i in 1..L loop
     v_d := v_dias[i];
     perform pg_temp.como(v_aux);
-    with base as (
-      select e.*, abs(hashtext(e.estudiante_id::text || v_d::text)) % 1000 as h,
-             case when e.grado = 3 and e.seccion = 'A' and e.idx = 1 then 'SUBE'
-                  when e.grado = 3 and e.seccion = 'A' and e.idx = 2 then 'RACHA'
-                  when e.grado = 3 and e.seccion = 'A' and e.idx = 3 then 'TARDE' end as especial
-        from demo_est e
-    ), clasif as (
-      select b.*,
-             case when especial = 'SUBE' then (case when i in (L - 1, L - 3, L - 5, L - 8) then 'FALTA' else 'PUNTUAL' end)
-                  when especial = 'RACHA' then (case when i >= L - 2 then 'FALTA' else 'PUNTUAL' end)
-                  when especial = 'TARDE' then (case when i in (L, L - 1, L - 3, L - 4, L - 6, L - 8) then 'TARDANZA' else 'PUNTUAL' end)
-                  when h < (case when perfil < 12 then 90 else 25 end) then 'FALTA'
-                  when h < (case when perfil < 12 then 90 else 25 end) + (case when perfil between 12 and 24 then 220 else 70 end) then 'TARDANZA'
-                  else 'PUNTUAL' end as clasificacion
-        from base b
-    ), horas as (
-      select c.*, case c.clasificacion when 'PUNTUAL' then time '07:02' + make_interval(mins => c.h % 33)
-                                       else time '07:41' + make_interval(mins => c.h % 45) end as hora
-        from clasif c where c.clasificacion <> 'FALTA'
-    )
     insert into app.hecho_asistencia (estudiante_id, fecha, tipo, origen, hora_observada, registrada_en, clasificacion,
                                       actor_id, operation_id, credencial_id, asignacion_id, aula_id, horario_version_id)
-    select estudiante_id, v_d, 'INGRESO', 'QR', hora, ((v_d + hora)::timestamp) at time zone 'America/Lima', clasificacion,
-           v_aux, gen_random_uuid(), credencial_id, asignacion_id, aula_id, v_hv
-      from horas;
+    select e.estudiante_id, v_d, 'INGRESO', 'QR', p.hora, ((v_d + p.hora)::timestamp) at time zone 'America/Lima',
+           p.clasificacion, v_aux, gen_random_uuid(), e.credencial_id, e.asignacion_id, e.aula_id, v_hv
+      from demo_plan p join demo_est e on e.clave = p.clave
+     where p.fecha = v_d and p.clasificacion in ('PUNTUAL', 'TARDANZA');
     for r in select h.estudiante_id from app.hecho_asistencia h where h.tipo = 'INGRESO' and h.fecha = v_d loop
       perform app.recalcular_estado_diario(r.estudiante_id, v_d);
     end loop;
@@ -292,12 +268,32 @@ declare
 begin
   if v_ultimo is null then return; end if;
   perform pg_temp.como(v_aux);
+  -- Faltas justificadas del plan simulado: cada episodio de enfermedad (días lectivos seguidos)
+  -- y, para la terapia de los lunes, una constancia por mes.
+  for r in
+    with j as (
+      select e.estudiante_id, e.perfil, p.fecha, d.n - row_number() over (partition by e.estudiante_id order by p.fecha) as isla
+        from demo_plan p join demo_est e on e.clave = p.clave
+        join (select fecha, row_number() over (order by fecha) as n from (select distinct fecha from demo_plan) x) d on d.fecha = p.fecha
+       where p.clasificacion = 'FALTA_JUSTIFICADA'
+    )
+    select estudiante_id, perfil, array_agg(fecha order by fecha) as fechas, min(fecha) as desde
+      from j
+     group by estudiante_id, perfil, case when perfil = 'ENFERMEDAD' then isla::text else to_char(fecha, 'YYYY-MM') end
+     order by min(fecha)
+  loop
+    k := k + 1;
+    perform api.justificacion_registrar(gen_random_uuid(), r.estudiante_id, r.fechas, 'FALTA',
+      case when r.perfil = 'ENFERMEDAD' then 'Certificado médico N.º ' || lpad((300 + k)::text, 4, '0') || '-' || extract(year from r.desde)
+           else 'Constancia de terapia de lenguaje (' || to_char(r.desde, 'MM/YYYY') || ')' end);
+  end loop;
+  k := 0;
   v_ref := array['Certificado médico N.º 0457-2026', 'Oficio de la familia: viaje por salud', 'Constancia de atención de EsSalud'];
-  -- Tres estudiantes con dos faltas recientes justificadas (fuera de 3.º A).
+  -- Tres estudiantes «faltones ocasionales» con dos faltas recientes justificadas.
   for r in
     select ed.estudiante_id, (array_agg(ed.fecha order by ed.fecha desc))[1:2] as fechas
       from app.estado_diario ed join demo_est e on e.estudiante_id = ed.estudiante_id
-     where ed.clasificacion_final = 'FALTA' and ed.fecha >= v_fecha - 45 and not (e.grado = 3 and e.seccion = 'A')
+     where ed.clasificacion_final = 'FALTA' and ed.fecha >= v_fecha - 45 and e.perfil = 'FALTON_OCASIONAL'
      group by ed.estudiante_id having count(*) >= 2 order by max(ed.fecha) desc limit 3
   loop
     k := k + 1;
@@ -306,7 +302,7 @@ begin
   -- Una tardanza justificada (cita médica).
   select ed.estudiante_id, ed.fecha into r
     from app.estado_diario ed join demo_est e on e.estudiante_id = ed.estudiante_id
-   where ed.clasificacion_final = 'TARDANZA' and ed.fecha >= v_fecha - 30 and not (e.grado = 3 and e.seccion = 'A')
+   where ed.clasificacion_final = 'TARDANZA' and ed.fecha >= v_fecha - 30 and e.perfil = 'TARDON'
    order by ed.fecha desc limit 1;
   if found then
     perform api.justificacion_registrar(gen_random_uuid(), r.estudiante_id, array[r.fecha], 'TARDANZA', 'Constancia de cita médica (posta de salud)');
@@ -314,7 +310,7 @@ begin
   -- Una regularización: una falta que en realidad fue un ingreso no registrado.
   select ed.estudiante_id, ed.fecha into r
     from app.estado_diario ed join demo_est e on e.estudiante_id = ed.estudiante_id
-   where ed.clasificacion_final = 'FALTA' and ed.fecha between v_fecha - 25 and v_fecha - 12 and not (e.grado = 3 and e.seccion = 'A')
+   where ed.clasificacion_final = 'FALTA' and ed.fecha between v_fecha - 25 and v_fecha - 12 and e.perfil = 'FALTON_OCASIONAL'
    order by ed.fecha desc limit 1;
   if found then
     perform api.asistencia_regularizar(gen_random_uuid(), r.estudiante_id, r.fecha, 'PUNTUAL',
