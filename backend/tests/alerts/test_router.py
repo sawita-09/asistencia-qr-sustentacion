@@ -286,3 +286,38 @@ def test_permiso_denegado_se_propaga(cliente: TestClient, supabase: SupabaseFals
         json={"operation_id": OP, "activa": True, "motivo": "Se retoma"},
     )
     assert respuesta.status_code == 403
+
+
+def test_patrones_de_f18_se_filtran_y_el_detalle_trae_los_companeros(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    """F18 (§6.18): los tipos nuevos pasan el filtro y «faltan juntos» trae a los compañeros."""
+    supabase.respuestas["alertas_listar"] = {
+        "total": 0,
+        "abiertas": 0,
+        "limite": 50,
+        "desplazamiento": 0,
+        "filas": [],
+    }
+    for tipo in ("DIA_FALTAS", "DIA_TARDANZAS", "FALTAN_JUNTOS"):
+        respuesta = cliente.get(f"/api/v1/asistencia/alertas?tipo={tipo}", headers=CABECERAS)
+        assert respuesta.status_code == 200, tipo
+    companero = {
+        "id": "33333333-0000-0000-0000-000000000002",
+        "codigo": "EST-000008",
+        "apellidos": "Benites",
+        "nombres": "Luis",
+        "juntos": 6,
+    }
+    supabase.respuestas["alerta_detalle"] = {
+        **DETALLE,
+        "tipo": "FALTAN_JUNTOS",
+        "nivel": "MEDIA",
+        "cifras": {"pares_aula": 378, "companeros": [{"estudiante_id": companero["id"]}]},
+        "companeros": [companero],
+    }
+    respuesta = cliente.get(f"/api/v1/asistencia/alertas/{ALERTA}", headers=CABECERAS)
+    assert respuesta.status_code == 200
+    cuerpo = respuesta.json()
+    assert cuerpo["tipo"] == "FALTAN_JUNTOS"
+    assert cuerpo["companeros"] == [companero]

@@ -9,7 +9,16 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from app.modules.access.schemas import Motivo
 
-TipoAlerta = Literal["FALTAS", "TARDANZAS", "RACHA_FALTAS", "AULA_FALTAS"]
+# F18 (§6.18, solo demostración): DIA_FALTAS, DIA_TARDANZAS y FALTAN_JUNTOS son patrones.
+TipoAlerta = Literal[
+    "FALTAS",
+    "TARDANZAS",
+    "RACHA_FALTAS",
+    "AULA_FALTAS",
+    "DIA_FALTAS",
+    "DIA_TARDANZAS",
+    "FALTAN_JUNTOS",
+]
 EstadoAlerta = Literal["ABIERTA", "REVISADA", "DESCARTADA", "CADUCADA"]
 NivelAlerta = Literal["ALTA", "MEDIA"]
 MotivoCaducidad = Literal[
@@ -61,6 +70,16 @@ class AnioAlerta(BaseModel):
     estado: str
 
 
+class CompaneroAlerta(BaseModel):
+    """En «faltan juntos» (F18, N-235): el compañero y cuántas veces faltaron el mismo día."""
+
+    id: UUID
+    codigo: str
+    apellidos: str
+    nombres: str
+    juntos: int
+
+
 class Acciones(BaseModel):
     revisar: bool
     descartar: bool
@@ -88,6 +107,8 @@ class Alerta(BaseModel):
     # Las cifras completas solo vienen en el detalle; las acciones, según el actor.
     cifras: dict[str, Any] | None = None
     acciones: Acciones | None = None
+    # Solo en el detalle de «faltan juntos» (lo ven el administrador y el auxiliar).
+    companeros: list[CompaneroAlerta] | None = None
 
 
 class Bandeja(BaseModel):
