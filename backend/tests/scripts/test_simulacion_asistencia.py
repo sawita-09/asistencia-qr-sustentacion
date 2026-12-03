@@ -1,7 +1,9 @@
 """Generador de asistencia simulada (F18-B1): calendario, perfiles, verdad y fragmento SQL."""
 
 from collections import defaultdict
+from collections.abc import Callable
 from datetime import date
+from pathlib import Path
 
 import pytest
 
@@ -40,9 +42,19 @@ def _clave(sim: Simulacion, perfil: str, intensidad: str | None = None) -> list[
     ]
 
 
-def _tasa(rs: list[Registro], clasif: tuple[str, ...], cond=lambda r: True) -> float:
+def _tasa(
+    rs: list[Registro], clasif: tuple[str, ...], cond: Callable[[Registro], bool] = lambda r: True
+) -> float:
     elegidos = [r for r in rs if cond(r)]
     return sum(r.clasificacion in clasif for r in elegidos) / len(elegidos)
+
+
+def _cae_en(dia: int) -> Callable[[Registro], bool]:
+    return lambda r: r.fecha.isoweekday() == dia
+
+
+def _no_cae_en(dia: int) -> Callable[[Registro], bool]:
+    return lambda r: r.fecha.isoweekday() != dia
 
 
 def test_calendario_de_la_demo() -> None:
@@ -118,8 +130,8 @@ def test_falta_un_dia_fijo(sim: Simulacion) -> None:
         if e.perfil != "FALTA_DIA":
             continue
         dia = e.parametros["dia"]
-        en_dia = _tasa(por[e.clave], ("FALTA",), lambda r, d=dia: r.fecha.isoweekday() == d)
-        otros = _tasa(por[e.clave], ("FALTA",), lambda r, d=dia: r.fecha.isoweekday() != d)
+        en_dia = _tasa(por[e.clave], ("FALTA",), _cae_en(dia))
+        otros = _tasa(por[e.clave], ("FALTA",), _no_cae_en(dia))
         minimo = 0.35 if e.intensidad == "FUERTE" else 0.15
         assert en_dia > minimo and en_dia > 3 * otros, e.clave
         assert e.esperado == (f"P1_FALTAS_{'LUNES' if dia == 1 else 'VIERNES'}",)
@@ -130,8 +142,8 @@ def test_tarde_un_dia_fijo(sim: Simulacion) -> None:
     for clave in _clave(sim, "TARDE_DIA"):
         e = next(x for x in sim.estudiantes if x.clave == clave)
         dia = e.parametros["dia"]
-        en_dia = _tasa(por[clave], ("TARDANZA",), lambda r, d=dia: r.fecha.isoweekday() == d)
-        otros = _tasa(por[clave], ("TARDANZA",), lambda r, d=dia: r.fecha.isoweekday() != d)
+        en_dia = _tasa(por[clave], ("TARDANZA",), _cae_en(dia))
+        otros = _tasa(por[clave], ("TARDANZA",), _no_cae_en(dia))
         assert en_dia > 0.3 and en_dia > 3 * otros, clave
 
 
@@ -232,13 +244,13 @@ def test_poblacion_aleatoria_para_entrenar() -> None:
     por_clave = {e.clave: e for e in est}
     for e in est:
         if e.perfil == "PAREJA":
-            (otro,) = e.parametros["companeros"]  # type: ignore[misc]
+            (otro,) = e.parametros["companeros"]
             assert por_clave[otro].perfil == "PAREJA"
             assert por_clave[otro].parametros["grupo"] == e.parametros["grupo"]
     assert poblacion_aleatoria(7, aulas=10) == est
 
 
-def test_linea_de_ordenes(tmp_path, capsys) -> None:
+def test_linea_de_ordenes(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["demo", "--fecha", "2026-12-07", "--verdad", str(tmp_path / "v.json")]) == 0
     assert "copy demo_plan" in capsys.readouterr().out
     assert (tmp_path / "v.json").read_text(encoding="utf-8").startswith("[")

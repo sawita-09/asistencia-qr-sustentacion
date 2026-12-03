@@ -552,7 +552,7 @@ Parte del **análisis de asistencia** con IA (N-234): qué es **lo habitual** (p
 | RF-PAT-02 | **Faltan juntos (P3):** dos estudiantes de la misma aula que faltan sin justificar los mismos días: al menos 4 coincidencias, al menos la mitad de las faltas del que falta menos y una probabilidad de azar ≤ 0,02 ya corregida por todos los pares del aula (N-234, N-236). Tipo `FALTAN_JUNTOS`; lo ven **solo el administrador y el auxiliar** (N-235). |
 | RF-PAT-03 | **Datos y explicación:** los días evaluables de F14 (RF-ALE-02) de lunes a viernes, sin los días atípicos del aula, en los últimos 120 días evaluables de cada estudiante. Cada patrón dice las cifras («faltó 12 de 24 lunes; los demás días, 1 de cada 20») y cuántas veces pasaría por azar; las cifras guardadas no llevan nombres. Nivel **MEDIA** (N-236). Revisado o descartado, no vuelve a abrirse en 30 días; abierto, admite el doble del umbral antes de caducar (N-238). |
 | RF-PAT-04 | **Dónde se ven:** en la bandeja de alertas (filtro por tipo), su detalle, el bloque de alertas de la ficha y el **calendario de la ficha con los días del patrón marcados** (N-234). |
-| RF-PAT-05 | **Medición con datos simulados:** un generador reproducible de perfiles de estudiante guarda la verdad de cada uno; se informan aciertos, omitidos y falsas alarmas (N-237). |
+| RF-PAT-05 | **Medición con datos simulados:** un generador reproducible de perfiles de estudiante (`backend/scripts/simulacion_asistencia.py`, con sus pruebas en `backend/tests/scripts/`) guarda la verdad de cada uno; se informan aciertos, omitidos y falsas alarmas (N-237). La ejecución nocturna tiene un único punto de extensión, `app.analisis_extra`, para que F19 no copie `app.alertas_ejecutar`. |
 
 ## 7. Reglas temporales, clasificación y estados
 

@@ -20,7 +20,8 @@
 --             migraciones 20261123100100 y 20261123100200,
 --             la de app.alerta_visible de 20261123100200, quitar los tipos nuevos del
 --             check (antes, borrar sus alertas), `drop function` de las funciones
---             nuevas y `alter table … drop column` de los parámetros nuevos.
+--             nuevas y `alter table … drop column` de los parámetros nuevos. Para ampliar la
+--             ejecución nocturna, reemplazar solo app.analisis_extra.
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------
@@ -598,7 +599,87 @@ end;
 $$;
 
 -- -----------------------------------------------------------------------------
--- 10. Ejecución: la de F14 con el paso a2) de patrones antes de caducar.
+-- 9c. Paso de patrones de la ejecución nocturna (F18): día de la semana (P1) y faltan
+--     juntos (P3) para los estudiantes evaluados hoy, con el aula de su asignación
+--     vigente (como F14) y holgura para los abiertos (histéresis). Son regularidades,
+--     no urgencias: nivel MEDIA (N-236). Devuelve cuántas abrió y actualizó.
+-- -----------------------------------------------------------------------------
+create function app.patrones_ejecutar(
+  p_ejecucion_id uuid, p_instante timestamptz, p_anio_id uuid, p_hoy date,
+  p_conf app.alerta_configuracion, p_evaluados uuid[],
+  out nuevas integer, out actualizadas integer
+)
+language plpgsql
+set search_path = ''
+as $$
+declare
+  r record;
+  v_abiertos_f uuid[];
+  v_abiertos_t uuid[];
+  v_abiertos_j uuid[];
+  v_aula uuid;
+  v_resultado text;
+begin
+  nuevas := 0;
+  actualizadas := 0;
+  if not p_conf.patrones_activos then
+    return;
+  end if;
+  select coalesce(array_agg(a.estudiante_id) filter (where a.tipo = 'DIA_FALTAS'), '{}'),
+         coalesce(array_agg(a.estudiante_id) filter (where a.tipo = 'DIA_TARDANZAS'), '{}'),
+         coalesce(array_agg(a.estudiante_id) filter (where a.tipo = 'FALTAN_JUNTOS'), '{}')
+    into v_abiertos_f, v_abiertos_t, v_abiertos_j
+    from app.alerta_asistencia a
+   where a.estado = 'ABIERTA' and a.anio_id = p_anio_id;
+  for r in
+    select p.estudiante_id, p.tipo, p.desde, p.hasta, p.cifras
+      from app.patron_dia_semana(p_anio_id, p_hoy, p_conf, v_abiertos_f, v_abiertos_t) p
+    union all
+    select j.estudiante_id, 'FALTAN_JUNTOS'::text, j.desde, j.hasta, j.cifras
+      from app.patron_faltan_juntos(p_anio_id, p_hoy, p_conf, v_abiertos_j) j
+  loop
+    continue when not (r.estudiante_id = any (p_evaluados));
+    select s.aula_id into v_aula
+      from app.asignacion_estudiante s
+      join app.aula x on x.id = s.aula_id
+     where s.estudiante_id = r.estudiante_id and s.anio_id = p_anio_id and s.vigencia @> p_hoy
+       and x.estado = 'ACTIVA'
+     order by lower(s.vigencia) desc limit 1;
+    continue when v_aula is null;
+    v_resultado := app.alerta_registrar(p_ejecucion_id, p_instante, r.tipo, p_anio_id, v_aula, r.estudiante_id,
+      'MEDIA', r.desde, r.hasta, r.cifras,
+      coalesce(app.patron_explicacion(r.tipo, r.cifras), 'Patrón detectado; las cifras están en el detalle.'));
+    if v_resultado = 'NUEVA' then
+      nuevas := nuevas + 1;
+    elsif v_resultado = 'ACTUALIZADA' then
+      actualizadas := actualizadas + 1;
+    end if;
+  end loop;
+end;
+$$;
+comment on function app.patrones_ejecutar(uuid, timestamptz, uuid, date, app.alerta_configuracion, uuid[]) is
+  'Paso de patrones (F18) de la ejecución nocturna: abre o actualiza P1 y P3 de los estudiantes evaluados.';
+
+-- Punto de extensión de la ejecución nocturna: lo único que una fase posterior (F19,
+-- predicción) reemplaza con `create or replace`, sin copiar app.alertas_ejecutar.
+create function app.analisis_extra(
+  p_ejecucion_id uuid, p_instante timestamptz, p_anio_id uuid, p_hoy date,
+  p_conf app.alerta_configuracion, p_evaluados uuid[],
+  out nuevas integer, out actualizadas integer
+)
+language plpgsql
+set search_path = ''
+as $$
+begin
+  select p.nuevas, p.actualizadas into nuevas, actualizadas
+    from app.patrones_ejecutar(p_ejecucion_id, p_instante, p_anio_id, p_hoy, p_conf, p_evaluados) p;
+end;
+$$;
+comment on function app.analisis_extra(uuid, timestamptz, uuid, date, app.alerta_configuracion, uuid[]) is
+  'Punto de extensión de app.alertas_ejecutar: F18 patrones; F19 suma la puntuación del riesgo.';
+
+-- -----------------------------------------------------------------------------
+-- 10. Ejecución: la de F14 con el paso a2) (app.analisis_extra) antes de caducar.
 -- -----------------------------------------------------------------------------
 create or replace function app.alertas_ejecutar(p_instante timestamptz, p_origen text, p_actor_id uuid)
 returns jsonb
@@ -630,10 +711,8 @@ declare
   v_sd numeric;
   v_z numeric;
   v_dif numeric;
-  v_abiertos_f uuid[];
-  v_abiertos_t uuid[];
-  v_abiertos_j uuid[];
-  v_aula uuid;
+  v_extra_nuevas integer;
+  v_extra_actualizadas integer;
 begin
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('alertas|ejecucion', 7));
   select * into v_conf from app.alerta_configuracion;
@@ -886,42 +965,13 @@ begin
         end if;
       end loop;
 
-      -- a2) Patrones (F18, N-234): día de la semana (P1) y faltan juntos (P3). Van en esta misma
-      --     ejecución para que el paso c) no los caduque; solo para los estudiantes evaluados hoy
-      --     y con el aula de su asignación vigente (como F14). Los abiertos entran con holgura
-      --     (histéresis). Son regularidades, no urgencias: nivel MEDIA (N-236).
-      if v_conf.patrones_activos then
-        select coalesce(array_agg(a.estudiante_id) filter (where a.tipo = 'DIA_FALTAS'), '{}'),
-               coalesce(array_agg(a.estudiante_id) filter (where a.tipo = 'DIA_TARDANZAS'), '{}'),
-               coalesce(array_agg(a.estudiante_id) filter (where a.tipo = 'FALTAN_JUNTOS'), '{}')
-          into v_abiertos_f, v_abiertos_t, v_abiertos_j
-          from app.alerta_asistencia a
-         where a.estado = 'ABIERTA' and a.anio_id = v_anio.id;
-        for r in
-          select p.estudiante_id, p.tipo, p.desde, p.hasta, p.cifras
-            from app.patron_dia_semana(v_anio.id, v_hoy, v_conf, v_abiertos_f, v_abiertos_t) p
-          union all
-          select j.estudiante_id, 'FALTAN_JUNTOS'::text, j.desde, j.hasta, j.cifras
-            from app.patron_faltan_juntos(v_anio.id, v_hoy, v_conf, v_abiertos_j) j
-        loop
-          continue when not (r.estudiante_id = any (v_evaluados));
-          select s.aula_id into v_aula
-            from app.asignacion_estudiante s
-            join app.aula x on x.id = s.aula_id
-           where s.estudiante_id = r.estudiante_id and s.anio_id = v_anio.id and s.vigencia @> v_hoy
-             and x.estado = 'ACTIVA'
-           order by lower(s.vigencia) desc limit 1;
-          continue when v_aula is null;
-          v_resultado := app.alerta_registrar(v_ejecucion, p_instante, r.tipo, v_anio.id, v_aula, r.estudiante_id,
-            'MEDIA', r.desde, r.hasta, r.cifras,
-            coalesce(app.patron_explicacion(r.tipo, r.cifras), 'Patrón detectado; las cifras están en el detalle.'));
-          if v_resultado = 'NUEVA' then
-            v_nuevas := v_nuevas + 1;
-          elsif v_resultado = 'ACTUALIZADA' then
-            v_actualizadas := v_actualizadas + 1;
-          end if;
-        end loop;
-      end if;
+      -- a2) Análisis adicional (F18 patrones; F19 predicción): un solo punto de extensión,
+      --     app.analisis_extra, para no copiar esta función en cada fase. Va antes de c) para
+      --     que lo que abra o actualice no caduque en esta misma ejecución.
+      select x.nuevas, x.actualizadas into v_extra_nuevas, v_extra_actualizadas
+        from app.analisis_extra(v_ejecucion, p_instante, v_anio.id, v_hoy, v_conf, v_evaluados) x;
+      v_nuevas := v_nuevas + v_extra_nuevas;
+      v_actualizadas := v_actualizadas + v_extra_actualizadas;
 
       -- c) Caducar (N-206): lo evaluado que ya no se cumple, sin asignación, aula inhabilitada.
       update app.alerta_asistencia a
@@ -1002,4 +1052,8 @@ revoke all on function app.nombre_dia_semana(integer) from public, anon, authent
 revoke all on function app.patron_dia_semana(uuid, date, app.alerta_configuracion, uuid[], uuid[]) from public, anon, authenticated, service_role;
 revoke all on function app.patron_faltan_juntos(uuid, date, app.alerta_configuracion, uuid[]) from public, anon, authenticated, service_role;
 revoke all on function app.patron_decimal(numeric) from public, anon, authenticated, service_role;
+revoke all on function app.patrones_ejecutar(uuid, timestamptz, uuid, date, app.alerta_configuracion, uuid[])
+  from public, anon, authenticated, service_role;
+revoke all on function app.analisis_extra(uuid, timestamptz, uuid, date, app.alerta_configuracion, uuid[])
+  from public, anon, authenticated, service_role;
 revoke all on function app.patron_explicacion(text, jsonb) from public, anon, authenticated, service_role;

@@ -16,9 +16,10 @@ import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+# Ejecutable desde backend/ como script suelto o como módulo (`python -m scripts.medir_patrones`).
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from simulacion_asistencia import DIAS
+from scripts.simulacion_asistencia import DIAS
 
 Clave = tuple[str, str]
 

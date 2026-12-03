@@ -10,6 +10,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 \ir ../ayudantes/autenticacion.psql
+\ir ../ayudantes/alertas_datos.psql
 select plan(91);
 
 select pg_temp.crear_personal('admin@prueba.local', array['ADMIN']) as admin \gset
@@ -23,7 +24,6 @@ create table pg_temp.dias as
 select row_number() over (order by x.d) as n, x.d::date as fecha
   from (select d from generate_series(date '2025-11-27' - 120, date '2025-11-27', interval '1 day') d
          where extract(isodow from d) <= 5 order by d desc limit 60) x;
-create function pg_temp.d(p_n int) returns date language sql as $$ select fecha from pg_temp.dias where n = p_n; $$;
 select '2025-11-28 20:30:00-05'::timestamptz as instante \gset
 select is(pg_temp.d(60), date '2025-11-27', 'D60 es el 27-11-2025');
 select is(pg_temp.d(1), date '2025-09-05', 'D1 es el 05-09-2025');
@@ -34,52 +34,8 @@ insert into app.aula (id, anio_id, grado, seccion) values
   ('a0000000-0000-0000-0000-00000000003a', 'a0000000-0000-0000-0000-000000002025', 3, 'A'),
   ('a0000000-0000-0000-0000-00000000003b', 'a0000000-0000-0000-0000-000000002025', 3, 'B');
 
-create function pg_temp.estudiante(p_apellidos text, p_aula uuid, p_desde date) returns uuid language plpgsql as $$
-declare v_id uuid;
-begin
-  insert into app.estudiante (apellidos, nombres, fecha_nacimiento, creado_por)
-  values (p_apellidos, 'Prueba', '2011-05-01', (select id from app.cuenta where tipo = 'PERSONAL' limit 1)) returning id into v_id;
-  insert into app.asignacion_estudiante (estudiante_id, aula_id, anio_id, vigencia, origen, registrada_por)
-  values (v_id, p_aula, 'a0000000-0000-0000-0000-000000002025', daterange(p_desde, '2026-01-01'), 'REGISTRO',
-          (select id from app.cuenta where tipo = 'PERSONAL' limit 1));
-  return v_id;
-end; $$;
--- Cierra un día del aula: ingreso manual (puntual o tardanza) para quien no falta, cierre y recálculo.
-create function pg_temp.cerrar(p_aula uuid, p_fecha date, p_faltan uuid[], p_tarde uuid[]) returns void language plpgsql as $$
-declare r record; v_actor uuid := (select id from app.cuenta where tipo = 'PERSONAL' limit 1);
-begin
-  for r in select s.estudiante_id, s.id as asignacion_id from app.asignacion_estudiante s where s.aula_id = p_aula and s.vigencia @> p_fecha loop
-    if not (r.estudiante_id = any (p_faltan)) then
-      insert into app.hecho_asistencia (estudiante_id, fecha, tipo, origen, clasificacion, actor_id, operation_id, asignacion_id, aula_id)
-      values (r.estudiante_id, p_fecha, 'INGRESO', 'MANUAL', case when r.estudiante_id = any (p_tarde) then 'TARDANZA' else 'PUNTUAL' end,
-              v_actor, gen_random_uuid(), r.asignacion_id, p_aula);
-    end if;
-  end loop;
-  insert into app.cierre_diario (aula_id, fecha, modalidad, responsable_id) values (p_aula, p_fecha, 'MANUAL', v_actor);
-  for r in select s.estudiante_id from app.asignacion_estudiante s where s.aula_id = p_aula and s.vigencia @> p_fecha loop
-    perform app.recalcular_estado_diario(r.estudiante_id, p_fecha);
-  end loop;
-end; $$;
-create function pg_temp.justificar(p_estudiante uuid, p_fechas date[], p_alcance text) returns void language plpgsql as $$
-declare v_id uuid; f date;
-begin
-  insert into app.justificacion (estudiante_id, alcance, referencia, creada_por)
-  values (p_estudiante, p_alcance, 'Oficio de prueba', (select id from app.cuenta where tipo = 'PERSONAL' limit 1)) returning id into v_id;
-  foreach f in array p_fechas loop
-    insert into app.justificacion_fecha (justificacion_id, estudiante_id, fecha) values (v_id, p_estudiante, f);
-    perform app.recalcular_estado_diario(p_estudiante, f);
-  end loop;
-end; $$;
 create function pg_temp.ejecutar() returns jsonb language sql as $$
   select app.alertas_ejecutar('2025-11-28 20:30:00-05'::timestamptz, 'MANUAL', null); $$;
-create function pg_temp.alerta(p_tipo text, p_estudiante uuid, p_estado text default 'ABIERTA') returns app.alerta_asistencia language sql as $$
-  select * from app.alerta_asistencia where tipo = p_tipo and estudiante_id = p_estudiante and estado = p_estado
-   order by detectada_en desc limit 1; $$;
-create function pg_temp.alerta_aula(p_aula uuid, p_estado text default 'ABIERTA') returns app.alerta_asistencia language sql as $$
-  select * from app.alerta_asistencia where tipo = 'AULA_FALTAS' and aula_id = p_aula and estado = p_estado
-   order by detectada_en desc limit 1; $$;
-create function pg_temp.n_alertas(p_estudiante uuid, p_tipo text default null) returns int language sql as $$
-  select count(*)::int from app.alerta_asistencia where estudiante_id = p_estudiante and (p_tipo is null or tipo = p_tipo); $$;
 
 -- Estudiantes ---------------------------------------------------------------------------------------
 select pg_temp.estudiante('Estable', 'a0000000-0000-0000-0000-00000000003a', pg_temp.d(1)) as est \gset

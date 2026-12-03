@@ -101,16 +101,22 @@ e histéresis del doble del umbral (N-238); interruptor `patrones_activos`; solo
 viernes; explicación con `coalesce`; `colas_patrones.sql` sin tocar la configuración; archivos
 del simulador dentro de `$TRABAJO` y borrados al apagar; la ficha hace una sola petición de
 alertas y las marcas se refrescan al revisar; textos de pantalla, «Cómo se calcula», ayuda y
-parámetros en `alertas_estado`. Pendiente de la auditoría para antes de F19 (tanda 4): extraer el
-paso de patrones de `alertas_ejecutar`, tipar los parámetros del generador y pasar `scripts/`
-por mypy en la CI, ayudantes pgTAP compartidos. Para después del 07-12: `react-router` 8.5.1,
-`sqlerrm` solo al administrador en `alertas_estado`, acciones de GitHub por SHA.
+parámetros en `alertas_estado`. Tanda 4 (mantenibilidad para F19): el paso de patrones vive en
+`app.patrones_ejecutar` y `app.alertas_ejecutar` llama a un único punto de extensión,
+**`app.analisis_extra`**, que F19 reemplaza con `create or replace` sin copiar la ejecución;
+parámetros del generador tipados (`Parametros`, `Extra`, sin `type: ignore`) y `scripts/` por
+mypy en la CI; ayudantes pgTAP compartidos (`supabase/tests/ayudantes/alertas_datos.psql`) y
+aserciones por fragmentos; prueba de paridad de los tipos de alerta (check de la tabla frente al
+filtro de la bandeja); `CifrasPatron.tsx` aparte; RLS en las tablas de `simulacion`. Sin hacer:
+materializar `alerta_dias_evaluables` (se calcula 4 veces por ejecución; 4 s en la demo,
+tolerable de noche). Para después del 07-12: `react-router` 8.5.1, `sqlerrm` solo al
+administrador en `alertas_estado`, acciones de GitHub por SHA.
 
 **Ojo para la sustentación:** la semilla calcula las alertas con el reloj real, no con
 `FECHA_DEMO`: generar la demo **el mismo día o la víspera**, no antes.
 
 ## Pendiente
 
-- Tanda 4 de la auditoría (arriba) antes de F19.
+- F19 reemplaza solo `app.analisis_extra` para sumar la puntuación del riesgo a la ejecución nocturna.
 - Recortables si falta tiempo (plan §7): P2 feriados y puentes, P4 mapa de calor, Playwright.
 - F19 (predicción) en `fase-19/prediccion-riesgo`, desde esta rama.

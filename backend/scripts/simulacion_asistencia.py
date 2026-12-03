@@ -36,6 +36,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
+from typing import TypedDict
 from zoneinfo import ZoneInfo
 
 SEMILLA_DEMO = 20261207
@@ -163,6 +164,33 @@ PERFILES = {
 }
 
 
+class Parametros(TypedDict, total=False):
+    """Parámetros de un estudiante simulado (la verdad); cada perfil usa los suyos."""
+
+    p_falta: float
+    p_tarde: float
+    dia: int  # día ISO del patrón (1 = lunes)
+    p_dia: float
+    p_puente: float
+    grupo: str
+    companeros: list[str]
+    q_juntos: float
+    cambio_mes_dia: str  # «mm-dd»; el año lo pone el calendario
+    p_falta_despues: float
+    p_falta_antes: float
+    episodios: int
+    presente_ultimo_dia: bool
+
+
+class Extra(TypedDict, total=False):
+    """Lo que la composición de un aula fija de antemano para un perfil."""
+
+    dia: int
+    grupo: str
+    companeros: list[str]
+    presente_ultimo_dia: bool
+
+
 @dataclass(frozen=True)
 class Estudiante:
     grado: int
@@ -170,7 +198,7 @@ class Estudiante:
     idx: int
     perfil: str
     intensidad: str | None = None
-    parametros: dict[str, object] = field(default_factory=dict)
+    parametros: Parametros = field(default_factory=lambda: Parametros())
     esperado: tuple[str, ...] = ()
 
     @property
@@ -217,6 +245,12 @@ def _base(rng: random.Random, perfil: str) -> tuple[float, float]:
     return rng.uniform(0.005, 0.035), rng.uniform(0.02, 0.09)
 
 
+def _mes_dia(rng: random.Random, mes: int, dia: int, holgura: int) -> str:
+    """«mm-dd» al azar entre una fecha y `holgura` días después (el año lo pone el calendario)."""
+    # Un año no bisiesto cualquiera sirve solo para sumar días.
+    return (date(2026, mes, dia) + timedelta(days=rng.randint(0, holgura))).strftime("%m-%d")
+
+
 def _estudiante(
     semilla: int,
     grado: int,
@@ -224,78 +258,63 @@ def _estudiante(
     idx: int,
     perfil: str,
     intensidad: str | None,
-    **extra: object,
+    extra: Extra | None = None,
 ) -> Estudiante:
     """Arma un estudiante con sus parámetros al azar (reproducibles) y lo que se espera ver."""
+    extra = extra or Extra()
     rng = _rng(semilla, "perfil", grado, seccion, idx)
     p_falta, p_tarde = _base(rng, perfil)
-    par: dict[str, object] = {"p_falta": round(p_falta, 4), "p_tarde": round(p_tarde, 4)}
+    par = Parametros(p_falta=round(p_falta, 4), p_tarde=round(p_tarde, 4))
     esperado: list[str] = []
     fuerte = intensidad != "DEBIL"
     if perfil == "FALTA_DIA":
-        dia = int(extra.get("dia", 1))  # type: ignore[call-overload]
-        par |= {
-            "dia": dia,
-            "p_dia": round(rng.uniform(0.42, 0.55) if fuerte else rng.uniform(0.22, 0.28), 4),
-        }
-        esperado.append(f"P1_FALTAS_{DIAS[dia]}")
+        par["dia"] = extra.get("dia", 1)
+        par["p_dia"] = round(rng.uniform(0.42, 0.55) if fuerte else rng.uniform(0.22, 0.28), 4)
+        esperado.append(f"P1_FALTAS_{DIAS[par['dia']]}")
     elif perfil == "TARDE_DIA":
-        dia = int(extra.get("dia", 1))  # type: ignore[call-overload]
-        par |= {
-            "dia": dia,
-            "p_dia": round(rng.uniform(0.5, 0.65) if fuerte else rng.uniform(0.3, 0.38), 4),
-        }
-        esperado.append(f"P1_TARDANZAS_{DIAS[dia]}")
+        par["dia"] = extra.get("dia", 1)
+        par["p_dia"] = round(rng.uniform(0.5, 0.65) if fuerte else rng.uniform(0.3, 0.38), 4)
+        esperado.append(f"P1_TARDANZAS_{DIAS[par['dia']]}")
     elif perfil == "PUENTE":
-        par |= {"p_puente": round(rng.uniform(0.6, 0.75), 4)}
+        par["p_puente"] = round(rng.uniform(0.6, 0.75), 4)
         esperado.append("P2_PUENTES")
     elif perfil == "PAREJA":
-        par |= {
-            "grupo": str(extra["grupo"]),
-            "companeros": list(extra["companeros"]),  # type: ignore[call-overload]
-            "q_juntos": 0.09 if fuerte else 0.045,
-        }
+        par["grupo"] = extra["grupo"]
+        par["companeros"] = list(extra["companeros"])
+        par["q_juntos"] = 0.09 if fuerte else 0.045
         esperado.append("P3_JUNTOS")
     elif perfil == "EMPEORA":
-        dia_cambio = date(2026, 8, 24) + timedelta(days=rng.randint(0, 28))
-        par |= {
-            "cambio_mes_dia": dia_cambio.strftime("%m-%d"),
-            "p_falta_despues": round(rng.uniform(0.15, 0.22), 4),
-        }
+        par["cambio_mes_dia"] = _mes_dia(rng, 8, 24, 28)
+        par["p_falta_despues"] = round(rng.uniform(0.15, 0.22), 4)
         esperado.append("EMPEORA")
     elif perfil == "MEJORA":
-        dia_cambio = date(2026, 6, 15) + timedelta(days=rng.randint(0, 30))
-        par |= {
-            "cambio_mes_dia": dia_cambio.strftime("%m-%d"),
-            "p_falta_antes": round(rng.uniform(0.12, 0.16), 4),
-        }
+        par["cambio_mes_dia"] = _mes_dia(rng, 6, 15, 30)
+        par["p_falta_antes"] = round(rng.uniform(0.12, 0.16), 4)
         esperado.append("MEJORA")
     elif perfil == "ABANDONO":
-        dia_cambio = date(2026, 10, 15) + timedelta(days=rng.randint(0, 31))
-        par |= {"cambio_mes_dia": dia_cambio.strftime("%m-%d"), "p_falta_despues": 0.92}
+        par["cambio_mes_dia"] = _mes_dia(rng, 10, 15, 31)
+        par["p_falta_despues"] = 0.92
         esperado.append("ABANDONO")
     elif perfil == "ENFERMEDAD":
-        par |= {"episodios": rng.choice([1, 1, 2])}
+        par["episodios"] = rng.choice([1, 1, 2])
     elif perfil == "CITA_LUNES_JUSTIFICADA":
-        par |= {"dia": 1, "p_dia": round(rng.uniform(0.55, 0.7), 4)}
+        par["dia"] = 1
+        par["p_dia"] = round(rng.uniform(0.55, 0.7), 4)
     elif perfil == "F14_SUBE":
         esperado.append("F14_FALTAS")
     elif perfil == "F14_RACHA":
         esperado.append("F14_RACHA_FALTAS")
     elif perfil == "F14_TARDANZAS":
         esperado.append("F14_TARDANZAS")
-    for k, v in extra.items():
-        if k not in ("dia", "grupo", "companeros"):
-            par[k] = v
+    if extra.get("presente_ultimo_dia"):
+        par["presente_ultimo_dia"] = True
     return Estudiante(grado, seccion, idx, perfil, intensidad, par, tuple(esperado))
 
 
 # Composición de cada aula de la demostración: (perfil, intensidad, extra). Lo que falta para
 # completar el aula son estudiantes ESTABLE. Las posiciones se reparten al azar (con la semilla),
 # salvo las que el guion de la demo ya usa (ver PROTEGIDOS).
-COMPOSICION_DEMO: dict[
-    tuple[int, str], tuple[int, list[tuple[str, str | None, dict[str, object]]]]
-] = {
+COMPOSICION_DEMO: dict[tuple[int, str], tuple[int, list[tuple[str, str | None, Extra]]]] = {
     (1, "A"): (
         28,
         [
@@ -389,25 +408,25 @@ def poblacion_demo(semilla: int = SEMILLA_DEMO) -> list[Estudiante]:
         _rng(semilla, "posiciones", grado, seccion).shuffle(libres)
         if len(perfiles) > len(libres):
             raise ValueError(f"{grado}.º {seccion}: más perfiles que posiciones libres")
-        asignados: dict[int, tuple[str, str | None, dict[str, object]]] = {
-            i: (p, None, {}) for i, p in protegidos.items()
+        asignados: dict[int, tuple[str, str | None, Extra]] = {
+            i: (p, None, Extra()) for i, p in protegidos.items()
         }
         for posicion, definicion in zip(libres, perfiles, strict=False):
             asignados[posicion] = definicion
         grupos: dict[str, list[int]] = {}
         for i, (perfil, _, extra) in asignados.items():
             if perfil == "PAREJA":
-                grupos.setdefault(str(extra["grupo"]), []).append(i)
+                grupos.setdefault(extra["grupo"], []).append(i)
         for i in range(1, n + 1):
-            perfil, intensidad, extra = asignados.get(i, ("ESTABLE", None, {}))
-            extra = dict(extra)
+            perfil, intensidad, extra = asignados.get(i, ("ESTABLE", None, Extra()))
+            extra = Extra(**extra)
             if perfil == "PAREJA":
-                otros = [j for j in grupos[str(extra["grupo"])] if j != i]
+                otros = [j for j in grupos[extra["grupo"]] if j != i]
                 extra["companeros"] = [f"{grado}{seccion}-{j:02d}" for j in otros]
             if grado == 1 and seccion == "A" and i == 4:
                 # Tiene una salida temporal el último día lectivo: ese día asistió.
                 extra["presente_ultimo_dia"] = True
-            estudiantes.append(_estudiante(semilla, grado, seccion, i, perfil, intensidad, **extra))
+            estudiantes.append(_estudiante(semilla, grado, seccion, i, perfil, intensidad, extra))
     return estudiantes
 
 
@@ -449,7 +468,7 @@ def poblacion_aleatoria(semilla: int, aulas: int, por_aula: int = 28) -> list[Es
                 if perfil in ("FALTA_DIA", "TARDE_DIA", "PAREJA")
                 else None
             )
-            extra: dict[str, object] = {}
+            extra = Extra()
             if perfil in ("FALTA_DIA", "TARDE_DIA"):
                 extra["dia"] = rng.choice([1, 1, 5, 5, 3])
             if perfil == "PAREJA":
@@ -457,7 +476,7 @@ def poblacion_aleatoria(semilla: int, aulas: int, por_aula: int = 28) -> list[Es
                 extra["grupo"] = f"{grado}{seccion}-p{min(i, j) + 1}"
                 extra["companeros"] = [f"{grado}{seccion}-{j + 1:02d}"]
             estudiantes.append(
-                _estudiante(semilla, grado, seccion, i + 1, perfil, intensidad, **extra)
+                _estudiante(semilla, grado, seccion, i + 1, perfil, intensidad, extra)
             )
     return estudiantes
 
@@ -471,7 +490,7 @@ def _factor_estacion(d: date) -> float:
 
 
 def _cambio(est: Estudiante, anio: int) -> date:
-    mes, dia = str(est.parametros["cambio_mes_dia"]).split("-")
+    mes, dia = est.parametros["cambio_mes_dia"].split("-")
     return date(anio, int(mes), int(dia))
 
 
@@ -499,7 +518,7 @@ def _episodios_enfermedad(rng: random.Random, est: Estudiante, dias: Sequence[da
     utiles = len(dias) - 12
     if utiles <= 10:
         return fechas
-    for _ in range(int(est.parametros.get("episodios", 1))):  # type: ignore[call-overload]
+    for _ in range(est.parametros.get("episodios", 1)):
         largo = rng.randint(3, 7)
         inicio = rng.randint(0, utiles - largo)
         fechas.update(dias[inicio : inicio + largo])
@@ -525,9 +544,9 @@ def simular(estudiantes: Sequence[Estudiante], cal: Calendario, semilla: int) ->
     juntos: dict[str, set[date]] = {}
     for e in estudiantes:
         if e.perfil == "PAREJA":
-            grupo = str(e.parametros["grupo"])
+            grupo = e.parametros["grupo"]
             if grupo not in juntos:
-                q = float(e.parametros["q_juntos"])  # type: ignore[arg-type]
+                q = e.parametros["q_juntos"]
                 r = _rng(semilla, "juntos", grupo)
                 juntos[grupo] = {d for d in dias if r.random() < q}
 
@@ -535,8 +554,8 @@ def simular(estudiantes: Sequence[Estudiante], cal: Calendario, semilla: int) ->
     for e in estudiantes:
         rng = _rng(semilla, "dias", e.clave)
         par = e.parametros
-        p_falta0 = float(par["p_falta"])  # type: ignore[arg-type]
-        p_tarde0 = float(par["p_tarde"])  # type: ignore[arg-type]
+        p_falta0 = par["p_falta"]
+        p_tarde0 = par["p_tarde"]
         enfermo = (
             _episodios_enfermedad(_rng(semilla, "episodios", e.clave), e, dias)
             if e.perfil == "ENFERMEDAD"
@@ -549,13 +568,13 @@ def simular(estudiantes: Sequence[Estudiante], cal: Calendario, semilla: int) ->
             p_falta = p_falta0
             p_tarde = p_tarde0
             if e.perfil == "EMPEORA" and cambio and d >= cambio:
-                p_falta = float(par["p_falta_despues"])  # type: ignore[arg-type]
+                p_falta = par["p_falta_despues"]
                 p_tarde = min(0.5, p_tarde0 * 2)
             elif e.perfil == "MEJORA" and cambio and d < cambio:
-                p_falta = float(par["p_falta_antes"])  # type: ignore[arg-type]
+                p_falta = par["p_falta_antes"]
             elif e.perfil == "ABANDONO" and cambio:
                 if d >= cambio:
-                    p_falta = float(par["p_falta_despues"])  # type: ignore[arg-type]
+                    p_falta = par["p_falta_despues"]
                 elif d >= cambio - timedelta(days=28):
                     # Cuatro semanas antes empieza a faltar más (de su base a ~30 %).
                     avance = 1 - (cambio - d).days / 28
@@ -567,11 +586,11 @@ def simular(estudiantes: Sequence[Estudiante], cal: Calendario, semilla: int) ->
                 p_falta = max(p_falta, PROBABILIDAD_FALTA_PARO)
             p_tarde *= FACTOR_TARDANZA_DIA_SEMANA[dow]
             if e.perfil == "TARDE_DIA" and dow == par["dia"]:
-                p_tarde = float(par["p_dia"])  # type: ignore[arg-type]
+                p_tarde = par["p_dia"]
 
             clasificacion: str
-            p_dia = float(par.get("p_dia", 0))  # type: ignore[arg-type]
-            p_puente = float(par.get("p_puente", 0))  # type: ignore[arg-type]
+            p_dia = par.get("p_dia", 0.0)
+            p_puente = par.get("p_puente", 0.0)
             justificada = d in enfermo or (
                 e.perfil == "CITA_LUNES_JUSTIFICADA" and dow == par["dia"] and u_extra < p_dia
             )
@@ -716,6 +735,9 @@ def sql_demo(sim: Simulacion) -> str:
         ),
         "revoke all on all tables in schema simulacion"
         " from public, anon, authenticated, service_role;\n",
+        "alter table simulacion.verdad enable row level security;\n",
+        "alter table simulacion.dia_especial enable row level security;\n",
+        "alter table simulacion.generacion enable row level security;\n",
     ]
     return "".join(partes)
 
