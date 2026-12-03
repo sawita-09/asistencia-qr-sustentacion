@@ -26,7 +26,7 @@
 alter table app.alerta_configuracion
   add column patron_ventana_dias  integer not null default 120,
   add column patron_minimo_dias   integer not null default 6,
-  add column patron_umbral        numeric not null default 0.02,
+  add column patron_umbral        numeric not null default 0.01,
   add column juntos_minimo        integer not null default 4,
   add column juntos_proporcion    numeric not null default 0.5,
   add column juntos_umbral        numeric not null default 0.02,
@@ -40,7 +40,7 @@ comment on column app.alerta_configuracion.patron_ventana_dias is
 comment on column app.alerta_configuracion.patron_minimo_dias is
   'Patrones (N-236): mínimo de días evaluables de ese día de la semana (p. ej. 6 lunes).';
 comment on column app.alerta_configuracion.patron_umbral is
-  'Patrones (N-236): probabilidad máxima de que fuera azar, ya corregida por los 5 días de la semana.';
+  'Patrones (N-236): probabilidad máxima de que fuera azar, ya corregida por los 5 días de la semana. 0,01 calibrado con simulaciones.';
 comment on column app.alerta_configuracion.juntos_minimo is
   'Faltan juntos (N-236): mínimo de faltas en el mismo día.';
 comment on column app.alerta_configuracion.juntos_proporcion is

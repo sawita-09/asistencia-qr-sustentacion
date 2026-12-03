@@ -139,7 +139,7 @@ select pg_temp.justificar(:'lunesj', array(select pg_temp.d(n) from unnest(array
 
 -- Parámetros y tipos (N-236, N-234) ---------------------------------------------------------------------
 select is((select (patron_ventana_dias, patron_minimo_dias, patron_umbral, juntos_minimo, juntos_proporcion, juntos_umbral)::text
-             from app.alerta_configuracion), '(120,6,0.02,4,0.5,0.02)', 'parámetros de los patrones con sus valores iniciales');
+             from app.alerta_configuracion), '(120,6,0.01,4,0.5,0.02)', 'parámetros de los patrones con sus valores iniciales');
 select throws_ok($$update app.alerta_configuracion set juntos_proporcion = 0$$, '23514', null, 'la configuración rechaza valores inválidos');
 select lives_ok($$insert into app.alerta_asistencia (tipo, anio_id, aula_id, estudiante_id, nivel, desde, hasta, explicacion)
                   values ('DIA_TARDANZAS', 'a0000000-0000-0000-0000-000000002025', 'a0000000-0000-0000-0000-00000000003a',
