@@ -382,6 +382,8 @@ end $$;
 
 -- 8. Avisos leídos, alertas calculadas y limpieza de las sesiones fingidas --------------------
 update app.aviso_interno set leido_en = now() where leido_en is null;
+-- F19 (solo demostración): la predicción del riesgo está apagada por defecto; aquí se enciende.
+update app.alerta_configuracion set prediccion_activa = true;
 select app.alertas_cron();
 delete from app.sesion_actividad where session_id in (
   current_setting('demo.admin')::uuid, current_setting('demo.aux')::uuid, current_setting('demo.doc')::uuid);
