@@ -44,7 +44,7 @@ tarde un día fijo —fuerte o débil—, puente, pareja —fuerte o débil—, 
 enfermedad y terapia justificadas, y los tres patrones de F14 de 3.º A) y la historia día por
 día con efectos comunes (viernes, invierno, días difíciles del aula, dos paros de transporte).
 Guarda la **verdad** de cada estudiante en `simulacion.verdad` (base de la demo) y en
-`/tmp/asistencia-qr-demo.verdad.json`. `entorno_demo.sh` pone su fragmento SQL delante de
+`$TRABAJO/verdad_simulada.json` (se borra al apagar la pila). `entorno_demo.sh` pone su fragmento SQL delante de
 `semilla_demo.sql`. Tasas resultantes: 5,0 % de faltas y 6,4 % de tardanzas.
 
 ## Medición contra la verdad (B4)
@@ -92,9 +92,25 @@ detectarse en 120 días. «Faltan juntos» no dice por qué (hermanos, vecinos, 
 - Mutaciones detectadas: generador (perfil «falta un día fijo»); SQL (sin Bonferroni, contando
   el día atípico, el tutor viendo «faltan juntos»); frontend (filtro del tutor, marca del día).
 
+## Auditoría de la rama (03-12-2026)
+
+Tres revisiones en paralelo (seguridad, bugs, mantenibilidad) sobre los 8 commits. Corregido:
+la migración falla a propósito en una base con usuarios reales (protección contra un `db push`
+por descuido); el patrón lleva el aula de la asignación vigente; silencio con plazo de 30 días
+e histéresis del doble del umbral (N-238); interruptor `patrones_activos`; solo lunes a
+viernes; explicación con `coalesce`; `colas_patrones.sql` sin tocar la configuración; archivos
+del simulador dentro de `$TRABAJO` y borrados al apagar; la ficha hace una sola petición de
+alertas y las marcas se refrescan al revisar; textos de pantalla, «Cómo se calcula», ayuda y
+parámetros en `alertas_estado`. Pendiente de la auditoría para antes de F19 (tanda 4): extraer el
+paso de patrones de `alertas_ejecutar`, tipar los parámetros del generador y pasar `scripts/`
+por mypy en la CI, ayudantes pgTAP compartidos. Para después del 07-12: `react-router` 8.5.1,
+`sqlerrm` solo al administrador en `alertas_estado`, acciones de GitHub por SHA.
+
+**Ojo para la sustentación:** la semilla calcula las alertas con el reloj real, no con
+`FECHA_DEMO`: generar la demo **el mismo día o la víspera**, no antes.
+
 ## Pendiente
 
-- Capítulo de ayuda `alertas` (los tres tipos nuevos) y el subtítulo de la bandeja («se salen
-  de lo habitual» ya no describe los patrones).
+- Tanda 4 de la auditoría (arriba) antes de F19.
 - Recortables si falta tiempo (plan §7): P2 feriados y puentes, P4 mapa de calor, Playwright.
 - F19 (predicción) en `fase-19/prediccion-riesgo`, desde esta rama.

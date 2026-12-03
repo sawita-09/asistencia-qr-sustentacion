@@ -43,6 +43,10 @@ gratuita, una autoridad por regla, explicabilidad y **siempre decide una persona
      `max(f1, f2) / n`, exige que coincida al menos la mitad de las faltas del que falta menos y
      multiplica la cola por la cantidad de pares del aula (con 28 estudiantes, 378).
 5. **Nivel MEDIA siempre:** un patrón es una regularidad para conversar, no una urgencia.
+   Revisado o descartado, no vuelve a abrirse en 30 días (N-238): el silencio de N-206 por
+   periodo lo callaría el resto del año, porque el periodo de un patrón es toda su ventana.
+   Abierto, admite el doble del umbral antes de caducar (histéresis), para que un caso en el
+   borde no caduque y se reabra cada noche.
 6. **«Faltan juntos» solo para el administrador y el auxiliar** (D3, N-235): relaciona a
    estudiantes entre sí. El tutor ve los patrones de día de su aula, pero no este. Las cifras
    guardadas no llevan nombres; el detalle muestra a los compañeros al consultar.
