@@ -5,29 +5,40 @@ import { tieneAlgunRol, useCuenta } from '../../auth/contexto'
 import { Aviso } from '../../components/Aviso'
 import { Boton } from '../../components/Boton'
 import { Insignia } from '../../components/Insignia'
-import { useConsulta } from '../../hooks/useConsulta'
-import { servicioAlertas } from '../../services/alertas'
-import { ETIQUETA_NIVEL_ALERTA, ETIQUETA_TIPO_ALERTA, type Alerta } from '../../types/alertas'
+import {
+  ETIQUETA_NIVEL_ALERTA,
+  ETIQUETA_TIPO_ALERTA,
+  type Alerta,
+  type BandejaAlertas,
+} from '../../types/alertas'
 import { fechaLegible } from '../organizacion/formato'
 import { DialogoDescartarAlerta, DialogoRevisarAlerta } from './DialogosAlerta'
 import { TONO_NIVEL } from './reglas'
 
+/** La consulta de las alertas abiertas del estudiante (`useAlertasEstudiante`), compartida por la ficha. */
+export type ConsultaAlertas = {
+  datos: BandejaAlertas | null
+  error: string | null
+  recargar: () => void
+}
+
 /**
  * Alertas abiertas de un estudiante, en su ficha (N-205): se ven, se revisan y se
- * descartan ahí mismo. Sin alertas abiertas, la sección no aparece.
+ * descartan ahí mismo. Sin alertas abiertas, la sección no aparece. La consulta la hace la
+ * ficha (F18): así el calendario marca los días de los patrones con la misma petición.
  */
-export function AlertasDelEstudiante({ estudianteId }: { estudianteId: string }) {
+export function AlertasDelEstudiante({
+  estudianteId,
+  alertas,
+}: {
+  estudianteId: string
+  alertas: ConsultaAlertas
+}) {
   const actua = tieneAlgunRol(useCuenta().roles, ['ADMIN', 'AUXILIAR'])
   const [accion, setAccion] = useState<{ tipo: 'revisar' | 'descartar'; alerta: Alerta } | null>(
     null,
   )
   const [mensaje, setMensaje] = useState<string | null>(null)
-  const alertas = useConsulta(`alertas-estudiante:${estudianteId}`, (senal) =>
-    servicioAlertas.listar(
-      { estado: 'ABIERTA', estudiante_id: estudianteId, limite: 20, desplazamiento: 0 },
-      senal,
-    ),
-  )
   const filas = alertas.datos?.filas ?? []
   if (alertas.error) return <Aviso tipo="error">{alertas.error}</Aviso>
   if (filas.length === 0 && !mensaje) return null
@@ -47,8 +58,8 @@ export function AlertasDelEstudiante({ estudianteId }: { estudianteId: string })
         </Link>
       </div>
       <p className="text-sm text-texto-suave">
-        Patrones que se salen de lo habitual en el estudiante o en su aula. Son avisos para revisar:
-        no cambian la asistencia y la familia no los ve.
+        Lo que se sale de lo habitual en el estudiante o en su aula, y los patrones que se repiten.
+        Son avisos para revisar: no cambian la asistencia y la familia no los ve.
       </p>
       {mensaje ? <Aviso tipo="exito">{mensaje}</Aviso> : null}
       {filas.length === 0 ? (

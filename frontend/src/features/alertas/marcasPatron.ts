@@ -1,6 +1,6 @@
 import { useConsulta } from '../../hooks/useConsulta'
 import { servicioAlertas } from '../../services/alertas'
-import type { Alerta, CifrasDia, CifrasJuntos } from '../../types/alertas'
+import type { Alerta, BandejaAlertas, CifrasDia, CifrasJuntos } from '../../types/alertas'
 import { TIPOS_PATRON } from '../../types/alertas'
 
 /** Fecha (aaaa-mm-dd) → qué patrón la marca, para el calendario de la ficha (F18, RF-PAT-04). */
@@ -8,10 +8,13 @@ export type MarcasPatron = Record<string, string>
 
 function agregar(marcas: MarcasPatron, fecha: string, texto: string) {
   const previo = marcas[fecha]
-  if (!previo) marcas[fecha] = texto
-  else if (!previo.split('; ').includes(texto)) {
-    marcas[fecha] = `${previo}; ${texto.charAt(0).toLowerCase()}${texto.slice(1)}`
+  if (!previo) {
+    marcas[fecha] = texto
+    return
   }
+  // Los textos siguientes van en minúscula; se compara sin mayúsculas para no repetirlos.
+  const repetido = previo.split('; ').some((t) => t.toLowerCase() === texto.toLowerCase())
+  if (!repetido) marcas[fecha] = `${previo}; ${texto.charAt(0).toLowerCase()}${texto.slice(1)}`
 }
 
 /** Junta las fechas de los patrones (con sus cifras) y dice qué patrón marca cada una. */
@@ -38,17 +41,36 @@ export function marcasDePatrones(alertas: Alerta[]): MarcasPatron {
 }
 
 /**
- * Patrones abiertos del estudiante con sus cifras (el detalle de cada uno; suelen ser uno o
- * dos). El servidor decide qué ve cada rol: al tutor no le llega «faltan juntos».
+ * Alertas abiertas de un estudiante, para su ficha: las usan el bloque de alertas y las marcas
+ * del calendario con una sola petición. Con `activo` en falso (quien no ve alertas) no se llama
+ * a la API. El servidor decide qué ve cada rol: al tutor no le llega «faltan juntos».
  */
-export function useMarcasPatron(estudianteId: string, activo: boolean): MarcasPatron {
-  const consulta = useConsulta(`marcas-patron:${estudianteId}:${activo}`, async (senal) => {
-    if (!activo) return {}
-    const bandeja = await servicioAlertas.listar(
-      { estado: 'ABIERTA', estudiante_id: estudianteId, limite: 20, desplazamiento: 0 },
-      senal,
-    )
-    const patrones = bandeja.filas.filter((a) => TIPOS_PATRON.includes(a.tipo))
+export function useAlertasEstudiante(estudianteId: string, activo: boolean) {
+  return useConsulta(`alertas-estudiante:${estudianteId}:${activo}`, (senal) =>
+    activo
+      ? servicioAlertas.listar(
+          { estado: 'ABIERTA', estudiante_id: estudianteId, limite: 20, desplazamiento: 0 },
+          senal,
+        )
+      : Promise.resolve<BandejaAlertas>({
+          total: 0,
+          abiertas: 0,
+          limite: 20,
+          desplazamiento: 0,
+          filas: [],
+        }),
+  )
+}
+
+/**
+ * Marcas del calendario a partir de las alertas abiertas: pide el detalle (con cifras) de cada
+ * patrón, que suelen ser uno o dos. Se recalculan cuando cambian las alertas (p. ej. al revisar).
+ */
+export function useMarcasPatron(filas: Alerta[] | null | undefined): MarcasPatron {
+  const patrones = (filas ?? []).filter((a) => TIPOS_PATRON.includes(a.tipo))
+  const clave = patrones.map((a) => `${a.id}:${a.actualizaciones}`).join(',')
+  const consulta = useConsulta(`marcas-patron:${clave}`, async (senal) => {
+    if (patrones.length === 0) return {}
     const detalles = await Promise.all(patrones.map((a) => servicioAlertas.detalle(a.id, senal)))
     return marcasDePatrones(detalles)
   })

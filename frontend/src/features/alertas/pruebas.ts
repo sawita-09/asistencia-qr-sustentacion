@@ -50,6 +50,13 @@ export const ESTADO: EstadoAlertas = {
     aula_desviacion_minima: 2,
     aula_z: 2.5,
     aula_diferencia_puntos: 5,
+    patron_ventana_dias: 120,
+    patron_minimo_dias: 6,
+    patron_umbral: 0.01,
+    juntos_minimo: 4,
+    juntos_proporcion: 0.5,
+    juntos_umbral: 0.02,
+    patron_silencio_dias: 30,
   },
   ultima: {
     id: 'ej-1',

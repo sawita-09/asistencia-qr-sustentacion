@@ -42,7 +42,7 @@ import {
   DialogoTerminar,
 } from './DialogosFicha'
 import { AlertasDelEstudiante } from '../alertas/AlertasDelEstudiante'
-import { useMarcasPatron } from '../alertas/marcasPatron'
+import { useAlertasEstudiante, useMarcasPatron } from '../alertas/marcasPatron'
 import { SeccionApoderados } from '../apoderados/SeccionApoderados'
 import { CasosDelEstudiante } from '../correcciones/CasosDelEstudiante'
 import { PanelJustificaciones } from '../correcciones/PanelJustificaciones'
@@ -76,11 +76,13 @@ export function FichaEstudiantePage() {
   // Sube cuando cambia una suspensión o un caso, para refrescar el estado de arriba.
   const [version, setVersion] = useState(0)
   const estudiante = consulta.datos
-  // F18: días de sus patrones de asistencia marcados en el calendario (quien ve las alertas).
-  const veAlertas =
-    gestiona ||
-    (tutorias?.includes((estudiante?.aula ?? estudiante?.proxima_aula)?.id ?? '') ?? false)
-  const marcas = useMarcasPatron(id, veAlertas)
+  // La tutora de su aula, también antes del primer día: vale el aula próxima (N-215).
+  const tutoraDelAula =
+    tutorias?.includes((estudiante?.aula ?? estudiante?.proxima_aula)?.id ?? '') ?? false
+  // Alertas abiertas (quien las ve): el bloque de la ficha y, en F18, los días de sus patrones
+  // marcados en el calendario, con una sola petición.
+  const alertas = useAlertasEstudiante(id, gestiona || tutoraDelAula)
+  const marcas = useMarcasPatron(alertas.datos?.filas)
 
   function completado(exito: string, advertencias: Advertencia[] = []) {
     setAviso({ exito, advertencias })
@@ -110,10 +112,7 @@ export function FichaEstudiantePage() {
     null
 
   const vigente = estudiante.asignaciones?.find((a) => a.vigente) ?? null
-  // La tutora de su aula, también antes del primer día: vale el aula próxima (N-215).
-  const esSuTutora =
-    !gestiona &&
-    (tutorias?.includes((estudiante.aula ?? estudiante.proxima_aula)?.id ?? '') ?? false)
+  const esSuTutora = !gestiona && tutoraDelAula
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-5">
@@ -167,7 +166,7 @@ export function FichaEstudiantePage() {
           alCambiar={() => setVersion((v) => v + 1)}
         />
       ) : null}
-      {gestiona ? <AlertasDelEstudiante estudianteId={estudiante.id} /> : null}
+      {gestiona ? <AlertasDelEstudiante estudianteId={estudiante.id} alertas={alertas} /> : null}
 
       {vigente ? <AsistenciaEstudiante estudianteId={estudiante.id} asignacion={vigente} /> : null}
 

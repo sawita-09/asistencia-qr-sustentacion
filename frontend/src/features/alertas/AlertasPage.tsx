@@ -122,7 +122,7 @@ export function AlertasPage() {
             </Insignia>
           ) : null
         }
-        descripcion="Patrones de faltas y tardanzas que se salen de lo habitual en cada estudiante o en su aula."
+        descripcion="Lo que se sale de lo habitual en cada estudiante o en su aula, y los patrones que se repiten (un día de la semana, faltar juntos)."
       />
       <Aviso tipo="info">
         Son avisos para que una persona revise: no cambian la asistencia, no son una sanción y la
@@ -452,6 +452,18 @@ function ComoSeCalcula({ configuracion: c }: { configuracion: Record<string, num
           últimos {c.aula_ventana_reciente} días cerrados frente a la media y la desviación de los{' '}
           {c.aula_ventana_base} anteriores.
         </li>
+        {c.patron_ventana_dias ? (
+          <li>
+            Patrones (día de la semana y faltar juntos): sobre los últimos {c.patron_ventana_dias}{' '}
+            días evaluables, de lunes a viernes. Un día de la semana con al menos{' '}
+            {c.patron_minimo_dias} días y {c.minimo_eventos} faltas o tardanzas, el doble de lo
+            esperado y menos de 1 vez de cada {unaDeCada(c.patron_umbral)} por azar (ya contando que
+            se revisan los cinco días). Faltar juntos: al menos {c.juntos_minimo} veces el mismo día
+            y menos de 1 vez de cada {unaDeCada(c.juntos_umbral)} por azar (ya contando todos los
+            pares del aula). Revisado o descartado, un patrón no vuelve a abrirse en{' '}
+            {c.patron_silencio_dias} días.
+          </li>
+        ) : null}
         <li>
           Se evalúa cada noche y al tocar «Recalcular ahora». Una alerta abierta se actualiza con
           cada cálculo y caduca sola si el patrón deja de cumplirse (por ejemplo, al registrar una

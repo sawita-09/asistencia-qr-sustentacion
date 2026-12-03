@@ -207,7 +207,7 @@ function CifrasDiaSemana({ alerta }: { alerta: Alerta }) {
 function CifrasFaltanJuntos({ alerta }: { alerta: Alerta }) {
   const c = alerta.cifras as unknown as CifrasJuntos
   const nombres = new Map((alerta.companeros ?? []).map((o) => [o.id, o]))
-  const menor = Math.min(...c.companeros.map((o) => o.cola_ajustada))
+  const menor = c.companeros.length ? Math.min(...c.companeros.map((o) => o.cola_ajustada)) : null
   return (
     <div className="flex flex-col gap-2 text-sm">
       <ul aria-label="Compañeros con los que falta" className="flex flex-col gap-2">

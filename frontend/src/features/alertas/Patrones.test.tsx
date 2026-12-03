@@ -12,7 +12,7 @@ import { hoyIso } from '../organizacion/formato'
 import { ADMIN, renderizarAutenticado } from '../organizacion/pruebas'
 import { AlertasPage } from './AlertasPage'
 import { DetalleAlertaPage } from './DetalleAlertaPage'
-import { marcasDePatrones } from './marcasPatron'
+import { marcasDePatrones, useAlertasEstudiante, useMarcasPatron } from './marcasPatron'
 import { ALERTA, ESTADO } from './pruebas'
 
 // Datos ficticios.
@@ -207,5 +207,49 @@ describe('calendario con los días del patrón', () => {
         'Falta del patrón de los lunes',
       ),
     ).toBeInTheDocument()
+  })
+})
+
+describe('consultas de la ficha', () => {
+  function Sonda({ activo }: { activo: boolean }) {
+    const alertas = useAlertasEstudiante('e-1', activo)
+    const marcas = useMarcasPatron(alertas.datos?.filas)
+    return <pre data-testid="marcas">{JSON.stringify(marcas)}</pre>
+  }
+
+  test('quien no ve alertas no llama a la API; quien sí, pide el detalle solo de los patrones', async () => {
+    const listar = vi.spyOn(servicioAlertas, 'listar').mockResolvedValue({
+      total: 2,
+      abiertas: 2,
+      limite: 20,
+      desplazamiento: 0,
+      filas: [ALERTA, { ...DIA, cifras: null }],
+    })
+    const detalle = vi.spyOn(servicioAlertas, 'detalle').mockResolvedValue(DIA)
+    const { unmount } = render(<Sonda activo={false} />)
+    await screen.findByTestId('marcas')
+    expect(listar).not.toHaveBeenCalled()
+    unmount()
+    render(<Sonda activo />)
+    await vi.waitFor(() =>
+      expect(screen.getByTestId('marcas')).toHaveTextContent('Falta del patrón de los lunes'),
+    )
+    expect(listar).toHaveBeenCalledTimes(1)
+    expect(detalle).toHaveBeenCalledTimes(1)
+    expect(detalle).toHaveBeenCalledWith('al-dia', expect.anything())
+  })
+
+  test('si falla el detalle de un patrón, el calendario queda sin marcas y no rompe', async () => {
+    vi.spyOn(servicioAlertas, 'listar').mockResolvedValue({
+      total: 1,
+      abiertas: 1,
+      limite: 20,
+      desplazamiento: 0,
+      filas: [{ ...DIA, cifras: null }],
+    })
+    const detalle = vi.spyOn(servicioAlertas, 'detalle').mockRejectedValue(new Error('404'))
+    render(<Sonda activo />)
+    await vi.waitFor(() => expect(detalle).toHaveBeenCalled())
+    expect(screen.getByTestId('marcas')).toHaveTextContent('{}')
   })
 })

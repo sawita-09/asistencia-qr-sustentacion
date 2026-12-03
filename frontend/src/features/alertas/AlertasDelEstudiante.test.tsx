@@ -5,6 +5,13 @@ import { servicioAlertas } from '../../services/alertas'
 import { ADMIN, renderizarAutenticado } from '../organizacion/pruebas'
 import { ALERTA } from './pruebas'
 import { AlertasDelEstudiante } from './AlertasDelEstudiante'
+import { useAlertasEstudiante } from './marcasPatron'
+
+/** Como en la ficha: la consulta se hace fuera y se pasa al bloque. */
+function Bloque({ estudianteId }: { estudianteId: string }) {
+  const alertas = useAlertasEstudiante(estudianteId, true)
+  return <AlertasDelEstudiante estudianteId={estudianteId} alertas={alertas} />
+}
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -17,7 +24,7 @@ describe('AlertasDelEstudiante', () => {
       desplazamiento: 0,
       filas: [ALERTA],
     })
-    renderizarAutenticado(<AlertasDelEstudiante estudianteId="e-1" />, {
+    renderizarAutenticado(<Bloque estudianteId="e-1" />, {
       ...ADMIN,
       roles: ['AUXILIAR'],
     })
@@ -49,7 +56,7 @@ describe('AlertasDelEstudiante', () => {
       desplazamiento: 0,
       filas: [],
     })
-    const { container } = renderizarAutenticado(<AlertasDelEstudiante estudianteId="e-1" />)
+    const { container } = renderizarAutenticado(<Bloque estudianteId="e-1" />)
     await vi.waitFor(() => expect(servicioAlertas.listar).toHaveBeenCalled())
     expect(container).toBeEmptyDOMElement()
   })

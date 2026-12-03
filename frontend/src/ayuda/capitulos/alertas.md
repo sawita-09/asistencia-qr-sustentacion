@@ -3,7 +3,8 @@
 ## Para qué sirve
 
 El sistema compara cada noche la asistencia reciente de cada estudiante con **lo habitual en
-él** y con **lo habitual en su aula**, y abre una alerta cuando algo se sale de lo normal. Es un
+él** y con **lo habitual en su aula**, abre una alerta cuando algo se sale de lo normal y
+también cuando encuentra un **patrón** que se repite (un día de la semana, faltar juntos). Es un
 aviso para que **una persona revise**: no cambia la asistencia, no es una sanción y la familia
 **no** lo ve. Cada alerta explica con cifras por qué apareció.
 
@@ -35,6 +36,17 @@ las alertas (con motivo).
 - **Racha de faltas**: tres o más días evaluables seguidos sin asistir ni justificar.
 - **Caída del aula**: el aula faltó mucho más que de costumbre en sus últimos cinco días
   cerrados; muestra los días atípicos.
+
+Los tres siguientes son **patrones**: regularidades que se repiten durante el año, no cambios
+recientes. Son de nivel **Media** y sirven para conversar con el estudiante y su familia.
+
+- **Faltas en un día de la semana**: falta sin justificar mucho más un día fijo (por ejemplo,
+  los lunes) que los demás días y que el resto de su aula ese día. El detalle muestra las fechas
+  y el calendario de su ficha las marca con un punto.
+- **Tardanzas en un día de la semana**: lo mismo con las tardanzas, sobre los días que asistió.
+- **Faltan juntos**: dos estudiantes de la misma aula faltan sin justificar los mismos días
+  más veces de lo que daría el azar. Lo ven **solo el administrador y el auxiliar**; el detalle
+  muestra con quién. No dice por qué: pueden ser hermanos, vecinos o compañeros de viaje.
 
 ## Preguntas frecuentes
 
