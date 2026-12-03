@@ -1,6 +1,6 @@
 -- =============================================================================
 -- Patrones de asistencia (F18, B2): día de la semana (P1) y faltan juntos (P3)
--- Requisitos: RF-PAT-01 a 04 · Base Maestra §6.18 · N-234 a N-237 · ADR-19
+-- Requisitos: RF-PAT-01 a 05 · Base Maestra §6.18 · N-234 a N-238 · ADR-19
 -- Qué hace:   agrega a las alertas de F14 tres tipos de PATRÓN, calculados en la
 --             misma tarea de las 20:30 y con el mismo ciclo (abrir, actualizar,
 --             caducar, revisar, descartar, silencio y auditoría):
@@ -12,13 +12,34 @@
 --             que se hacen (5 días de la semana; todos los pares del aula). Los
 --             umbrales viven en app.alerta_configuracion (N-236). «Faltan juntos»
 --             solo lo ven el administrador y el auxiliar (N-235).
--- Solo demostración: esta rama no se fusiona ni se publica (N-237).
--- Reversión:  volver a las versiones de app.alertas_ejecutar, app.resumen_alerta y
---             api.alertas_listar de las migraciones 20261123100100 y 20261123100200,
+-- Solo demostración: esta rama no se fusiona ni se publica (N-237). La guarda del punto 0
+--             hace fallar la migración (y con ella todo `db push`) en cualquier base que ya
+--             tenga usuarios que no sean de las pilas locales.
+-- Reversión:  volver a las versiones de app.alertas_ejecutar, app.alerta_registrar,
+--             app.resumen_alerta, api.alertas_listar y api.alertas_estado de las
+--             migraciones 20261123100100 y 20261123100200,
 --             la de app.alerta_visible de 20261123100200, quitar los tipos nuevos del
 --             check (antes, borrar sus alertas), `drop function` de las funciones
 --             nuevas y `alter table … drop column` de los parámetros nuevos.
 -- =============================================================================
+
+-- -----------------------------------------------------------------------------
+-- 0. Guarda (N-237): esta migración es SOLO para la pila de demostración. Las pilas
+--    locales la aplican con auth.users vacío (los usuarios se crean después) y sus
+--    cuentas son @demo.local, @e2e.local o @prueba.local. En la nube hay usuarios
+--    reales: la migración falla y `db push` no aplica nada.
+-- -----------------------------------------------------------------------------
+do $$
+begin
+  if exists (
+    select 1 from auth.users u
+     where u.email is not null
+       and u.email not like '%@demo.local' and u.email not like '%@e2e.local' and u.email not like '%@prueba.local'
+  ) then
+    raise exception 'Migración 20261208100000 (patrones, F18): solo para la pila de demostración (N-237). '
+      'Esta base tiene usuarios reales; no se aplica.';
+  end if;
+end $$;
 
 -- -----------------------------------------------------------------------------
 -- 1. Parámetros (N-236): como F14, solo cambian por migración.
@@ -30,11 +51,13 @@ alter table app.alerta_configuracion
   add column juntos_minimo        integer not null default 4,
   add column juntos_proporcion    numeric not null default 0.5,
   add column juntos_umbral        numeric not null default 0.02,
+  add column patron_silencio_dias integer not null default 30,
+  add column patrones_activos     boolean not null default true,
   add constraint alerta_configuracion_patrones_validos check (
     patron_ventana_dias > 0 and patron_minimo_dias > 0
     and patron_umbral > 0 and patron_umbral < 1
     and juntos_minimo > 1 and juntos_proporcion > 0 and juntos_proporcion <= 1
-    and juntos_umbral > 0 and juntos_umbral < 1);
+    and juntos_umbral > 0 and juntos_umbral < 1 and patron_silencio_dias > 0);
 comment on column app.alerta_configuracion.patron_ventana_dias is
   'Patrones (N-236): últimos días evaluables de cada estudiante que se miran.';
 comment on column app.alerta_configuracion.patron_minimo_dias is
@@ -47,6 +70,10 @@ comment on column app.alerta_configuracion.juntos_proporcion is
   'Faltan juntos (N-236): parte mínima de las faltas del que falta menos que coincide con el otro.';
 comment on column app.alerta_configuracion.juntos_umbral is
   'Faltan juntos (N-236): probabilidad máxima de que fuera azar, ya corregida por todos los pares del aula.';
+comment on column app.alerta_configuracion.patron_silencio_dias is
+  'Patrones (N-238): días tras revisar o descartar un patrón en que no se vuelve a abrir aunque siga.';
+comment on column app.alerta_configuracion.patrones_activos is
+  'Patrones (N-236): interruptor propio de P1 y P3; apagado, la ejecución no los calcula ni los caduca.';
 
 -- -----------------------------------------------------------------------------
 -- 2. Tipos nuevos de alerta (N-234).
@@ -68,11 +95,11 @@ as $$
   select d.estudiante_id, d.aula_id, d.fecha, extract(isodow from d.fecha)::integer, d.clasificacion
     from (select e.*, row_number() over (partition by e.estudiante_id order by e.fecha desc) as rn
             from app.alerta_dias_evaluables(p_anio_id, p_hasta) e
-           where not e.atipico) d
+           where not e.atipico and extract(isodow from e.fecha) <= 5) d
    where d.rn <= p_conf.patron_ventana_dias;
 $$;
 comment on function app.patron_dias(uuid, date, app.alerta_configuracion) is
-  'Días evaluables que miran los patrones (F18, N-236): sin días atípicos y en la ventana de cada estudiante.';
+  'Días evaluables que miran los patrones (F18, N-236): de lunes a viernes, sin días atípicos y en la ventana de cada estudiante.';
 
 create function app.nombre_dia_semana(p_dia integer)
 returns text
@@ -82,6 +109,7 @@ set search_path = ''
 as $$
   select (array['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados', 'domingos'])[p_dia];
 $$;
+comment on function app.nombre_dia_semana(integer) is 'Nombre en plural del día ISO (1 = lunes).';
 
 -- -----------------------------------------------------------------------------
 -- 4. P1 · Día de la semana (N-234, N-236). Para cada estudiante, tipo y día:
@@ -93,8 +121,13 @@ $$;
 --    no se vuelve patrón de nadie). Cumple si n ≥ patron_minimo_dias, x ≥
 --    minimo_eventos, la tasa es al menos factor_minimo veces lo esperado y la cola
 --    binomial, multiplicada por 5 (Bonferroni: se miran los 5 días), es ≤ patron_umbral.
+--    Histéresis: a quien ya tiene abierto ese patrón (p_abiertos_*) se le admite hasta el
+--    doble del umbral, para que un caso en el borde no caduque y se reabra cada noche.
 -- -----------------------------------------------------------------------------
-create function app.patron_dia_semana(p_anio_id uuid, p_hasta date, p_conf app.alerta_configuracion)
+create function app.patron_dia_semana(
+  p_anio_id uuid, p_hasta date, p_conf app.alerta_configuracion,
+  p_abiertos_faltas uuid[] default '{}', p_abiertos_tardanzas uuid[] default '{}'
+)
 returns table (estudiante_id uuid, aula_id uuid, tipo text, desde date, hasta date, cifras jsonb)
 language sql
 stable
@@ -171,12 +204,19 @@ as $$
                 then app.binomial_cola(q.n::integer, q.x::integer, greatest(q.p_propia, q.p_aula)) else 1 end as cola
       from probabilidades q
   ),
-  cumplen as (
-    select e.*, least(1, 5 * e.cola) as cola_ajustada
+  ajustado as (
+    select e.*, least(1, 5 * e.cola) as cola_ajustada,
+           case when (e.tipo = 'DIA_FALTAS' and e.estudiante_id = any (p_abiertos_faltas))
+                  or (e.tipo = 'DIA_TARDANZAS' and e.estudiante_id = any (p_abiertos_tardanzas))
+                then 2 else 1 end as holgura
       from evaluado e
-     where e.n >= p_conf.patron_minimo_dias and e.x >= p_conf.minimo_eventos
-       and e.x::numeric / e.n >= p_conf.factor_minimo * e.p
-       and least(1, 5 * e.cola) <= p_conf.patron_umbral
+  ),
+  cumplen as (
+    select a.*
+      from ajustado a
+     where a.n >= p_conf.patron_minimo_dias and a.x >= p_conf.minimo_eventos
+       and a.x::numeric / a.n >= p_conf.factor_minimo * a.p
+       and a.cola_ajustada <= p_conf.patron_umbral * a.holgura
   )
   select c.estudiante_id, c.aula_id, c.tipo, min(c.desde), max(c.hasta),
          jsonb_build_object('dias', jsonb_agg(jsonb_build_object(
@@ -190,7 +230,7 @@ as $$
     from cumplen c
    group by c.estudiante_id, c.aula_id, c.tipo;
 $$;
-comment on function app.patron_dia_semana(uuid, date, app.alerta_configuracion) is
+comment on function app.patron_dia_semana(uuid, date, app.alerta_configuracion, uuid[], uuid[]) is
   'P1 (F18, N-234): faltas o tardanzas concentradas en un día de la semana, con sus cifras.';
 
 -- -----------------------------------------------------------------------------
@@ -200,9 +240,12 @@ comment on function app.patron_dia_semana(uuid, date, app.alerta_configuracion) 
 --    c sería como una binomial con min(f1, f2) intentos y probabilidad max(f1, f2)/n.
 --    Cumple si c ≥ juntos_minimo, c ≥ juntos_proporcion · min(f1, f2) y la cola,
 --    multiplicada por la cantidad de pares del aula (Bonferroni), es ≤ juntos_umbral.
---    Devuelve una fila por estudiante con todos sus compañeros de patrón.
+--    Devuelve una fila por estudiante con todos sus compañeros de patrón. Histéresis como
+--    en P1: a quien ya lo tiene abierto (p_abiertos) se le admite el doble del umbral.
 -- -----------------------------------------------------------------------------
-create function app.patron_faltan_juntos(p_anio_id uuid, p_hasta date, p_conf app.alerta_configuracion)
+create function app.patron_faltan_juntos(
+  p_anio_id uuid, p_hasta date, p_conf app.alerta_configuracion, p_abiertos uuid[] default '{}'
+)
 returns table (estudiante_id uuid, aula_id uuid, desde date, hasta date, cifras jsonb)
 language sql
 stable
@@ -257,7 +300,8 @@ as $$
     select e.*, least(1, e.cola * e.pares_aula) as cola_ajustada
       from evaluado e
      where e.c >= p_conf.juntos_proporcion * least(e.f1, e.f2)
-       and least(1, e.cola * e.pares_aula) <= p_conf.juntos_umbral
+       and least(1, e.cola * e.pares_aula)
+           <= p_conf.juntos_umbral * case when e.e1 = any (p_abiertos) then 2 else 1 end
   )
   select c.e1, c.aula_id, min(c.fechas[1]), max(c.fechas[cardinality(c.fechas)]),
          jsonb_build_object('pares_aula', max(c.pares_aula), 'companeros', jsonb_agg(jsonb_build_object(
@@ -267,7 +311,7 @@ as $$
     from cumplen c
    group by c.e1, c.aula_id;
 $$;
-comment on function app.patron_faltan_juntos(uuid, date, app.alerta_configuracion) is
+comment on function app.patron_faltan_juntos(uuid, date, app.alerta_configuracion, uuid[]) is
   'P3 (F18, N-234): estudiantes de la misma aula que faltan los mismos días más de lo que daría el azar.';
 
 -- -----------------------------------------------------------------------------
@@ -282,6 +326,7 @@ set search_path = ''
 as $$
   select replace(round(p_valor, 1)::text, '.', ',');
 $$;
+comment on function app.patron_decimal(numeric) is 'Número con una decimal y coma, para las explicaciones.';
 
 create function app.patron_explicacion(p_tipo text, p_cifras jsonb)
 returns text
@@ -323,10 +368,10 @@ begin
   elsif p_tipo = 'FALTAN_JUNTOS' then
     v_texto := 'Faltó ' || (v_c ->> 'juntos') || ' veces el mismo día que otro estudiante de su aula: '
       || (v_c ->> 'juntos') || ' de sus ' || (v_c ->> 'faltas_propias') || ' faltas sin justificar (el otro estudiante tuvo '
-      || (v_c ->> 'faltas_otro') || ') en ' || (v_c ->> 'dias') || ' días evaluables ('
-      || to_char((p_cifras -> 'companeros' -> 0 -> 'fechas' ->> 0)::date, 'DD/MM') || '–'
-      || to_char((p_cifras -> 'companeros' -> 0 -> 'fechas' ->> (jsonb_array_length(v_c -> 'fechas') - 1))::date, 'DD/MM')
-      || '). Si faltaran sin relación, coincidirían unas ' || app.patron_decimal((v_c ->> 'esperado')::numeric)
+      || (v_c ->> 'faltas_otro') || ') en ' || (v_c ->> 'dias') || ' días evaluables; coincidieron entre el '
+      || to_char((v_c -> 'fechas' ->> 0)::date, 'DD/MM') || ' y el '
+      || to_char((v_c -> 'fechas' ->> (jsonb_array_length(v_c -> 'fechas') - 1))::date, 'DD/MM')
+      || '. Si faltaran sin relación, coincidirían unas ' || app.patron_decimal((v_c ->> 'esperado')::numeric)
       || ' veces; tantas coincidencias pasarían por azar ' || app.alerta_frase_azar((v_c ->> 'cola_ajustada')::numeric)
       || ' (ya contando todos los pares del aula).';
     if jsonb_array_length(p_cifras -> 'companeros') > 1 then
@@ -340,6 +385,57 @@ end;
 $$;
 comment on function app.patron_explicacion(text, jsonb) is
   'Explicación en español de un patrón (F18) a partir de sus cifras. Sin nombres.';
+
+-- -----------------------------------------------------------------------------
+-- 6b. Abrir, actualizar o callar (N-206): la de F14 con el silencio por plazo de los
+--     patrones (N-238).
+-- -----------------------------------------------------------------------------
+create or replace function app.alerta_registrar(
+  p_ejecucion_id uuid, p_instante timestamptz, p_tipo text, p_anio_id uuid, p_aula_id uuid, p_estudiante_id uuid,
+  p_nivel text, p_desde date, p_hasta date, p_cifras jsonb, p_explicacion text
+)
+returns text
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_abierta app.alerta_asistencia;
+begin
+  select * into v_abierta from app.alerta_asistencia a
+   where a.tipo = p_tipo and a.estado = 'ABIERTA'
+     and ((p_estudiante_id is not null and a.estudiante_id = p_estudiante_id)
+          or (p_estudiante_id is null and a.estudiante_id is null and a.aula_id = p_aula_id))
+   for update;
+  if found then
+    update app.alerta_asistencia
+       set anio_id = p_anio_id, aula_id = p_aula_id, nivel = p_nivel, desde = p_desde, hasta = p_hasta,
+           cifras = p_cifras, explicacion = p_explicacion, actualizada_en = p_instante,
+           actualizaciones = actualizaciones + 1, ejecucion_id = p_ejecucion_id
+     where id = v_abierta.id;
+    return 'ACTUALIZADA';
+  end if;
+  -- Silencio: una revisada o descartada cuyo periodo se superpone con el nuevo. Para los
+  -- patrones (F18, N-238) el periodo abarca toda la ventana, así que el silencio dura un plazo
+  -- fijo desde el cierre: pasado, el patrón vuelve a abrirse si se mantiene.
+  if p_tipo in ('DIA_FALTAS', 'DIA_TARDANZAS', 'FALTAN_JUNTOS') then
+    if exists (select 1 from app.alerta_asistencia a, app.alerta_configuracion c
+                where a.tipo = p_tipo and a.estado in ('REVISADA', 'DESCARTADA') and a.estudiante_id = p_estudiante_id
+                  and a.cerrada_en >= p_instante - make_interval(days => c.patron_silencio_dias)) then
+      return 'SILENCIO';
+    end if;
+  elsif exists (select 1 from app.alerta_asistencia a
+              where a.tipo = p_tipo and a.estado in ('REVISADA', 'DESCARTADA') and a.hasta >= p_desde
+                and ((p_estudiante_id is not null and a.estudiante_id = p_estudiante_id)
+                     or (p_estudiante_id is null and a.estudiante_id is null and a.aula_id = p_aula_id))) then
+    return 'SILENCIO';
+  end if;
+  insert into app.alerta_asistencia (tipo, anio_id, aula_id, estudiante_id, estado, nivel, desde, hasta, cifras, explicacion,
+                                     detectada_en, actualizada_en, ejecucion_id)
+  values (p_tipo, p_anio_id, p_aula_id, p_estudiante_id, 'ABIERTA', p_nivel, p_desde, p_hasta, p_cifras, p_explicacion,
+          p_instante, p_instante, p_ejecucion_id);
+  return 'NUEVA';
+end;
+$$;
 
 -- -----------------------------------------------------------------------------
 -- 7. Quién ve (N-235): como F14, pero «faltan juntos» solo el administrador y el
@@ -459,6 +555,49 @@ end;
 $$;
 
 -- -----------------------------------------------------------------------------
+-- 9b. Estado del cálculo: expone también los parámetros de los patrones.
+-- -----------------------------------------------------------------------------
+create or replace function api.alertas_estado()
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor app.cuenta;
+begin
+  v_actor := app.exigir_personal(array['ADMIN', 'AUXILIAR', 'DOCENTE'], false);
+  perform app.alerta_ambito(v_actor);
+  return (
+    select jsonb_build_object(
+      'activa', c.activa,
+      'actualizada_en', c.actualizada_en,
+      'actualizada_por', app.nombre_cuenta(c.actualizada_por),
+      'configuracion', jsonb_build_object(
+        'ventana_reciente', c.ventana_reciente, 'ventana_reciente_minima', c.ventana_reciente_minima,
+        'ventana_base', c.ventana_base, 'minimo_base_propia', c.minimo_base_propia,
+        'minimo_base_aula_dias', c.minimo_base_aula_dias, 'pseudo_dias', c.pseudo_dias,
+        'probabilidad_minima', c.probabilidad_minima, 'umbral_probabilidad', c.umbral_probabilidad,
+        'umbral_probabilidad_alta', c.umbral_probabilidad_alta, 'minimo_eventos', c.minimo_eventos,
+        'eventos_nivel_alta', c.eventos_nivel_alta, 'factor_minimo', c.factor_minimo, 'racha_minima', c.racha_minima,
+        'vigencia_dias', c.vigencia_dias, 'aula_dia_atipico_pct', c.aula_dia_atipico_pct,
+        'aula_minimo_estudiantes', c.aula_minimo_estudiantes, 'aula_ventana_reciente', c.aula_ventana_reciente,
+        'aula_ventana_base', c.aula_ventana_base, 'aula_desviacion_minima', c.aula_desviacion_minima,
+        'aula_z', c.aula_z, 'aula_diferencia_puntos', c.aula_diferencia_puntos,
+        -- Patrones (F18, N-236 y N-238).
+        'patron_ventana_dias', c.patron_ventana_dias, 'patron_minimo_dias', c.patron_minimo_dias,
+        'patron_umbral', c.patron_umbral, 'juntos_minimo', c.juntos_minimo,
+        'juntos_proporcion', c.juntos_proporcion, 'juntos_umbral', c.juntos_umbral,
+        'patron_silencio_dias', c.patron_silencio_dias, 'patrones_activos', c.patrones_activos),
+      'ultima', (select app.resumen_alerta_ejecucion(e.id) from app.alerta_ejecucion e
+                  order by e.instante desc limit 1),
+      'ejecuciones', coalesce((select jsonb_agg(app.resumen_alerta_ejecucion(e.id) order by e.instante desc)
+                                 from (select id, instante from app.alerta_ejecucion order by instante desc limit 10) e), '[]'::jsonb))
+    from app.alerta_configuracion c);
+end;
+$$;
+
+-- -----------------------------------------------------------------------------
 -- 10. Ejecución: la de F14 con el paso a2) de patrones antes de caducar.
 -- -----------------------------------------------------------------------------
 create or replace function app.alertas_ejecutar(p_instante timestamptz, p_origen text, p_actor_id uuid)
@@ -491,6 +630,10 @@ declare
   v_sd numeric;
   v_z numeric;
   v_dif numeric;
+  v_abiertos_f uuid[];
+  v_abiertos_t uuid[];
+  v_abiertos_j uuid[];
+  v_aula uuid;
 begin
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('alertas|ejecucion', 7));
   select * into v_conf from app.alerta_configuracion;
@@ -744,31 +887,50 @@ begin
       end loop;
 
       -- a2) Patrones (F18, N-234): día de la semana (P1) y faltan juntos (P3). Van en esta misma
-      --     ejecución para que el paso c) no los caduque; solo para los estudiantes evaluados hoy.
-      --     Son regularidades, no urgencias: nivel MEDIA (N-236).
-      for r in
-        select p.estudiante_id, p.aula_id, p.tipo, p.desde, p.hasta, p.cifras
-          from app.patron_dia_semana(v_anio.id, v_hoy, v_conf) p
-        union all
-        select j.estudiante_id, j.aula_id, 'FALTAN_JUNTOS'::text, j.desde, j.hasta, j.cifras
-          from app.patron_faltan_juntos(v_anio.id, v_hoy, v_conf) j
-      loop
-        continue when not (r.estudiante_id = any (v_evaluados));
-        v_resultado := app.alerta_registrar(v_ejecucion, p_instante, r.tipo, v_anio.id, r.aula_id, r.estudiante_id,
-          'MEDIA', r.desde, r.hasta, r.cifras, app.patron_explicacion(r.tipo, r.cifras));
-        if v_resultado = 'NUEVA' then
-          v_nuevas := v_nuevas + 1;
-        elsif v_resultado = 'ACTUALIZADA' then
-          v_actualizadas := v_actualizadas + 1;
-        end if;
-      end loop;
+      --     ejecución para que el paso c) no los caduque; solo para los estudiantes evaluados hoy
+      --     y con el aula de su asignación vigente (como F14). Los abiertos entran con holgura
+      --     (histéresis). Son regularidades, no urgencias: nivel MEDIA (N-236).
+      if v_conf.patrones_activos then
+        select coalesce(array_agg(a.estudiante_id) filter (where a.tipo = 'DIA_FALTAS'), '{}'),
+               coalesce(array_agg(a.estudiante_id) filter (where a.tipo = 'DIA_TARDANZAS'), '{}'),
+               coalesce(array_agg(a.estudiante_id) filter (where a.tipo = 'FALTAN_JUNTOS'), '{}')
+          into v_abiertos_f, v_abiertos_t, v_abiertos_j
+          from app.alerta_asistencia a
+         where a.estado = 'ABIERTA' and a.anio_id = v_anio.id;
+        for r in
+          select p.estudiante_id, p.tipo, p.desde, p.hasta, p.cifras
+            from app.patron_dia_semana(v_anio.id, v_hoy, v_conf, v_abiertos_f, v_abiertos_t) p
+          union all
+          select j.estudiante_id, 'FALTAN_JUNTOS'::text, j.desde, j.hasta, j.cifras
+            from app.patron_faltan_juntos(v_anio.id, v_hoy, v_conf, v_abiertos_j) j
+        loop
+          continue when not (r.estudiante_id = any (v_evaluados));
+          select s.aula_id into v_aula
+            from app.asignacion_estudiante s
+            join app.aula x on x.id = s.aula_id
+           where s.estudiante_id = r.estudiante_id and s.anio_id = v_anio.id and s.vigencia @> v_hoy
+             and x.estado = 'ACTIVA'
+           order by lower(s.vigencia) desc limit 1;
+          continue when v_aula is null;
+          v_resultado := app.alerta_registrar(v_ejecucion, p_instante, r.tipo, v_anio.id, v_aula, r.estudiante_id,
+            'MEDIA', r.desde, r.hasta, r.cifras,
+            coalesce(app.patron_explicacion(r.tipo, r.cifras), 'Patrón detectado; las cifras están en el detalle.'));
+          if v_resultado = 'NUEVA' then
+            v_nuevas := v_nuevas + 1;
+          elsif v_resultado = 'ACTUALIZADA' then
+            v_actualizadas := v_actualizadas + 1;
+          end if;
+        end loop;
+      end if;
 
       -- c) Caducar (N-206): lo evaluado que ya no se cumple, sin asignación, aula inhabilitada.
       update app.alerta_asistencia a
          set estado = 'CADUCADA', cerrada_en = p_instante, motivo_caducidad = 'YA_NO_SE_CUMPLE'
        where a.estado = 'ABIERTA' and a.anio_id = v_anio.id and a.ejecucion_id is distinct from v_ejecucion
          and ((a.estudiante_id is not null and a.estudiante_id = any (v_evaluados))
-              or (a.estudiante_id is null and a.aula_id = any (v_aulas_evaluadas)));
+              or (a.estudiante_id is null and a.aula_id = any (v_aulas_evaluadas)))
+         -- Con los patrones apagados no se evaluaron: se dejan como están (F18, N-236).
+         and (v_conf.patrones_activos or a.tipo not in ('DIA_FALTAS', 'DIA_TARDANZAS', 'FALTAN_JUNTOS'));
       get diagnostics v_n = row_count;
       v_caducadas := v_caducadas + v_n;
       update app.alerta_asistencia a
@@ -837,7 +999,7 @@ $$;
 -- -----------------------------------------------------------------------------
 revoke all on function app.patron_dias(uuid, date, app.alerta_configuracion) from public, anon, authenticated, service_role;
 revoke all on function app.nombre_dia_semana(integer) from public, anon, authenticated, service_role;
-revoke all on function app.patron_dia_semana(uuid, date, app.alerta_configuracion) from public, anon, authenticated, service_role;
-revoke all on function app.patron_faltan_juntos(uuid, date, app.alerta_configuracion) from public, anon, authenticated, service_role;
+revoke all on function app.patron_dia_semana(uuid, date, app.alerta_configuracion, uuid[], uuid[]) from public, anon, authenticated, service_role;
+revoke all on function app.patron_faltan_juntos(uuid, date, app.alerta_configuracion, uuid[]) from public, anon, authenticated, service_role;
 revoke all on function app.patron_decimal(numeric) from public, anon, authenticated, service_role;
 revoke all on function app.patron_explicacion(text, jsonb) from public, anon, authenticated, service_role;

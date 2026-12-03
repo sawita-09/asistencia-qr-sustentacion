@@ -14,7 +14,8 @@
 # La asistencia de la historia es SIMULADA con perfiles de estudiante (F18-B1): la genera
 # backend/scripts/simulacion_asistencia.py (semilla fija, reproducible) y su fragmento SQL va
 # delante de semilla_demo.sql. La verdad de cada estudiante queda en la tabla simulacion.verdad
-# de esta base y en $TRABAJO.verdad.json. SEMILLA_SIMULACION cambia la semilla del generador.
+# de esta base y en $TRABAJO/verdad_simulada.json (se borra al apagar). SEMILLA_SIMULACION
+# cambia la semilla del generador.
 set -euo pipefail
 RAIZ="$(cd "$(dirname "$0")/../.." && pwd)"
 export NOMINA_PY="$RAIZ/supabase/demo/nomina_demo.py"
@@ -22,11 +23,16 @@ export DOMINIO_CORREO="${DOMINIO_CORREO:-demo.local}"
 export TRABAJO="${TRABAJO:-/tmp/asistencia-qr-demo}"
 # Una sola fecha para el generador y la semilla (la de Lima si no se indica).
 export FECHA_DEMO="${FECHA_DEMO:-$(TZ=America/Lima date +%F)}" HORA_DEMO="${HORA_DEMO:-}"
-if [[ "${1:-}" != "apagar" ]]; then
-  # Fuera de $TRABAJO: la pila la vacía al levantarse.
-  SEMILLA="${TRABAJO%/}.semilla.sql"
+SEMILLA="$TRABAJO/semilla_simulada.sql"
+VERDAD="$TRABAJO/verdad_simulada.json"
+if [[ "${1:-}" == "apagar" ]]; then
+  rm -f "$SEMILLA" "$VERDAD"
+else
+  # Datos ficticios, pero solo legibles por la usuaria y borrados al apagar (regla 3.1).
+  mkdir -p "$TRABAJO"
+  (umask 077; : > "$SEMILLA"; : > "$VERDAD")
   (cd "$RAIZ/backend" && uv run --quiet python scripts/simulacion_asistencia.py demo --fecha "$FECHA_DEMO" \
-    ${SEMILLA_SIMULACION:+--semilla "$SEMILLA_SIMULACION"} --verdad "${TRABAJO%/}.verdad.json") > "$SEMILLA"
+    ${SEMILLA_SIMULACION:+--semilla "$SEMILLA_SIMULACION"} --verdad "$VERDAD") > "$SEMILLA"
   cat "$RAIZ/supabase/demo/semilla_demo.sql" >> "$SEMILLA"
   export SEMILLA
 fi

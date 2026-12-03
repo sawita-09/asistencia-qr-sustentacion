@@ -13,15 +13,13 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import sys
 from pathlib import Path
 
-DIAS = {
-    "lunes": "LUNES",
-    "martes": "MARTES",
-    "miércoles": "MIERCOLES",
-    "jueves": "JUEVES",
-    "viernes": "VIERNES",
-}
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from simulacion_asistencia import DIAS
+
 Clave = tuple[str, str]
 
 
@@ -46,7 +44,7 @@ def detectados(filas: list[dict[str, str]], umbral: float) -> dict[str, set[Clav
             continue
         if f["patron"] == "P1":
             tipo, dia = f["que"].split(":")
-            resultado["P1"].add((f["clave"], f"P1_{tipo.removeprefix('DIA_')}_{DIAS[dia]}"))
+            resultado["P1"].add((f["clave"], f"P1_{tipo.removeprefix('DIA_')}_{DIAS[int(dia)]}"))
         else:
             a, b = sorted((f["clave"], f["que"]))
             resultado["P3"].add((a, b))

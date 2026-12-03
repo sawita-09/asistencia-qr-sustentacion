@@ -188,8 +188,9 @@ select is((select (e ->> 'cumple_propia') || '|' || (e ->> 'cumple') from app.al
 -- Primera ejecución --------------------------------------------------------------------------------------
 select (select count(*) from app.outbox) as outbox_antes \gset
 -- F18 (rama de demostración): estos datos también tienen patrones de día y de faltas juntas (p. ej.
--- Sube y Retirado faltan los mismos días). Aquí se apagan para probar solo F14; se prueban en la 85.
-update app.alerta_configuracion set patron_umbral = 1e-12, juntos_umbral = 1e-12;
+-- Sube y Retirado faltan los mismos días). Aquí se apagan con su interruptor para probar solo F14;
+-- los patrones se prueban en la 85.
+update app.alerta_configuracion set patrones_activos = false;
 select pg_temp.ejecutar() as r1 \gset
 select is((:'r1'::jsonb) ->> 'estado', 'HECHA', 'la ejecución termina');
 select is((:'r1'::jsonb) ->> 'estudiantes', '18', 'evaluó a los 18 estudiantes con asignación vigente');

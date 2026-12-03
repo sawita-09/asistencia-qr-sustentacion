@@ -16,7 +16,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 \ir ../ayudantes/autenticacion.psql
-select plan(53);
+select plan(63);
 
 select pg_temp.crear_personal('admin@prueba.local', array['ADMIN']) as admin \gset
 select pg_temp.crear_sesion(:'admin') as s_admin \gset
@@ -138,8 +138,9 @@ end $$;
 select pg_temp.justificar(:'lunesj', array(select pg_temp.d(n) from unnest(array[1, 11, 21, 31, 46, 56, 71, 86]) n));
 
 -- Parámetros y tipos (N-236, N-234) ---------------------------------------------------------------------
-select is((select (patron_ventana_dias, patron_minimo_dias, patron_umbral, juntos_minimo, juntos_proporcion, juntos_umbral)::text
-             from app.alerta_configuracion), '(120,6,0.01,4,0.5,0.02)', 'parámetros de los patrones con sus valores iniciales');
+select is((select (patron_ventana_dias, patron_minimo_dias, patron_umbral, juntos_minimo, juntos_proporcion, juntos_umbral,
+                   patron_silencio_dias, patrones_activos)::text
+             from app.alerta_configuracion), '(120,6,0.01,4,0.5,0.02,30,t)', 'parámetros de los patrones con sus valores iniciales');
 select throws_ok($$update app.alerta_configuracion set juntos_proporcion = 0$$, '23514', null, 'la configuración rechaza valores inválidos');
 select lives_ok($$insert into app.alerta_asistencia (tipo, anio_id, aula_id, estudiante_id, nivel, desde, hasta, explicacion)
                   values ('DIA_TARDANZAS', 'a0000000-0000-0000-0000-000000002025', 'a0000000-0000-0000-0000-00000000003a',
@@ -150,6 +151,12 @@ select throws_ok($$insert into app.alerta_asistencia (tipo, anio_id, aula_id, es
                            null, 'MEDIA', '2025-11-01', '2025-11-02', 'x')$$, '23514', null, 'un tipo desconocido no');
 
 -- Ejecución ---------------------------------------------------------------------------------------------
+-- Con el interruptor apagado (N-236) la ejecución corre, pero no calcula ningún patrón.
+update app.alerta_configuracion set patrones_activos = false;
+select pg_temp.ejecutar() as e0 \gset
+select is((select count(*)::int from app.alerta_asistencia where tipo in ('DIA_FALTAS', 'DIA_TARDANZAS', 'FALTAN_JUNTOS')), 0,
+  'con los patrones apagados no se calcula ninguno');
+update app.alerta_configuracion set patrones_activos = true;
 select pg_temp.ejecutar() as e1 \gset
 select is((:'e1'::jsonb) ->> 'estado', 'HECHA', 'la ejecución termina');
 
@@ -199,7 +206,7 @@ select is((pg_temp.alerta('FALTAN_JUNTOS', :'para')).cifras ->> 'pares_aula', '7
 select is((pg_temp.alerta('FALTAN_JUNTOS', :'para')).desde, pg_temp.d(4), 'desde la primera falta juntos');
 select is((pg_temp.alerta('FALTAN_JUNTOS', :'para')).hasta, pg_temp.d(73), 'hasta la última');
 select ok((pg_temp.alerta('FALTAN_JUNTOS', :'para')).explicacion like
-  'Faltó 6 veces el mismo día que otro estudiante de su aula: 6 de sus 7 faltas sin justificar (el otro estudiante tuvo 7) en 99 días evaluables (%). Si faltaran sin relación, coincidirían unas 0,5 veces;%',
+  'Faltó 6 veces el mismo día que otro estudiante de su aula: 6 de sus 7 faltas sin justificar (el otro estudiante tuvo 7) en 99 días evaluables; coincidieron entre el % y el %. Si faltaran sin relación, coincidirían unas 0,5 veces;%',
   'explicación sin nombres y con lo que daría el azar');
 select is((select count(*)::int from app.alerta_asistencia where tipo = 'FALTAN_JUNTOS'), 2, 'solo la pareja');
 
@@ -210,6 +217,46 @@ select is((pg_temp.alerta('DIA_FALTAS', :'lunes')).actualizaciones, 1, 'el patr�
 select is((select count(*)::int from app.alerta_asistencia where tipo in ('DIA_FALTAS', 'DIA_TARDANZAS', 'FALTAN_JUNTOS')
              and estado = 'CADUCADA'), 0, 'ningún patrón caducó');
 
+-- Histéresis: un patrón abierto admite hasta el doble del umbral antes de caducar ------------------------
+select ((pg_temp.alerta('DIA_FALTAS', :'viernes')).cifras -> 'dias' -> 0 ->> 'cola_ajustada')::numeric as cola_viernes \gset
+select ok(:cola_viernes > 0, 'la cola de Viernes es medible');
+update app.alerta_configuracion set patron_umbral = :cola_viernes * 0.7;
+select pg_temp.ejecutar() as e3 \gset
+select is((pg_temp.alerta('DIA_FALTAS', :'viernes')).estado, 'ABIERTA', 'con la cola entre el umbral y el doble, el patrón abierto sigue abierto');
+select is((pg_temp.alerta('DIA_FALTAS', :'viernes')).actualizaciones, 2, '…y se actualizó');
+update app.alerta_configuracion set patron_umbral = :cola_viernes * 0.4;
+select pg_temp.ejecutar() as e4 \gset
+select is((pg_temp.alerta('DIA_FALTAS', :'viernes', 'CADUCADA')).motivo_caducidad, 'YA_NO_SE_CUMPLE', 'por debajo de la mitad del umbral, caduca');
+update app.alerta_configuracion set patron_umbral = 0.01;
+select pg_temp.ejecutar() as e5 \gset
+select is((pg_temp.alerta('DIA_FALTAS', :'viernes')).estado, 'ABIERTA', 'una caducada no silencia: vuelve a abrirse');
+
+-- Silencio por plazo (N-238): revisado, no vuelve en 30 días; después sí, si se mantiene ------------------
+select (pg_temp.alerta('DIA_FALTAS', :'lunes')).id as lunes_id \gset
+select pg_temp.actuar_como(:'aux', :'s_aux');
+select api.alerta_revisar(gen_random_uuid(), :'lunes_id', 'Conversado con la familia');
+select pg_temp.actuar_como_postgres();
+-- La RPC cierra con el reloj real; la prueba evalúa en un instante fijo de 2025: se fecha el cierre
+-- respecto de ese instante (10 días antes, dentro del plazo; después, 31 días antes, fuera de él).
+update app.alerta_asistencia set cerrada_en = timestamptz '2025-11-28 20:30:00-05' - interval '10 days' where id = :'lunes_id';
+select pg_temp.ejecutar() as e6 \gset
+select is(pg_temp.n_patrones(:'lunes'), 1, 'revisado hace menos de 30 días: silencio, no se abre otro');
+update app.alerta_asistencia set cerrada_en = timestamptz '2025-11-28 20:30:00-05' - interval '31 days' where id = :'lunes_id';
+select pg_temp.ejecutar() as e7 \gset
+select is(pg_temp.n_patrones(:'lunes'), 2, 'pasado el plazo, el patrón que se mantiene vuelve a abrirse');
+select is((pg_temp.alerta('DIA_FALTAS', :'lunes')).estado, 'ABIERTA', '…como una alerta nueva');
+
+-- Cambio de sección (w33) con el último cierre todavía en 3.º A: el patrón lleva el aula vigente ----------
+insert into app.aula (id, anio_id, grado, seccion)
+values ('a0000000-0000-0000-0000-00000000003b', 'a0000000-0000-0000-0000-000000002025', 3, 'B');
+update app.asignacion_estudiante set vigencia = daterange('2025-07-01', '2025-11-28') where estudiante_id = :'viernes';
+insert into app.asignacion_estudiante (estudiante_id, aula_id, anio_id, vigencia, origen, registrada_por)
+values (:'viernes', 'a0000000-0000-0000-0000-00000000003b', 'a0000000-0000-0000-0000-000000002025',
+        daterange('2025-11-28', '2026-01-01'), 'REGISTRO', :'admin');
+select pg_temp.ejecutar() as e8 \gset
+select is((pg_temp.alerta('DIA_FALTAS', :'viernes')).aula_id, 'a0000000-0000-0000-0000-00000000003b'::uuid,
+  'el patrón pasa al aula de la asignación vigente, aunque el último día cerrado sea del aula anterior');
+
 -- Quién ve (N-235) ----------------------------------------------------------------------------------------
 select id as juntos_id from app.alerta_asistencia where tipo = 'FALTAN_JUNTOS' and estudiante_id = :'para' \gset
 select pg_temp.actuar_como(:'aux', :'s_aux');
@@ -219,7 +266,7 @@ select api.alerta_detalle(:'juntos_id') as det \gset
 select is((:'det'::jsonb) -> 'companeros' -> 0 ->> 'apellidos', 'ParB', 'el detalle muestra al compañero');
 select is((:'det'::jsonb) -> 'companeros' -> 0 ->> 'juntos', '6', 'con cuántas veces faltaron juntos');
 select pg_temp.actuar_como(:'tutor', :'s_tutor');
-select is(api.alertas_listar('ABIERTA', 'DIA_FALTAS') ->> 'total', '2', 'el tutor ve los patrones de día de su aula');
+select is(api.alertas_listar('ABIERTA', 'DIA_FALTAS') ->> 'total', '1', 'el tutor de 3.º A ve los patrones de día de su aula (Viernes ya está en 3.º B)');
 select is(api.alertas_listar('ABIERTA', 'FALTAN_JUNTOS') ->> 'total', '0', 'pero no «faltan juntos»');
 select throws_ok(format('select api.alerta_detalle(%L)', :'juntos_id'), 'PT404', null, 'ni su detalle (404)');
 
