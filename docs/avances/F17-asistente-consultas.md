@@ -90,6 +90,33 @@ pregunta nueva tomada como continuación, ficha abierta ignorada) detectadas. Pl
 corrió: `e2e/asistente.spec.ts` suponía que sin clave de Cloudflare solo hay botones; con el
 intérprete local por defecto, ahora responde.
 
+## Entrenamiento con frases con errores (04-12-2026, tarde)
+
+Pedido de la responsable: que responda casi todas las preguntas de ayuda y de registros, aunque
+vengan mal escritas. Se trabajó con bancos de frases **ficticias escritas aparte por agentes que no
+vieron el entrenamiento**, y cada examen se midió **en su primer intento** antes de ajustar nada.
+
+| Conjunto (frases) | Primer intento | Tras ajustar con él |
+|---|---|---|
+| Desarrollo de ayuda (206) | 75 % entiende · pantalla 58 % | 93 % · pantalla 88 % |
+| Desarrollo de registros (220) | 92 % completas | 98 % |
+| Examen final mezclado (200): datos 95 | **99 % entiende · 95 % completas** | — |
+| Examen final mezclado: ayuda 90 | **88 % entiende · pantalla 74 %** | 82/90 |
+| Examen de ayuda sin nombrar la pantalla (124) | **70 % ayuda · pantalla 52 %**; ~13 más reciben datos útiles (≈ 80 % útil) | no se ajustó |
+
+Conclusión: **los registros están resueltos**; la ayuda funciona cuando se nombra la pantalla o la
+tarea con palabras conocidas, pero falla en ~1 de 5 problemas contados con palabras propias («el QR
+sale borroso», «un papá vino a recoger a su hijo»). Es el límite de buscar por palabras. Caminos:
+las correcciones del administrador (el sistema aprende al instante, RF-ASE-15) y, si hace falta, un
+segundo clasificador entrenado frase → pantalla con frases generadas.
+
+Cambios generales (no frase por frase): «q/xq» escritos completos; dudas de uso («no me deja», «me
+sale», «se puede», «no prende», «me equivoqué»…); el buscador lee los pasos de cada capítulo;
+umbral menor cuando ya es ayuda; «marcó» ya no se corrige a marzo (ni «junto» a junio); «¿qué
+aula falta más?» compara aulas; «¿y quiénes son?» da la lista. Bancos en `tests/assistant/`
+(`frases_desarrollo_*.json`, `frases_examen_final.json`, `frases_examen_ayuda_2.json`); una prueba
+exige mínimos en los de desarrollo. 604 pytest.
+
 ## Apartado «Asistente IA» y aprendizaje por corrección (04-12-2026, misma rama)
 
 Decisión de la responsable (**N-242, ADR-21**): la frase filtrada se guarda **90 días** dentro del
