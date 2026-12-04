@@ -129,9 +129,26 @@ class IndiceNombres:
 
     def __init__(self, estudiantes: Iterable[EstudianteNombre]) -> None:
         self._por_palabra: dict[str, set[UUID]] = {}
+        self._palabras: dict[UUID, set[str]] = {}
         for estudiante in estudiantes:
-            for palabra in _palabras_de(estudiante):
+            palabras = _palabras_de(estudiante)
+            self._palabras[estudiante.id] = palabras
+            for palabra in palabras:
                 self._por_palabra.setdefault(palabra, set()).add(estudiante.id)
+
+    def junto_a(self, palabra: str, ids: set[UUID]) -> set[UUID]:
+        """Junto a un nombre ya reconocido, otra palabra con hasta 2 errores («Dekgadi Galvez»),
+        pero solo entre esos estudiantes: así no se confunde con palabras comunes."""
+        if len(palabra) < 5 or palabra in VOCABULARIO or palabra in _PARTICULAS:
+            return set()
+        return {
+            i
+            for i in ids
+            if any(
+                abs(len(w) - len(palabra)) <= 2 and _distancia(palabra, w, 2) <= 2
+                for w in self._palabras.get(i, ())
+            )
+        }
 
     def exactos(self, palabra: str) -> set[UUID]:
         """Estudiantes con ese nombre o apellido tal cual (aunque sea una palabra común)."""
@@ -178,6 +195,14 @@ def filtrar(
             tapadas[posicion] = ids
         elif palabra in VOCABULARIO and (ids := indice.exactos(palabra)):
             debiles[posicion] = ids
+    # Una palabra con más errores pegada a un nombre reconocido, si es de esos mismos estudiantes.
+    for posicion, palabra in enumerate(normales):
+        if posicion in tapadas:
+            continue
+        for vecina in _vecinas(posicion, normales):
+            if vecina in tapadas and (ids := indice.junto_a(palabra, tapadas[vecina])):
+                tapadas[posicion] = ids
+                break
     # Una palabra común se tapa solo pegada a un nombre del MISMO estudiante («Marco Huaman»;
     # no «Luis Mamani marco»), y cada palabra una sola vez por estudiante («Marco Huaman marco»).
     usadas: set[tuple[str, UUID]] = set()

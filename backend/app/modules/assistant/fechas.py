@@ -63,6 +63,8 @@ def resolver(
         return _dia(hoy, "hoy, ")
     if cuando == "ayer":
         return _dia(hoy - timedelta(days=1), "ayer, ")
+    if cuando == "anteayer":
+        return _dia(hoy - timedelta(days=2), "anteayer, ")
     if cuando == "manana":
         return _dia(hoy + timedelta(days=1), "mañana, ")
     if cuando == "esta_semana" and futuro:

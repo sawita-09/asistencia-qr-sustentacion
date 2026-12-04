@@ -222,6 +222,14 @@ def cuando(texto: str) -> str | None:
         return "semana_pasada"
     if re.search(r"\b(?:esta semana|en la semana|semana actual|de la semana)\b", t):
         return "esta_semana"
+    relativo = re.search(
+        r"\bmes (antes de|anterior a|previo a|despues de|siguiente a|posterior a)"
+        r"(?: (?:el|la))?(?: mes de)? ([a-zñ]+)",
+        t,
+    )
+    if relativo and (base := _mes_de(relativo.group(2))):
+        paso = -1 if relativo.group(1) in ("antes de", "anterior a", "previo a") else 1
+        return f"mes:{(base - 1 + paso) % 12 + 1}"
     if re.search(
         r"\b(?:mes pasado|mes anterior|ultimo mes|mes que paso|anterior mes|pasado mes)\b", t
     ):
@@ -239,8 +247,8 @@ def cuando(texto: str) -> str | None:
         return "este_anio"
     if re.search(r"\b(?:este mes|del mes|en el mes|mes actual|en lo que va del mes|mensual)\b", t):
         return "este_mes"
-    if re.search(r"\b(?:anteayer|antes de ayer|antier)\b", t):
-        return None  # sin símbolo propio: mejor preguntar que adivinar
+    if re.search(r"\b(?:anteayer|antes de ayer|antier|antiayer)\b", t):
+        return "anteayer"
     if re.search(r"\bayer\b", t):
         return "ayer"
     if re.search(r"\b(?:pasado manana|pasado mañana)\b", t):

@@ -83,6 +83,11 @@ def test_no_inventa_aula_ni_grado(frase: str) -> None:
         ("cuantos faltaron en 5A", None),
         ("a las 8:30", None),
         ("cuantos no asistieron ayer en todo el colegio", "ayer"),  # no es «todo el año»
+        ("y anteayer?", "anteayer"),
+        ("cuantos faltaron antier", "anteayer"),
+        ("cuantos faltaron el mes antes de noviembre?", "mes:10"),
+        ("el mes anterior a enero", "mes:12"),
+        ("el mes despues de octubre", "mes:11"),
         # Errores de tipeo en la palabra de fecha (pruebas de la responsable, 04-12-2026).
         ("cuantos asistieron ayes?", "ayer"),
         ("que estudiantes tuvieron mas falta el mes anteiror?", "mes_pasado"),
@@ -137,4 +142,25 @@ def test_tapar_aula_y_grado_para_el_clasificador() -> None:
     assert (
         extraer.tapar_aula_y_grado("faltas del 5to a y de tercero")
         == "faltas del xaula y de xgrado"
+    )
+
+
+def test_dekgadi_galvez_junto_a_un_apellido_reconocido() -> None:
+    """Dos errores en «Delgado» se aceptan solo pegados a «Galvez» y entre esos estudiantes."""
+    from uuid import uuid4
+
+    from app.modules.assistant.filtro import EstudianteNombre, IndiceNombres, filtrar
+
+    ian = EstudianteNombre(uuid4(), "Delgado Galvez", "Ian")
+    otros = [
+        EstudianteNombre(uuid4(), "Mamani Galvez", "Gabriel"),
+        EstudianteNombre(uuid4(), "Ramos Galvez", "Mia"),
+    ]
+    indice = IndiceNombres([ian, *otros])
+    filtrada = filtrar("Dekgadi Galvez tiene apoderado vinculado?", indice)
+    assert filtrada.texto == "[ESTUDIANTE] tiene apoderado vinculado?"
+    assert filtrada.candidatos == (ian.id,)
+    # Una palabra común junto al apellido no se toma por nombre.
+    assert (
+        filtrar("cuantas faltas tiene Galvez", indice).texto == "cuantas faltas tiene [ESTUDIANTE]"
     )

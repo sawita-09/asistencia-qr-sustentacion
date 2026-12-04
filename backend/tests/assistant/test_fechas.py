@@ -85,3 +85,13 @@ def test_en_el_calendario_la_semana_y_el_mes_van_hasta_el_final() -> None:
         date(2026, 12, 31),
         "diciembre de 2026",
     )
+
+
+def test_anteayer_son_dos_dias_antes() -> None:
+    from datetime import date
+
+    from app.modules.assistant.fechas import resolver
+
+    periodo = resolver("anteayer", date(2026, 12, 4))
+    assert (periodo.desde, periodo.hasta) == (date(2026, 12, 2), date(2026, 12, 2))
+    assert periodo.texto.startswith("anteayer")
