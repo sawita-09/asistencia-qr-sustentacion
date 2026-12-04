@@ -117,6 +117,26 @@ aula falta más?» compara aulas; «¿y quiénes son?» da la lista. Bancos en `
 (`frases_desarrollo_*.json`, `frases_examen_final.json`, `frases_examen_ayuda_2.json`); una prueba
 exige mínimos en los de desarrollo. 604 pytest.
 
+## Modelo de pantallas y escritura muy sucia (04-12-2026, tarde)
+
+- **Modelo «frase → pantalla»** (`pantallas_modelo.json`, `scripts/entrenar_pantallas.py`):
+  regresión logística entrenada con el contenido de los capítulos y las preguntas de ayuda
+  ficticias ya etiquetadas. Elige la pantalla aunque la frase no la nombre y ayuda a reconocer
+  dudas de uso.
+- El modelo de intenciones aprende también de las 825 frases de práctica etiquetadas
+  (`--con-etiquetadas`) y con escritura más sucia (x, d, kienes, kiero, xfa, porque, 1 a 3 errores,
+  palabras pegadas).
+- Salidas, casos en revisión, cierres del día y horario responden **con datos** (respetando el
+  rol: al docente se le dice quién lo ve, sin consultar).
+
+| Examen reservado (primer intento) | Antes | Ahora |
+|---|---|---|
+| Ayuda sin nombrar la pantalla (124) | 68 % ayuda · 52 % pantalla | **91 % · 72 %** |
+| Escritura muy sucia, ayuda (75) | — | **97 % · 83 %** |
+| Escritura muy sucia, registros (75) | — | **92 %** |
+
+Los bancos de práctica ahora salen casi al 100 %, pero el modelo aprendió de ellos: no cuentan.
+
 ## Apartado «Asistente IA» y aprendizaje por corrección (04-12-2026, misma rama)
 
 Decisión de la responsable (**N-242, ADR-21**): la frase filtrada se guarda **90 días** dentro del
