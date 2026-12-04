@@ -33,13 +33,23 @@ sus aulas. Si preguntas algo que tu rol no permite, el asistente te lo dice.
 
 - **El asistente no cambia nada.** No justifica, no corrige ni cierra: te lleva a la pantalla y
   lo haces tú, como siempre (queda en la auditoría con tu nombre).
-- **Tu pregunta no se guarda en el sistema.** Se registra solo el tipo de pregunta (por ejemplo,
-  «faltas de hoy en 5.º A»), para tus preguntas frecuentes. La conversación queda solo en esta
-  pestaña del navegador mientras trabajas y **se borra al cerrar sesión** o la pestaña; con el
-  botón de **Nueva conversación** la empiezas de cero.
-- **Los nombres no salen del sistema.** El asistente usa un servicio de inteligencia artificial
-  que solo recibe la pregunta, con los nombres de los estudiantes ya reemplazados. **No escribas
-  DNI, teléfonos ni otros datos personales.**
+- **Tu pregunta se guarda 90 días para mejorar el asistente**, con el nombre del estudiante
+  tapado, y **solo la ve la administración**: así puede corregir lo que el asistente entendió
+  mal. Después de 90 días se borra sola. La conversación en pantalla queda solo en esta pestaña
+  y **se borra al cerrar sesión** o la pestaña; con **Nueva conversación** la empiezas de cero.
+- **Nada sale del sistema.** El asistente usa un modelo propio, entrenado por el proyecto, que
+  funciona dentro del servidor. **No escribas DNI, teléfonos ni otros datos personales**: si los
+  escribes, la pregunta se registra sin la frase.
+- **Preguntas recomendadas:** además de las tuyas, verás las que más hacen las personas de tu
+  mismo perfil (auxiliares, tutores, docentes o administración).
 - Antes del cierre del día, quien no marcó figura **sin registro**: todavía no cuenta como falta.
 - No responde sobre notas, conducta ni causas de las faltas: esos datos no están en el sistema.
-- Si el servicio no responde, puedes seguir usando las preguntas frecuentes o abrir la pantalla.
+- Si el asistente no entiende, puedes usar las preguntas frecuentes o abrir la pantalla.
+
+## Para la administración: «Asistente IA»
+
+En **Reportes → Asistente IA** la administración ve las preguntas de los últimos 90 días, con
+quién y qué perfil la hizo, qué entendió el asistente y si le sirvió. En **Debió entender** elige
+la respuesta correcta y toca **Corregir** (o **Está bien**): el asistente la usa enseguida para
+las preguntas parecidas. **Descargar frases corregidas** sirve para reentrenar el modelo en la PC;
+ese archivo no se sube a ningún lado. Cada corrección y cada descarga quedan en la auditoría.

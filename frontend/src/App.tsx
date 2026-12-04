@@ -23,6 +23,7 @@ import { RelacionDiariaPage } from './features/asistencia/RelacionDiariaPage'
 import { CarnetsPage } from './features/carnets/CarnetsPage'
 import { CasosRevisionPage } from './features/correcciones/CasosRevisionPage'
 import { AlertasPage } from './features/alertas/AlertasPage'
+import { AsistenteIAPage } from './features/asistente/AsistenteIAPage'
 import { AsistentePage } from './features/asistente/AsistentePage'
 import { DetalleAlertaPage } from './features/alertas/DetalleAlertaPage'
 import { CorreccionPage } from './features/correcciones/CorreccionPage'
@@ -113,6 +114,8 @@ export default function App() {
                 <Route path="/personal" element={<PersonalPage />} />
                 <Route path="/organizacion/docentes" element={<DocentesPage />} />
                 <Route path="/estudiantes/importar/lotes" element={<LotesImportadosPage />} />
+                {/* N-242 (RF-ASE-14): preguntas al asistente, corrección y entrenamiento. */}
+                <Route path="/reportes/asistente-ia" element={<AsistenteIAPage />} />
               </Route>
               <Route element={<RutaProtegida roles={['ADMIN', 'AUXILIAR', 'DOCENTE']} />}>
                 <Route path="/estudiantes" element={<EstudiantesPage />} />

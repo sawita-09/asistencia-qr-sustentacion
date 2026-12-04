@@ -86,6 +86,7 @@ describe('LayoutAutenticado', () => {
       'Reporte mensual',
       'Estadísticas',
       'Actividad',
+      'Asistente IA',
       'Estudiantes',
       'Carnets QR',
       'Solicitudes de apoderados',

@@ -24,3 +24,83 @@ export type RespuestaAsistente = {
   /** Para «me sirvió»; nulo si no se pudo registrar el uso. */
   uso_id: string | null
 }
+
+/** Perfil para las recomendaciones y el apartado del administrador (RF-ASE-13 a 16). */
+export type PerfilAsistente = 'ADMIN' | 'AUXILIAR' | 'TUTOR' | 'DOCENTE'
+
+export const ETIQUETA_PERFIL: Record<PerfilAsistente, string> = {
+  ADMIN: 'Administración',
+  AUXILIAR: 'Auxiliares',
+  TUTOR: 'Tutores',
+  DOCENTE: 'Docentes',
+}
+
+/** Nombre legible de cada intención (backend: intenciones.py). */
+export const ETIQUETA_INTENCION: Record<string, string> = {
+  faltas_cuantas: 'Cuántos faltaron',
+  faltas_quienes: 'Quiénes faltaron',
+  tardanzas_quienes: 'Tardanzas',
+  sin_registro: 'Sin registro todavía',
+  justificaciones: 'Justificaciones',
+  ranking_faltas: 'Los que más faltan',
+  estadisticas: 'Estadísticas',
+  estudiante_mes: 'Un estudiante en el mes',
+  estudiante_dia: 'Un estudiante en un día',
+  estudiante_situacion: 'Situación de un estudiante',
+  alertas: 'Alertas',
+  salidas_fuera: 'Salidas',
+  cierres_pendientes: 'Cierres pendientes',
+  casos_revision: 'Casos en revisión',
+  solicitudes_familia: 'Solicitudes de apoderados',
+  incidencias: 'Incidencias',
+  suspensiones: 'Suspensiones',
+  mis_aulas: 'Mis aulas',
+  carnets_pendientes: 'Carnets pendientes',
+  personal: 'Personal',
+  sin_aula: 'Sin aula',
+  lista_estudiantes: 'Lista de un aula',
+  calendario: 'Calendario',
+  horario: 'Horario',
+  reporte_mensual: 'Reporte mensual',
+  ayuda: 'Ayuda del sistema',
+  saludo: 'Saludo',
+  agradecimiento: 'Agradecimiento',
+  no_permitida: 'No permitida',
+  no_entendida: 'No entendida',
+}
+
+export type PreguntaRegistrada = {
+  id: string
+  creado_en: string
+  persona: string
+  perfil: PerfilAsistente | null
+  /** Con los nombres de estudiantes tapados; nula pasados 90 días. */
+  frase: string | null
+  intencion: string
+  parametros: Record<string, unknown>
+  entendida: boolean
+  util: boolean | null
+  intencion_correcta: string | null
+  revisado_en: string | null
+}
+
+export type PreguntasAsistente = {
+  resumen: {
+    total: number
+    con_frase: number
+    sin_revisar: number
+    corregidas: number
+    no_sirvio: number
+  }
+  preguntas: PreguntaRegistrada[]
+}
+
+export type Recomendada = {
+  intencion: string
+  parametros: Record<string, unknown>
+  veces: number
+  personas: number
+  frase: string
+}
+
+export type Recomendadas = { perfil: PerfilAsistente; preguntas: Recomendada[] }

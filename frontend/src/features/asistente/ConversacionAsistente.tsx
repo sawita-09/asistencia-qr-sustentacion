@@ -56,9 +56,9 @@ export function ConversacionAsistente({
         className={`flex min-h-0 flex-1 flex-col gap-3 ${compacta ? 'overflow-y-auto pr-1' : ''}`}
       >
         <p className="text-xs text-texto-suave">
-          Escribe como te salga, también el nombre del estudiante: el sistema lo reconoce sin
-          enviarlo fuera. No escribas DNI ni teléfonos. El asistente no guarda tu pregunta ni cambia
-          nada.
+          Escribe como te salga, también el nombre del estudiante: el sistema lo reconoce y lo tapa.
+          No escribas DNI ni teléfonos. Tu pregunta se guarda 90 días para mejorar el asistente y
+          solo la ve la administración; nada sale del sistema ni se cambia nada.
         </p>
 
         {estudiante ? (
