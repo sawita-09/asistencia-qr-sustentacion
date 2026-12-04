@@ -168,6 +168,52 @@ def est(r: random.Random) -> str:
     )
 
 
+PANTALLAS = [
+    "la relacion diaria",
+    "relacion diaria",
+    "el escaner",
+    "el escaner qr",
+    "el registro manual",
+    "movimientos",
+    "los movimientos",
+    "pendientes de salida",
+    "el cierre del dia",
+    "el cierre mensual",
+    "corregir asistencia",
+    "las justificaciones",
+    "las suspensiones",
+    "casos en revision",
+    "los casos en revision",
+    "las alertas",
+    "alertas de asistencia",
+    "el reporte mensual",
+    "las estadisticas",
+    "la actividad",
+    "la auditoria",
+    "la ficha del estudiante",
+    "la lista de estudiantes",
+    "importar nominas",
+    "los carnets",
+    "las solicitudes de apoderados",
+    "el personal",
+    "la asignacion docente",
+    "las incidencias",
+    "el calendario",
+    "los horarios",
+    "la configuracion",
+    "los avisos",
+    "la campana",
+    "el inicio",
+    "el asistente",
+    "los bloqueos",
+    "las tareas automaticas",
+]
+
+
+def pantalla(r: random.Random) -> str:
+    return r.choice(PANTALLAS)
+
+
 HUECOS = {
     "aula": aula,
     "grado": grado,
@@ -176,6 +222,7 @@ HUECOS = {
     "cuando": cuando,
     "lugar": lugar,
     "est": est,
+    "pantalla": pantalla,
 }
 
 PREFIJOS = [
@@ -447,6 +494,10 @@ PLANTILLAS: dict[str, list[str]] = {
         "hay algun alumno preocupante {lugar}",
         "alertas (nuevas|pendientes|de asistencia)",
         "riesgo de {est}",
+        "(estudiantes|alumnos|quienes) (con|que tienen|tienen) rachas? (consecutivas )?de (faltas|tardanzas) {lugar}",
+        "rachas de (faltas|tardanzas|inasistencias) {lugar}",
+        "(hay|existen) (alumnos|estudiantes) con racha de faltas {lugar}",
+        "quienes faltan (varios dias|dias) seguidos {lugar}",
         "que (alumnos|estudiantes) tienen (patrones|riesgo alto) {lugar}",
     ],
     "salidas_fuera": [
@@ -585,6 +636,14 @@ PLANTILLAS: dict[str, list[str]] = {
         "como (descargo|exporto) (un|el) reporte",
         "que (hago|pasa) si (un alumno|un estudiante) olvido su carnet",
         "como (registro|anoto) una salida anticipada",
+        "(para que sirve|para que sirven|para que es|que es|que son|en que consiste) {pantalla}",
+        "(como uso|como funciona|como se usa|explicame|enseñame a usar|ayudame con) {pantalla}",
+        "(donde veo|donde esta|donde encuentro) {pantalla}",
+        "no se (usar|como funciona) {pantalla}",
+        "(como lleno|como reviso|como trabajo con) {pantalla}",
+        "(me explicas|puedes explicarme) (que es|para que sirve) {pantalla}",
+        "(guiame|ayudame) paso a paso con {pantalla}",
+        "(cual es|que es) (la|el) (pantalla|opcion) de {pantalla}",
     ],
     "saludo": [
         "hola",

@@ -24,6 +24,12 @@ from pydantic import BaseModel
 
 from app.core.errors import ApiError
 from app.modules.alerts.schemas import Bandeja
+from app.modules.assistant.ayuda import (
+    MINIMO_SIN_PREGUNTA,
+    buscador,
+    es_pregunta_sobre_el_sistema,
+)
+from app.modules.assistant.ayuda import Capitulo as CapituloAyuda
 from app.modules.assistant.explicar import Explicacion, explicar_alerta
 from app.modules.assistant.fechas import (
     DIAS,
@@ -366,7 +372,17 @@ class Asistente:
             texto = SIN_CUPO if error.cupo_agotado else SIN_SERVICIO
             return Respuesta(tipo="sin_servicio", texto=texto)
         if interpretacion is None or interpretacion.intencion is Intencion.NO_ENTENDIDA:
+            # Antes de «no entendí»: si nombra una pantalla («relación de presenciales»).
+            pantalla = buscador().buscar(filtrada.texto, MINIMO_SIN_PREGUNTA)
+            if pantalla is not None:
+                return _explicar_pantalla(pantalla, contexto.roles)
             return Respuesta(tipo="no_entendida", texto=NO_ENTENDIDA)
+        if (
+            interpretacion.intencion is not Intencion.AYUDA
+            and es_pregunta_sobre_el_sistema(filtrada.texto)
+            and buscador().buscar(filtrada.texto) is not None
+        ):
+            interpretacion = Interpretacion(intencion=Intencion.AYUDA)
         if estudiante_id is not None:
             interpretacion = _sobre_el_elegido(interpretacion, filtrada.texto)
         interpretacion = _con_la_anterior(interpretacion, filtrada.texto, anterior, contexto.hoy)
@@ -394,7 +410,7 @@ class Asistente:
         if intencion is Intencion.NO_PERMITIDA:
             return Respuesta(tipo="no_permitida", intencion=intencion, texto=NO_PERMITIDA)
         if intencion is Intencion.AYUDA:
-            return _ayuda(interpretacion, contexto.roles)
+            return _ayuda(interpretacion, contexto.roles, filtrada.texto)
 
         elegido: UUID | None = None
         if intencion is Intencion.ALERTAS:
@@ -576,7 +592,16 @@ def _dia_semana_nombrado(texto: str) -> int | None:
     return nombrados[0] if len(nombrados) == 1 else None
 
 
-def _ayuda(interpretacion: Interpretacion, roles: frozenset[str] = frozenset()) -> Respuesta:
+def _ayuda(
+    interpretacion: Interpretacion, roles: frozenset[str] = frozenset(), texto: str = ""
+) -> Respuesta:
+    # «¿Para qué sirve…?», «¿cómo uso…?»: la pantalla y sus pasos, tal como los dice la ayuda.
+    buscado = buscador().buscar(texto) if texto else None
+    if buscado is None and interpretacion.tema in CAPITULOS:
+        identificador_tema = CAPITULOS[interpretacion.tema][0]
+        buscado = next((c for c in buscador().capitulos if c.id == identificador_tema), None)
+    if buscado is not None:
+        return _explicar_pantalla(buscado, roles)
     capitulo = CAPITULOS.get(interpretacion.tema) if interpretacion.tema else None
     if capitulo is None:
         return Respuesta(
@@ -594,6 +619,34 @@ def _ayuda(interpretacion: Interpretacion, roles: frozenset[str] = frozenset()) 
         tipo="respuesta",
         intencion=Intencion.AYUDA,
         texto=f"Está explicado paso a paso en la ayuda: «{titulo}».",
+        atajos=atajos,
+    )
+
+
+def _explicar_pantalla(capitulo: CapituloAyuda, roles: frozenset[str]) -> Respuesta:
+    """Para qué sirve, los pasos y botones para abrirla o recorrerla (si el rol la usa)."""
+    if not capitulo.lo_usa(roles):
+        return Respuesta(
+            tipo="respuesta",
+            intencion=Intencion.AYUDA,
+            texto=f"«{capitulo.titulo}»: {capitulo.para_que} Tu rol no la usa. {capitulo.quien}",
+            atajos=[Atajo(texto="Leer en la ayuda", ruta=f"/ayuda/{capitulo.id}")],
+        )
+    atajos: list[Atajo] = []
+    if capitulo.pantalla is not None:
+        atajos.append(Atajo(texto=f"Abrir «{capitulo.titulo}»", ruta=capitulo.pantalla))
+        if capitulo.recorrido:
+            # Abre la pantalla y empieza el recorrido guiado que señala cada zona (N-188).
+            atajos.append(
+                Atajo(texto="Mostrarme en la pantalla", ruta=f"{capitulo.pantalla}?recorrido=1")
+            )
+    atajos.append(Atajo(texto="Leer en la ayuda", ruta=f"/ayuda/{capitulo.id}"))
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.AYUDA,
+        texto=f"«{capitulo.titulo}»: {capitulo.para_que}"
+        + (" Paso a paso:" if capitulo.pasos else ""),
+        lineas=[f"{n}. {paso}" for n, paso in enumerate(capitulo.pasos, start=1)],
         atajos=atajos,
     )
 

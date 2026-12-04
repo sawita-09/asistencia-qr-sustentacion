@@ -1,0 +1,110 @@
+"""Preguntas sobre el sistema: el asistente explica cada pantalla con lo que dice la ayuda."""
+
+import importlib.util
+import json
+from pathlib import Path
+
+import pytest
+
+from app.modules.assistant.ayuda import ARCHIVO, buscador, es_pregunta_sobre_el_sistema
+from app.modules.assistant.servicio import Asistente
+from tests.assistant.test_servicio import ConsultasFalsas, ModeloFalso, contexto
+
+SCRIPT = Path(__file__).parents[2] / "scripts" / "exportar_ayuda_asistente.py"
+CAPITULOS_FRONTEND = Path(__file__).parents[3] / "frontend" / "src" / "ayuda" / "capitulos"
+
+
+@pytest.mark.skipif(not CAPITULOS_FRONTEND.is_dir(), reason="sin el frontend al lado")
+def test_lo_que_explica_el_asistente_esta_al_dia_con_la_ayuda() -> None:
+    """Si cambia un capítulo, hay que volver a correr scripts/exportar_ayuda_asistente.py."""
+    spec = importlib.util.spec_from_file_location("exportar", SCRIPT)
+    assert spec is not None and spec.loader is not None
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    assert modulo.exportar() == json.loads(ARCHIVO.read_text(encoding="utf-8"))
+
+
+def test_todos_los_capitulos_del_personal_tienen_para_que_y_pasos() -> None:
+    capitulos = buscador().capitulos
+    assert len(capitulos) >= 35
+    assert all(c.para_que and c.pasos for c in capitulos)
+    assert {c.id for c in capitulos if c.recorrido} >= {"escaner", "inicio", "cierre-dia"}
+
+
+@pytest.mark.parametrize(
+    ("frase", "capitulo"),
+    [
+        ("para que es la relacion diaria?", "relacion-diaria"),
+        ("cual es la relacion diaria de presenciales", "relacion-diaria"),
+        ("para que sirve alertas de asistencia", "alertas"),
+        ("como uso el escaner", "escaner"),
+        ("como registro a un alumno sin carnet", "registro-manual"),
+        ("como cierro el mes", "cierre-mensual"),
+        ("donde veo las estadisticas", "estadisticas"),
+        ("como importo la nomina del siagie", "importar-nominas"),
+        ("como apruebo a un apoderado", "solicitudes-apoderados"),
+        ("como invito a un docente", "personal"),
+        ("como cambio mi contraseña", "acceso"),
+        ("explicame el reporte mensual", "reporte-mensual"),
+    ],
+)
+def test_encuentra_la_pantalla(frase: str, capitulo: str) -> None:
+    encontrado = buscador().buscar(frase)
+    assert encontrado is not None
+    assert encontrado.id == capitulo
+
+
+@pytest.mark.parametrize(
+    "frase", ["para que sirve la relacion diaria", "¿Qué es el cierre del día?", "como uso esto"]
+)
+def test_reconoce_preguntas_sobre_el_sistema(frase: str) -> None:
+    assert es_pregunta_sobre_el_sistema(frase)
+
+
+@pytest.mark.parametrize("frase", ["hay alertas", "cuantos faltaron hoy", "quienes faltaron"])
+def test_no_confunde_preguntas_de_datos(frase: str) -> None:
+    assert not es_pregunta_sobre_el_sistema(frase)
+
+
+async def _responder(frase: str, respuesta: dict[str, str], roles: set[str] | None = None):  # type: ignore[no-untyped-def]
+    consultas = ConsultasFalsas()
+    resultado = await Asistente(ModeloFalso(respuesta)).responder(frase, contexto(roles), consultas)
+    return resultado, consultas
+
+
+async def test_para_que_sirve_explica_aunque_el_modelo_vea_datos() -> None:
+    # Prueba de la responsable (04-12-2026): daba la lista de alertas.
+    r, consultas = await _responder(
+        "para que sirve alertas de asistencia", {"intencion": "alertas"}
+    )
+    assert r.intencion is not None and r.intencion.value == "ayuda"
+    assert r.texto.startswith("«Alertas de asistencia»: ")
+    assert r.lineas and r.lineas[0].startswith("1. ")
+    assert consultas.llamadas == []
+
+
+async def test_si_no_entiende_pero_nombra_una_pantalla_la_explica() -> None:
+    r, _ = await _responder(
+        "cual es la relacion diaria de presenciales", {"intencion": "no_entendida"}
+    )
+    assert r.texto.startswith("«Relación diaria»: ")
+    assert [a.texto for a in r.atajos] == ["Abrir «Relación diaria»", "Leer en la ayuda"]
+
+
+async def test_lo_ajeno_sigue_sin_entenderse() -> None:
+    r, _ = await _responder("cuentame un chiste", {"intencion": "no_entendida"})
+    assert r.tipo == "no_entendida"
+
+
+async def test_con_recorrido_guiado_ofrece_mostrarlo_en_la_pantalla() -> None:
+    r, _ = await _responder("como uso el escaner", {"intencion": "ayuda"})
+    assert ("Mostrarme en la pantalla", "/asistencia/escaner?recorrido=1") in [
+        (a.texto, a.ruta) for a in r.atajos
+    ]
+
+
+async def test_si_el_rol_no_usa_la_pantalla_lo_dice_sin_pasos() -> None:
+    r, _ = await _responder("como uso el escaner", {"intencion": "ayuda"}, roles={"DOCENTE"})
+    assert "Tu rol no la usa." in r.texto
+    assert r.lineas == []
+    assert [a.ruta for a in r.atajos] == ["/ayuda/escaner"]

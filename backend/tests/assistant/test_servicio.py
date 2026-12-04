@@ -628,7 +628,14 @@ async def test_ayuda_lleva_al_capitulo() -> None:
     r, _, consultas = await preguntar(
         "que hago si se va el internet", {"intencion": "ayuda", "tema": "sin_internet"}
     )
-    assert r.atajos[0].ruta == "/ayuda/escaner"
+    # Explica la pantalla con sus pasos, como la ayuda (04-12-2026), sin consultar datos.
+    assert r.texto.startswith("«Escáner QR»: ")
+    assert r.lineas[0].startswith("1. ")
+    assert [a.ruta for a in r.atajos] == [
+        "/asistencia/escaner",
+        "/asistencia/escaner?recorrido=1",
+        "/ayuda/escaner",
+    ]
     assert consultas.llamadas == []
 
 
@@ -787,7 +794,8 @@ async def test_que_significa_una_alerta_abre_el_capitulo_de_alertas() -> None:
         "que significa esto: faltó en promedio el 10 % … lo habitual es 3 %",
         {"intencion": "ayuda", "tema": "alertas"},
     )
-    assert r.atajos[0].ruta == "/ayuda/alertas"
+    assert r.texto.startswith("«Alertas de asistencia»: ")
+    assert r.atajos[-1].ruta == "/ayuda/alertas"
 
 
 async def test_el_lunes_23_no_se_va_a_otro_mes() -> None:
@@ -1017,11 +1025,13 @@ async def test_como_hago_una_incidencia_lleva_a_la_ayuda_y_a_la_pantalla() -> No
         {"intencion": "ayuda", "tema": "incidencias"},
         roles={"DOCENTE"},
     )
-    assert [a.ruta for a in r.atajos] == ["/ayuda/incidencias", "/incidencias"]
+    assert [a.ruta for a in r.atajos] == ["/incidencias", "/ayuda/incidencias"]
     r, _, _ = await preguntar(
         "como justifico?", {"intencion": "ayuda", "tema": "justificar"}, roles={"DOCENTE"}
     )
-    assert [a.ruta for a in r.atajos] == ["/ayuda/justificaciones"]  # el docente no justifica
+    # El docente no justifica: se explica, se dice quién lo hace y no se ofrece la pantalla.
+    assert [a.ruta for a in r.atajos] == ["/ayuda/justificaciones"]
+    assert "Tu rol no la usa." in r.texto
 
 
 # 02-12-2026: «el martes de la semana pasada» daba la semana entera (HOY es martes 1-12).
