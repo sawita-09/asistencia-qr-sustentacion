@@ -9,6 +9,9 @@ import { servicioAsistente } from '../../services/asistente'
 import type { RespuestaAsistente } from '../../types/asistente'
 import { type EstudianteElegido, useAsistente } from './usoAsistente'
 
+/** Una línea que es un paso numerado de la ayuda. */
+const PASO = /^\d+\.\s+/
+
 const MAXIMO = 300
 // Si las frecuentes no cargan, igual hay botones (RF-ASE-08).
 const FRECUENTES_BASE = [
@@ -171,7 +174,14 @@ function RespuestaTarjeta({
   return (
     <div className="flex max-w-[95%] flex-col gap-3 rounded-2xl rounded-bl-sm border border-borde bg-superficie px-4 py-3 text-sm text-texto">
       <p>{respuesta.texto}</p>
-      {respuesta.lineas.length ? (
+      {respuesta.lineas.length && respuesta.lineas.every((l) => PASO.test(l)) ? (
+        // Los pasos de una pantalla («1. Elige la fecha…»): lista numerada.
+        <ol className="list-decimal space-y-1 pl-5">
+          {respuesta.lineas.map((linea) => (
+            <li key={linea}>{linea.replace(PASO, '')}</li>
+          ))}
+        </ol>
+      ) : respuesta.lineas.length ? (
         <ul className="list-disc space-y-0.5 pl-5">
           {respuesta.lineas.map((linea) => (
             <li key={linea}>{linea}</li>

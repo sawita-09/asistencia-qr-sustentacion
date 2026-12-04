@@ -1,6 +1,6 @@
 import { CircleHelp } from 'lucide-react'
-import { useState } from 'react'
-import { Link, useLocation } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useSearchParams } from 'react-router'
 
 import { Boton } from '../components/Boton'
 import { Dialogo } from '../components/Dialogo'
@@ -26,6 +26,26 @@ export function BotonAyuda({ base }: { base: '/ayuda' | '/familia/ayuda' }) {
   const capitulo = capituloDeRuta(pathname)
   // Nivel 2 (N-188): solo las pantallas clave tienen recorrido propio, a demanda.
   const recorrido = recorridoDePantalla(pathname)
+  const [parametros, setParametros] = useSearchParams()
+  const pedido = parametros.get('recorrido') === '1'
+
+  // El asistente puede abrir una pantalla con «?recorrido=1» («Mostrarme en la pantalla»): el
+  // recorrido empieza solo, un momento después de que la pantalla dibuje sus zonas.
+  useEffect(() => {
+    if (!pedido) return
+    const temporizador = window.setTimeout(() => {
+      if (recorrido) setRecorriendo(pasosVisibles(recorrido))
+      setParametros(
+        (actuales) => {
+          const siguientes = new URLSearchParams(actuales)
+          siguientes.delete('recorrido')
+          return siguientes
+        },
+        { replace: true },
+      )
+    }, 400)
+    return () => window.clearTimeout(temporizador)
+  }, [pedido, recorrido, setParametros])
 
   if (!capitulo) {
     return (

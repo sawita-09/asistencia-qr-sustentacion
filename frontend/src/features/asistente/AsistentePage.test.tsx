@@ -98,6 +98,30 @@ describe('AsistentePage (F17)', () => {
     expect(await screen.findByText('Pantalla de corrección')).toBeInTheDocument()
   })
 
+  test('explica una pantalla con sus pasos numerados (preguntas sobre el sistema)', async () => {
+    vi.spyOn(servicioAsistente, 'frecuentes').mockResolvedValue([])
+    vi.spyOn(servicioAsistente, 'preguntar').mockResolvedValue(
+      respuesta({
+        intencion: 'ayuda',
+        texto: '«Relación diaria»: La lista de un día. Paso a paso:',
+        lineas: ['1. Elige la Fecha.', '2. Descarga el Excel.'],
+        atajos: [{ texto: 'Abrir «Relación diaria»', ruta: '/asistencia/relacion' }],
+      }),
+    )
+    const usuario = userEvent.setup()
+    abrir()
+    await usuario.type(screen.getByLabelText('Tu pregunta'), 'para que es la relacion diaria')
+    await usuario.click(screen.getByRole('button', { name: 'Preguntar' }))
+    const conversacion = screen.getByRole('region', { name: 'Conversación con el asistente' })
+    const pasos = await within(conversacion).findByRole('list')
+    expect(pasos.tagName).toBe('OL')
+    expect(
+      within(pasos)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual(['Elige la Fecha.', 'Descarga el Excel.'])
+  })
+
   test('las preguntas frecuentes de la cuenta se preguntan con un toque', async () => {
     vi.spyOn(servicioAsistente, 'frecuentes').mockResolvedValue(['¿Cuántos faltaron hoy en 5.º A?'])
     const preguntar = vi

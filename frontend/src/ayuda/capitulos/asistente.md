@@ -40,6 +40,9 @@ sus aulas. Si preguntas algo que tu rol no permite, el asistente te lo dice.
 - **Nada sale del sistema.** El asistente usa un modelo propio, entrenado por el proyecto, que
   funciona dentro del servidor. **No escribas DNI, teléfonos ni otros datos personales**: si los
   escribes, la pregunta se registra sin la frase.
+- **También explica el sistema.** Pregúntale «¿para qué sirve la relación diaria?» o «¿cómo uso
+  el escáner?»: responde con los pasos de esta ayuda y, en las pantallas que lo tienen, el botón
+  **Mostrarme en la pantalla** abre el recorrido guiado.
 - **Preguntas recomendadas:** además de las tuyas, verás las que más hacen las personas de tu
   mismo perfil (auxiliares, tutores, docentes o administración).
 - Antes del cierre del día, quien no marcó figura **sin registro**: todavía no cuenta como falta.

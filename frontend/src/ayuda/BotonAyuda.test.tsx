@@ -33,6 +33,18 @@ describe('BotonAyuda («?» de cada pantalla, RF-AYU-01)', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  test('con «?recorrido=1» (botón del asistente) el recorrido empieza solo', async () => {
+    mostrar('/asistencia/escaner?recorrido=1')
+    const recorrido = await screen.findByRole('dialog', { name: 'Recorrido guiado' })
+    expect(recorrido).toHaveTextContent(/1 de [4-6]/)
+  })
+
+  test('«?recorrido=1» en una pantalla sin recorrido no abre nada', async () => {
+    mostrar('/organizacion/horarios?recorrido=1')
+    await new Promise((listo) => setTimeout(listo, 500))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
   test('en una pantalla clave ofrece recorrerla; «Recorrer» lanza el recorrido y no el capítulo', async () => {
     mostrar('/asistencia/escaner')
 
