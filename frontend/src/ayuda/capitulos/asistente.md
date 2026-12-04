@@ -7,6 +7,10 @@ filtros poner: «¿cuántos faltaron hoy?», «q alumnos faltaron en el 4B ayer�
 hoy?», «¿quién es el que más falta?». Responde con los **datos del sistema** y con botones que te
 llevan a la pantalla donde se actúa (por ejemplo, **Justificar o corregir** ese día).
 
+También responde sobre los **patrones** («¿quiénes faltan siempre los lunes?», «¿con quién falta
+Ana?») y el **riesgo estimado** («¿quiénes están en riesgo alto en 5A?», «¿por qué tiene riesgo
+alto?»), con los mismos permisos de sus pantallas y recordando que el riesgo es una estimación.
+
 Entiende preguntas sin tildes, sin signos o con faltas de ortografía, y el aula escrita como
 «5a», «5to A» o «quinto A».
 

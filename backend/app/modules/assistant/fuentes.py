@@ -17,7 +17,7 @@ from pydantic import BaseModel
 from app.core.errors import ApiError
 from app.core.supabase import SupabaseClient
 from app.modules.access.schemas import PaginaPersonal, Personal
-from app.modules.alerts.schemas import Bandeja
+from app.modules.alerts.schemas import Alerta, Bandeja
 from app.modules.assistant.filtro import EstudianteNombre, IndiceNombres
 from app.modules.assistant.servicio import (
     Alcance,
@@ -40,6 +40,7 @@ from app.modules.corrections.schemas import (
 from app.modules.credentials.schemas import Credencial, ListadoCarnets
 from app.modules.movements.schemas import FueraAhora, PendientesSalida
 from app.modules.reports.schemas import Actividad, Estadisticas, PaginaAuditoria
+from app.modules.risk.schemas import ListaRiesgo, RiesgoEstudiante
 from app.modules.school.schemas import AsignacionDocente, HorarioEfectivo
 from app.modules.students.schemas import (
     ApoderadosDelEstudiante,
@@ -286,6 +287,42 @@ class ConsultasSupabase:
             },
         )
         return Bandeja.model_validate(resultado)
+
+    async def patrones(
+        self, estudiante_id: UUID | None, aula_id: UUID | None, tipos: tuple[str, ...]
+    ) -> dict[str, Bandeja]:
+        """Las alertas abiertas de cada tipo de patrón (F18). «Faltan juntos» solo lo devuelve
+        la base al administrador y al auxiliar (N-235)."""
+        resultado: dict[str, Bandeja] = {}
+        for tipo in tipos:
+            datos = await self._rpc(
+                "alertas_listar",
+                {
+                    "p_estado": "ABIERTA",
+                    "p_tipo": tipo,
+                    "p_aula_id": _iso(aula_id),
+                    "p_estudiante_id": _iso(estudiante_id),
+                    "p_limite": 10,
+                    "p_desplazamiento": 0,
+                },
+            )
+            resultado[tipo] = Bandeja.model_validate(datos)
+        return resultado
+
+    async def alerta_detalle(self, alerta_id: UUID) -> Alerta | None:
+        """El detalle (con los compañeros de «faltan juntos»); None si el rol no lo ve."""
+        datos = await self._si_puede("alerta_detalle", {"p_alerta_id": str(alerta_id)})
+        return None if datos is None else Alerta.model_validate(datos)
+
+    async def riesgo(self, aula_id: UUID | None) -> ListaRiesgo:
+        datos = await self._rpc(
+            "riesgo_listar", {"p_incluir_bajo": False, "p_aula_id": _iso(aula_id)}
+        )
+        return ListaRiesgo.model_validate(datos)
+
+    async def riesgo_estudiante(self, estudiante_id: UUID) -> RiesgoEstudiante:
+        datos = await self._rpc("riesgo_estudiante", {"p_estudiante_id": str(estudiante_id)})
+        return RiesgoEstudiante.model_validate(datos)
 
     async def suspendidos(self, fecha: date) -> SuspensionesVigentes:
         resultado = await self._rpc("suspensiones_vigentes", {"p_fecha": _iso(fecha)})

@@ -1134,6 +1134,7 @@
  {
   "frase": "q alumnos estan en riesgo",
   "acepta": [
+   "riesgo",
    "alertas"
   ],
   "parametros": {}
@@ -1157,6 +1158,7 @@
  {
   "frase": "estudiantes en riesgo de desercion en tercero",
   "acepta": [
+   "riesgo",
    "alertas"
   ],
   "parametros": {
@@ -1180,6 +1182,7 @@
  {
   "frase": "q chicos tienen riesgo alto",
   "acepta": [
+   "riesgo",
    "alertas"
   ],
   "parametros": {}

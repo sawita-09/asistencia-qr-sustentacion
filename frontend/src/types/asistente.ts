@@ -55,6 +55,8 @@ export const ETIQUETA_INTENCION: Record<string, string> = {
   quien_cambio: 'Quién cambió la asistencia',
   comparar_periodos: 'Comparar periodos',
   alertas: 'Alertas',
+  patrones: 'Patrones de asistencia',
+  riesgo: 'Riesgo estimado',
   salidas_fuera: 'Salidas',
   cierres_pendientes: 'Cierres pendientes',
   casos_revision: 'Casos en revisión',

@@ -104,7 +104,7 @@ def aula_y_grado(texto: str) -> tuple[str | None, int | None]:
             # «primero» también es «lo primero», «el primer día»: solo cuenta junto a un contexto
             # escolar o como complemento («de primero», «en quinto», «los de tercero»).
             if not re.search(
-                r"\b(?:de|en|del|los|las|grado|ano|año|para|a|y|todo|toda|tiene|tienen)\s+"
+                r"\b(?:de|d|en|del|dl|los|las|grado|ano|año|para|a|y|todo|toda|tiene|tienen)\s+"
                 + palabra
                 + r"\b",
                 sin_rango,

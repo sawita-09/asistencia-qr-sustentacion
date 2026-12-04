@@ -88,6 +88,8 @@ def frase_de(intencion: str, parametros: dict[str, Any]) -> str | None:
         Intencion.DOCENTES_AULA: f"¿Quién es el tutor{d}?",
         Intencion.ACTIVIDAD_PERSONAL: f"¿Cuánto registró cada auxiliar{c or ' hoy'}?",
         Intencion.ALERTAS: "¿Hay alertas nuevas?",
+        Intencion.PATRONES: f"¿Quiénes faltan siempre el mismo día{d}?",
+        Intencion.RIESGO: f"¿Quiénes están en riesgo alto{d}?",
         Intencion.SALIDAS_FUERA: "¿Quiénes salieron antes hoy?",
         Intencion.CIERRES_PENDIENTES: "¿Falta cerrar algún día?",
         Intencion.CASOS_REVISION: "¿Hay casos en revisión?",

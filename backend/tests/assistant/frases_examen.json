@@ -784,6 +784,7 @@
  {
   "frase": "que estudiantes estan en riesgo",
   "acepta": [
+   "riesgo",
    "alertas"
   ],
   "parametros": {}
@@ -800,6 +801,7 @@
  {
   "frase": "chicos con riesgo de abandonar en quinto",
   "acepta": [
+   "riesgo",
    "alertas"
   ],
   "parametros": {
@@ -809,6 +811,7 @@
  {
   "frase": "algun alumno con un patron raro de faltas?",
   "acepta": [
+   "patrones",
    "alertas"
   ],
   "parametros": {}

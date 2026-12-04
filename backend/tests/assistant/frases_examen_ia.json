@@ -1,0 +1,742 @@
+[
+ {
+  "frase": "¿Hay algún estudiante que falte siempre los lunes?",
+  "acepta": [
+   "patrones"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "oe q alumnos faltan siempre los vienres",
+  "acepta": [
+   "patrones"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "quienes faltan juntos en 3B",
+  "acepta": [
+   "patrones"
+  ],
+  "parametros": {
+   "aula": "3B"
+  }
+ },
+ {
+  "frase": "¿[ESTUDIANTE] tiene algún patrón de faltas?",
+  "acepta": [
+   "patrones"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "con kien falta [ESTUDIANTE]",
+  "acepta": [
+   "patrones"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "¿Qué patrones de asistencia se detectaron en 2.º C?",
+  "acepta": [
+   "patrones"
+  ],
+  "parametros": {
+   "aula": "2C"
+  }
+ },
+ {
+  "frase": "kien llega tarde los lunes",
+  "acepta": [
+   "patrones",
+   "tardanzas_quienes"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "hay parejas q faltan los mismos dias en quinto",
+  "acepta": [
+   "patrones"
+  ],
+  "parametros": {
+   "grado": 5
+  }
+ },
+ {
+  "frase": "Muéstrame los patrones detectados este mes",
+  "acepta": [
+   "patrones"
+  ],
+  "parametros": {
+   "cuando": "este_mes"
+  }
+ },
+ {
+  "frase": "¿Algún grupo de alumnos del aula 1A falta junto?",
+  "acepta": [
+   "patrones"
+  ],
+  "parametros": {
+   "aula": "1A"
+  }
+ },
+ {
+  "frase": "porfa dime si alguien del 4D faltasiempre el mismo dia",
+  "acepta": [
+   "patrones"
+  ],
+  "parametros": {
+   "aula": "4D"
+  }
+ },
+ {
+  "frase": "¿Qué día de la semana suele faltar [ESTUDIANTE]?",
+  "acepta": [
+   "patrones",
+   "estudiante_dias"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "tardanzas concentradas los viernes, quienes son?",
+  "acepta": [
+   "patrones"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "q patrones hay ahorita",
+  "acepta": [
+   "patrones"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "¿[ESTUDIANTE] se ausenta junto con algún compañero?",
+  "acepta": [
+   "patrones"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "Estudiantes con patrón de tardanzas en tercer grado",
+  "acepta": [
+   "patrones"
+  ],
+  "parametros": {
+   "grado": 3
+  }
+ },
+ {
+  "frase": "ya pe dime los q faltan en grupito",
+  "acepta": [
+   "patrones"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "¿Quiénes del 5A suelen faltar los martes?",
+  "acepta": [
+   "patrones"
+  ],
+  "parametros": {
+   "aula": "5A"
+  }
+ },
+ {
+  "frase": "hay algun patron nuevo esta semana",
+  "acepta": [
+   "patrones"
+  ],
+  "parametros": {
+   "cuando": "esta_semana"
+  }
+ },
+ {
+  "frase": "¿Qué alumnos de segundo tienen faltas repetidas en un mismo día?",
+  "acepta": [
+   "patrones"
+  ],
+  "parametros": {
+   "grado": 2
+  }
+ },
+ {
+  "frase": "[ESTUDIANTE] siempre llega tarde los miercoles o es idea mia",
+  "acepta": [
+   "patrones"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "listame los patrones de faltas d primero",
+  "acepta": [
+   "patrones"
+  ],
+  "parametros": {
+   "grado": 1
+  }
+ },
+ {
+  "frase": "¿El sistema encontró amigos que se ausentan juntos?",
+  "acepta": [
+   "patrones"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "quien falta todos los juevs en el 3C",
+  "acepta": [
+   "patrones"
+  ],
+  "parametros": {
+   "aula": "3C"
+  }
+ },
+ {
+  "frase": "patrones de tardanza del aula 4b xfa",
+  "acepta": [
+   "patrones"
+  ],
+  "parametros": {
+   "aula": "4B"
+  }
+ },
+ {
+  "frase": "¿Quiénes están en riesgo alto?",
+  "acepta": [
+   "riesgo"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "cuantos alumnos hay en riesgo medio",
+  "acepta": [
+   "riesgo"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "oe cual es el riesgo de [ESTUDIANTE]",
+  "acepta": [
+   "riesgo"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "¿Por qué [ESTUDIANTE] tiene riesgo alto?",
+  "acepta": [
+   "riesgo"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "riesgo del 5B",
+  "acepta": [
+   "riesgo"
+  ],
+  "parametros": {
+   "aula": "5B"
+  }
+ },
+ {
+  "frase": "¿Qué tan probable es que [ESTUDIANTE] siga faltando?",
+  "acepta": [
+   "riesgo"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "q factores pesan en el riesgo d [ESTUDIANTE]",
+  "acepta": [
+   "riesgo"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "Estudiantes con riesgo alto en cuarto grado",
+  "acepta": [
+   "riesgo"
+  ],
+  "parametros": {
+   "grado": 4
+  }
+ },
+ {
+  "frase": "¿Cuántos chicos de 1.º B podrían acumular tres faltas en las próximas semanas?",
+  "acepta": [
+   "riesgo"
+  ],
+  "parametros": {
+   "aula": "1B"
+  }
+ },
+ {
+  "frase": "kienes tienen mas probavilidad de faltar",
+  "acepta": [
+   "riesgo"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "lista de riesgo estimado porfa",
+  "acepta": [
+   "riesgo"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "¿Hay alguien en riesgo alto en el 2A?",
+  "acepta": [
+   "riesgo"
+  ],
+  "parametros": {
+   "aula": "2A"
+  }
+ },
+ {
+  "frase": "xq le sale alto a [ESTUDIANTE]",
+  "acepta": [
+   "riesgo"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "¿[ESTUDIANTE] está en riesgo bajo o medio?",
+  "acepta": [
+   "riesgo"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "cuantos en riesgo alto hay en todo el cole",
+  "acepta": [
+   "riesgo"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "Nivel de riesgo de los de tercero",
+  "acepta": [
+   "riesgo"
+  ],
+  "parametros": {
+   "grado": 3
+  }
+ },
+ {
+  "frase": "¿Qué alumnos podrían acumular faltas sin justificar pronto?",
+  "acepta": [
+   "riesgo"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "riesgoalto 4C",
+  "acepta": [
+   "riesgo"
+  ],
+  "parametros": {
+   "aula": "4C"
+  }
+ },
+ {
+  "frase": "¿Qué probabilidad tiene [ESTUDIANTE] de llegar a 3 faltas injustificadas?",
+  "acepta": [
+   "riesgo"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "dame los alumnos en riesgo medio d quinto",
+  "acepta": [
+   "riesgo"
+  ],
+  "parametros": {
+   "grado": 5
+  }
+ },
+ {
+  "frase": "Cuáles son los factores de riesgo de [ESTUDIANTE]",
+  "acepta": [
+   "riesgo"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "¿Cuántos estudiantes en riesgo alto tiene el 3A?",
+  "acepta": [
+   "riesgo"
+  ],
+  "parametros": {
+   "aula": "3A"
+  }
+ },
+ {
+  "frase": "a quien deberia vigilar xq puede faltar mucho las proximas semanas",
+  "acepta": [
+   "riesgo"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "Ya pe, dime el riesgo de toda la secundaria",
+  "acepta": [
+   "riesgo"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "[ESTUDIANTE] tiene riesgo d seguir faltando?",
+  "acepta": [
+   "riesgo"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "¿Qué alertas hay abiertas?",
+  "acepta": [
+   "alertas"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "alertas de [ESTUDIANTE]",
+  "acepta": [
+   "alertas"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "oe hay alertas nuevas hoy",
+  "acepta": [
+   "alertas"
+  ],
+  "parametros": {
+   "cuando": "hoy"
+  }
+ },
+ {
+  "frase": "¿Cuántas alertas sin revisar tiene el 2B?",
+  "acepta": [
+   "alertas"
+  ],
+  "parametros": {
+   "aula": "2B"
+  }
+ },
+ {
+  "frase": "muestrame las alertas pendinetes porfa",
+  "acepta": [
+   "alertas"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "¿[ESTUDIANTE] tiene alguna alerta activa?",
+  "acepta": [
+   "alertas"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "alertas de esta semana en tercero",
+  "acepta": [
+   "alertas"
+  ],
+  "parametros": {
+   "cuando": "esta_semana",
+   "grado": 3
+  }
+ },
+ {
+  "frase": "¿Quiénes faltaron más este mes?",
+  "acepta": [
+   "ranking_faltas"
+  ],
+  "parametros": {
+   "cuando": "este_mes"
+  }
+ },
+ {
+  "frase": "top 10 d faltones del mes pasado",
+  "acepta": [
+   "ranking_faltas"
+  ],
+  "parametros": {
+   "cuando": "mes_pasado"
+  }
+ },
+ {
+  "frase": "q alumnos tienen mas faltas sin justificar en 4A",
+  "acepta": [
+   "ranking_faltas"
+  ],
+  "parametros": {
+   "aula": "4A"
+  }
+ },
+ {
+  "frase": "Ranking de inasistencias de quinto",
+  "acepta": [
+   "ranking_faltas"
+  ],
+  "parametros": {
+   "grado": 5
+  }
+ },
+ {
+  "frase": "¿Quién es el que más ha faltado en octubre?",
+  "acepta": [
+   "ranking_faltas"
+  ],
+  "parametros": {
+   "cuando": "mes:10"
+  }
+ },
+ {
+  "frase": "los q mas faltan del cole",
+  "acepta": [
+   "ranking_faltas"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "¿Cuántas faltas hubo ayer?",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "cuando": "ayer"
+  }
+ },
+ {
+  "frase": "cuantas faltas tiene [ESTUDIANTE]",
+  "acepta": [
+   "estudiante_mes",
+   "faltas_cuantas"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "cuantos faltaron hoy en el 1C",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "cuando": "hoy",
+   "aula": "1C"
+  }
+ },
+ {
+  "frase": "¿Cuántas inasistencias acumuló [ESTUDIANTE] en noviembre?",
+  "acepta": [
+   "estudiante_mes",
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "cuando": "mes:11"
+  }
+ },
+ {
+  "frase": "numero de faltas d la semana pasada en segundo",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "cuando": "semana_pasada",
+   "grado": 2
+  }
+ },
+ {
+  "frase": "oe cuantas faltas lleva [ESTUDIANTE] este mes",
+  "acepta": [
+   "estudiante_mes",
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "cuando": "este_mes"
+  }
+ },
+ {
+  "frase": "¿Qué días faltó [ESTUDIANTE]?",
+  "acepta": [
+   "estudiante_dias"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "q dias no vino [ESTUDIANTE] este mes",
+  "acepta": [
+   "estudiante_dias"
+  ],
+  "parametros": {
+   "cuando": "este_mes"
+  }
+ },
+ {
+  "frase": "fechas en q falto [ESTUDIANTE] en octubre",
+  "acepta": [
+   "estudiante_dias"
+  ],
+  "parametros": {
+   "cuando": "mes:10"
+  }
+ },
+ {
+  "frase": "¿En qué fechas estuvo ausente [ESTUDIANTE] la semana pasada?",
+  "acepta": [
+   "estudiante_dias"
+  ],
+  "parametros": {
+   "cuando": "semana_pasada"
+  }
+ },
+ {
+  "frase": "dime los dias d falta de [ESTUDIANTE] porfa",
+  "acepta": [
+   "estudiante_dias"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "¿En qué mes faltaron más?",
+  "acepta": [
+   "faltas_por_mes"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "q mes hubo mas faltas en el 3B",
+  "acepta": [
+   "faltas_por_mes"
+  ],
+  "parametros": {
+   "aula": "3B"
+  }
+ },
+ {
+  "frase": "mes con mas inasistencias de [ESTUDIANTE]",
+  "acepta": [
+   "faltas_por_mes"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "¿Cuál fue el peor mes de asistencia en cuarto?",
+  "acepta": [
+   "faltas_por_mes"
+  ],
+  "parametros": {
+   "grado": 4
+  }
+ },
+ {
+  "frase": "¿Qué significa riesgo medio?",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "riesgo"
+  ]
+ },
+ {
+  "frase": "como leo la pantalla d riesgo estimado",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "riesgo"
+  ]
+ },
+ {
+  "frase": "xq dice datos simulados en riesgo",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "riesgo"
+  ]
+ },
+ {
+  "frase": "¿Qué quiere decir que la probabilidad salga 45 % en la lista de riesgo?",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "riesgo"
+  ]
+ },
+ {
+  "frase": "pa q sirve la pantalla de riesgo",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "riesgo"
+  ]
+ },
+ {
+  "frase": "¿Cómo calcula el sistema el nivel de riesgo?",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "riesgo"
+  ]
+ },
+ {
+  "frase": "¿Cómo descarto una alerta?",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "alertas"
+  ]
+ },
+ {
+  "frase": "q significa una alerta de patron",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "alertas"
+  ]
+ },
+ {
+  "frase": "como marco una alerta como revisada",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "alertas"
+  ]
+ },
+ {
+  "frase": "¿Qué hago cuando me aparece una alerta de faltan juntos?",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "alertas"
+  ]
+ },
+ {
+  "frase": "pa q sirven las alertas",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "alertas"
+  ]
+ },
+ {
+  "frase": "oe como filtro las alertas por aula",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "alertas"
+  ]
+ }
+]

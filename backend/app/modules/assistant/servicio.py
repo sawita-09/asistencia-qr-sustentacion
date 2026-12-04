@@ -26,7 +26,7 @@ from pydantic import BaseModel
 
 from app.core.errors import ApiError
 from app.modules.access.schemas import Personal
-from app.modules.alerts.schemas import Bandeja
+from app.modules.alerts.schemas import Alerta, Bandeja
 from app.modules.assistant.ayuda import (
     LETRAS,
     MINIMO,
@@ -71,6 +71,7 @@ from app.modules.corrections.schemas import (
 from app.modules.credentials.schemas import Credencial, ListadoCarnets
 from app.modules.movements.schemas import FueraAhora, PendientesSalida
 from app.modules.reports.schemas import Actividad, Conteo, Estadisticas, PaginaAuditoria
+from app.modules.risk.schemas import Factor, ListaRiesgo, RiesgoEstudiante
 from app.modules.school.schemas import AsignacionDocente, HorarioEfectivo
 from app.modules.students.schemas import (
     ApoderadosDelEstudiante,
@@ -162,6 +163,16 @@ class Consultas(Protocol):
     async def incidencias(self) -> "ConteoIncidencias": ...
 
     async def alertas(self, estudiante_id: UUID | None, aula_id: UUID | None) -> Bandeja: ...
+
+    async def patrones(
+        self, estudiante_id: UUID | None, aula_id: UUID | None, tipos: tuple[str, ...]
+    ) -> dict[str, Bandeja]: ...
+
+    async def alerta_detalle(self, alerta_id: UUID) -> "Alerta | None": ...
+
+    async def riesgo(self, aula_id: UUID | None) -> ListaRiesgo: ...
+
+    async def riesgo_estudiante(self, estudiante_id: UUID) -> RiesgoEstudiante: ...
 
     async def suspendidos(self, fecha: date) -> SuspensionesVigentes: ...
 
@@ -499,7 +510,7 @@ class Asistente:
             return _ayuda(interpretacion, contexto.roles, filtrada.texto)
 
         elegido: UUID | None = None
-        if intencion is Intencion.ALERTAS:
+        if intencion in (Intencion.ALERTAS, Intencion.PATRONES, Intencion.RIESGO):
             # Las alertas de un estudiante si hay uno elegido o nombrado; si no, todas.
             elegido = estudiante_id or (
                 filtrada.candidatos[0] if len(filtrada.candidatos) == 1 else None
@@ -1014,6 +1025,24 @@ async def _consultar(
     if intencion is Intencion.ALERTAS:
         bandeja = await consultas.alertas(estudiante_id, aula.id if aula else None)
         return _alertas(bandeja, estudiante_id, aula)
+    if intencion is Intencion.PATRONES:
+        tipos = _tipos_patron(texto)
+        por_tipo = await consultas.patrones(estudiante_id, aula.id if aula else None, tipos)
+        companeros: dict[UUID, list[str]] = {}
+        if estudiante_id is not None:
+            # «¿Con quién falta?»: los compañeros solo vienen en el detalle (admin y auxiliar).
+            for a in por_tipo.get("FALTAN_JUNTOS", _BANDEJA_VACIA).filas:
+                detalle = await consultas.alerta_detalle(a.id)
+                if detalle is not None and detalle.companeros:
+                    companeros[a.id] = [
+                        f"{c.apellidos}, {c.nombres} ({c.juntos} veces)" for c in detalle.companeros
+                    ]
+        return _patrones(por_tipo, estudiante_id, aula, grado, companeros)
+    if intencion is Intencion.RIESGO:
+        if estudiante_id is not None:
+            return _riesgo_estudiante(await consultas.riesgo_estudiante(estudiante_id))
+        lista = await consultas.riesgo(aula.id if aula else None)
+        return _riesgo(lista, aula, grado, normalizar_texto(texto))
     if intencion is Intencion.SUSPENSIONES:
         fecha = periodo.desde if periodo.un_dia else contexto.hoy
         vigentes = await consultas.suspendidos(fecha)
@@ -1221,6 +1250,10 @@ _TIPOS_ALERTA = {
     "TARDANZAS": "más tardanzas de lo habitual",
     "RACHA_FALTAS": "racha de faltas",
     "AULA_FALTAS": "caída del aula",
+    # Patrones (F18, solo demostración).
+    "DIA_FALTAS": "faltas en un día de la semana",
+    "DIA_TARDANZAS": "tardanzas en un día de la semana",
+    "FALTAN_JUNTOS": "faltan juntos",
 }
 
 
@@ -1283,6 +1316,218 @@ def _alertas(bandeja: Bandeja, estudiante_id: UUID | None, aula: AulaVisible | N
         texto=texto,
         lineas=_recortar(lineas, bandeja.total),
         atajos=atajos,
+    )
+
+
+_BANDEJA_VACIA = Bandeja(total=0, abiertas=0, limite=0, desplazamiento=0, filas=[])
+_JUNTOS = re.compile(r"\b(junt[oa]s?|compan\w*|con quien\w*|pareja\w*|grupo\w*|amig\w*)\b")
+_TARDE = re.compile(r"\b(tard\w*|tardanza\w*|tardon\w*)\b")
+_FALTA = re.compile(r"\b(falt\w*|inasist\w*|no (viene|vienen|va|van))\b")
+_DIA_PATRON = re.compile(
+    r"\b(?:de \d+ )?(lunes|martes|miercoles|miércoles|jueves|viernes)\b", re.IGNORECASE
+)
+
+
+def _tipos_patron(texto: str) -> tuple[str, ...]:
+    """«¿Quiénes faltan juntos?» → solo FALTAN_JUNTOS; «¿quién llega tarde los lunes?» → solo
+    tardanzas; si no se distingue, los tres tipos."""
+    t = normalizar_texto(texto)
+    if _JUNTOS.search(t):
+        return ("FALTAN_JUNTOS",)
+    tarde, falta = bool(_TARDE.search(t)), bool(_FALTA.search(t))
+    if tarde and not falta:
+        return ("DIA_TARDANZAS",)
+    if falta and not tarde and _DIA_PATRON.search(t):
+        return ("DIA_FALTAS",)
+    return ("DIA_FALTAS", "DIA_TARDANZAS", "FALTAN_JUNTOS")
+
+
+def _del_grado(nombre_aula: str, grado: int | None) -> bool:
+    return grado is None or nombre_aula.startswith(f"{grado}.º")
+
+
+def _patrones(
+    por_tipo: dict[str, Bandeja],
+    estudiante_id: UUID | None,
+    aula: AulaVisible | None,
+    grado: int | None,
+    companeros: dict[UUID, list[str]],
+) -> Respuesta:
+    atajos = [
+        Atajo(texto="Ver alertas de asistencia", ruta="/asistencia/alertas"),
+        Atajo(texto="Abrir «Alertas de asistencia» en la ayuda", ruta="/ayuda/alertas"),
+    ]
+    filas = [a for b in por_tipo.values() for a in b.filas if _del_grado(a.aula.nombre, grado)]
+    total = sum(b.total for b in por_tipo.values()) if grado is None else len(filas)
+    solo = list(por_tipo)
+    que = (
+        "nadie falta junto con otro compañero de forma repetida"
+        if solo == ["FALTAN_JUNTOS"]
+        else "no hay faltas ni tardanzas concentradas en un día de la semana"
+        if "FALTAN_JUNTOS" not in solo
+        else "no hay patrones de asistencia abiertos"
+    )
+    if estudiante_id is not None:
+        if not filas:
+            return Respuesta(
+                tipo="respuesta",
+                intencion=Intencion.PATRONES,
+                texto=f"No tiene patrones abiertos: {que}.",
+                atajos=atajos,
+            )
+        e = filas[0].estudiante
+        quien = f"{e.apellidos}, {e.nombres}" if e else "Tiene"
+        lineas: list[str] = []
+        for a in filas:
+            lineas.append(f"{_TIPOS_ALERTA[a.tipo].capitalize()}: {a.explicacion}")
+            if a.id in companeros:
+                lineas.append("Falta junto con: " + "; ".join(companeros[a.id]) + ".")
+        atajos.insert(0, Atajo(texto="Ver la alerta", ruta=f"/asistencia/alertas/{filas[0].id}"))
+        return Respuesta(
+            tipo="respuesta",
+            intencion=Intencion.PATRONES,
+            texto=f"{quien}: {_cuantas(len(filas), 'patrón abierto')}."
+            + " Un patrón es una regularidad para conversar, no una sanción.",
+            lineas=lineas,
+            atajos=atajos,
+        )
+    donde = f" en {aula.nombre}" if aula else f" en {grado}.º" if grado else ""
+    if total == 0:
+        return Respuesta(
+            tipo="respuesta",
+            intencion=Intencion.PATRONES,
+            texto=f"Sin patrones{donde}: {que}.",
+            atajos=atajos,
+        )
+    lineas = []
+    for a in filas:
+        if a.estudiante is None:
+            continue
+        quien = f"{a.estudiante.apellidos}, {a.estudiante.nombres} — {a.aula.nombre}"
+        dia = _DIA_PATRON.search(a.explicacion) if a.tipo != "FALTAN_JUNTOS" else None
+        if dia is not None:
+            que_hace = "falta" if a.tipo == "DIA_FALTAS" else "llega tarde"
+            lineas.append(f"{quien}: {que_hace} los {dia.group(1).lower()}")
+        else:
+            lineas.append(f"{quien}: {_TIPOS_ALERTA[a.tipo]}")
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.PATRONES,
+        texto=f"Patrones de asistencia{donde}: {_cuantas(total, 'alerta abierta')}."
+        + " Un patrón es una regularidad para conversar, no una sanción.",
+        lineas=_recortar(lineas, total),
+        atajos=atajos,
+    )
+
+
+# Las características del modelo de riesgo (F19), como las dice la ficha.
+CARACTERISTICA = {
+    "f10": "faltas sin justificar en sus últimos 10 días",
+    "f20": "faltas sin justificar en sus últimos 20 días",
+    "f40": "faltas sin justificar en sus últimos 40 días",
+    "racha": "días seguidos con falta sin justificar",
+    "t20": "tardanzas en sus últimos 20 días",
+    "dias_ultima": "días desde su última falta sin justificar",
+    "max_dia": "faltas en su día de la semana más faltado",
+    "tasa_aula": "faltas del resto de su aula en los últimos 20 días",
+}
+AVISO_RIESGO = (
+    "Es una estimación de un modelo entrenado con datos simulados: sirve para conversar a "
+    "tiempo, no es un diagnóstico ni una sanción."
+)
+_RIESGO_ATAJOS = [
+    Atajo(texto="Ver riesgo estimado", ruta="/asistencia/riesgo"),
+    Atajo(texto="Abrir «Riesgo estimado» en la ayuda", ruta="/ayuda/riesgo"),
+]
+
+
+def _factor(f: Factor) -> str:
+    """«6 · faltas sin justificar en sus últimos 40 días (sube el riesgo)»."""
+    valor = f"{round(f.valor * 100)} %" if f.nombre == "tasa_aula" else f"{f.valor:g}"
+    efecto = "sube" if f.efecto == "SUBE" else "baja"
+    return f"{valor} · {CARACTERISTICA.get(f.nombre, f.nombre)} ({efecto} el riesgo)"
+
+
+def _apagada() -> Respuesta:
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.RIESGO,
+        texto="La predicción del riesgo está apagada: no hay riesgo estimado que mostrar.",
+        atajos=_RIESGO_ATAJOS,
+    )
+
+
+def _riesgo_estudiante(datos: RiesgoEstudiante) -> Respuesta:
+    if not datos.activa:
+        return _apagada()
+    p = datos.prediccion
+    if p is None:
+        return Respuesta(
+            tipo="respuesta",
+            intencion=Intencion.RIESGO,
+            texto="Todavía no tiene riesgo estimado: hacen falta 40 días de clase evaluables.",
+            atajos=_RIESGO_ATAJOS,
+        )
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.RIESGO,
+        texto=(
+            f"{p.estudiante.apellidos}, {p.estudiante.nombres} — {p.aula.nombre}: riesgo "
+            f"{p.nivel.lower()} ({round(p.probabilidad * 100)} %) de acumular 3 o más faltas "
+            "sin justificar en los próximos 20 días de clase. Lo que más pesa:"
+        ),
+        lineas=[*(_factor(f) for f in p.factores), AVISO_RIESGO],
+        atajos=[
+            Atajo(texto="Abrir la ficha", ruta=f"/estudiantes/{p.estudiante.id}"),
+            *_RIESGO_ATAJOS,
+        ],
+    )
+
+
+_SOLO_ALTO = re.compile(r"\balt[oa]s?\b")
+_SOLO_MEDIO = re.compile(r"\bmedi[oa]s?\b")
+
+
+def _riesgo(
+    lista: ListaRiesgo, aula: AulaVisible | None, grado: int | None, texto: str
+) -> Respuesta:
+    if not lista.activa:
+        return _apagada()
+    donde = f" en {aula.nombre}" if aula else f" en {grado}.º" if grado else ""
+    del_grado = [f for f in lista.filas if _del_grado(f.aula.nombre, grado)]
+    filas = del_grado
+    if _SOLO_ALTO.search(texto) and not _SOLO_MEDIO.search(texto):
+        filas = [f for f in filas if f.nivel == "ALTO"]
+    elif _SOLO_MEDIO.search(texto) and not _SOLO_ALTO.search(texto):
+        filas = [f for f in filas if f.nivel == "MEDIO"]
+    if grado is None:
+        altos, medios = lista.altos, lista.medios
+    else:
+        altos = sum(1 for f in del_grado if f.nivel == "ALTO")
+        medios = sum(1 for f in del_grado if f.nivel == "MEDIO")
+    if lista.evaluados == 0:
+        texto_respuesta = (
+            f"Todavía no hay estudiantes con riesgo estimado{donde}: hacen falta 40 días de "
+            "clase evaluables (o no ves ninguna aula de tutoría)."
+        )
+    elif altos + medios == 0:
+        texto_respuesta = f"Nadie en riesgo alto ni medio{donde}."
+    else:
+        texto_respuesta = (
+            f"Riesgo estimado{donde}: {altos} en riesgo alto y {medios} en riesgo medio. "
+            + AVISO_RIESGO
+        )
+    lineas = [
+        f"{f.estudiante.apellidos}, {f.estudiante.nombres} — {f.aula.nombre}: "
+        f"{f.nivel.lower()} ({round(f.probabilidad * 100)} %)"
+        for f in filas
+    ]
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.RIESGO,
+        texto=texto_respuesta,
+        lineas=_recortar(lineas),
+        atajos=_RIESGO_ATAJOS,
     )
 
 

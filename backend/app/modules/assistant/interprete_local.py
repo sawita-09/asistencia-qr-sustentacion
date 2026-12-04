@@ -150,6 +150,13 @@ class InterpreteLocal:
             if hallados.cuando is None:
                 datos["cuando"] = anterior.cuando
         reglas = normalizar_consulta(frase)  # «q», «xq» escritos completos
+        # Patrones (F18) y riesgo (F19): sus palabras propias mandan sobre el modelo, salvo una
+        # corrección del administrador o una duda sobre cómo se usa la pantalla.
+        if corregida is None:
+            propia = _patron_o_riesgo(reglas, intencion)
+            if propia is not None and propia is not intencion:
+                intencion = propia
+                datos["intencion"] = intencion.value
         # «¿Qué aula/salón falta más?» compara aulas, no personas.
         if intencion in (
             Intencion.RANKING_FALTAS,
@@ -187,6 +194,60 @@ class InterpreteLocal:
             datos["intencion"] = intencion.value
         relevantes = RELEVANTES[intencion] | {"intencion"}
         return _validar({k: v for k, v in datos.items() if k in relevantes})
+
+
+_DIA_SEMANA = r"(?:lunes|martes|miercoles|jueves|viernes)"
+_FALTA_O_TARDE = r"(?:falt\w*|ausent\w*|tard\w*|no (?:viene|vienen|va|van))"
+_PATRON = re.compile(
+    r"\bpatron\w*\b"
+    r"|\b(?:suele|suelen|siempre|concentrad\w*|cada|todos los|seguido)\b.*\b" + _DIA_SEMANA + r"\b"
+    r"|\b" + _DIA_SEMANA + r"\b.*\b(?:siempre|suele|suelen|seguido)\b"
+    r"|\b" + _FALTA_O_TARDE + r"\b.*\bjunt[oa]s\b|\bjunt[oa]s\b.*\b" + _FALTA_O_TARDE + r"\b"
+    r"|\bcon quien\w* falta\w*\b"
+)
+_RIESGO = re.compile(
+    r"\briesgo\b|\bpodri\w* (?:acumular|seguir faltando|faltar|dejar)\b"
+    r"|\bprobab\w* (?:de )?(?:que )?(?:falte|falten|siga|sigan)\b|\bprediccion\b|\bpronostico\b"
+    r"|\[estudiante\].*\bsale (?:alto|medio|bajo)\b|\bsale (?:alto|medio|bajo)\b.*\[estudiante\]"
+)
+# «¿Qué significa riesgo medio?», «¿por qué dice datos simulados?»: dudas de uso (ayuda).
+_USO = re.compile(
+    r"\b(?:que significa|significa|quiere decir|(?:para|pa) que sirve|que hago"
+    r"|datos simulados|se puede confiar"
+    r"|confiable|por que no aparece|como (?:leo|uso|funciona|interpreto|se calcula|calcula|reviso"
+    r"|descarto|veo|marco|se usa))\b"
+)
+# Las intenciones que se confunden con patrones o riesgo (las demás no se tocan).
+_CONFUNDIBLES = frozenset(
+    {
+        Intencion.ALERTAS,
+        Intencion.AYUDA,
+        Intencion.NO_ENTENDIDA,
+        Intencion.FALTAS_CUANTAS,
+        Intencion.FALTAS_QUIENES,
+        Intencion.TARDANZAS_QUIENES,
+        Intencion.RANKING_FALTAS,
+        Intencion.ESTADISTICAS,
+        Intencion.ESTUDIANTE_MES,
+        Intencion.ESTUDIANTE_DIAS,
+        Intencion.PATRONES,
+        Intencion.RIESGO,
+    }
+)
+
+
+def _patron_o_riesgo(reglas: str, intencion: Intencion) -> Intencion | None:
+    """«¿Quiénes suelen faltar los martes?» → patrones; «¿quiénes podrían acumular faltas?» →
+    riesgo; «¿qué significa riesgo medio?» → ayuda. None si la frase no decide."""
+    if intencion not in _CONFUNDIBLES:
+        return None
+    if "[estudiante]" not in reglas and _USO.search(reglas):
+        return Intencion.AYUDA if intencion in (Intencion.PATRONES, Intencion.RIESGO) else None
+    if _RIESGO.search(reglas) and intencion is not Intencion.ALERTAS:
+        return Intencion.RIESGO
+    if _PATRON.search(reglas) and intencion is not Intencion.ALERTAS:
+        return Intencion.PATRONES
+    return None
 
 
 _COMPARA_MESES = re.compile(

@@ -32,6 +32,8 @@ class Intencion(StrEnum):
     QUIEN_CAMBIO = "quien_cambio"
     COMPARAR_PERIODOS = "comparar_periodos"
     ALERTAS = "alertas"
+    PATRONES = "patrones"
+    RIESGO = "riesgo"
     SALIDAS_FUERA = "salidas_fuera"
     CIERRES_PENDIENTES = "cierres_pendientes"
     CASOS_REVISION = "casos_revision"
@@ -146,6 +148,8 @@ RELEVANTES: dict[Intencion, frozenset[str]] = {
     Intencion.QUIEN_CAMBIO: frozenset({"cuando"}),
     Intencion.COMPARAR_PERIODOS: frozenset({"cuando", "aula", "grado", "indicador"}),
     Intencion.ALERTAS: frozenset({"aula", "grado"}),
+    Intencion.PATRONES: frozenset({"aula", "grado"}),
+    Intencion.RIESGO: frozenset({"aula", "grado"}),
     Intencion.SALIDAS_FUERA: frozenset({"cuando", "aula", "grado"}),
     Intencion.CIERRES_PENDIENTES: frozenset({"cuando", "aula", "grado"}),
     Intencion.CASOS_REVISION: frozenset(),
@@ -307,7 +311,11 @@ hay registrados o con cuenta.
 - actividad_personal: cuánto registró cada persona del personal (ingresos, salidas, correcciones) \
 en un periodo, o quién registró más.
 - alertas: alertas de asistencia (de todos o de un estudiante); también qué o cuántos \
-estudiantes necesitan seguimiento o están en riesgo.
+estudiantes necesitan seguimiento.
+- patrones: patrones de asistencia: quién falta o llega tarde siempre un mismo día de la \
+semana y quiénes faltan juntos (de todos, de un aula o de un estudiante).
+- riesgo: riesgo estimado de inasistencia (predicción): quiénes están en riesgo alto o medio, \
+cuántos, o el riesgo de UN estudiante y por qué.
 - salidas_fuera: quiénes salieron antes o están fuera del colegio ahora.
 - cierres_pendientes: si falta cerrar algún día o algún mes.
 - casos_revision: casos de asistencia en revisión (lecturas dudosas del escáner).

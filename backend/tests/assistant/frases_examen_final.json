@@ -1286,6 +1286,7 @@
  {
   "frase": "quienes tienen riesgo alto de dejar de venir",
   "acepta": [
+   "riesgo",
    "alertas"
   ],
   "parametros": {}
