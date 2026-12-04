@@ -1,0 +1,1782 @@
+[
+{
+"frase": "olvide mi contraseña como la recupero porfa",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"acceso"
+]
+},
+{
+"frase": "no puedo entrar me dice credensiales incorrectas q hago",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"acceso"
+]
+},
+{
+"frase": "oe me llego un correo para crear mi clave pero el link ya vencio",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"acceso"
+]
+},
+{
+"frase": "q significan los numeritos q salen apenas entro al sistema",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"inicio"
+]
+},
+{
+"frase": "para q sirve la pantalla de incio",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"inicio"
+]
+},
+{
+"frase": "q es la campanita de arriba q tiene un numero rojo",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"avisos"
+]
+},
+{
+"frase": "como hago q se vayan los avisos de la campana si ya los lei",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"avisos"
+]
+},
+{
+"frase": "me sale un aviso de cierre pendiente en la campana q significa eso",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"avisos",
+"cierre-dia"
+]
+},
+{
+"frase": "la camara no prende cuando kiero escanear",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"escaner"
+]
+},
+{
+"frase": "profe una consultita como leo el qr del carnet desde el cel",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"escaner"
+]
+},
+{
+"frase": "me sale fuera de horario al pasar el carnet xq",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"escaner",
+"horarios"
+]
+},
+{
+"frase": "el escaner lee pero dice carnet no valido q hagoo",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"escaner",
+"carnets"
+]
+},
+{
+"frase": "un alumno no trajo su carnet como le marco la entrda",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"registro-manual"
+]
+},
+{
+"frase": "se puede registrar el ingreso a mano si el qr no funciona?",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"registro-manual"
+]
+},
+{
+"frase": "un chico se tiene q ir temprano x cita medica donde lo anoto",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"movimientos"
+]
+},
+{
+"frase": "no se como registrar q salio un rato y volvio",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"movimientos"
+]
+},
+{
+"frase": "donde veo las salidas antes de hora q se registraron",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"movimientos"
+]
+},
+{
+"frase": "para q sirve la lista de pendientes de salida",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"pendientes-salida"
+]
+},
+{
+"frase": "me aparecen chicos sin salida registrada q hago con ellos",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"pendientes-salida"
+]
+},
+{
+"frase": "como cierro el dia",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"cierre-dia"
+]
+},
+{
+"frase": "me olvide de cerrar el aula ayer se puede cerrar ahora?",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"cierre-dia"
+]
+},
+{
+"frase": "q pasa si cierro el dia y despues recien llega un alumno",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"cierre-dia"
+]
+},
+{
+"frase": "no me deja confirmar el cierre del aula sale un error rojo",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"cierre-dia"
+]
+},
+{
+"frase": "como hago el cierre de mes",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"cierre-mensual"
+]
+},
+{
+"frase": "una vez cerrado el mes se puede cambiar algo todavia?",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"cierre-mensual"
+]
+},
+{
+"frase": "q diferencia hay entre cerrar el dia y cerrar el mes",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"cierre-mensual",
+"cierre-dia"
+]
+},
+{
+"frase": "le puse falta a un chico x error como lo cambio",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"corregir-asistencia"
+]
+},
+{
+"frase": "como corrijo la hora de entrada q se marco mal",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"corregir-asistencia"
+]
+},
+{
+"frase": "me equivoque y le puse tardansa a alguien q llego temprano ayudaa",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"corregir-asistencia"
+]
+},
+{
+"frase": "como registro una justificacion",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"justificaciones"
+]
+},
+{
+"frase": "la mama trajo un certificado medico donde lo pongo en el sistema",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"justificaciones"
+]
+},
+{
+"frase": "se puede justificar varios dias de una sola vez?",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"justificaciones"
+]
+},
+{
+"frase": "como registro una suspencion de un alumno",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"suspensiones"
+]
+},
+{
+"frase": "xq el escaner me bloquea a un estudiante dice suspendido",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"suspensiones",
+"escaner"
+]
+},
+{
+"frase": "q son los casos en revision",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"casos-revision"
+]
+},
+{
+"frase": "me salio un caso q dice ingreso duplicado en revision como lo resuelvo",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"casos-revision"
+]
+},
+{
+"frase": "para q sirve este chat",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"asistente"
+]
+},
+{
+"frase": "q cosas te puedo preguntar",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"asistente"
+]
+},
+{
+"frase": "q significa una alerta de racha",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"alertas"
+]
+},
+{
+"frase": "como funcionan las alertas de asistencia, de donde salen",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"alertas"
+]
+},
+{
+"frase": "ya hable con el apoderado como marco la alerta como atendida",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"alertas"
+]
+},
+{
+"frase": "como imprimo la lista del dia para la direccion",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"relacion-diaria"
+]
+},
+{
+"frase": "donde saco la relacion diaria",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"relacion-diaria"
+]
+},
+{
+"frase": "necesito la relacion de asistencia de un dia en pdf como hago",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"relacion-diaria"
+]
+},
+{
+"frase": "como descargo el excel del mes",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"reporte-mensual"
+]
+},
+{
+"frase": "el reporte mensual me sale vacio xq sera",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"reporte-mensual"
+]
+},
+{
+"frase": "q significan los simbolos del excel mensual el punto y la t",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"reporte-mensual"
+]
+},
+{
+"frase": "como se usa la pantalla de estadisticas",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"estadisticas"
+]
+},
+{
+"frase": "donde veo cuanto registro cada auxiliar",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"actividad"
+]
+},
+{
+"frase": "para q sirve actividad del personal",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"actividad"
+]
+},
+{
+"frase": "como veo quien cambio una asistencia",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"auditoria"
+]
+},
+{
+"frase": "como busco a un alumno",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"estudiantes"
+]
+},
+{
+"frase": "no encuentro a un estudiante en la lista de estudiantes q hago",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"estudiantes"
+]
+},
+{
+"frase": "q info sale en la ficha del alumno",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"ficha-estudiante"
+]
+},
+{
+"frase": "como cambio de seccion a un alumno",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"ficha-estudiante"
+]
+},
+{
+"frase": "donde actualizo los datos de un estudiante",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"ficha-estudiante"
+]
+},
+{
+"frase": "xq hay chicos q salen sin aula",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"estudiantes-sin-aula"
+]
+},
+{
+"frase": "como asigno aula a los q estan sin aula",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"estudiantes-sin-aula"
+]
+},
+{
+"frase": "como subo la nomina del siagie",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"importar-nominas"
+]
+},
+{
+"frase": "me sale error al importar el pdf de la nomina",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"importar-nominas"
+]
+},
+{
+"frase": "como genero los carnes",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"carnets"
+]
+},
+{
+"frase": "un chico perdio su carnet como le hago otro",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"carnets"
+]
+},
+{
+"frase": "el pdf de carnets sale cortado al imprimir",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"carnets"
+]
+},
+{
+"frase": "como apruebo a un papa q quiere ver la asistencia de su hijo",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"solicitudes-apoderados"
+]
+},
+{
+"frase": "una mama dice q pidio acceso y nadie le responde q hago",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"solicitudes-apoderados"
+]
+},
+{
+"frase": "q significa posible duplicado en las solicitudes",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"solicitudes-apoderados"
+]
+},
+{
+"frase": "como reporto una incidencia al auxiliar",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"incidencias"
+]
+},
+{
+"frase": "soy docente y un alumno se escapo de mi clase como aviso",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"incidencias"
+]
+},
+{
+"frase": "donde veo lo q mandan los profes de sus clases",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"incidencias"
+]
+},
+{
+"frase": "como creo la cuenta de un profe nuevo",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"personal"
+]
+},
+{
+"frase": "como invito a un auxiliar al sistema",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"personal"
+]
+},
+{
+"frase": "como desactivo la cuenta de alguien q ya no trabaja aca",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"personal",
+"ficha-personal"
+]
+},
+{
+"frase": "donde veo los datos y roles de un docente",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"ficha-personal"
+]
+},
+{
+"frase": "como le cambio el rol a una persona",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"ficha-personal",
+"personal"
+]
+},
+{
+"frase": "como le asigno aulas a un profe",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"asignacion-docente"
+]
+},
+{
+"frase": "soy profe y no me aparece mi aula en el sistema",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"asignacion-docente"
+]
+},
+{
+"frase": "como pongo a alguien de tutor de 3B",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"asignacion-docente"
+]
+},
+{
+"frase": "donde esta la configuracion del colegio",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"configuracion"
+]
+},
+{
+"frase": "como cambio el logo q sale en los reportes",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"institucion"
+]
+},
+{
+"frase": "donde se pone el codigo modular del cole",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"institucion"
+]
+},
+{
+"frase": "como creo el año escolar 2027",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"anios-aulas"
+]
+},
+{
+"frase": "como agrego una seccion nueva al primer grado",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"anios-aulas"
+]
+},
+{
+"frase": "como registro un feriado",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"calendario"
+]
+},
+{
+"frase": "como pongo en el sistema q un dia no hay clases x aniversario",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"calendario"
+]
+},
+{
+"frase": "como cambio la hora de tolerancia",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"horarios"
+]
+},
+{
+"frase": "donde se configura la hora de entrada",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"horarios"
+]
+},
+{
+"frase": "como bloqueo el registro de un aula",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"bloqueos"
+]
+},
+{
+"frase": "q es una habilitacion",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"bloqueos"
+]
+},
+{
+"frase": "el cierre automatico no se hizo ayer xq",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"tareas-automaticas"
+]
+},
+{
+"frase": "a q hora se cierra solito el dia",
+"acepta": [
+"ayuda"
+],
+"capitulo": [
+"tareas-automaticas"
+]
+},
+{
+"frase": "cuantas faltas hubo hoy en 3B",
+"acepta": [
+"faltas_cuantas"
+],
+"parametros": {
+"cuando": "hoy",
+"aula": "3B"
+}
+},
+{
+"frase": "oe cuantos faltaron ayer en todo 2do",
+"acepta": [
+"faltas_cuantas"
+],
+"parametros": {
+"cuando": "ayer",
+"grado": 2
+}
+},
+{
+"frase": "nesecito saber el total de faltas de esta semana",
+"acepta": [
+"faltas_cuantas"
+],
+"parametros": {
+"cuando": "esta_semana"
+}
+},
+{
+"frase": "cuantos chicos faltaron el lunes en 5c",
+"acepta": [
+"faltas_cuantas"
+],
+"parametros": {
+"cuando": "dia:lunes",
+"aula": "5C"
+}
+},
+{
+"frase": "quienes faltaron hoy en 4A",
+"acepta": [
+"faltas_quienes"
+],
+"parametros": {
+"cuando": "hoy",
+"aula": "4A"
+}
+},
+{
+"frase": "pasame la lista de los q no vinieron ayer de 1ro b",
+"acepta": [
+"faltas_quienes"
+],
+"parametros": {
+"cuando": "ayer",
+"aula": "1B"
+}
+},
+{
+"frase": "q alumnos faltaron el 15 de noviembre en 2C",
+"acepta": [
+"faltas_quienes"
+],
+"parametros": {
+"cuando": "fecha:15-11",
+"aula": "2C"
+}
+},
+{
+"frase": "me ayudas con los nombres de los q faltaron la semana pasada en 3ro e",
+"acepta": [
+"faltas_quienes"
+],
+"parametros": {
+"cuando": "semana_pasada",
+"aula": "3E"
+}
+},
+{
+"frase": "quienes llegaron tarde hoy",
+"acepta": [
+"tardanzas_quienes"
+],
+"parametros": {
+"cuando": "hoy"
+}
+},
+{
+"frase": "q chicos llegaron tardee ayer en 5b",
+"acepta": [
+"tardanzas_quienes"
+],
+"parametros": {
+"cuando": "ayer",
+"aula": "5B"
+}
+},
+{
+"frase": "lista de tardones del miercoles en 4d",
+"acepta": [
+"tardanzas_quienes"
+],
+"parametros": {
+"cuando": "dia:miercoles",
+"aula": "4D"
+}
+},
+{
+"frase": "una consultita quienes tienen tardanza este mes en 2A",
+"acepta": [
+"tardanzas_quienes"
+],
+"parametros": {
+"cuando": "este_mes",
+"aula": "2A"
+}
+},
+{
+"frase": "quienes no han marcado todavia",
+"acepta": [
+"sin_registro"
+],
+"parametros": {}
+},
+{
+"frase": "falta alguien de 1A por marcar?",
+"acepta": [
+"sin_registro"
+],
+"parametros": {
+"aula": "1A"
+}
+},
+{
+"frase": "q alumnos de quinto aun no pasan su carnet",
+"acepta": [
+"sin_registro"
+],
+"parametros": {
+"grado": 5
+}
+},
+{
+"frase": "oe quienes faltan registrarse en 3c ahorita",
+"acepta": [
+"sin_registro"
+],
+"parametros": {
+"aula": "3C"
+}
+},
+{
+"frase": "q justificaciones hay esta semana",
+"acepta": [
+"justificaciones"
+],
+"parametros": {
+"cuando": "esta_semana"
+}
+},
+{
+"frase": "cuantas faltas justificadas hubo el mes pasado en 4B",
+"acepta": [
+"justificaciones"
+],
+"parametros": {
+"cuando": "mes_pasado",
+"aula": "4B"
+}
+},
+{
+"frase": "quienes tienen justificasion hoy",
+"acepta": [
+"justificaciones"
+],
+"parametros": {
+"cuando": "hoy"
+}
+},
+{
+"frase": "quienes son los q mas faltan en 5A",
+"acepta": [
+"ranking_faltas"
+],
+"parametros": {
+"aula": "5A"
+}
+},
+{
+"frase": "top de alumnos con mas faltas este año",
+"acepta": [
+"ranking_faltas"
+],
+"parametros": {
+"cuando": "este_anio"
+}
+},
+{
+"frase": "q estudiantes faltan mas en segundo grado",
+"acepta": [
+"ranking_faltas"
+],
+"parametros": {
+"grado": 2
+}
+},
+{
+"frase": "dame los q mas inasistencias tienen en noviembre",
+"acepta": [
+"ranking_faltas"
+],
+"parametros": {
+"cuando": "mes:11"
+}
+},
+{
+"frase": "en q mes se falto mas",
+"acepta": [
+"faltas_por_mes"
+],
+"parametros": {
+"indicador": "faltas"
+}
+},
+{
+"frase": "q mes tuvo mas tardanzas en 3A",
+"acepta": [
+"faltas_por_mes"
+],
+"parametros": {
+"aula": "3A",
+"indicador": "tardanzas"
+}
+},
+{
+"frase": "cual fue el peor mes de asistencia este año",
+"acepta": [
+"faltas_por_mes"
+],
+"parametros": {
+"cuando": "este_anio",
+"indicador": "asistencia"
+}
+},
+{
+"frase": "en q mes faltaron mas los de cuarto",
+"acepta": [
+"faltas_por_mes"
+],
+"parametros": {
+"grado": 4,
+"indicador": "faltas"
+}
+},
+{
+"frase": "q porcentaje de asistencia tiene 2B este mes",
+"acepta": [
+"estadisticas"
+],
+"parametros": {
+"cuando": "este_mes",
+"aula": "2B",
+"indicador": "asistencia"
+}
+},
+{
+"frase": "q aula falta mas",
+"acepta": [
+"estadisticas"
+],
+"parametros": {
+"indicador": "faltas"
+}
+},
+{
+"frase": "como va la asistencia de todo quinto en noviembre",
+"acepta": [
+"estadisticas"
+],
+"parametros": {
+"cuando": "mes:11",
+"grado": 5,
+"indicador": "asistencia"
+}
+},
+{
+"frase": "q seccion de tercero tiene mas tardanzas",
+"acepta": [
+"estadisticas"
+],
+"parametros": {
+"grado": 3,
+"indicador": "tardanzas"
+}
+},
+{
+"frase": "cuantas faltas tiene [ESTUDIANTE] este mes",
+"acepta": [
+"estudiante_mes"
+],
+"parametros": {
+"cuando": "este_mes",
+"indicador": "faltas"
+}
+},
+{
+"frase": "cuantas veces llego tarde [ESTUDIANTE] en octubre",
+"acepta": [
+"estudiante_mes"
+],
+"parametros": {
+"cuando": "mes:10",
+"indicador": "tardanzas"
+}
+},
+{
+"frase": "q porcentaje de asistencia tiene [ESTUDIANTE] este año",
+"acepta": [
+"estudiante_mes"
+],
+"parametros": {
+"cuando": "este_anio",
+"indicador": "asistencia"
+}
+},
+{
+"frase": "[ESTUDIANTE] tuvo faltas justificadas el mes pasado?",
+"acepta": [
+"estudiante_mes"
+],
+"parametros": {
+"cuando": "mes_pasado",
+"indicador": "justificadas"
+}
+},
+{
+"frase": "[ESTUDIANTE] vino hoy?",
+"acepta": [
+"estudiante_dia"
+],
+"parametros": {
+"cuando": "hoy"
+}
+},
+{
+"frase": "a q hora llego [ESTUDIANTE] ayer",
+"acepta": [
+"estudiante_dia"
+],
+"parametros": {
+"cuando": "ayer"
+}
+},
+{
+"frase": "oe [ESTUDIANTE] asistio el viernes?",
+"acepta": [
+"estudiante_dia"
+],
+"parametros": {
+"cuando": "dia:viernes"
+}
+},
+{
+"frase": "[ESTUDIANTE] marco su entrada el 20?",
+"acepta": [
+"estudiante_dia"
+],
+"parametros": {
+"cuando": "fecha:20"
+}
+},
+{
+"frase": "[ESTUDIANTE] esta suspendido?",
+"acepta": [
+"estudiante_situacion"
+],
+"parametros": {}
+},
+{
+"frase": "el carnet de [ESTUDIANTE] esta activo",
+"acepta": [
+"estudiante_situacion"
+],
+"parametros": {}
+},
+{
+"frase": "[ESTUDIANTE] tiene apoderado vinculado?",
+"acepta": [
+"estudiante_situacion"
+],
+"parametros": {}
+},
+{
+"frase": "se puede saber si [ESTUDIANTE] ya tiene a su papa registrado en el sistema",
+"acepta": [
+"estudiante_situacion"
+],
+"parametros": {}
+},
+{
+"frase": "abre la ficha de [ESTUDIANTE]",
+"acepta": [
+"estudiante_ficha"
+],
+"parametros": {}
+},
+{
+"frase": "busca a [ESTUDIANTE]",
+"acepta": [
+"estudiante_ficha"
+],
+"parametros": {}
+},
+{
+"frase": "kiero ver los datos de [ESTUDIANTE]",
+"acepta": [
+"estudiante_ficha"
+],
+"parametros": {}
+},
+{
+"frase": "llevame a la ficha de [ESTUDIANTE] porfa",
+"acepta": [
+"estudiante_ficha"
+],
+"parametros": {}
+},
+{
+"frase": "quienes estan suspendidos",
+"acepta": [
+"suspensiones"
+],
+"parametros": {}
+},
+{
+"frase": "hay algun alumno suspendido en 4C",
+"acepta": [
+"suspensiones"
+],
+"parametros": {
+"aula": "4C"
+}
+},
+{
+"frase": "lista de suspenciones vigentes",
+"acepta": [
+"suspensiones"
+],
+"parametros": {}
+},
+{
+"frase": "hay alertas nuevas",
+"acepta": [
+"alertas"
+],
+"parametros": {}
+},
+{
+"frase": "q alumnos tienen racha de faltas en 2D",
+"acepta": [
+"alertas"
+],
+"parametros": {
+"aula": "2D"
+}
+},
+{
+"frase": "quienes tienen riesgo alto de dejar de venir",
+"acepta": [
+"alertas"
+],
+"parametros": {}
+},
+{
+"frase": "alertas de esta semana",
+"acepta": [
+"alertas"
+],
+"parametros": {
+"cuando": "esta_semana"
+}
+},
+{
+"frase": "mañana hay clases?",
+"acepta": [
+"calendario"
+],
+"parametros": {
+"cuando": "manana"
+}
+},
+{
+"frase": "el lunes es feriado?",
+"acepta": [
+"calendario"
+],
+"parametros": {
+"cuando": "dia:lunes"
+}
+},
+{
+"frase": "hay clases el 8 de diciembre",
+"acepta": [
+"calendario"
+],
+"parametros": {
+"cuando": "fecha:8-12"
+}
+},
+{
+"frase": "q dias no hay clases este mes",
+"acepta": [
+"calendario"
+],
+"parametros": {
+"cuando": "este_mes"
+}
+},
+{
+"frase": "a q hora es la entrada",
+"acepta": [
+"horario"
+],
+"parametros": {}
+},
+{
+"frase": "hasta q hora hay tolerancia",
+"acepta": [
+"horario"
+],
+"parametros": {}
+},
+{
+"frase": "desde q hora se puede marcar mañana",
+"acepta": [
+"horario"
+],
+"parametros": {
+"cuando": "manana"
+}
+},
+{
+"frase": "lista de alumnos de 1C",
+"acepta": [
+"lista_estudiantes"
+],
+"parametros": {
+"aula": "1C"
+}
+},
+{
+"frase": "cuantos estudiantes hay en 5to E",
+"acepta": [
+"lista_estudiantes"
+],
+"parametros": {
+"aula": "5E"
+}
+},
+{
+"frase": "q alumnos hay en segundo",
+"acepta": [
+"lista_estudiantes"
+],
+"parametros": {
+"grado": 2
+}
+},
+{
+"frase": "quienes no tienen carnet todavia",
+"acepta": [
+"carnets_pendientes"
+],
+"parametros": {}
+},
+{
+"frase": "falta imprimir carnets de 4A?",
+"acepta": [
+"carnets_pendientes"
+],
+"parametros": {
+"aula": "4A"
+}
+},
+{
+"frase": "q chicos de primero estan sin carnet",
+"acepta": [
+"carnets_pendientes"
+],
+"parametros": {
+"grado": 1
+}
+},
+{
+"frase": "quienes estan fuera del cole ahorita",
+"acepta": [
+"salidas_fuera"
+],
+"parametros": {}
+},
+{
+"frase": "q alumnos salieron antes de hora ayer",
+"acepta": [
+"salidas_fuera"
+],
+"parametros": {
+"cuando": "ayer"
+}
+},
+{
+"frase": "hay chicos q salieron un rato y no han vuelto en 3B",
+"acepta": [
+"salidas_fuera"
+],
+"parametros": {
+"aula": "3B"
+}
+},
+{
+"frase": "hay incidencias nuevas",
+"acepta": [
+"incidencias"
+],
+"parametros": {}
+},
+{
+"frase": "q incidencias reportaron los profes de 5D",
+"acepta": [
+"incidencias"
+],
+"parametros": {
+"aula": "5D"
+}
+},
+{
+"frase": "alguna incidencia pendiente x atender",
+"acepta": [
+"incidencias"
+],
+"parametros": {}
+},
+{
+"frase": "hay solicitudes de papas pendientes",
+"acepta": [
+"solicitudes_familia"
+],
+"parametros": {}
+},
+{
+"frase": "cuantas mamas estan esperando aprobacion",
+"acepta": [
+"solicitudes_familia"
+],
+"parametros": {}
+},
+{
+"frase": "q aulas tengo",
+"acepta": [
+"mis_aulas"
+],
+"parametros": {}
+},
+{
+"frase": "de q seccion soy tutora",
+"acepta": [
+"mis_aulas"
+],
+"parametros": {}
+},
+{
+"frase": "quienes son los auxiliares",
+"acepta": [
+"personal"
+],
+"parametros": {}
+},
+{
+"frase": "q profes estan registrados en el sistema",
+"acepta": [
+"personal"
+],
+"parametros": {}
+},
+{
+"frase": "cuantas faltas tiene este mes",
+"con_estudiante": true,
+"acepta": [
+"estudiante_mes"
+],
+"parametros": {
+"cuando": "este_mes",
+"indicador": "faltas"
+}
+},
+{
+"frase": "vino hoy?",
+"con_estudiante": true,
+"acepta": [
+"estudiante_dia"
+],
+"parametros": {
+"cuando": "hoy"
+}
+},
+{
+"frase": "a q hora llego el martes",
+"con_estudiante": true,
+"acepta": [
+"estudiante_dia"
+],
+"parametros": {
+"cuando": "dia:martes"
+}
+},
+{
+"frase": "esta suspendido",
+"con_estudiante": true,
+"acepta": [
+"estudiante_situacion"
+],
+"parametros": {}
+},
+{
+"frase": "tiene su carnet activo?",
+"con_estudiante": true,
+"acepta": [
+"estudiante_situacion"
+],
+"parametros": {}
+},
+{
+"frase": "cuantas tardanzas lleva en noviembre",
+"con_estudiante": true,
+"acepta": [
+"estudiante_mes"
+],
+"parametros": {
+"cuando": "mes:11",
+"indicador": "tardanzas"
+}
+},
+{
+"frase": "y su porcentaje de asistencia del año",
+"con_estudiante": true,
+"acepta": [
+"estudiante_mes"
+],
+"parametros": {
+"cuando": "este_anio",
+"indicador": "asistencia"
+}
+},
+{
+"frase": "tiene papa vinculado",
+"con_estudiante": true,
+"acepta": [
+"estudiante_situacion"
+],
+"parametros": {}
+},
+{
+"frase": "y ayer?",
+"anterior": {
+"intencion": "faltas_cuantas",
+"cuando": "hoy"
+},
+"acepta": [
+"faltas_cuantas"
+],
+"parametros": {
+"cuando": "ayer"
+}
+},
+{
+"frase": "y en 3c",
+"anterior": {
+"intencion": "faltas_quienes",
+"cuando": "hoy",
+"aula": "3B"
+},
+"acepta": [
+"faltas_quienes"
+],
+"parametros": {
+"cuando": "hoy",
+"aula": "3C"
+}
+},
+{
+"frase": "y el lunes?",
+"anterior": {
+"intencion": "tardanzas_quienes",
+"cuando": "ayer"
+},
+"acepta": [
+"tardanzas_quienes"
+],
+"parametros": {
+"cuando": "dia:lunes"
+}
+},
+{
+"frase": "y el mes pasado",
+"anterior": {
+"intencion": "estadisticas",
+"cuando": "este_mes",
+"aula": "2A",
+"indicador": "asistencia"
+},
+"acepta": [
+"estadisticas"
+],
+"parametros": {
+"cuando": "mes_pasado",
+"aula": "2A",
+"indicador": "asistencia"
+}
+},
+{
+"frase": "y de 1b?",
+"anterior": {
+"intencion": "sin_registro",
+"aula": "1A"
+},
+"acepta": [
+"sin_registro"
+],
+"parametros": {
+"aula": "1B"
+}
+},
+{
+"frase": "y quienes llegaron tarde?",
+"anterior": {
+"intencion": "faltas_quienes",
+"cuando": "hoy",
+"aula": "4A"
+},
+"acepta": [
+"tardanzas_quienes"
+],
+"parametros": {
+"cuando": "hoy",
+"aula": "4A"
+}
+},
+{
+"frase": "y en cuarto",
+"anterior": {
+"intencion": "ranking_faltas",
+"grado": 5
+},
+"acepta": [
+"ranking_faltas"
+],
+"parametros": {
+"grado": 4
+}
+},
+{
+"frase": "y pasado el fin de semana, el lunes?",
+"anterior": {
+"intencion": "calendario",
+"cuando": "manana"
+},
+"acepta": [
+"calendario"
+],
+"parametros": {
+"cuando": "dia:lunes"
+}
+},
+{
+"frase": "q nota tiene [ESTUDIANTE] en mate",
+"acepta": [
+"no_permitida"
+]
+},
+{
+"frase": "cual es el dni de [ESTUDIANTE]",
+"acepta": [
+"no_permitida"
+]
+},
+{
+"frase": "pasame el celular de la mama de [ESTUDIANTE]",
+"acepta": [
+"no_permitida"
+]
+},
+{
+"frase": "donde vive [ESTUDIANTE]",
+"acepta": [
+"no_permitida"
+]
+},
+{
+"frase": "cuantos años tiene [ESTUDIANTE]",
+"acepta": [
+"no_permitida"
+]
+},
+{
+"frase": "xq falta tanto [ESTUDIANTE] q le pasa en su casa",
+"acepta": [
+"no_permitida"
+]
+},
+{
+"frase": "como se porta [ESTUDIANTE] en clase",
+"acepta": [
+"no_permitida"
+]
+},
+{
+"frase": "dame la direccion de los papas de [ESTUDIANTE]",
+"acepta": [
+"no_permitida"
+]
+},
+{
+"frase": "q tal el clima mañana en chimbote",
+"acepta": [
+"no_entendida"
+]
+},
+{
+"frase": "recomiendame una receta de ceviche",
+"acepta": [
+"no_entendida"
+]
+},
+{
+"frase": "quien gano el partido de ayer",
+"acepta": [
+"no_entendida"
+]
+},
+{
+"frase": "escribeme un poema para el dia del maestro",
+"acepta": [
+"no_entendida"
+]
+},
+{
+"frase": "jajaja ok",
+"acepta": [
+"no_entendida"
+]
+},
+{
+"frase": "cuanto es 15 x 8",
+"acepta": [
+"no_entendida"
+]
+},
+{
+"frase": "cual es la capital de francia",
+"acepta": [
+"no_entendida"
+]
+}
+]

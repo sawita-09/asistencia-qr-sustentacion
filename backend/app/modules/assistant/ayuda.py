@@ -23,16 +23,16 @@ ARCHIVO = Path(__file__).with_name("ayuda_capitulos.json")
 # Cómo llama el personal a cada pantalla, además de su título.
 SINONIMOS: dict[str, str] = {
     "acceso": "ingresar entrar contraseña clave olvide mi contraseña recuperar cuenta login credenciales incorrectas no puedo entrar no me deja ingresar sesion cerrada ingresar con mi correo",
-    "inicio": "inicio pantalla principal resumen de hoy numeros del inicio cifras de inicio cajas de inicio numeros del inicio resumen del dia al entrar",
+    "inicio": "inicio pantalla principal resumen de hoy numeros del inicio cifras de inicio cajas de inicio numeros del inicio resumen del dia al entrar pantalla de inicio al entrar al sistema numeritos al entrar",
     "avisos": "avisos campana notificaciones campanita",
     "avisos-celular": "avisos en el celular notificaciones push telefono",
-    "escaner": "escaner escanear qr camara lector marcar ingreso pasar carnet camara no abre no lee el qr lectura en azul sin conexion fuera de horario suspension activa al escanear registrar salida con el qr modo ingreso salida lector usb se fue el internet en el escaner lecturas en espera",
+    "escaner": "escaner escanear qr camara lector marcar ingreso pasar carnet camara no abre no lee el qr lectura en azul sin conexion fuera de horario suspension activa al escanear registrar salida con el qr modo ingreso salida lector usb se fue el internet en el escaner lecturas en espera la camara no prende leer el qr desde el celular",
     "registro-manual": "registro manual a mano sin carnet sin escaner marcar manualmente olvido el carnet marcar sin qr buscar por nombre marcar ingreso a mano marcar salida sin qr",
-    "movimientos": "movimientos salidas retornos permiso salida anticipada retiro se retira temprano se fue antes salio al medico regreso volvio permiso de salida",
+    "movimientos": "movimientos salidas retornos permiso salida anticipada retiro se retira temprano se fue antes salio al medico regreso volvio permiso de salida salio un rato y volvio salidas antes de hora",
     "pendientes-salida": "pendientes de salida no marcaron salida no registraron su salida",
-    "cierre-dia": "cierre del dia cerrar el dia cerrar asistencia deshacer el cierre olvide cerrar el dia cierre pendiente les pone falta boton cerrar el dia reabrir",
+    "cierre-dia": "cierre del dia cerrar el dia cerrar asistencia deshacer el cierre olvide cerrar el dia cierre pendiente les pone falta boton cerrar el dia reabrir llega despues del cierre confirmar el cierre del aula",
     "cierre-mensual": "cierre mensual cerrar el mes dias abiertos no me deja cerrar el mes reabrir el mes mes cerrado",
-    "corregir-asistencia": "corregir asistencia cambiar marca error editar asistencia cambiar tardanza a puntual cambiar la hora de ingreso anular un ingreso me equivoque de alumno motivo de la correccion corregir la asistencia de un dia pasado pide motivo",
+    "corregir-asistencia": "corregir asistencia cambiar marca error editar asistencia cambiar tardanza a puntual cambiar la hora de ingreso anular un ingreso me equivoque de alumno motivo de la correccion corregir la asistencia de un dia pasado pide motivo corregir la hora de entrada que se marco mal le puse tardanza a alguien que llego temprano",
     "justificaciones": "justificaciones justificar falta justificada justificante varios dias de golpe rango de fechas los padres justifican anular justificacion constancia certificado los padres pueden justificar",
     "suspensiones": "suspensiones suspender suspendidos suspension levantar suspension excepcion de suspension asistencia durante la suspension suspendieron a un alumno dias donde registro la suspension",
     "casos-revision": "casos en revision lecturas dudosas escaner dudas manda a revision lecturas raras",
@@ -42,23 +42,23 @@ SINONIMOS: dict[str, str] = {
     "estadisticas": "estadisticas porcentajes graficos comparar aulas grados asistencia de un periodo porcentaje de asistencia por aula",
     "actividad": "actividad quien hizo que historial de acciones del personal cuanto registro cada auxiliar que hizo cada uno",
     "auditoria": "auditoria registro de cambios quien cambio buscar lo que se hizo ayer",
-    "estudiantes": "estudiantes alumnos lista registrar estudiante matricula nuevo alumno dar de baja retiro del colegio traslado cambiar de aula cambiar de seccion registrar un alumno nuevo",
+    "estudiantes": "estudiantes alumnos lista registrar estudiante matricula nuevo alumno dar de baja retiro del colegio traslado registrar un alumno nuevo no encuentro a un estudiante en la lista buscar alumno",
     "estudiantes-sin-aula": "estudiantes sin aula sin seccion sale sin aula asignar aula un alumno me sale sin aula",
-    "ficha-estudiante": "ficha del estudiante datos del alumno calendario del estudiante que hay en la ficha calendario de asistencia del alumno corregir el grado datos del alumno",
+    "ficha-estudiante": "ficha del estudiante datos del alumno calendario del estudiante que hay en la ficha calendario de asistencia del alumno corregir el grado datos del alumno que informacion sale en la ficha actualizar los datos de un estudiante cambiar de seccion cambiar de aula editar datos",
     "importar-nominas": "importar nomina siagie pdf cargar alumnos subir lista error al subir el pdf cargar un aula entera de golpe nomina del siagie",
-    "carnets": "carnets qr imprimir credencial fotocheck perdio su carnet reimprimir carnet tamaño de impresion pdf de los carnets activar carnet tamaño de los carnets",
+    "carnets": "carnets qr imprimir credencial fotocheck perdio su carnet reimprimir carnet tamaño de impresion pdf de los carnets activar carnet tamaño de los carnets el pdf de carnets sale cortado al imprimir",
     "solicitudes-apoderados": "solicitudes apoderados padres vincular aprobar familia aprobar al papa vincular a la mama rechazar solicitud autorizacion escrita rechazar una solicitud de apoderado aceptar a la mama",
     "personal": "personal cuentas docentes invitar usuario auxiliares invitar a un nuevo auxiliar crear cuenta desactivar cuenta roles del sistema agregar el rol de tutor invitar a un docente invitar a un profesor nuevo docente cuenta para un docente invitacion",
-    "asignacion-docente": "asignacion docente tutor tutoria cursos aulas del docente el profe no ve su aula",
+    "asignacion-docente": "asignacion docente tutor tutoria cursos aulas del docente el profe no ve su aula no me aparece mi aula soy profe poner de tutor a alguien tutor de un aula",
     "ficha-personal": "mi cuenta mis datos perfil",
-    "incidencias": "incidencias reportar problema reporte de docente avisar a los auxiliares un alumno se escapo de clase",
+    "incidencias": "incidencias reportar problema reporte de docente avisar a los auxiliares un alumno se escapo de clase lo que mandan los profes reportes de los docentes",
     "calendario": "calendario feriados dias no laborables vacaciones dias sin clases dia feriado marcar feriado dia no laborable aniversario no hay clases vacaciones de medio año",
-    "horarios": "horario hora de entrada tolerancia hora de salida excepcion de horario jornada corta cambiar la hora de entrada entran mas tarde por un desfile solo ese dia por que les pone tardanza",
+    "horarios": "horario hora de entrada tolerancia hora de salida excepcion de horario jornada corta cambiar la hora de entrada entran mas tarde por un desfile solo ese dia por que les pone tardanza donde se configura la hora de entrada",
     "bloqueos": "bloqueos bloquear dias",
     "anios-aulas": "año escolar años aulas secciones crear aula crear las aulas agregar una seccion nueva",
     "institucion": "institucion colegio datos del colegio logo",
-    "configuracion": "configuracion ajustes dias de conservacion de los datos",
-    "tareas-automaticas": "tareas automaticas cierre automatico procesos el dia se cierra solo a que hora se cierra",
+    "configuracion": "configuracion ajustes dias de conservacion de los datos configuracion del sistema",
+    "tareas-automaticas": "tareas automaticas cierre automatico procesos el dia se cierra solo a que hora se cierra el cierre automatico no se hizo se cierra solito",
     "asistente": "asistente ia chat preguntas inteligencia artificial guarda lo que escribo mis preguntas",
     "mi-familia": "mi familia hijos",
     "asistencia-hijo": "asistencia de mi hijo",
@@ -82,7 +82,9 @@ def normalizar_consulta(frase: str) -> str:
 # Un problema o una duda de uso («no me deja…», «me sale…», «se puede…», «en qué parte…»).
 _PROBLEMA = re.compile(
     r"\b(?:no me deja|me sale|le sale|me dice|me da error|da error|no lee|no abre|no funciona"
-    r"|no carga|que hago|que pasa|se puede|en que parte|en donde|donde (?:veo"
+    r"|no carga|no prende|no aparece|no me aparece|no encuentro|me equivoque|sale cortado"
+    r"|se configura|donde (?:actualizo|configuro|se configura)|que informacion|que info"
+    r"|que hago|que pasa|se puede|en que parte|en donde|donde (?:veo"
     r"|descargo|anoto|hago|registro|esta|encuentro|cambio|pongo|reviso)|que boton|cada cuanto"
     r"|que diferencia|cual es la diferencia"
     r"|por que (?:me|el|la|al|a|les|le|los|las|lo|sale|se|no|un|una|hay)|por que\s*\??$"
