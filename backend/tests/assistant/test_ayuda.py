@@ -282,3 +282,12 @@ async def test_sin_permiso_no_se_ve_el_personal() -> None:
     )
     assert r.texto.startswith("Eso lo ve el administrador")
     assert not r.lineas
+
+
+def test_plurales_del_espanol() -> None:
+    from app.modules.assistant.servicio import _cuantas
+
+    assert _cuantas(3, "auxiliar") == "3 auxiliares"
+    assert _cuantas(2, "administrador") == "2 administradores"
+    assert _cuantas(4, "falta justificada") == "4 faltas justificadas"
+    assert _cuantas(1, "docente") == "1 docente"

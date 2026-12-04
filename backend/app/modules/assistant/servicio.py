@@ -1358,7 +1358,17 @@ def _cuantas(n: int, palabras: str) -> str:
     """«1 alerta abierta», «2 alertas abiertas» (cada palabra en plural)."""
     if n == 1:
         return f"{n} {palabras}"
-    return f"{n} " + " ".join(p + "s" for p in palabras.split())
+    return f"{n} " + " ".join(_plural(p) for p in palabras.split())
+
+
+def _plural(palabra: str) -> str:
+    """Plural del español: vocal + s («falta» → «faltas»), consonante + es («auxiliar» →
+    «auxiliares»), z → ces («vez» → «veces»)."""
+    if palabra[-1] in "aeiouáéó":
+        return palabra + "s"
+    if palabra.endswith("z"):
+        return palabra[:-1] + "ces"
+    return palabra + "es"
 
 
 def _solicitudes(conteo: ConteoSolicitudes) -> Respuesta:
