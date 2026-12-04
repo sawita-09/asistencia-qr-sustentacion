@@ -38,6 +38,8 @@ class Intencion(StrEnum):
     SOLICITUDES_FAMILIA = "solicitudes_familia"
     INCIDENCIAS = "incidencias"
     SUSPENSIONES = "suspensiones"
+    PERMANENCIAS = "permanencias"
+    MESES_ABIERTOS = "meses_abiertos"
     MIS_AULAS = "mis_aulas"
     CARNETS_PENDIENTES = "carnets_pendientes"
     PERSONAL = "personal"
@@ -148,8 +150,10 @@ RELEVANTES: dict[Intencion, frozenset[str]] = {
     Intencion.CIERRES_PENDIENTES: frozenset({"cuando", "aula", "grado"}),
     Intencion.CASOS_REVISION: frozenset(),
     Intencion.SOLICITUDES_FAMILIA: frozenset(),
-    Intencion.INCIDENCIAS: frozenset(),
-    Intencion.SUSPENSIONES: frozenset({"cuando"}),
+    Intencion.INCIDENCIAS: frozenset({"aula", "grado"}),
+    Intencion.SUSPENSIONES: frozenset({"cuando", "aula", "grado"}),
+    Intencion.PERMANENCIAS: frozenset({"cuando", "aula", "grado"}),
+    Intencion.MESES_ABIERTOS: frozenset({"cuando", "aula", "grado"}),
     Intencion.MIS_AULAS: frozenset(),
     Intencion.CARNETS_PENDIENTES: frozenset({"aula", "grado"}),
     Intencion.PERSONAL: frozenset(),
@@ -290,6 +294,8 @@ una solicitud pendiente.
 - quien_cambio: quién corrigió, justificó, anuló o registró la asistencia de UN estudiante.
 - comparar_periodos: si se faltó más o menos en un periodo que en otro (este mes contra el \
 anterior, octubre contra noviembre), de un aula, un grado, la secundaria o UN estudiante.
+- permanencias: quiénes se quedan después de clases con permiso (permanencia) hoy o un día.
+- meses_abiertos: qué meses faltan cerrar (cierre mensual) o si un mes está cerrado.
 - suspensiones: qué o cuántos estudiantes están suspendidos (en general, sin nombrar a uno).
 - mis_aulas: de qué aula es tutor quien pregunta, qué aulas o cuántas tiene asignadas.
 - carnets_pendientes: qué o cuántos estudiantes no tienen carnet (o no lo tienen activo), \

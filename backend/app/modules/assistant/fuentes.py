@@ -347,10 +347,34 @@ class ConsultasSupabase:
         )
         return None if resultado is None else PaginaPersonal.model_validate(resultado).filas
 
+    async def _anio_activo(self) -> dict[str, Any] | None:
+        anios = await self._rpc("anios_listar", {})
+        return next((a for a in anios or [] if a.get("estado") == "ACTIVO"), None)
+
+    async def meses_abiertos(self) -> list[dict[str, Any]] | None:
+        """Meses del año activo con aulas sin cierre mensual (admin y auxiliar)."""
+        activo = await self._anio_activo()
+        if activo is None:
+            return []
+        resultado = await self._si_puede("anio_meses_abiertos", {"p_anio_id": activo["id"]})
+        return None if resultado is None else list(resultado)
+
+    async def permanencias(self, fecha: date) -> dict[str, Any] | None:
+        """Permanencias autorizadas del día, con la situación de cada estudiante."""
+        resultado = await self._si_puede("permanencias_listar", {"p_fecha": _iso(fecha)})
+        return None if resultado is None else dict(resultado)
+
+    async def incidencias_lista(self) -> list[dict[str, Any]]:
+        """Las incidencias que ve la persona (sin leer observaciones ni nombres)."""
+        resultado = await self._rpc("incidencias_listar", {})
+        return [
+            {k: i.get(k) for k in ("fecha", "estado", "aula", "curso", "estudiantes")}
+            for i in resultado.get("incidencias", [])
+        ]
+
     async def asignaciones(self, aula_id: UUID | None) -> list[AsignacionDocente] | None:
         """Las asignaciones docentes del año activo (solo admin)."""
-        anios = await self._rpc("anios_listar", {})
-        activo = next((a for a in anios or [] if a.get("estado") == "ACTIVO"), None)
+        activo = await self._anio_activo()
         if activo is None:
             return []
         resultado = await self._si_puede(

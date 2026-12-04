@@ -17,7 +17,7 @@ from calendar import monthrange
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
-from typing import Literal, Protocol
+from typing import Any, Literal, Protocol
 from urllib.parse import urlencode
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -138,6 +138,12 @@ class Consultas(Protocol):
     ) -> "PaginaEstudiantes | None": ...
 
     async def auditoria(self, desde: date, hasta: date) -> "PaginaAuditoria | None": ...
+
+    async def meses_abiertos(self) -> "list[dict[str, Any]] | None": ...
+
+    async def permanencias(self, fecha: date) -> "dict[str, Any] | None": ...
+
+    async def incidencias_lista(self) -> "list[dict[str, Any]]": ...
 
     async def estudiante_mes(self, estudiante_id: UUID, mes: date) -> MesEstudiante: ...
 
@@ -402,7 +408,29 @@ class Asistente:
         anterior: Interpretacion | None = None,
     ) -> Respuesta:
         """anterior: lo que se entendió de la pregunta previa (sin frase ni estudiante), para
-        entender «¿y en noviembre?»."""
+        entender «¿y en noviembre?». Dos preguntas en una frase («¿cuántos faltaron y quiénes
+        llegaron tarde?») se responden las dos; la segunda continúa a la primera."""
+        partes = dividir_preguntas(frase)
+        # Un texto de alerta pegado («¿qué significa esto? En 5.º A faltó…») no se divide.
+        if len(partes) > 1 and explicar_alerta(frase, contexto.hoy) is not None:
+            partes = [frase]
+        if len(partes) < 2:
+            return await self._responder_una(frase, contexto, consultas, estudiante_id, anterior)
+        primera = await self._responder_una(partes[0], contexto, consultas, estudiante_id, anterior)
+        previa = _interpretacion_de(primera)
+        segunda = await self._responder_una(
+            "y " + partes[1], contexto, consultas, estudiante_id, previa or anterior
+        )
+        return _juntar(primera, segunda)
+
+    async def _responder_una(
+        self,
+        frase: str,
+        contexto: Contexto,
+        consultas: Consultas,
+        estudiante_id: UUID | None = None,
+        anterior: Interpretacion | None = None,
+    ) -> Respuesta:
         filtrada = filtrar(frase, contexto.indice, contexto.visibles)
         # El texto de una alerta pegado se explica aquí, sin el modelo (explicar.py).
         if (explicacion := explicar_alerta(filtrada.texto, contexto.hoy)) is not None:
@@ -988,7 +1016,33 @@ async def _consultar(
         return _alertas(bandeja, estudiante_id, aula)
     if intencion is Intencion.SUSPENSIONES:
         fecha = periodo.desde if periodo.un_dia else contexto.hoy
-        return _suspendidos(await consultas.suspendidos(fecha), fecha, contexto.hoy)
+        vigentes = await consultas.suspendidos(fecha)
+        if aula is not None or grado is not None:
+            # «¿Hay suspendidos en 3E?»: solo los de esa aula o ese grado.
+            filas = [
+                f
+                for f in vigentes.filas
+                if f.estudiante.aula
+                and (
+                    f.estudiante.aula == aula.nombre
+                    if aula
+                    else f.estudiante.aula.startswith(f"{grado}.º")
+                )
+            ]
+            vigentes = vigentes.model_copy(update={"filas": filas, "total": len(filas)})
+        return _suspendidos(vigentes, fecha, contexto.hoy)
+    if intencion is Intencion.PERMANENCIAS:
+        fecha = periodo.desde if periodo.un_dia and periodo.desde <= contexto.hoy else contexto.hoy
+        datos = await consultas.permanencias(fecha)
+        return _permanencias(datos, fecha, contexto, aula)
+    if intencion is Intencion.MESES_ABIERTOS:
+        return _meses_abiertos(await consultas.meses_abiertos(), interpretacion, aula)
+    if intencion is Intencion.INCIDENCIAS and aula is not None:
+        return _incidencias_detalle(await consultas.incidencias_lista(), aula, texto)
+    if intencion is Intencion.CALENDARIO and _CUANTOS_DIAS.search(normalizar_texto(texto)):
+        return await _dias_de_clase(periodo, contexto, consultas)
+    if intencion is Intencion.CALENDARIO and _PROXIMO_FERIADO.search(normalizar_texto(texto)):
+        return await _proximo_sin_clases(contexto, consultas)
     if intencion is Intencion.CALENDARIO and (periodo.hasta - periodo.desde).days <= 31:
         calendario = await consultas.calendario(periodo.desde, periodo.hasta)
         return _calendario(calendario, periodo, corrige, propias)
@@ -2527,4 +2581,270 @@ async def _comparar(
         intencion=Intencion.COMPARAR_PERIODOS,
         texto=f"{quien}: {actual.texto}, {a} {plural}; {veredicto} ({b}).{aviso}",
         atajos=[Atajo(texto="Ver estadísticas", ruta="/reportes/estadisticas")],
+    )
+
+
+# ------------------------------------------------------------------ permanencias y meses abiertos
+_ESTADO_PERMANENCIA = {
+    "DENTRO": "sigue en el colegio",
+    "VENCIDA": "pasó la hora límite sin salir",
+    "SALIO": "ya salió",
+}
+
+
+def _permanencias(
+    datos: "dict[str, Any] | None", fecha: date, contexto: Contexto, aula: AulaVisible | None
+) -> Respuesta:
+    """«¿Quiénes se quedan hoy con permiso?»: las permanencias autorizadas del día."""
+    if datos is None:
+        return Respuesta(
+            tipo="respuesta",
+            intencion=Intencion.PERMANENCIAS,
+            texto="Las permanencias las ven el administrador y el auxiliar, en «Movimientos».",
+        )
+    dia = "hoy" if fecha == contexto.hoy else f"el {fecha_larga(fecha)}"
+    lineas = []
+    for permiso in datos.get("permanencias", []):
+        hora = str(permiso.get("hora_limite") or "")[:5]
+        motivo = permiso.get("motivo") or "sin motivo"
+        for situacion in permiso.get("situacion", []):
+            if aula is not None and situacion.get("aula") != aula.nombre:
+                continue
+            estudiante = UUID(str(situacion["estudiante_id"]))
+            nombre = contexto.nombres.get(estudiante, "Estudiante").split(" — ")[0]
+            estado = _ESTADO_PERMANENCIA.get(str(situacion.get("estado")), "")
+            lineas.append(
+                f"{nombre} — {situacion.get('aula') or ''}: hasta las {hora} ({motivo}); {estado}"
+            )
+    texto = (
+        f"{dia.capitalize()} {'hay' if fecha == contexto.hoy else 'hubo'} "
+        f"{_cuantas(len(lineas), 'estudiante')} con permanencia."
+        if lineas
+        else f"{dia.capitalize()} no hay permanencias autorizadas."
+    )
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.PERMANENCIAS,
+        texto=texto,
+        lineas=_recortar(lineas),
+        atajos=[Atajo(texto="Abrir «Movimientos»", ruta="/asistencia/movimientos")],
+    )
+
+
+def _meses_abiertos(
+    meses: "list[dict[str, Any]] | None", interpretacion: Interpretacion, aula: AulaVisible | None
+) -> Respuesta:
+    """«¿Qué meses faltan cerrar?», «¿está cerrado octubre en 3A?»."""
+    atajos = [Atajo(texto="Abrir «Cierre mensual»", ruta="/asistencia/cierre-mensual")]
+    if meses is None:
+        return Respuesta(
+            tipo="respuesta",
+            intencion=Intencion.MESES_ABIERTOS,
+            texto="El cierre mensual lo ven el administrador y el auxiliar.",
+        )
+    if aula is not None:
+        meses = [{**m, "aulas": [a for a in m.get("aulas", []) if a == aula.nombre]} for m in meses]
+        meses = [m for m in meses if m["aulas"]]
+    pedido = interpretacion.cuando or ""
+    if pedido.startswith("mes:") or pedido == "mes_pasado":
+        numero = int(pedido.split(":")[1]) if pedido.startswith("mes:") else None
+        nombre = MESES[numero - 1] if numero else "el mes pasado"
+        abierto = next(
+            (m for m in meses if numero is None or str(m["mes"])[5:7] == f"{numero:02d}"), None
+        )
+        donde = f" en {aula.nombre}" if aula else ""
+        texto = (
+            f"{nombre.capitalize()}{donde} todavía no está cerrado"
+            + (
+                f" en {len(abierto['aulas'])} aula(s): " + ", ".join(abierto["aulas"])
+                if not aula
+                else ""
+            )
+            + "."
+            if abierto
+            else f"{nombre.capitalize()}{donde} ya está cerrado."
+        )
+        return Respuesta(
+            tipo="respuesta", intencion=Intencion.MESES_ABIERTOS, texto=texto, atajos=atajos
+        )
+    if not meses:
+        texto = "Todos los meses del año están cerrados" + (f" en {aula.nombre}." if aula else ".")
+        return Respuesta(
+            tipo="respuesta", intencion=Intencion.MESES_ABIERTOS, texto=texto, atajos=atajos
+        )
+    lineas = [
+        f"{MESES[int(str(m['mes'])[5:7]) - 1].capitalize()}: " + ", ".join(m.get("aulas", []))
+        for m in meses
+    ]
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.MESES_ABIERTOS,
+        texto=f"{_cuantas(len(meses), 'mes')} sin cerrar"
+        + (f" en {aula.nombre}:" if aula else ":"),
+        lineas=lineas,
+        atajos=atajos,
+    )
+
+
+# ------------------------------------------------------------------ incidencias con detalle
+_NOMBRE_ESTADO_INCIDENCIA = {
+    "PENDIENTE": "pendiente",
+    "EN_ATENCION": "en atención",
+    "RESUELTA": "resuelta",
+    "CANCELADA": "cancelada",
+}
+
+
+def _incidencias_detalle(
+    incidencias: "list[dict[str, Any]]", aula: AulaVisible | None, texto: str
+) -> Respuesta:
+    """«Incidencias pendientes de 3B»: por aula y estado (sin observaciones ni nombres)."""
+    normal = normalizar_texto(texto)
+    estados = None
+    if re.search(r"\b(?:pendiente|sin atender|abiert)", normal):
+        estados = {"PENDIENTE"}
+    elif re.search(r"\batencion|atendiendo", normal):
+        estados = {"EN_ATENCION"}
+    elif re.search(r"\bresuelt", normal):
+        estados = {"RESUELTA"}
+    elif re.search(r"\bcancelad", normal):
+        estados = {"CANCELADA"}
+    filas = [
+        i
+        for i in incidencias
+        if (estados is None or i.get("estado") in estados)
+        and (aula is None or i.get("aula") == aula.nombre)
+    ]
+    que = " y ".join(_NOMBRE_ESTADO_INCIDENCIA[e] for e in estados) if estados else ""
+    donde = f" de {aula.nombre}" if aula else ""
+    texto_respuesta = (
+        f"{_cuantas(len(filas), 'incidencia')}{(' ' + que) if que else ''}{donde}."
+        if filas
+        else f"No hay incidencias{(' ' + que + 's') if que else ''}{donde}."
+    )
+    lineas = [
+        f"{str(i.get('fecha') or '')[8:10]}/{str(i.get('fecha') or '')[5:7]} — "
+        f"{i.get('aula') or 'sin aula'}"
+        + (f", {i.get('curso')}" if i.get("curso") else "")
+        + f": {_NOMBRE_ESTADO_INCIDENCIA.get(str(i.get('estado')), str(i.get('estado')))}"
+        for i in filas[:15]
+    ]
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.INCIDENCIAS,
+        texto=texto_respuesta,
+        lineas=lineas,
+        atajos=[Atajo(texto="Abrir «Incidencias»", ruta="/incidencias")],
+    )
+
+
+# ------------------------------------------------------------------ días de clase y feriados
+_CUANTOS_DIAS = re.compile(r"\bcuant[oa]s dias\b|\bdias (?:de clase|lectivos|habiles)")
+_PROXIMO_FERIADO = re.compile(
+    r"\b(?:proximo|siguiente|cuando es el|cuando hay(?: un)?)\s+"
+    r"(?:feriado|dia (?:libre|sin clases|no laborable)|puente)"
+)
+
+
+async def _dias_de_clase(periodo: Periodo, contexto: Contexto, consultas: Consultas) -> Respuesta:
+    """«¿Cuántos días de clase hubo en noviembre?»."""
+    if (periodo.hasta - periodo.desde).days > 31:
+        periodo = Periodo(contexto.hoy.replace(day=1), contexto.hoy, "este mes")
+    calendario = await consultas.calendario(periodo.desde, periodo.hasta)
+    lectivos = [d for d in calendario.dias if d.lectivas > 0]
+    pasados = [d for d in lectivos if d.fecha <= contexto.hoy]
+    texto = f"{periodo.texto.capitalize()}: {_cuantas(len(lectivos), 'día')} de clase"
+    if len(pasados) != len(lectivos):
+        texto += f" ({len(pasados)} ya pasaron)"
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.CALENDARIO,
+        texto=texto + ".",
+        atajos=[_PANTALLA_CALENDARIO],
+    )
+
+
+async def _proximo_sin_clases(contexto: Contexto, consultas: Consultas) -> Respuesta:
+    """«¿Cuándo es el próximo feriado?»: el próximo día de semana sin clases (60 días)."""
+    desde = contexto.hoy + timedelta(days=1)
+    for _ in range(2):
+        hasta = desde + timedelta(days=30)
+        calendario = await consultas.calendario(desde, hasta)
+        for dia in calendario.dias:
+            if dia.fecha.weekday() < 5 and dia.lectivas == 0:
+                motivo = next((e.motivo for e in dia.excepciones if e.motivo), None)
+                texto = f"El próximo día sin clases es el {_dia_corto(dia.fecha)}" + (
+                    f" ({motivo})." if motivo else "."
+                )
+                return Respuesta(
+                    tipo="respuesta",
+                    intencion=Intencion.CALENDARIO,
+                    texto=texto,
+                    atajos=[_PANTALLA_CALENDARIO],
+                )
+        desde = hasta + timedelta(days=1)
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.CALENDARIO,
+        texto="No hay días sin clases (de lunes a viernes) en los próximos dos meses.",
+        atajos=[_PANTALLA_CALENDARIO],
+    )
+
+
+# ------------------------------------------------------------------ dos preguntas en una
+_PALABRA_PREGUNTA = (
+    r"(?:tambi[eé]n\s+)?(?:qui[eé]nes|qui[eé]n|cu[aá]nt[oa]s|c[oó]mo|cu[aá]les?|hay|"
+    r"a qu[eé] hora|d[oó]nde|cu[aá]ndo|en qu[eé]|de qu[eé]|qu[eé] (?:alumnos|estudiantes|aula|"
+    r"aulas|d[ií]as|hora|mes))\b"
+)
+_DIVISION = re.compile(
+    r"\s*[?;]\s*(?:y\s+)?(?=\S)|\s+y\s+(?=" + _PALABRA_PREGUNTA + ")", re.IGNORECASE
+)
+
+
+def dividir_preguntas(frase: str) -> list[str]:
+    """«¿Cuántos faltaron y quiénes llegaron tarde?» → dos preguntas. Solo se divide en dos y
+    si cada parte tiene al menos dos palabras («faltas y tardanzas de 5A» no se divide)."""
+    texto = frase.strip().lstrip("¿").rstrip("?").strip()
+    coincide = _DIVISION.search(texto)
+    if coincide is None:
+        return [frase]
+    primera, segunda = texto[: coincide.start()].strip(), texto[coincide.end() :].strip()
+    segunda = segunda.lstrip("¿").rstrip("?").strip()
+    if len(primera.split()) < 2 or len(segunda.split()) < 2:
+        return [frase]
+    return [primera, segunda]
+
+
+def _interpretacion_de(respuesta: Respuesta) -> Interpretacion | None:
+    if respuesta.intencion is None or respuesta.intencion in (
+        Intencion.AYUDA,
+        Intencion.NO_ENTENDIDA,
+        Intencion.NO_PERMITIDA,
+    ):
+        return None
+    datos = {
+        k: v
+        for k, v in respuesta.parametros.items()
+        if k in RELEVANTES[respuesta.intencion] and v is not None
+    }
+    try:
+        return Interpretacion.model_validate({"intencion": respuesta.intencion.value, **datos})
+    except ValueError:
+        return None
+
+
+def _juntar(primera: Respuesta, segunda: Respuesta) -> Respuesta:
+    """Las dos respuestas en una: la segunda empieza con «Además:»."""
+    atajos = list(primera.atajos)
+    for atajo in segunda.atajos:
+        if atajo not in atajos:
+            atajos.append(atajo)
+    lineas = [*primera.lineas, f"Además: {segunda.texto}", *segunda.lineas]
+    return primera.model_copy(
+        update={
+            "lineas": lineas,
+            "atajos": atajos,
+            "candidatos": primera.candidatos or segunda.candidatos,
+        }
     )

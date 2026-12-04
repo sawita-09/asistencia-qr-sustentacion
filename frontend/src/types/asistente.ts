@@ -61,6 +61,8 @@ export const ETIQUETA_INTENCION: Record<string, string> = {
   solicitudes_familia: 'Solicitudes de apoderados',
   incidencias: 'Incidencias',
   suspensiones: 'Suspensiones',
+  permanencias: 'Permanencias',
+  meses_abiertos: 'Meses sin cerrar',
   mis_aulas: 'Mis aulas',
   carnets_pendientes: 'Carnets pendientes',
   personal: 'Personal',

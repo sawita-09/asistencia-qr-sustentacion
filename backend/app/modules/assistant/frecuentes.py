@@ -82,6 +82,8 @@ def frase_de(intencion: str, parametros: dict[str, Any]) -> str | None:
         Intencion.ESTUDIANTE_DIAS: f"¿Qué días faltó un estudiante{c or ' este mes'}?",
         Intencion.ESTUDIANTE_ULTIMA: "¿Cuándo faltó por última vez un estudiante?",
         Intencion.SIN_APODERADO: f"¿Qué estudiantes no tienen apoderado{d}?",
+        Intencion.PERMANENCIAS: "¿Quiénes tienen permanencia hoy?",
+        Intencion.MESES_ABIERTOS: "¿Qué meses faltan cerrar?",
         Intencion.COMPARAR_PERIODOS: f"¿Se faltó más este mes que el anterior{d}?",
         Intencion.DOCENTES_AULA: f"¿Quién es el tutor{d}?",
         Intencion.ACTIVIDAD_PERSONAL: f"¿Cuánto registró cada auxiliar{c or ' hoy'}?",

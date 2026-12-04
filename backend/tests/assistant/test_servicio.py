@@ -520,6 +520,55 @@ class ConsultasFalsas:
             }
         )
 
+    async def meses_abiertos(self) -> list[dict[str, Any]] | None:
+        self.llamadas.append(("meses_abiertos",))
+        return [
+            {"mes": "2026-10-01", "aulas": ["5.º A"]},
+            {"mes": "2026-11-01", "aulas": ["4.º B", "5.º A"]},
+        ]
+
+    async def permanencias(self, fecha: date) -> dict[str, Any] | None:
+        self.llamadas.append(("permanencias", fecha))
+        return {
+            "fecha": fecha,
+            "permanencias": [
+                {
+                    "hora_limite": "15:30:00",
+                    "motivo": "Ensayo de danza",
+                    "situacion": [
+                        {"estudiante_id": str(ANA.id), "estado": "DENTRO", "aula": "5.º A"},
+                        {"estudiante_id": str(JUAN.id), "estado": "SALIO", "aula": "4.º B"},
+                    ],
+                }
+            ],
+        }
+
+    async def incidencias_lista(self) -> list[dict[str, Any]]:
+        self.llamadas.append(("incidencias_lista",))
+        return [
+            {
+                "fecha": "2026-11-30",
+                "estado": "PENDIENTE",
+                "aula": "4.º B",
+                "curso": "Matemática",
+                "estudiantes": [],
+            },
+            {
+                "fecha": "2026-11-29",
+                "estado": "RESUELTA",
+                "aula": "4.º B",
+                "curso": None,
+                "estudiantes": [],
+            },
+            {
+                "fecha": "2026-11-28",
+                "estado": "PENDIENTE",
+                "aula": "5.º A",
+                "curso": None,
+                "estudiantes": [],
+            },
+        ]
+
     async def auditoria(self, desde: date, hasta: date) -> PaginaAuditoria | None:
         self.llamadas.append(("auditoria", desde, hasta))
         return PaginaAuditoria.model_validate(

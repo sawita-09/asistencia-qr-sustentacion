@@ -362,3 +362,76 @@ async def test_que_dias_falto_no_cuenta_los_dias_que_vino() -> None:
     r, _ = await _responder("que dias falto Ana Quispe este mes", {"intencion": "estudiante_dias"})
     assert "no faltó ningún día" in r.texto
     assert r.lineas == []
+
+
+# La segunda tanda de la lista (04-12-2026, noche).
+async def test_permanencias_de_hoy() -> None:
+    r, _ = await _responder("quienes tienen permanencia hoy", {"intencion": "permanencias"})
+    assert r.texto == "Hoy hay 2 estudiantes con permanencia."
+    assert r.lineas[0] == (
+        "Quispe Rojas, Ana Lucía — 5.º A: hasta las 15:30 (Ensayo de danza); sigue en el colegio"
+    )
+    r, _ = await _responder("permanencias de 4B", {"intencion": "permanencias", "aula": "4B"})
+    assert r.texto == "Hoy hay 1 estudiante con permanencia."
+
+
+async def test_meses_sin_cerrar() -> None:
+    r, _ = await _responder("que meses faltan cerrar", {"intencion": "meses_abiertos"})
+    assert r.texto == "2 meses sin cerrar:"
+    assert r.lineas == ["Octubre: 5.º A", "Noviembre: 4.º B, 5.º A"]
+    r, _ = await _responder(
+        "esta cerrado octubre en 4B",
+        {"intencion": "meses_abiertos", "cuando": "mes:10", "aula": "4B"},
+    )
+    assert r.texto == "Octubre en 4.º B ya está cerrado."
+
+
+async def test_incidencias_pendientes_de_un_aula() -> None:
+    r, _ = await _responder(
+        "incidencias pendientes de 4B", {"intencion": "incidencias", "aula": "4B"}
+    )
+    assert r.texto == "1 incidencia pendiente de 4.º B."
+    assert r.lineas == ["30/11 — 4.º B, Matemática: pendiente"]
+
+
+async def test_suspendidos_de_un_aula() -> None:
+    r, _ = await _responder("hay suspendidos en 4B", {"intencion": "suspensiones", "aula": "4B"})
+    assert r.texto.startswith("No hay estudiantes suspendidos")
+
+
+async def test_dias_de_clase_y_proximo_feriado() -> None:
+    r, _ = await _responder(
+        "cuantos dias de clase hay este mes", {"intencion": "calendario", "cuando": "este_mes"}
+    )
+    assert "día" in r.texto and "de clase" in r.texto
+    r, _ = await _responder("cuando es el proximo feriado", {"intencion": "calendario"})
+    assert (
+        r.texto == "El próximo día sin clases es el martes 8 de diciembre (Inmaculada Concepción)."
+    )
+
+
+def test_dos_preguntas_en_una_frase() -> None:
+    from app.modules.assistant.servicio import dividir_preguntas
+
+    assert dividir_preguntas("¿cuántos faltaron hoy y quiénes llegaron tarde?") == [
+        "cuántos faltaron hoy",
+        "quiénes llegaron tarde",
+    ]
+    assert dividir_preguntas("faltas y tardanzas de 5A") == ["faltas y tardanzas de 5A"]
+
+
+async def test_dos_preguntas_se_responden_las_dos() -> None:
+    class DosModelos(ModeloFalso):
+        async def interpretar(self, frase, anterior=None, con_estudiante=False):  # type: ignore[no-untyped-def]
+            from app.modules.assistant.intenciones import Interpretacion
+
+            if "tarde" in frase:
+                return Interpretacion(
+                    intencion="tardanzas_quienes", cuando=anterior.cuando if anterior else None
+                )
+            return Interpretacion(intencion="faltas_cuantas", cuando="hoy")
+
+    r = await Asistente(DosModelos()).responder(
+        "cuantos faltaron hoy y quienes llegaron tarde", contexto(), ConsultasFalsas()
+    )
+    assert any(linea.startswith("Además: ") for linea in r.lineas)
