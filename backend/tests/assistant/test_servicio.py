@@ -7,6 +7,7 @@ from uuid import UUID
 import pytest
 
 from app.core.errors import ApiError
+from app.modules.access.schemas import Personal
 from app.modules.alerts.schemas import Bandeja
 from app.modules.assistant.filtro import EstudianteNombre, IndiceNombres
 from app.modules.assistant.intenciones import Interpretacion
@@ -32,7 +33,7 @@ from app.modules.corrections.schemas import (
 )
 from app.modules.credentials.schemas import Credencial, ListadoCarnets
 from app.modules.movements.schemas import FueraAhora, PendientesSalida
-from app.modules.reports.schemas import Estadisticas
+from app.modules.reports.schemas import Actividad, Estadisticas
 from app.modules.school.schemas import AsignacionDocente, HorarioEfectivo
 from app.modules.students.schemas import ApoderadosDelEstudiante, MesEstudiante
 
@@ -456,6 +457,67 @@ class ConsultasFalsas:
             return None
         return ConteoPersonal(total=8, administradores=1, auxiliares=2, docentes=6)
 
+    async def personal_lista(self) -> list[Personal] | None:
+        self.llamadas.append(("personal_lista",))
+        if self.sin_personal:
+            return None
+        base = {"correo": None, "estado": "ACTIVA", "creada_en": "2026-03-01T15:00:00Z"}
+        return [
+            Personal.model_validate(
+                {
+                    **base,
+                    "id": str(UUID(int=5)),
+                    "nombres": "Rosa",
+                    "apellidos": "Ramírez Vega",
+                    "roles": ["DOCENTE"],
+                    "activacion_pendiente": False,
+                    "ultimo_ingreso": "2026-11-30T13:05:00Z",
+                }
+            ),
+            Personal.model_validate(
+                {
+                    **base,
+                    "id": str(UUID(int=6)),
+                    "nombres": "Jorge",
+                    "apellidos": "Mendoza Ríos",
+                    "roles": ["AUXILIAR"],
+                    "activacion_pendiente": True,
+                    "ultimo_ingreso": None,
+                }
+            ),
+        ]
+
+    async def asignaciones(self, aula_id: UUID | None) -> list[AsignacionDocente] | None:
+        self.llamadas.append(("asignaciones", aula_id))
+        if self.sin_personal:
+            return None
+        todas = [_asignacion(A5A, "TUTORIA"), _asignacion(A4B, "CURSO")]
+        return [a for a in todas if aula_id is None or a.aula.id == aula_id]
+
+    async def actividad(self, desde: date, hasta: date) -> Actividad | None:
+        self.llamadas.append(("actividad", desde, hasta))
+        if self.sin_personal:
+            return None
+        return Actividad.model_validate(
+            {
+                "desde": desde,
+                "hasta": hasta,
+                "automaticos": None,
+                "personas": [
+                    {
+                        "cuenta_id": str(UUID(int=6)),
+                        "nombre": "Jorge Mendoza Ríos",
+                        "ingresos_qr": 120,
+                        "ingresos_manuales": 4,
+                        "salidas": 30,
+                        "correcciones": 2,
+                        "cierres_diarios": 5,
+                        "cierres_mensuales": 0,
+                    }
+                ],
+            }
+        )
+
 
 def _asignacion(aula: AulaVisible, tipo: str) -> AsignacionDocente:
     return AsignacionDocente.model_validate(
@@ -463,8 +525,8 @@ def _asignacion(aula: AulaVisible, tipo: str) -> AsignacionDocente:
             "id": str(UUID(int=600 + aula.grado * 10 + (tipo == "CURSO"))),
             "cuenta": {
                 "id": str(UUID(int=5)),
-                "nombres": "Doc",
-                "apellidos": "Ente",
+                "nombres": "Rosa",
+                "apellidos": "Ramírez Vega",
                 "correo": None,
             },
             "aula": {

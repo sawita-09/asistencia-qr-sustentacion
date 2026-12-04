@@ -36,6 +36,9 @@ class Intencion(StrEnum):
     MIS_AULAS = "mis_aulas"
     CARNETS_PENDIENTES = "carnets_pendientes"
     PERSONAL = "personal"
+    DOCENTES_AULA = "docentes_aula"
+    AULAS_DOCENTE = "aulas_docente"
+    ACTIVIDAD_PERSONAL = "actividad_personal"
     SIN_AULA = "sin_aula"
     LISTA_ESTUDIANTES = "lista_estudiantes"
     CALENDARIO = "calendario"
@@ -140,6 +143,9 @@ RELEVANTES: dict[Intencion, frozenset[str]] = {
     Intencion.MIS_AULAS: frozenset(),
     Intencion.CARNETS_PENDIENTES: frozenset({"aula", "grado"}),
     Intencion.PERSONAL: frozenset(),
+    Intencion.DOCENTES_AULA: frozenset({"aula", "grado"}),
+    Intencion.AULAS_DOCENTE: frozenset(),
+    Intencion.ACTIVIDAD_PERSONAL: frozenset({"cuando"}),
     Intencion.SIN_AULA: frozenset(),
     Intencion.LISTA_ESTUDIANTES: frozenset({"aula", "grado"}),
     Intencion.CALENDARIO: frozenset({"cuando"}),
@@ -272,6 +278,10 @@ apoderado vinculado.
 de un aula, un grado o todos.
 - personal: cuántos docentes, auxiliares o administradores (el personal de la institución) \
 hay registrados o con cuenta.
+- docentes_aula: quién es el tutor o qué docentes enseñan en un aula.
+- aulas_docente: qué aulas tiene (o de cuál es tutor) un docente nombrado.
+- actividad_personal: cuánto registró cada persona del personal (ingresos, salidas, correcciones) \
+en un periodo, o quién registró más.
 - alertas: alertas de asistencia (de todos o de un estudiante); también qué o cuántos \
 estudiantes necesitan seguimiento o están en riesgo.
 - salidas_fuera: quiénes salieron antes o están fuera del colegio ahora.

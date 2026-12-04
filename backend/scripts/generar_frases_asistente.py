@@ -214,6 +214,49 @@ def pantalla(r: random.Random) -> str:
     return r.choice(PANTALLAS)
 
 
+_APELLIDOS_PERSONAL = [
+    "ramirez",
+    "rojas",
+    "paredes",
+    "torres",
+    "salazar",
+    "quispe",
+    "mendoza",
+    "vega",
+    "castillo",
+    "flores",
+    "huaman",
+    "cruz",
+    "silva",
+    "chavez",
+    "lopez",
+    "garcia",
+]
+_TITULOS = [
+    "el profe",
+    "la profe",
+    "el profesor",
+    "la profesora",
+    "el docente",
+    "la docente",
+    "la tutora",
+    "el tutor",
+    "miss",
+]
+
+
+def persona(r: random.Random) -> str:
+    """Alguien del personal, por su apellido (a veces tapado por el filtro de estudiantes)."""
+    apellido = "[ESTUDIANTE]" if r.random() < 0.2 else r.choice(_APELLIDOS_PERSONAL)
+    titulo = r.choice([*_TITULOS, "el auxiliar", "la auxiliar", "", "el señor", "la señora"])
+    return f"{titulo} {apellido}".strip()
+
+
+def docente(r: random.Random) -> str:
+    apellido = "[ESTUDIANTE]" if r.random() < 0.2 else r.choice(_APELLIDOS_PERSONAL)
+    return f"{r.choice(_TITULOS)} {apellido}"
+
+
 HUECOS = {
     "aula": aula,
     "grado": grado,
@@ -223,6 +266,8 @@ HUECOS = {
     "lugar": lugar,
     "est": est,
     "pantalla": pantalla,
+    "persona": persona,
+    "docente": docente,
 }
 
 PREFIJOS = [
@@ -501,6 +546,41 @@ PLANTILLAS: dict[str, list[str]] = {
         "cuantas cuentas de " + PROFE + " hay",
         "(personal|docentes) (registrado|con acceso)",
         "que " + PROFE + " tienen cuenta",
+        "(quienes son|lista de|nombres de|dime) los (auxiliares|docentes|profesores|administradores)",
+        "quien(es)? no (activo|activaron|ha activado|han activado) su cuenta",
+        "quienes tienen (la )?invitacion pendiente",
+        "(cuando|a que hora) (entro|ingreso) (por ultima vez )?{persona}",
+        "{persona} (ya activo su cuenta|ingreso hoy|tiene cuenta)",
+        "(ultimo ingreso|ultima vez que entro) de {persona}",
+        "que (roles|rol) tiene {persona}",
+    ],
+    "docentes_aula": [
+        "quien es (el|la) (tutor|tutora) (de|del) {aula}",
+        "(que|cuales) (profes|profesores|docentes|maestros) (enseñan|dictan|tienen clases|entran) en {aula}",
+        "quien (enseña|dicta|tiene) (en|el) {aula}",
+        "(tutor|tutora|tutoria) (de|del) {aula}",
+        "(quienes son|cuales son) los (tutores|docentes|profes) de {grado}",
+        "(lista de|quienes son los) tutores( de cada aula)?",
+        "que (docente|profe|profesor) (tiene|lleva) (la tutoria de )?{aula}",
+        "a cargo de quien esta {aula}",
+    ],
+    "aulas_docente": [
+        "(que|cuales) aulas tiene {docente}",
+        "(de que|que) aula es (tutor|tutora) {docente}",
+        "{docente} (que|en que|cuales) (aulas|salones|secciones) (enseña|dicta|tiene)",
+        "(donde|en que aulas) (enseña|dicta|tiene clases) {docente}",
+        "(aulas|salones|secciones|tutoria) de {docente}",
+        "{docente} es (tutor|tutora) de que aula",
+    ],
+    "actividad_personal": [
+        "(cuantos|cuanto) (ingresos|registros|marcas) (hizo|registro|marco|escaneo) {persona} {cuando}",
+        "quien (registro|marco|escaneo) mas {cuando}",
+        "(actividad|trabajo) (del personal|de los auxiliares|de cada auxiliar) {cuando}",
+        "que (hizo|registro) {persona} {dia}",
+        "cuantas correcciones hizo {persona} {cuando}",
+        "cuanto (registro|trabajo) cada (auxiliar|uno) {cuando}",
+        "(quien|que auxiliar) cerro (los dias|el dia|mas aulas) {cuando}",
+        "cuantos (alumnos|estudiantes) escaneo {persona} {dia}",
     ],
     "alertas": [
         "hay alertas {lugar}",

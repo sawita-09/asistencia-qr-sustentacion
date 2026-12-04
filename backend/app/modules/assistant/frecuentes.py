@@ -79,6 +79,8 @@ def frase_de(intencion: str, parametros: dict[str, Any]) -> str | None:
         Intencion.ESTUDIANTE_DIA: f"Asistencia de un estudiante{c or ' hoy'}",
         Intencion.ESTUDIANTE_SITUACION: "¿Un estudiante está suspendido?",
         Intencion.ESTUDIANTE_FICHA: "Abrir la ficha de un estudiante",
+        Intencion.DOCENTES_AULA: f"¿Quién es el tutor{d}?",
+        Intencion.ACTIVIDAD_PERSONAL: f"¿Cuánto registró cada auxiliar{c or ' hoy'}?",
         Intencion.ALERTAS: "¿Hay alertas nuevas?",
         Intencion.SALIDAS_FUERA: "¿Quiénes salieron antes hoy?",
         Intencion.CIERRES_PENDIENTES: "¿Falta cerrar algún día?",

@@ -23,6 +23,7 @@ from uuid import UUID
 from pydantic import BaseModel
 
 from app.core.errors import ApiError
+from app.modules.access.schemas import Personal
 from app.modules.alerts.schemas import Bandeja
 from app.modules.assistant.ayuda import (
     LETRAS,
@@ -67,7 +68,7 @@ from app.modules.corrections.schemas import (
 )
 from app.modules.credentials.schemas import Credencial, ListadoCarnets
 from app.modules.movements.schemas import FueraAhora, PendientesSalida
-from app.modules.reports.schemas import Conteo, Estadisticas
+from app.modules.reports.schemas import Actividad, Conteo, Estadisticas
 from app.modules.school.schemas import AsignacionDocente, HorarioEfectivo
 from app.modules.students.schemas import (
     ApoderadosDelEstudiante,
@@ -122,6 +123,12 @@ class Consultas(Protocol):
     ) -> tuple[FueraAhora, PendientesSalida]: ...
 
     async def casos(self) -> BandejaCasos: ...
+
+    async def personal_lista(self) -> "list[Personal] | None": ...
+
+    async def asignaciones(self, aula_id: UUID | None) -> list[AsignacionDocente] | None: ...
+
+    async def actividad(self, desde: date, hasta: date) -> "Actividad | None": ...
 
     async def estudiante_mes(self, estudiante_id: UUID, mes: date) -> MesEstudiante: ...
 
@@ -425,7 +432,7 @@ class Asistente:
             interpretacion = _sobre_el_elegido(interpretacion, filtrada.texto)
         interpretacion = _con_la_anterior(interpretacion, filtrada.texto, anterior, contexto.hoy)
         respuesta = await self._con_interpretacion(
-            interpretacion, filtrada, contexto, consultas, estudiante_id
+            interpretacion, filtrada, contexto, consultas, estudiante_id, frase
         )
         respuesta.parametros = interpretacion.model_dump(
             mode="json", exclude={"intencion"}, exclude_none=True
@@ -439,6 +446,7 @@ class Asistente:
         contexto: Contexto,
         consultas: Consultas,
         estudiante_id: UUID | None,
+        original: str = "",
     ) -> Respuesta:
         intencion = interpretacion.intencion
         if intencion is Intencion.SALUDO:
@@ -486,6 +494,10 @@ class Asistente:
                 texto=_aula_no_encontrada(interpretacion.aula, contexto),
             )
         try:
+            if intencion in _DEL_PERSONAL:
+                return await _del_personal(
+                    intencion, interpretacion, periodo, aula, contexto, consultas, original
+                )
             return await _consultar(
                 intencion,
                 interpretacion,
@@ -1936,4 +1948,255 @@ def _casos(bandeja: BandejaCasos) -> Respuesta:
         texto=texto,
         lineas=lineas,
         atajos=[Atajo(texto="Abrir «Casos en revisión»", ruta="/asistencia/casos")],
+    )
+
+
+# ------------------------------------------------------------------ preguntas sobre el personal
+_DEL_PERSONAL = frozenset(
+    {
+        Intencion.PERSONAL,
+        Intencion.DOCENTES_AULA,
+        Intencion.AULAS_DOCENTE,
+        Intencion.ACTIVIDAD_PERSONAL,
+    }
+)
+_SOLO_ADMIN = "Eso lo ve el administrador, en «Personal» y «Asignación docente»."
+_ROL_ES = {"ADMIN": "administrador", "AUXILIAR": "auxiliar", "DOCENTE": "docente"}
+_PIDE_ROL = (
+    (re.compile(r"\bauxiliar"), "AUXILIAR"),
+    (re.compile(r"\b(?:docente|profe|maestr|tutor)"), "DOCENTE"),
+    (re.compile(r"\badministrador|\badmin\b"), "ADMIN"),
+)
+
+
+def _palabras_nombre(texto: str) -> set[str]:
+    return {p for p in re.findall(r"[a-zñ]+", normalizar_texto(texto)) if len(p) >= 3}
+
+
+def _personas_nombradas(original: str, personas: Iterable[tuple[UUID, str, str]]) -> list[UUID]:
+    """Las cuentas cuyo apellido o nombre aparece en la frase (tolerando un error de tipeo)."""
+    palabras = _palabras_nombre(original)
+    puntajes: dict[UUID, int] = {}
+    for cuenta_id, nombres, apellidos in personas:
+        propias = _palabras_nombre(f"{nombres} {apellidos}")
+        bien = sum(
+            1
+            for propia in propias
+            if any(
+                propia == palabra or (len(propia) >= 5 and _a_un_error_nombre(propia, palabra))
+                for palabra in palabras
+            )
+        )
+        if bien:
+            puntajes[cuenta_id] = bien
+    if not puntajes:
+        return []
+    mejor = max(puntajes.values())
+    return [i for i, n in puntajes.items() if n == mejor]
+
+
+def _a_un_error_nombre(a: str, b: str) -> bool:
+    if abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) == len(b):
+        return sum(x != y for x, y in zip(a, b, strict=True)) == 1
+    corta, larga = (a, b) if len(a) < len(b) else (b, a)
+    return any(larga[:i] + larga[i + 1 :] == corta for i in range(len(larga)))
+
+
+async def _del_personal(
+    intencion: Intencion,
+    interpretacion: Interpretacion,
+    periodo: Periodo,
+    aula: AulaVisible | None,
+    contexto: Contexto,
+    consultas: Consultas,
+    original: str,
+) -> Respuesta:
+    """Quién es quién en el personal. La base decide qué ve cada rol (la lista y las
+    asignaciones, solo el administrador; la actividad, el administrador o el auxiliar)."""
+    if intencion is Intencion.ACTIVIDAD_PERSONAL:
+        actividad = await consultas.actividad(periodo.desde, min(periodo.hasta, contexto.hoy))
+        if actividad is None:
+            return Respuesta(
+                tipo="respuesta",
+                intencion=intencion,
+                texto="Eso lo ven el administrador y el auxiliar, en «Actividad».",
+            )
+        return _actividad(actividad, periodo, original)
+    if intencion is Intencion.PERSONAL and re.search(
+        r"\bcuant[oa]s?\b", normalizar_texto(original)
+    ):
+        # «¿Cuántos docentes hay?»: el conteo por rol de siempre.
+        return _personal(await consultas.personal())
+    if intencion is Intencion.PERSONAL:
+        personas = await consultas.personal_lista()
+        if personas is None:
+            conteo = await consultas.personal()
+            texto = (
+                _SOLO_ADMIN
+                if conteo is None
+                else f"Personal con cuenta activa: {_cuantas(conteo.total, 'persona')}."
+            )
+            return Respuesta(tipo="respuesta", intencion=intencion, texto=texto)
+        return _personal_lista(personas, original)
+    asignaciones = await consultas.asignaciones(
+        aula.id if aula and intencion is Intencion.DOCENTES_AULA else None
+    )
+    if asignaciones is None:
+        return Respuesta(tipo="respuesta", intencion=intencion, texto=_SOLO_ADMIN)
+    vigentes = [a for a in asignaciones if a.vigente or a.vigente_al_empezar]
+    if intencion is Intencion.DOCENTES_AULA:
+        return _docentes_de_aula(vigentes, aula, interpretacion.grado)
+    return _aulas_de_docente(vigentes, original)
+
+
+def _nombre_cuenta(cuenta: object) -> str:
+    return f"{getattr(cuenta, 'apellidos', '')}, {getattr(cuenta, 'nombres', '')}"
+
+
+def _docentes_de_aula(
+    asignaciones: list[AsignacionDocente], aula: AulaVisible | None, grado: int | None
+) -> Respuesta:
+    """«¿Quién es el tutor de 3A?», «¿qué profes enseñan en 2B?»."""
+    if grado is not None and aula is None:
+        asignaciones = [a for a in asignaciones if a.aula.nombre.startswith(f"{grado}.º")]
+    if not asignaciones:
+        donde = aula.nombre if aula else "esa aula"
+        texto = f"{donde.capitalize()} no tiene docentes asignados este año."
+        return Respuesta(tipo="respuesta", intencion=Intencion.DOCENTES_AULA, texto=texto)
+    tutorias = [a for a in asignaciones if a.tipo == "TUTORIA"]
+    cursos = [a for a in asignaciones if a.tipo != "TUTORIA"]
+    if aula is not None:
+        tutor = ", ".join(_nombre_cuenta(a.cuenta) for a in tutorias) or "sin tutor asignado"
+        texto = f"{aula.nombre}: tutoría de {tutor}."
+        lineas = [f"Curso: {_nombre_cuenta(a.cuenta)}" for a in cursos]
+    else:
+        texto = "Tutores de cada aula este año:"
+        lineas = [f"{a.aula.nombre}: {_nombre_cuenta(a.cuenta)}" for a in tutorias]
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.DOCENTES_AULA,
+        texto=texto,
+        lineas=lineas,
+        atajos=[Atajo(texto="Abrir «Asignación docente»", ruta="/organizacion/docentes")],
+    )
+
+
+def _aulas_de_docente(asignaciones: list[AsignacionDocente], original: str) -> Respuesta:
+    """«¿Qué aulas tiene el profe Ramírez?», «¿de qué aula es tutora la profesora Rojas?»."""
+    cuentas = {a.cuenta.id: a.cuenta for a in asignaciones}
+    nombradas = _personas_nombradas(
+        original, ((i, c.nombres, c.apellidos) for i, c in cuentas.items())
+    )
+    if not nombradas:
+        return Respuesta(
+            tipo="respuesta",
+            intencion=Intencion.AULAS_DOCENTE,
+            texto="¿De qué docente? Escribe su apellido (por ejemplo, «aulas del profe Ramírez»).",
+            atajos=[Atajo(texto="Abrir «Asignación docente»", ruta="/organizacion/docentes")],
+        )
+    lineas = []
+    for cuenta_id in nombradas:
+        propias = [a for a in asignaciones if a.cuenta.id == cuenta_id]
+        tutor = [a.aula.nombre for a in propias if a.tipo == "TUTORIA"]
+        curso = [a.aula.nombre for a in propias if a.tipo != "TUTORIA"]
+        partes = []
+        if tutor:
+            partes.append("tutoría de " + ", ".join(tutor))
+        if curso:
+            partes.append("curso en " + ", ".join(curso))
+        lineas.append(f"{_nombre_cuenta(cuentas[cuenta_id])}: " + "; ".join(partes))
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.AULAS_DOCENTE,
+        texto="Aulas asignadas este año:" if len(lineas) > 1 else lineas[0] + ".",
+        lineas=lineas if len(lineas) > 1 else [],
+        atajos=[Atajo(texto="Abrir «Asignación docente»", ruta="/organizacion/docentes")],
+    )
+
+
+def _personal_lista(personas: "list[Personal]", original: str) -> Respuesta:
+    """Quiénes son (por rol), quién no activó su cuenta y cuándo entró alguien."""
+    texto_normal = normalizar_texto(original)
+    activas = [p for p in personas if p.estado == "ACTIVA"]
+    nombradas = _personas_nombradas(original, ((p.id, p.nombres, p.apellidos) for p in activas))
+    atajos = [Atajo(texto="Abrir «Personal»", ruta="/personal")]
+    if nombradas and len(nombradas) <= 3:
+        lineas = []
+        for persona in (p for p in activas if p.id in nombradas):
+            roles = ", ".join(_ROL_ES.get(r, r) for r in persona.roles)
+            if persona.activacion_pendiente:
+                estado = "todavía no activa su cuenta"
+            elif persona.ultimo_ingreso:
+                estado = (
+                    f"último ingreso el {persona.ultimo_ingreso.strftime('%d/%m/%Y a las %H:%M')}"
+                )
+            else:
+                estado = "aún no ingresa"
+            lineas.append(f"{persona.apellidos}, {persona.nombres} ({roles}): {estado}")
+        return Respuesta(
+            tipo="respuesta",
+            intencion=Intencion.PERSONAL,
+            texto=lineas[0] + ".",
+            lineas=lineas[1:],
+            atajos=atajos,
+        )
+    if re.search(r"\b(?:pendiente|no (?:activ|ingres|entr)|sin activar|invitaci)", texto_normal):
+        pendientes = [p for p in activas if p.activacion_pendiente]
+        texto = (
+            f"{_cuantas(len(pendientes), 'persona')} sin activar su cuenta."
+            if pendientes
+            else "Todo el personal activó su cuenta."
+        )
+        lineas = [f"{p.apellidos}, {p.nombres}" for p in pendientes]
+        return Respuesta(
+            tipo="respuesta",
+            intencion=Intencion.PERSONAL,
+            texto=texto,
+            lineas=lineas,
+            atajos=atajos,
+        )
+    rol = next((r for patron, r in _PIDE_ROL if patron.search(texto_normal)), None)
+    elegidas = [p for p in activas if rol is None or rol in p.roles]
+    nombre_rol = {"ADMIN": "administradores", "AUXILIAR": "auxiliares", "DOCENTE": "docentes"}
+    cuantas = f"{len(elegidas)} {nombre_rol[rol]}" if rol else _cuantas(len(elegidas), "persona")
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.PERSONAL,
+        texto=f"Personal con cuenta activa: {cuantas}.",
+        lineas=[
+            f"{p.apellidos}, {p.nombres} ({', '.join(_ROL_ES.get(r, r) for r in p.roles)})"
+            for p in elegidas[:30]
+        ],
+        atajos=atajos,
+    )
+
+
+def _actividad(actividad: "Actividad", periodo: Periodo, original: str) -> Respuesta:
+    """«¿Cuánto registró cada auxiliar esta semana?», «¿quién registró más?»."""
+    personas = sorted(
+        actividad.personas,
+        key=lambda p: p.ingresos_qr + p.ingresos_manuales + p.salidas + p.correcciones,
+        reverse=True,
+    )
+    nombradas = _personas_nombradas(original, ((p.cuenta_id, p.nombre, "") for p in personas))
+    if nombradas:
+        personas = [p for p in personas if p.cuenta_id in nombradas]
+    lineas = [
+        f"{p.nombre}: {p.ingresos_qr} ingresos con QR, {p.ingresos_manuales} a mano, "
+        f"{p.salidas} salidas, {p.correcciones} correcciones, {p.cierres_diarios} cierres"
+        for p in personas[:15]
+    ]
+    texto = (
+        f"Actividad del personal, {periodo.texto}:"
+        if lineas
+        else f"Nadie registró nada {periodo.texto}."
+    )
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.ACTIVIDAD_PERSONAL,
+        texto=texto,
+        lineas=lineas,
+        atajos=[Atajo(texto="Abrir «Actividad»", ruta="/reportes/actividad")],
     )

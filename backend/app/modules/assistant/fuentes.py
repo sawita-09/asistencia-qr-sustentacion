@@ -16,6 +16,7 @@ from pydantic import BaseModel
 
 from app.core.errors import ApiError
 from app.core.supabase import SupabaseClient
+from app.modules.access.schemas import PaginaPersonal, Personal
 from app.modules.alerts.schemas import Bandeja
 from app.modules.assistant.filtro import EstudianteNombre, IndiceNombres
 from app.modules.assistant.servicio import (
@@ -38,7 +39,7 @@ from app.modules.corrections.schemas import (
 )
 from app.modules.credentials.schemas import Credencial, ListadoCarnets
 from app.modules.movements.schemas import FueraAhora, PendientesSalida
-from app.modules.reports.schemas import Estadisticas
+from app.modules.reports.schemas import Actividad, Estadisticas
 from app.modules.school.schemas import AsignacionDocente, HorarioEfectivo
 from app.modules.students.schemas import (
     ApoderadosDelEstudiante,
@@ -337,6 +338,34 @@ class ConsultasSupabase:
             auxiliares=por_rol.get("AUXILIAR", 0),
             docentes=por_rol.get("DOCENTE", 0),
         )
+
+    async def personal_lista(self) -> list[Personal] | None:
+        """El personal con sus roles, si activó su cuenta y su último ingreso (solo admin)."""
+        resultado = await self._si_puede(
+            "personal_listar", {"p_limite": 100, "p_desplazamiento": 0}
+        )
+        return None if resultado is None else PaginaPersonal.model_validate(resultado).filas
+
+    async def asignaciones(self, aula_id: UUID | None) -> list[AsignacionDocente] | None:
+        """Las asignaciones docentes del año activo (solo admin)."""
+        anios = await self._rpc("anios_listar", {})
+        activo = next((a for a in anios or [] if a.get("estado") == "ACTIVO"), None)
+        if activo is None:
+            return []
+        resultado = await self._si_puede(
+            "asignaciones_docentes_listar",
+            {"p_anio_id": activo["id"], "p_aula_id": _iso(aula_id), "p_cuenta_id": None},
+        )
+        if resultado is None:
+            return None
+        return [AsignacionDocente.model_validate(a) for a in resultado]
+
+    async def actividad(self, desde: date, hasta: date) -> Actividad | None:
+        """Cuánto registró cada persona (admin: todos; auxiliar: lo suyo)."""
+        resultado = await self._si_puede(
+            "actividad_resumen", {"p_desde": _iso(desde), "p_hasta": _iso(hasta)}
+        )
+        return None if resultado is None else Actividad.model_validate(resultado)
 
     async def _si_puede(self, nombre: str, parametros: dict[str, Any]) -> Any:
         """None si el rol no tiene permiso (el tutor no ve suspensiones ni carnets)."""

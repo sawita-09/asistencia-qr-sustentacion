@@ -234,3 +234,51 @@ async def test_en_que_aula_esta_un_estudiante() -> None:
         ConsultasFalsas(),  # type: ignore[arg-type]
     )
     assert r.texto == "García Torres, Juan está en 4.º B."
+
+
+# Preguntas sobre el personal (pedido de la responsable, 04-12-2026).
+async def test_quien_es_el_tutor_de_un_aula() -> None:
+    r, _ = await _responder(
+        "quien es la tutora de 5A", {"intencion": "docentes_aula", "aula": "5A"}
+    )
+    assert r.texto == "5.º A: tutoría de Ramírez Vega, Rosa."
+
+
+async def test_que_aulas_tiene_un_docente() -> None:
+    r, _ = await _responder("que aulas tiene la profe Ramirez", {"intencion": "aulas_docente"})
+    assert r.texto == "Ramírez Vega, Rosa: tutoría de 5.º A; curso en 4.º B."
+
+
+async def test_quienes_son_los_auxiliares_y_quien_no_activo() -> None:
+    r, _ = await _responder("quienes son los auxiliares", {"intencion": "personal"})
+    assert r.texto == "Personal con cuenta activa: 1 auxiliares."
+    assert r.lineas == ["Mendoza Ríos, Jorge (auxiliar)"]
+    r, _ = await _responder("quien no activo su cuenta", {"intencion": "personal"})
+    assert r.texto == "1 persona sin activar su cuenta."
+
+
+async def test_ultimo_ingreso_de_alguien_del_personal() -> None:
+    r, _ = await _responder(
+        "cuando entro por ultima vez la profesora Ramirez", {"intencion": "personal"}
+    )
+    assert r.texto.startswith("Ramírez Vega, Rosa (docente): último ingreso el 30/11/2026")
+
+
+async def test_actividad_del_personal() -> None:
+    r, _ = await _responder(
+        "cuanto registro el auxiliar Mendoza hoy",
+        {"intencion": "actividad_personal", "cuando": "hoy"},
+    )
+    assert r.lineas[0].startswith("Jorge Mendoza Ríos: 120 ingresos con QR")
+
+
+async def test_sin_permiso_no_se_ve_el_personal() -> None:
+    from tests.assistant.test_servicio import ConsultasFalsas as Falsas
+
+    consultas = Falsas()
+    consultas.sin_personal = True
+    r = await Asistente(ModeloFalso({"intencion": "aulas_docente"})).responder(
+        "que aulas tiene la profe Ramirez", contexto({"DOCENTE"}), consultas
+    )
+    assert r.texto.startswith("Eso lo ve el administrador")
+    assert not r.lineas
