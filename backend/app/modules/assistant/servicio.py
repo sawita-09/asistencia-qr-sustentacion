@@ -215,7 +215,12 @@ class RankingFaltas(BaseModel):
 
 
 SOBRE_UN_ESTUDIANTE = frozenset(
-    {Intencion.ESTUDIANTE_MES, Intencion.ESTUDIANTE_DIA, Intencion.ESTUDIANTE_SITUACION}
+    {
+        Intencion.ESTUDIANTE_MES,
+        Intencion.ESTUDIANTE_DIA,
+        Intencion.ESTUDIANTE_SITUACION,
+        Intencion.ESTUDIANTE_FICHA,
+    }
 )
 
 # Capítulo de la ayuda para cada tema (frontend/src/ayuda/capitulos).
@@ -379,6 +384,8 @@ class Asistente:
             return Respuesta(tipo="no_entendida", texto=NO_ENTENDIDA)
         if (
             interpretacion.intencion is not Intencion.AYUDA
+            # «¿Cómo abro la ficha de Ana?» es sobre ella, no sobre la pantalla.
+            and not filtrada.menciona_estudiante
             and es_pregunta_sobre_el_sistema(filtrada.texto)
             and buscador().buscar(filtrada.texto) is not None
         ):
@@ -854,6 +861,14 @@ async def _consultar(
         if intencion is Intencion.ESTUDIANTE_MES:
             return _mes_estudiante(mes, interpretacion.indicador, periodo, anual)
         return _dia_estudiante(mes, periodo.desde, contexto.hoy, corrige)
+    if intencion is Intencion.ESTUDIANTE_FICHA and estudiante_id is not None:
+        nombre = contexto.nombres.get(estudiante_id, "el estudiante")
+        return Respuesta(
+            tipo="respuesta",
+            intencion=intencion,
+            texto=f"Ficha de {nombre}: sus datos, su calendario de asistencia y sus apoderados.",
+            atajos=[Atajo(texto="Abrir la ficha", ruta=f"/estudiantes/{estudiante_id}")],
+        )
     if intencion is Intencion.ESTUDIANTE_SITUACION and estudiante_id is not None:
         situacion = await consultas.situacion(estudiante_id)
         return _situacion(situacion, estudiante_id, contexto.hoy)

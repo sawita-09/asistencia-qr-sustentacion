@@ -15,6 +15,7 @@ import re
 from pydantic import ValidationError
 
 from app.modules.assistant import extraer
+from app.modules.assistant.ayuda import buscador, es_pregunta_sobre_el_sistema
 from app.modules.assistant.clasificador import Clasificador, cargar, preparar
 from app.modules.assistant.intenciones import RELEVANTES, Intencion, Interpretacion
 
@@ -104,6 +105,13 @@ class InterpreteLocal:
         corregida = self._corregida(preparar(frase, con_estudiante))
         if corregida is not None:
             intencion = corregida
+        elif (
+            # «¿Cómo cambio el horario?»: pregunta sobre una pantalla, sin un estudiante nombrado.
+            "[estudiante]" not in texto
+            and es_pregunta_sobre_el_sistema(frase)
+            and buscador().buscar(frase) is not None
+        ):
+            intencion = Intencion.AYUDA
         elif prediccion.probabilidad < self._umbral:
             return Interpretacion(intencion=Intencion.NO_ENTENDIDA)
         else:
@@ -122,12 +130,32 @@ class InterpreteLocal:
                 datos["aula"], datos["grado"] = anterior.aula, anterior.grado
             if hallados.cuando is None:
                 datos["cuando"] = anterior.cuando
+        # «¿Qué mes faltó más?» compara meses; «¿qué estudiantes faltaron más el mes pasado?»
+        # pide personas. Se decide por lo que pregunta, no solo por el modelo.
+        if intencion is Intencion.FALTAS_POR_MES and not _COMPARA_MESES.search(texto):
+            if _PIDE_PERSONAS.search(texto):
+                intencion = Intencion.RANKING_FALTAS
+                datos["intencion"] = intencion.value
+                datos["cuando"] = hallados.cuando
+        elif (
+            intencion is Intencion.RANKING_FALTAS
+            and _COMPARA_MESES.search(texto)
+            and (not _PIDE_PERSONAS.search(texto) or "[estudiante]" in texto)
+        ):
+            intencion = Intencion.FALTAS_POR_MES
+            datos["intencion"] = intencion.value
         # «¿Tiene asistencia hoy?» no es el resumen del mes: con un solo día es ese día.
         if intencion is Intencion.ESTUDIANTE_MES and _un_dia(hallados.cuando):
             intencion = Intencion.ESTUDIANTE_DIA
             datos["intencion"] = intencion.value
         relevantes = RELEVANTES[intencion] | {"intencion"}
         return _validar({k: v for k, v in datos.items() if k in relevantes})
+
+
+_COMPARA_MESES = re.compile(
+    r"\b(?:(?:que|cual|en que|en cual|cada|por|peor|mejor) mes(?:es)?|mes(?:es)? con mas)\b"
+)
+_PIDE_PERSONAS = re.compile(r"\b(?:estudiantes?|alumnos?|alumnas?|quien|quienes|chicos?)\b")
 
 
 def _un_dia(cuando: str | None) -> bool:

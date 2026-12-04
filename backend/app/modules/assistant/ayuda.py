@@ -67,7 +67,10 @@ SINONIMOS: dict[str, str] = {
 # «¿Para qué sirve…?», «¿cómo uso…?»: preguntas sobre el sistema, no sobre los datos.
 EXPLICAR = re.compile(
     r"^(?:y )?(?:para que (?:sirve|sirven|es|son|se usa)|que (?:es|son|hace|significa)"
-    r"|como (?:funciona|funcionan|uso|se usa|usar|hago|se hace|lleno|reviso)"
+    r"|como (?:funciona|funcionan|uso|se usa|usar|hago|se hace|lleno|reviso|realizo|creo|registro"
+    r"|agrego|pongo|cambio|configuro|anulo|elimino|borro|edito|corrijo|justifico|imprimo"
+    r"|descargo|apruebo|invito|asigno|importo|subo|cierro|abro|genero|activo|desactivo"
+    r"|suspendo|levanto|marco|escaneo|reporto|veo|saco|puedo|se puede|podria|debo)"
     r"|en que consiste|explicame|explica|ensename|enseñame|donde (?:veo|esta|encuentro)"
     r"|ayudame (?:con|a usar)|como puedo (?:usar|ver))\b"
 )

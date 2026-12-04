@@ -25,6 +25,7 @@ class Intencion(StrEnum):
     ESTUDIANTE_MES = "estudiante_mes"
     ESTUDIANTE_DIA = "estudiante_dia"
     ESTUDIANTE_SITUACION = "estudiante_situacion"
+    ESTUDIANTE_FICHA = "estudiante_ficha"
     ALERTAS = "alertas"
     SALIDAS_FUERA = "salidas_fuera"
     CIERRES_PENDIENTES = "cierres_pendientes"
@@ -128,6 +129,7 @@ RELEVANTES: dict[Intencion, frozenset[str]] = {
     Intencion.ESTUDIANTE_MES: frozenset({"cuando", "indicador"}),
     Intencion.ESTUDIANTE_DIA: frozenset({"cuando"}),
     Intencion.ESTUDIANTE_SITUACION: frozenset(),
+    Intencion.ESTUDIANTE_FICHA: frozenset(),
     Intencion.ALERTAS: frozenset({"aula", "grado"}),
     Intencion.SALIDAS_FUERA: frozenset({"cuando", "aula", "grado"}),
     Intencion.CIERRES_PENDIENTES: frozenset({"cuando"}),
@@ -262,6 +264,8 @@ en el año (para el año entero usa cuando = este_anio; no existe «estudiante_a
 justificar/corregir un día suyo.
 - estudiante_situacion: si UN estudiante está suspendido, si su carnet está activo o si tiene \
 apoderado vinculado.
+- estudiante_ficha: abrir, ver o buscar la ficha de UN estudiante («¿cuál es la ficha de…?», \
+«busca a la alumna…»).
 - suspensiones: qué o cuántos estudiantes están suspendidos (en general, sin nombrar a uno).
 - mis_aulas: de qué aula es tutor quien pregunta, qué aulas o cuántas tiene asignadas.
 - carnets_pendientes: qué o cuántos estudiantes no tienen carnet (o no lo tienen activo), \

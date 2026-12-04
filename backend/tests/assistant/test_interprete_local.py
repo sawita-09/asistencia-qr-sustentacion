@@ -191,3 +191,26 @@ def test_el_mes_de_un_estudiante_con_un_solo_dia_es_ese_dia(interprete: Interpre
     resultado = interprete.interpretar_sincrono("cuantas faltas tiene hoy", con_estudiante=True)
     assert resultado is not None
     assert (resultado.intencion, resultado.cuando) == (Intencion.ESTUDIANTE_DIA, "hoy")
+
+
+@pytest.mark.parametrize(
+    ("frase", "esperada"),
+    [
+        # Pruebas de la responsable (04-12-2026).
+        ("que mes falto mas?", Intencion.FALTAS_POR_MES),
+        ("El alumno [ESTUDIANTE] en que mes falto mas?", Intencion.FALTAS_POR_MES),
+        ("que estudiantes tuvieron mas falta el mes anterior?", Intencion.RANKING_FALTAS),
+        ("quien falto mas el mes de noviembre?", Intencion.RANKING_FALTAS),
+        ("como realizo una excepcion de horario?", Intencion.AYUDA),
+        ("como cambio el horario?", Intencion.AYUDA),
+        ("cual es la ficha de [ESTUDIANTE] ?", Intencion.ESTUDIANTE_FICHA),
+        ("Podrias buscar a la alumna [ESTUDIANTE]?", Intencion.ESTUDIANTE_FICHA),
+        ("como abro la ficha de [ESTUDIANTE]?", Intencion.ESTUDIANTE_FICHA),
+    ],
+)
+def test_preguntas_de_la_responsable(
+    interprete: InterpreteLocal, frase: str, esperada: Intencion
+) -> None:
+    resultado = interprete.interpretar_sincrono(frase)
+    assert resultado is not None
+    assert resultado.intencion is esperada

@@ -221,5 +221,78 @@
    "cuando": "fecha:3"
   },
   "con_estudiante": true
+ },
+ {
+  "frase": "¿Quiénes llegaron tarde hoy?",
+  "acepta": [
+   "tardanzas_quienes"
+  ],
+  "parametros": {
+   "cuando": "hoy"
+  }
+ },
+ {
+  "frase": "como hago una justificacion?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "como realizo un reporte para el aula 1A",
+  "acepta": [
+   "ayuda",
+   "reporte_mensual"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "como cambio el horario?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "como realizo una excepcion de horario?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "como suspendo a un alumno?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "cual es la ficha de [ESTUDIANTE] ?",
+  "acepta": [
+   "estudiante_ficha"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "como abro la ficha de [ESTUDIANTE]?",
+  "acepta": [
+   "estudiante_ficha"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "Podrias buscar a la alumna [ESTUDIANTE]?",
+  "acepta": [
+   "estudiante_ficha"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "como ingreso a la ficha de la estudiante [ESTUDIANTE]?",
+  "acepta": [
+   "estudiante_ficha"
+  ],
+  "parametros": {}
  }
 ]

@@ -108,3 +108,26 @@ async def test_si_el_rol_no_usa_la_pantalla_lo_dice_sin_pasos() -> None:
     assert "Tu rol no la usa." in r.texto
     assert r.lineas == []
     assert [a.ruta for a in r.atajos] == ["/ayuda/escaner"]
+
+
+async def test_la_ficha_de_un_estudiante_se_abre_con_un_boton() -> None:
+    # «cual es la ficha de Figueroa?» respondía «No puedo responder eso» (04-12-2026).
+    r, consultas = await _responder(
+        "cual es la ficha de Ana Quispe?", {"intencion": "estudiante_ficha"}
+    )
+    assert r.texto.startswith("Ficha de Quispe Rojas, Ana Lucía")
+    assert [(a.texto, a.ruta) for a in r.atajos] == [
+        ("Abrir la ficha", "/estudiantes/00000000-0000-0000-0000-000000000001")
+    ]
+    assert consultas.llamadas == []
+
+
+async def test_la_ficha_con_varios_parecidos_pide_elegir() -> None:
+    r, _ = await _responder("busca a Garcia", {"intencion": "estudiante_ficha"})
+    assert r.tipo == "elegir_estudiante"
+    assert len(r.candidatos) == 2
+
+
+async def test_como_abro_la_ficha_de_alguien_no_explica_la_pantalla() -> None:
+    r, _ = await _responder("como abro la ficha de Ana Quispe?", {"intencion": "estudiante_ficha"})
+    assert r.atajos[0].texto == "Abrir la ficha"
