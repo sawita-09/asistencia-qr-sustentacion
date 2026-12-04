@@ -166,10 +166,10 @@ def test_rendimiento_minimo_en_las_frases_de_prueba(interprete: InterpreteLocal)
 
 def test_una_frase_corregida_gana_al_modelo_solo_si_se_parece() -> None:
     interprete = InterpreteLocal()
-    rara = "chamba del dia zzz"
+    rara = "plim plam zzz"
     assert interprete.usar_ejemplos([(rara, "horario")]) is True
     assert interprete.usar_ejemplos([(rara, "horario")]) is False  # sin cambios
-    corregida = interprete.interpretar_sincrono("chamba del dia zzz?")
+    corregida = interprete.interpretar_sincrono("plim plam zzz?")
     assert corregida is not None
     assert corregida.intencion is Intencion.HORARIO
     # Una pregunta distinta sigue con el modelo.

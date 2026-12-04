@@ -15,7 +15,7 @@ import time
 from calendar import monthrange
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Literal, Protocol
 from urllib.parse import urlencode
 from uuid import UUID
@@ -25,10 +25,14 @@ from pydantic import BaseModel
 from app.core.errors import ApiError
 from app.modules.alerts.schemas import Bandeja
 from app.modules.assistant.ayuda import (
+    LETRAS,
+    MINIMO,
     MINIMO_AYUDA,
     MINIMO_SIN_PREGUNTA,
     buscador,
+    es_duda_clara,
     es_pregunta_sobre_el_sistema,
+    letra_preguntada,
 )
 from app.modules.assistant.ayuda import Capitulo as CapituloAyuda
 from app.modules.assistant.explicar import Explicacion, explicar_alerta
@@ -58,7 +62,7 @@ from app.modules.corrections.schemas import (
 )
 from app.modules.credentials.schemas import Credencial, ListadoCarnets
 from app.modules.reports.schemas import Conteo, Estadisticas
-from app.modules.school.schemas import AsignacionDocente
+from app.modules.school.schemas import AsignacionDocente, HorarioEfectivo
 from app.modules.students.schemas import (
     ApoderadosDelEstudiante,
     ConteoCalendario,
@@ -104,6 +108,8 @@ class Consultas(Protocol):
     async def relacion(
         self, fecha: date, aula_id: UUID | None, grado: int | None
     ) -> RelacionDiaria: ...
+
+    async def horario(self, aula_id: UUID, fecha: date) -> HorarioEfectivo: ...
 
     async def estudiante_mes(self, estudiante_id: UUID, mes: date) -> MesEstudiante: ...
 
@@ -381,7 +387,10 @@ class Asistente:
             (interpretacion is None or interpretacion.intencion is Intencion.NO_ENTENDIDA)
             and not filtrada.menciona_estudiante
             and es_pregunta_sobre_el_sistema(filtrada.texto)
-            and buscador().buscar(filtrada.texto, MINIMO_AYUDA) is not None
+            and (
+                letra_preguntada(filtrada.texto) is not None
+                or buscador().buscar(filtrada.texto, MINIMO_AYUDA) is not None
+            )
         ):
             # Una duda de uso que el modelo no entendió («¿por qué me pide motivo al corregir?»).
             interpretacion = Interpretacion(intencion=Intencion.AYUDA)
@@ -396,7 +405,13 @@ class Asistente:
             # «¿Cómo abro la ficha de Ana?» es sobre ella, no sobre la pantalla.
             and not filtrada.menciona_estudiante
             and es_pregunta_sobre_el_sistema(filtrada.texto)
-            and buscador().buscar(filtrada.texto) is not None
+            and (
+                letra_preguntada(filtrada.texto) is not None
+                or buscador().buscar(
+                    filtrada.texto, MINIMO_AYUDA if es_duda_clara(filtrada.texto) else MINIMO
+                )
+                is not None
+            )
         ):
             interpretacion = Interpretacion(intencion=Intencion.AYUDA)
         if estudiante_id is not None:
@@ -611,6 +626,19 @@ def _dia_semana_nombrado(texto: str) -> int | None:
 def _ayuda(
     interpretacion: Interpretacion, roles: frozenset[str] = frozenset(), texto: str = ""
 ) -> Respuesta:
+    if texto and (letra := letra_preguntada(texto)) is not None:
+        # «¿Por qué me sale J?»: qué significa esa letra, sin rodeos.
+        atajos = [Atajo(texto="Abrir «Reporte mensual»", ruta="/reportes/mensual")]
+        if letra in ("j", "u") and roles & {"ADMIN", "AUXILIAR"}:
+            atajos.append(Atajo(texto="Ver justificaciones", ruta="/asistencia/justificaciones"))
+        atajos.append(Atajo(texto="Leer en la ayuda", ruta="/ayuda/reporte-mensual"))
+        return Respuesta(
+            tipo="respuesta",
+            intencion=Intencion.AYUDA,
+            texto=LETRAS[letra],
+            lineas=[LETRAS[otra] for otra in LETRAS if otra != letra],
+            atajos=atajos,
+        )
     # «¿Para qué sirve…?», «¿cómo uso…?»: la pantalla y sus pasos, tal como los dice la ayuda.
     buscado = buscador().buscar(texto, MINIMO_AYUDA) if texto else None
     if buscado is None and interpretacion.tema in CAPITULOS:
@@ -890,6 +918,16 @@ async def _consultar(
     if intencion is Intencion.CALENDARIO and (periodo.hasta - periodo.desde).days <= 31:
         calendario = await consultas.calendario(periodo.desde, periodo.hasta)
         return _calendario(calendario, periodo, corrige, propias)
+    if intencion is Intencion.CIERRES_PENDIENTES:
+        fecha = periodo.desde if periodo.un_dia else contexto.hoy
+        relacion = await consultas.relacion(fecha, aula.id if aula else None, grado)
+        return _cierres_del_dia(relacion, fecha, contexto.hoy, aula, corrige)
+    if intencion is Intencion.HORARIO and (aula or contexto.aulas):
+        elegida = aula or contexto.aulas[0]
+        fecha = periodo.desde if periodo.un_dia else contexto.hoy
+        return _horario(
+            await consultas.horario(elegida.id, fecha), fecha, contexto.hoy, aula, corrige
+        )
     if intencion is Intencion.SOLICITUDES_FAMILIA:
         return _solicitudes(await consultas.solicitudes())
     if intencion is Intencion.INCIDENCIAS:
@@ -1700,4 +1738,75 @@ async def _meses_general(
         texto=texto,
         lineas=lineas,
         atajos=[Atajo(texto="Ver estadísticas", ruta="/reportes/estadisticas")],
+    )
+
+
+# ------------------------------------------------------------------ cierres del día y horario
+def _cierres_del_dia(
+    relacion: RelacionDiaria, fecha: date, hoy: date, aula: AulaVisible | None, corrige: bool
+) -> Respuesta:
+    """«¿Está cerrada 3.º A?», «¿qué aulas no están cerradas?»: el cierre del día por aula."""
+    dia = "hoy, " + fecha_larga(fecha) if fecha == hoy else fecha_larga(fecha)
+    lectivas = [a for a in relacion.aulas if a.lectivo and (aula is None or a.aula_id == aula.id)]
+    abiertas = [a for a in lectivas if not a.cerrada]
+    atajos = [Atajo(texto="Abrir «Cierre del día»", ruta="/asistencia/cierre")] if corrige else []
+    if not lectivas:
+        texto = f"{dia.capitalize()} no hubo clases: no hay nada que cerrar."
+    elif aula is not None:
+        estado = "ya está cerrado" if not abiertas else "todavía no está cerrado"
+        texto = f"{aula.nombre}, {dia}: el día {estado}."
+    elif not abiertas:
+        texto = f"{dia.capitalize()}: todas las aulas cerraron el día ({len(lectivas)})."
+    else:
+        texto = (
+            f"{dia.capitalize()}: {_cuantas(len(abiertas), 'aula')} sin cerrar el día"
+            f" de {len(lectivas)}."
+        )
+        if fecha == hoy:
+            texto += " Se cierra al final de la jornada (o lo hace el cierre automático)."
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.CIERRES_PENDIENTES,
+        texto=texto,
+        lineas=[a.aula for a in abiertas] if aula is None else [],
+        atajos=atajos,
+    )
+
+
+def _hora(valor: object) -> str:
+    return valor.strftime("%H:%M") if hasattr(valor, "strftime") else "—"
+
+
+def _horario(
+    horario: HorarioEfectivo, fecha: date, hoy: date, aula: AulaVisible | None, corrige: bool
+) -> Respuesta:
+    """«¿A qué hora es la entrada?», «¿a qué hora termina el día?»: el horario que rige."""
+    dia = "hoy" if fecha == hoy else fecha_larga(fecha)
+    if horario.entrada is None:
+        return Respuesta(
+            tipo="respuesta",
+            intencion=Intencion.HORARIO,
+            texto=f"No hay un horario vigente para {dia}: sin horario no se registra asistencia.",
+            atajos=[Atajo(texto="Abrir «Horarios»", ruta="/organizacion/horarios")]
+            if corrige
+            else [],
+        )
+    puntual = "—"
+    if horario.tolerancia_minutos is not None:
+        base = datetime.combine(fecha, horario.entrada)
+        puntual = (base + timedelta(minutes=horario.tolerancia_minutos)).strftime("%H:%M")
+    quien = f"de {aula.nombre}" if aula else "general"
+    especial = " (excepción de ese día)" if horario.excepcion_id else ""
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.HORARIO,
+        texto=f"Horario {quien} de {dia}{especial}:",
+        lineas=[
+            f"Se puede marcar desde las {_hora(horario.apertura)}",
+            f"Entrada: {_hora(horario.entrada)} (puntual hasta las {puntual})",
+            f"Límite del QR: {_hora(horario.limite_qr)}",
+            f"Salida: {_hora(horario.salida_regular)} (se puede marcar hasta las "
+            f"{_hora(horario.fin_salida)})",
+        ],
+        atajos=[Atajo(texto="Abrir «Horarios»", ruta="/organizacion/horarios")] if corrige else [],
     )

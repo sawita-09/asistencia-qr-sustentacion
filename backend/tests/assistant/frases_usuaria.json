@@ -294,5 +294,156 @@
    "estudiante_ficha"
   ],
   "parametros": {}
+ },
+ {
+  "frase": "porque no puedo escanerr",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {},
+  "capitulo": [
+   "escaner"
+  ]
+ },
+ {
+  "frase": "porque no puedo scanear",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {},
+  "capitulo": [
+   "escaner"
+  ]
+ },
+ {
+  "frase": "como escaneo",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {},
+  "capitulo": [
+   "escaner"
+  ]
+ },
+ {
+  "frase": "xq me sale J para un estudiante?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "porque en un reporte me sale J en un estudiante?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "esta cerrada el aula de 3A?",
+  "acepta": [
+   "cierres_pendientes"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "que aulas no estan cerradas?",
+  "acepta": [
+   "cierres_pendientes"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "algun estudiante se quedo despues de clases?",
+  "acepta": [
+   "salidas_fuera"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "a que hora termina el dia de clases?",
+  "acepta": [
+   "horario"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "puedo crear la cuenta de un personal",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {},
+  "capitulo": [
+   "personal"
+  ]
+ },
+ {
+  "frase": "como creo a otro persona?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {},
+  "capitulo": [
+   "personal"
+  ]
+ },
+ {
+  "frase": "como creo una cuenta de personal?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {},
+  "capitulo": [
+   "personal"
+  ]
+ },
+ {
+  "frase": "como asigno un tutor a un docente?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {},
+  "capitulo": [
+   "asignacion-docente"
+  ]
+ },
+ {
+  "frase": "que dias tengo que corregir?",
+  "acepta": [
+   "cierres_pendientes",
+   "casos_revision",
+   "ayuda"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "cuando se scierra el mes?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {},
+  "capitulo": [
+   "cierre-mensual"
+  ]
+ },
+ {
+  "frase": "cuando debo cerrar el mes?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {},
+  "capitulo": [
+   "cierre-mensual"
+  ]
+ },
+ {
+  "frase": "para que sirve cerrar el mes?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {},
+  "capitulo": [
+   "cierre-mensual"
+  ]
  }
 ]

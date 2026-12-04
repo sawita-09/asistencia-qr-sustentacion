@@ -132,7 +132,7 @@ RELEVANTES: dict[Intencion, frozenset[str]] = {
     Intencion.ESTUDIANTE_FICHA: frozenset(),
     Intencion.ALERTAS: frozenset({"aula", "grado"}),
     Intencion.SALIDAS_FUERA: frozenset({"cuando", "aula", "grado"}),
-    Intencion.CIERRES_PENDIENTES: frozenset({"cuando"}),
+    Intencion.CIERRES_PENDIENTES: frozenset({"cuando", "aula", "grado"}),
     Intencion.CASOS_REVISION: frozenset(),
     Intencion.SOLICITUDES_FAMILIA: frozenset(),
     Intencion.INCIDENCIAS: frozenset(),

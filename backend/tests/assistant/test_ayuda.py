@@ -131,3 +131,42 @@ async def test_la_ficha_con_varios_parecidos_pide_elegir() -> None:
 async def test_como_abro_la_ficha_de_alguien_no_explica_la_pantalla() -> None:
     r, _ = await _responder("como abro la ficha de Ana Quispe?", {"intencion": "estudiante_ficha"})
     assert r.atajos[0].texto == "Abrir la ficha"
+
+
+# Prueba de la responsable (04-12-2026, tarde): respondían «Eso se ve en…» o explicaban otra cosa.
+async def test_que_aulas_no_cerraron_el_dia() -> None:
+    r, consultas = await _responder(
+        "que aulas no estan cerradas?", {"intencion": "cierres_pendientes"}
+    )
+    assert r.texto.startswith("Hoy, ")
+    assert "1 aula sin cerrar el día de 2" in r.texto
+    assert r.lineas == ["5.º A"]
+    assert consultas.llamadas[0][0] == "relacion"
+
+
+async def test_esta_cerrada_un_aula() -> None:
+    r, _ = await _responder(
+        "esta cerrada el aula de 4B?", {"intencion": "cierres_pendientes", "aula": "4B"}
+    )
+    assert r.texto.endswith("el día ya está cerrado.")
+
+
+async def test_a_que_hora_termina_el_dia() -> None:
+    r, _ = await _responder("a que hora termina el dia de clases?", {"intencion": "horario"})
+    assert r.texto == "Horario general de hoy:"
+    assert "Entrada: 07:30 (puntual hasta las 07:40)" in r.lineas
+    assert "Salida: 13:00 (se puede marcar hasta las 14:00)" in r.lineas
+
+
+async def test_que_significa_la_j_aunque_el_modelo_vea_datos() -> None:
+    r, consultas = await _responder(
+        "xq me sale J para un estudiante?", {"intencion": "sin_registro"}
+    )
+    assert r.texto.startswith("J es falta justificada")
+    assert any(a.ruta == "/asistencia/justificaciones" for a in r.atajos)
+    assert consultas.llamadas == []
+
+
+async def test_por_que_no_puedo_escanear_explica_el_escaner() -> None:
+    r, _ = await _responder("porque no puedo scanear", {"intencion": "sin_registro"})
+    assert r.texto.startswith("«Escáner QR»")

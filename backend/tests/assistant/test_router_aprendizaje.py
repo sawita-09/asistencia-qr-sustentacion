@@ -19,8 +19,8 @@ from app.modules.assistant.servicio import Asistente
 from tests.assistant.test_router import CONTEXTO_AUX, NOMBRES, USO
 from tests.conftest import CABECERAS, SupabaseFalso
 
-# Una forma de preguntar que el modelo no conoce: «chamba» no aparece en el entrenamiento.
-RARA = "chamba del dia zzz"
+# Una forma de preguntar que el modelo no conoce (palabras inventadas).
+RARA = "plim plam zzz"
 
 
 def _con_interprete_local(cliente: TestClient, supabase: SupabaseFalso) -> EjemplosEnMemoria:
@@ -34,7 +34,20 @@ def _con_interprete_local(cliente: TestClient, supabase: SupabaseFalso) -> Ejemp
     supabase.respuestas["asistente_contexto"] = CONTEXTO_AUX
     supabase.respuestas["asistente_nombres"] = NOMBRES
     supabase.respuestas["asistente_registrar"] = USO
-    supabase.respuestas["horario_vigente"] = None
+    supabase.respuestas["horario_efectivo_consultar"] = {
+        "aula_id": "00000000-0000-0000-0000-000000000051",
+        "fecha": "2026-12-01",
+        "origen": "GENERAL",
+        "version_id": None,
+        "version_numero": 1,
+        "excepcion_id": None,
+        "apertura": "06:30:00",
+        "entrada": "07:30:00",
+        "tolerancia_minutos": 10,
+        "limite_qr": "08:30:00",
+        "salida_regular": "13:00:00",
+        "fin_salida": "14:00:00",
+    }
     return ejemplos
 
 

@@ -19,7 +19,9 @@ from app.modules.assistant.ayuda import (
     MINIMO,
     MINIMO_AYUDA,
     buscador,
+    es_duda_clara,
     es_pregunta_sobre_el_sistema,
+    letra_preguntada,
     normalizar_consulta,
 )
 from app.modules.assistant.clasificador import Clasificador, cargar, preparar
@@ -125,11 +127,13 @@ class InterpreteLocal:
             "[estudiante]" not in texto
             and es_pregunta_sobre_el_sistema(frase)
             # Si el modelo no la entendió basta un parecido de ayuda; si vio datos, se exige más.
-            and buscador().buscar(
-                frase,
-                MINIMO_AYUDA if prediccion.intencion == Intencion.NO_ENTENDIDA.value else MINIMO,
+            and (
+                letra_preguntada(frase) is not None
+                or buscador().buscar(
+                    frase, MINIMO_AYUDA if es_duda_clara(frase) else _minimo(prediccion.intencion)
+                )
+                is not None
             )
-            is not None
         ):
             intencion = Intencion.AYUDA
         elif prediccion.probabilidad < self._umbral:
@@ -199,6 +203,11 @@ _LISTA_DE = {
 _QUIENES_SON = re.compile(
     r"^(?:y|e)?\s*(?:quienes|cuales|que alumnos|que estudiantes)(?: son| fueron)?\s*\??$"
 )
+
+
+def _minimo(prevista: str) -> float:
+    """Si el modelo no la entendió basta un parecido de ayuda; si vio datos, se exige más."""
+    return MINIMO_AYUDA if prevista == Intencion.NO_ENTENDIDA.value else MINIMO
 
 
 def _un_dia(cuando: str | None) -> bool:

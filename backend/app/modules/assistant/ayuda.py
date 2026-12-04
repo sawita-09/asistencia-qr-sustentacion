@@ -48,7 +48,7 @@ SINONIMOS: dict[str, str] = {
     "importar-nominas": "importar nomina siagie pdf cargar alumnos subir lista error al subir el pdf cargar un aula entera de golpe nomina del siagie",
     "carnets": "carnets qr imprimir credencial fotocheck perdio su carnet reimprimir carnet tamaño de impresion pdf de los carnets activar carnet tamaño de los carnets el pdf de carnets sale cortado al imprimir",
     "solicitudes-apoderados": "solicitudes apoderados padres vincular aprobar familia aprobar al papa vincular a la mama rechazar solicitud autorizacion escrita rechazar una solicitud de apoderado aceptar a la mama",
-    "personal": "personal cuentas docentes invitar usuario auxiliares invitar a un nuevo auxiliar crear cuenta desactivar cuenta roles del sistema agregar el rol de tutor invitar a un docente invitar a un profesor nuevo docente cuenta para un docente invitacion",
+    "personal": "personal cuentas docentes invitar usuario auxiliares invitar a un nuevo auxiliar crear cuenta desactivar cuenta roles del sistema agregar el rol de tutor invitar a un docente invitar a un profesor nuevo docente cuenta para un docente invitacion crear otra persona agregar una persona crear cuenta de personal nuevo usuario",
     "asignacion-docente": "asignacion docente tutor tutoria cursos aulas del docente el profe no ve su aula no me aparece mi aula soy profe poner de tutor a alguien tutor de un aula",
     "ficha-personal": "mi cuenta mis datos perfil",
     "incidencias": "incidencias reportar problema reporte de docente avisar a los auxiliares un alumno se escapo de clase lo que mandan los profes reportes de los docentes",
@@ -66,7 +66,7 @@ SINONIMOS: dict[str, str] = {
 }
 
 _ABREVIATURAS = (
-    (re.compile(r"\b(?:xq|pq|porq|porke|xk)\b"), "por que"),
+    (re.compile(r"\b(?:xq|pq|porq|porke|xk|porque)\b"), "por que"),
     (re.compile(r"\b(?:q|k|ke)\b"), "que"),
 )
 
@@ -84,6 +84,7 @@ _PROBLEMA = re.compile(
     r"\b(?:no me deja|me sale|le sale|me dice|me da error|da error|no lee|no abre|no funciona"
     r"|no carga|no prende|no aparece|no me aparece|no encuentro|me equivoque|sale cortado"
     r"|se configura|donde (?:actualizo|configuro|se configura)|que informacion|que info"
+    r"|^puedo\b|^podemos\b|no puedo|cuando (?:debo|se|hay que|tengo que)"
     r"|que hago|que pasa|se puede|en que parte|en donde|donde (?:veo"
     r"|descargo|anoto|hago|registro|esta|encuentro|cambio|pongo|reviso)|que boton|cada cuanto"
     r"|que diferencia|cual es la diferencia"
@@ -212,3 +213,34 @@ def es_pregunta_sobre_el_sistema(frase: str) -> bool:
     if EXPLICAR.match(texto):
         return True
     return bool(_PROBLEMA.search(texto)) and not _PIDE_DATOS.search(texto)
+
+
+# Lo que significa cada letra de la asistencia (reporte mensual y relación diaria).
+LETRAS = {
+    "p": "P o «.» es puntual: llegó a tiempo.",
+    "t": "T es tardanza: llegó después de la tolerancia.",
+    "f": "F es falta: no registró su ingreso y el día ya se cerró.",
+    "j": "J es falta justificada: faltó, pero tiene una justificación registrada (oficio,"
+    " constancia o certificado) que cubre ese día.",
+    "u": "U es tardanza justificada: llegó tarde, pero tiene una justificación registrada para"
+    " ese día.",
+}
+_LETRA = re.compile(
+    r"\b(?:sale|salen|significa|significan|aparece|aparecen|pone|ponen|es|son|quiere decir"
+    r"|la|una|letra)\s+(?:una\s+|la\s+|letra\s+)?([ptfju])\b"
+)
+
+
+def letra_preguntada(frase: str) -> str | None:
+    """«¿por qué me sale J?», «¿qué significa la U?» → la letra (en minúscula)."""
+    coincide = _LETRA.search(normalizar_consulta(frase))
+    return coincide.group(1) if coincide else None
+
+
+# Una duda clara («no puedo…», «no me deja…», «¿por qué no…?»): aunque el modelo vea datos, basta
+# el parecido de ayuda para buscar la pantalla.
+_DUDA_CLARA = re.compile(r"\b(?:no puedo|no me deja|por que no|no funciona|no prende|no lee)\b")
+
+
+def es_duda_clara(frase: str) -> bool:
+    return bool(_DUDA_CLARA.search(normalizar_consulta(frase)))

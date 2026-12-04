@@ -31,7 +31,7 @@ from app.modules.corrections.schemas import (
 )
 from app.modules.credentials.schemas import Credencial, ListadoCarnets
 from app.modules.reports.schemas import Estadisticas
-from app.modules.school.schemas import AsignacionDocente
+from app.modules.school.schemas import AsignacionDocente, HorarioEfectivo
 from app.modules.students.schemas import ApoderadosDelEstudiante, MesEstudiante
 
 HOY = date(2026, 12, 1)
@@ -146,6 +146,25 @@ class ConsultasFalsas:
                     _fila(JUAN, A4B, "TARDANZA", "07:52:10"),
                     _fila(ROSA, A4B, "FALTA"),
                 ],
+            }
+        )
+
+    async def horario(self, aula_id: UUID, fecha: date) -> HorarioEfectivo:
+        self.llamadas.append(("horario", aula_id, fecha))
+        return HorarioEfectivo.model_validate(
+            {
+                "aula_id": str(aula_id),
+                "fecha": fecha,
+                "origen": "GENERAL",
+                "version_id": None,
+                "version_numero": 1,
+                "excepcion_id": None,
+                "apertura": "06:30:00",
+                "entrada": "07:30:00",
+                "tolerancia_minutos": 10,
+                "limite_qr": "08:30:00",
+                "salida_regular": "13:00:00",
+                "fin_salida": "14:00:00",
             }
         )
 
@@ -728,8 +747,14 @@ async def test_la_pregunta_anterior_llega_al_modelo_y_cuenta_para_la_memoria() -
 
 
 async def test_al_docente_no_se_le_ofrece_una_pantalla_que_no_abre() -> None:
+    # El horario se le da con datos (04-12-2026), pero sin el atajo a «Horarios», que no abre.
     r, _, _ = await preguntar(
         "a que hora es la entrada?", {"intencion": "horario"}, roles={"DOCENTE"}
+    )
+    assert r.atajos == []
+    assert "Entrada: 07:30 (puntual hasta las 07:40)" in r.lineas
+    r, _, _ = await preguntar(
+        "hay casos en revision", {"intencion": "casos_revision"}, roles={"DOCENTE"}
     )
     assert r.atajos == []
     assert "administrador y el auxiliar" in r.texto

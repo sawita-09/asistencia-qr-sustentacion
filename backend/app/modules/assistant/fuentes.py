@@ -33,7 +33,7 @@ from app.modules.attendance.schemas import RelacionDiaria
 from app.modules.corrections.schemas import PaginaJustificaciones, Suspension, SuspensionesVigentes
 from app.modules.credentials.schemas import Credencial, ListadoCarnets
 from app.modules.reports.schemas import Estadisticas
-from app.modules.school.schemas import AsignacionDocente
+from app.modules.school.schemas import AsignacionDocente, HorarioEfectivo
 from app.modules.students.schemas import (
     ApoderadosDelEstudiante,
     EstudianteDetalle,
@@ -170,6 +170,12 @@ class ConsultasSupabase:
             },
         )
         return Estadisticas.model_validate(resultado)
+
+    async def horario(self, aula_id: UUID, fecha: date) -> HorarioEfectivo:
+        resultado = await self._rpc(
+            "horario_efectivo_consultar", {"p_aula_id": _iso(aula_id), "p_fecha": _iso(fecha)}
+        )
+        return HorarioEfectivo.model_validate(resultado)
 
     async def relacion(
         self, fecha: date, aula_id: UUID | None, grado: int | None
