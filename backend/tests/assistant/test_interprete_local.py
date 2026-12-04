@@ -256,3 +256,20 @@ def test_con_un_estudiante_nombrado_la_pregunta_es_sobre_el(interprete: Interpre
     )
     assert resultado is not None
     assert (resultado.intencion, resultado.cuando) == (Intencion.ESTUDIANTE_MES, "mes:10")
+
+
+@pytest.mark.parametrize(
+    ("frase", "esperada", "cuando"),
+    [
+        # El modelo ve una pregunta general; la regla la vuelve sobre el estudiante nombrado.
+        ("cuantas faltas hubo en octubre [ESTUDIANTE] 2A", Intencion.ESTUDIANTE_MES, "mes:10"),
+        ("tardanzas de octubre en 2A [ESTUDIANTE]", Intencion.ESTUDIANTE_MES, "mes:10"),
+        ("quienes faltaron ayer [ESTUDIANTE]", Intencion.ESTUDIANTE_DIA, "ayer"),
+    ],
+)
+def test_la_regla_del_estudiante_nombrado(
+    interprete: InterpreteLocal, frase: str, esperada: Intencion, cuando: str
+) -> None:
+    resultado = interprete.interpretar_sincrono(frase)
+    assert resultado is not None
+    assert (resultado.intencion, resultado.cuando) == (esperada, cuando)
