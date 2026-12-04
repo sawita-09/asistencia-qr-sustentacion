@@ -33,9 +33,13 @@ from app.modules.corrections.schemas import (
 )
 from app.modules.credentials.schemas import Credencial, ListadoCarnets
 from app.modules.movements.schemas import FueraAhora, PendientesSalida
-from app.modules.reports.schemas import Actividad, Estadisticas
+from app.modules.reports.schemas import Actividad, Estadisticas, PaginaAuditoria
 from app.modules.school.schemas import AsignacionDocente, HorarioEfectivo
-from app.modules.students.schemas import ApoderadosDelEstudiante, MesEstudiante
+from app.modules.students.schemas import (
+    ApoderadosDelEstudiante,
+    MesEstudiante,
+    PaginaEstudiantes,
+)
 
 HOY = date(2026, 12, 1)
 A5A = AulaVisible(UUID(int=51), 5, "A", "5.º A")
@@ -493,6 +497,68 @@ class ConsultasFalsas:
             return None
         todas = [_asignacion(A5A, "TUTORIA"), _asignacion(A4B, "CURSO")]
         return [a for a in todas if aula_id is None or a.aula.id == aula_id]
+
+    async def sin_apoderado(
+        self, filtro: str, aula_id: UUID | None, grado: int | None
+    ) -> PaginaEstudiantes | None:
+        self.llamadas.append(("sin_apoderado", filtro, aula_id, grado))
+        return PaginaEstudiantes.model_validate(
+            {
+                "total": 1,
+                "limite": 100,
+                "desplazamiento": 0,
+                "fecha": HOY,
+                "filas": [
+                    {
+                        "id": str(LUIS.id),
+                        "codigo": "EST-000002",
+                        "apellidos": LUIS.apellidos,
+                        "nombres": LUIS.nombres,
+                        "aula": None,
+                    }
+                ],
+            }
+        )
+
+    async def auditoria(self, desde: date, hasta: date) -> PaginaAuditoria | None:
+        self.llamadas.append(("auditoria", desde, hasta))
+        return PaginaAuditoria.model_validate(
+            {
+                "total": 2,
+                "limite": 100,
+                "desplazamiento": 0,
+                "filas": [
+                    {
+                        "id": 1,
+                        "ocurrido_en": "2026-11-27T14:10:00Z",
+                        "tipo_actor": "USUARIO",
+                        "actor": "Jorge Mendoza Ríos",
+                        "accion": "asistencia.regularizar",
+                        "entidad": "regularizacion",
+                        "entidad_id": "77",
+                        "objeto": None,
+                        "motivo": "Llegó con permiso de la dirección",
+                        "antes": {"estudiante_id": str(ANA.id), "estado": "FALTA"},
+                        "despues": {"estado": "PUNTUAL"},
+                        "request_id": None,
+                    },
+                    {
+                        "id": 2,
+                        "ocurrido_en": "2026-11-27T15:00:00Z",
+                        "tipo_actor": "USUARIO",
+                        "actor": "Otra Persona",
+                        "accion": "asistencia.regularizar",
+                        "entidad": "regularizacion",
+                        "entidad_id": "78",
+                        "objeto": None,
+                        "motivo": None,
+                        "antes": {"estudiante_id": str(LUIS.id)},
+                        "despues": {},
+                        "request_id": None,
+                    },
+                ],
+            }
+        )
 
     async def actividad(self, desde: date, hasta: date) -> Actividad | None:
         self.llamadas.append(("actividad", desde, hasta))

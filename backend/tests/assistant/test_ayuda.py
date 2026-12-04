@@ -291,3 +291,68 @@ def test_plurales_del_espanol() -> None:
     assert _cuantas(2, "administrador") == "2 administradores"
     assert _cuantas(4, "falta justificada") == "4 faltas justificadas"
     assert _cuantas(1, "docente") == "1 docente"
+
+
+# Las 5 preguntas pedidas por la responsable (04-12-2026, noche).
+async def test_que_dias_falto_un_estudiante() -> None:
+    r, _ = await _responder(
+        "que dias falto Ana Quispe en noviembre",
+        {"intencion": "estudiante_dias", "cuando": "mes:11"},
+    )
+    assert "faltó 1 día" in r.texto
+    assert r.lineas == ["jueves 26 de noviembre"]
+
+
+async def test_cuando_falto_por_ultima_vez() -> None:
+    r, _ = await _responder(
+        "cuando falto por ultima vez Ana Quispe", {"intencion": "estudiante_ultima"}
+    )
+    assert r.texto == "Quispe Rojas, Ana Lucía faltó por última vez el jueves 26 de noviembre."
+
+
+async def test_estudiantes_sin_apoderado() -> None:
+    r, consultas = await _responder(
+        "que alumnos de 5A no tienen apoderado", {"intencion": "sin_apoderado", "aula": "5A"}
+    )
+    assert r.texto == "5.º A: 1 estudiante sin apoderado vinculado."
+    assert r.lineas == ["Mamani Flores, Luis"]
+    assert consultas.llamadas[0][:2] == ("sin_apoderado", "SIN")
+    r, consultas = await _responder(
+        "quienes tienen solicitud pendiente", {"intencion": "sin_apoderado"}
+    )
+    assert consultas.llamadas[0][1] == "PENDIENTE"
+
+
+async def test_quien_cambio_la_asistencia() -> None:
+    r, _ = await _responder(
+        "quien corrigio la asistencia de Ana Quispe", {"intencion": "quien_cambio"}
+    )
+    assert "1 cambio en su asistencia" in r.texto
+    assert r.lineas == [
+        "27/11 09:10: Jorge Mendoza Ríos corrigió la asistencia"
+        " — motivo: Llegó con permiso de la dirección"
+    ]
+
+
+async def test_comparar_este_mes_con_el_anterior() -> None:
+    r, consultas = await _responder(
+        "faltaron mas este mes que el anterior en 5A",
+        {"intencion": "comparar_periodos", "cuando": "este_mes", "aula": "5A"},
+    )
+    assert r.texto.startswith("5.º A: diciembre")
+    assert "igual que noviembre" in r.texto
+    assert [c[1].month for c in consultas.llamadas if c[0] == "estadisticas"] == [12, 11]
+
+
+async def test_comparar_dos_meses_nombrados() -> None:
+    _, consultas = await _responder(
+        "compara octubre con noviembre", {"intencion": "comparar_periodos", "cuando": "mes:10"}
+    )
+    assert sorted(c[1].month for c in consultas.llamadas if c[0] == "estadisticas") == [10, 11]
+
+
+async def test_que_dias_falto_no_cuenta_los_dias_que_vino() -> None:
+    # En diciembre solo tiene un día puntual: no es una falta.
+    r, _ = await _responder("que dias falto Ana Quispe este mes", {"intencion": "estudiante_dias"})
+    assert "no faltó ningún día" in r.texto
+    assert r.lineas == []

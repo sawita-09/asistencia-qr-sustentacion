@@ -26,6 +26,11 @@ class Intencion(StrEnum):
     ESTUDIANTE_DIA = "estudiante_dia"
     ESTUDIANTE_SITUACION = "estudiante_situacion"
     ESTUDIANTE_FICHA = "estudiante_ficha"
+    ESTUDIANTE_DIAS = "estudiante_dias"
+    ESTUDIANTE_ULTIMA = "estudiante_ultima"
+    SIN_APODERADO = "sin_apoderado"
+    QUIEN_CAMBIO = "quien_cambio"
+    COMPARAR_PERIODOS = "comparar_periodos"
     ALERTAS = "alertas"
     SALIDAS_FUERA = "salidas_fuera"
     CIERRES_PENDIENTES = "cierres_pendientes"
@@ -133,6 +138,11 @@ RELEVANTES: dict[Intencion, frozenset[str]] = {
     Intencion.ESTUDIANTE_DIA: frozenset({"cuando"}),
     Intencion.ESTUDIANTE_SITUACION: frozenset(),
     Intencion.ESTUDIANTE_FICHA: frozenset(),
+    Intencion.ESTUDIANTE_DIAS: frozenset({"cuando", "indicador"}),
+    Intencion.ESTUDIANTE_ULTIMA: frozenset({"indicador"}),
+    Intencion.SIN_APODERADO: frozenset({"aula", "grado"}),
+    Intencion.QUIEN_CAMBIO: frozenset({"cuando"}),
+    Intencion.COMPARAR_PERIODOS: frozenset({"cuando", "aula", "grado", "indicador"}),
     Intencion.ALERTAS: frozenset({"aula", "grado"}),
     Intencion.SALIDAS_FUERA: frozenset({"cuando", "aula", "grado"}),
     Intencion.CIERRES_PENDIENTES: frozenset({"cuando", "aula", "grado"}),
@@ -272,6 +282,14 @@ justificar/corregir un día suyo.
 apoderado vinculado.
 - estudiante_ficha: abrir, ver o buscar la ficha de UN estudiante («¿cuál es la ficha de…?», \
 «busca a la alumna…»).
+- estudiante_dias: QUÉ DÍAS (las fechas) faltó, llegó tarde o justificó UN estudiante.
+- estudiante_ultima: cuándo faltó por última vez UN estudiante o cuántos días seguidos lleva \
+sin venir.
+- sin_apoderado: qué estudiantes (de un aula o grado) no tienen apoderado vinculado o tienen \
+una solicitud pendiente.
+- quien_cambio: quién corrigió, justificó, anuló o registró la asistencia de UN estudiante.
+- comparar_periodos: si se faltó más o menos en un periodo que en otro (este mes contra el \
+anterior, octubre contra noviembre), de un aula, un grado, la secundaria o UN estudiante.
 - suspensiones: qué o cuántos estudiantes están suspendidos (en general, sin nombrar a uno).
 - mis_aulas: de qué aula es tutor quien pregunta, qué aulas o cuántas tiene asignadas.
 - carnets_pendientes: qué o cuántos estudiantes no tienen carnet (o no lo tienen activo), \

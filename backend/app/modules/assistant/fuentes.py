@@ -39,12 +39,13 @@ from app.modules.corrections.schemas import (
 )
 from app.modules.credentials.schemas import Credencial, ListadoCarnets
 from app.modules.movements.schemas import FueraAhora, PendientesSalida
-from app.modules.reports.schemas import Actividad, Estadisticas
+from app.modules.reports.schemas import Actividad, Estadisticas, PaginaAuditoria
 from app.modules.school.schemas import AsignacionDocente, HorarioEfectivo
 from app.modules.students.schemas import (
     ApoderadosDelEstudiante,
     EstudianteDetalle,
     MesEstudiante,
+    PaginaEstudiantes,
 )
 
 
@@ -366,6 +367,35 @@ class ConsultasSupabase:
             "actividad_resumen", {"p_desde": _iso(desde), "p_hasta": _iso(hasta)}
         )
         return None if resultado is None else Actividad.model_validate(resultado)
+
+    async def sin_apoderado(
+        self, filtro: str, aula_id: UUID | None, grado: int | None
+    ) -> PaginaEstudiantes | None:
+        """Estudiantes por apoderado: SIN, PENDIENTE o CON (admin, auxiliar y tutor)."""
+        resultado = await self._si_puede(
+            "estudiantes_buscar",
+            {
+                "p_aula_id": _iso(aula_id),
+                "p_grado": grado,
+                "p_apoderado": filtro,
+                "p_limite": 100,
+                "p_desplazamiento": 0,
+            },
+        )
+        return None if resultado is None else PaginaEstudiantes.model_validate(resultado)
+
+    async def auditoria(self, desde: date, hasta: date) -> PaginaAuditoria | None:
+        """Cambios registrados en el periodo (admin y auxiliar; la base decide el alcance)."""
+        resultado = await self._si_puede(
+            "auditoria_consultar",
+            {
+                "p_desde": _iso(desde),
+                "p_hasta": _iso(hasta),
+                "p_limite": 100,
+                "p_desplazamiento": 0,
+            },
+        )
+        return None if resultado is None else PaginaAuditoria.model_validate(resultado)
 
     async def _si_puede(self, nombre: str, parametros: dict[str, Any]) -> Any:
         """None si el rol no tiene permiso (el tutor no ve suspensiones ni carnets)."""

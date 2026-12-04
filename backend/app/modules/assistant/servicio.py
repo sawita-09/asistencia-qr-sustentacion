@@ -9,6 +9,7 @@
 """
 
 import asyncio
+import json
 import logging
 import re
 import time
@@ -19,6 +20,7 @@ from datetime import date, datetime, timedelta
 from typing import Literal, Protocol
 from urllib.parse import urlencode
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel
 
@@ -68,12 +70,13 @@ from app.modules.corrections.schemas import (
 )
 from app.modules.credentials.schemas import Credencial, ListadoCarnets
 from app.modules.movements.schemas import FueraAhora, PendientesSalida
-from app.modules.reports.schemas import Actividad, Conteo, Estadisticas
+from app.modules.reports.schemas import Actividad, Conteo, Estadisticas, PaginaAuditoria
 from app.modules.school.schemas import AsignacionDocente, HorarioEfectivo
 from app.modules.students.schemas import (
     ApoderadosDelEstudiante,
     ConteoCalendario,
     MesEstudiante,
+    PaginaEstudiantes,
 )
 
 logger = logging.getLogger(__name__)
@@ -129,6 +132,12 @@ class Consultas(Protocol):
     async def asignaciones(self, aula_id: UUID | None) -> list[AsignacionDocente] | None: ...
 
     async def actividad(self, desde: date, hasta: date) -> "Actividad | None": ...
+
+    async def sin_apoderado(
+        self, filtro: str, aula_id: UUID | None, grado: int | None
+    ) -> "PaginaEstudiantes | None": ...
+
+    async def auditoria(self, desde: date, hasta: date) -> "PaginaAuditoria | None": ...
 
     async def estudiante_mes(self, estudiante_id: UUID, mes: date) -> MesEstudiante: ...
 
@@ -244,6 +253,9 @@ _PREGUNTA_AULA = re.compile(r"\b(?:aula|salon|seccion|grado)\b")
 
 SOBRE_UN_ESTUDIANTE = frozenset(
     {
+        Intencion.ESTUDIANTE_DIAS,
+        Intencion.ESTUDIANTE_ULTIMA,
+        Intencion.QUIEN_CAMBIO,
         Intencion.ESTUDIANTE_MES,
         Intencion.ESTUDIANTE_DIA,
         Intencion.ESTUDIANTE_SITUACION,
@@ -465,7 +477,7 @@ class Asistente:
                 filtrada.candidatos[0] if len(filtrada.candidatos) == 1 else None
             )
         # «¿Qué mes faltó más?» es de un estudiante si hay uno elegido o nombrado; si no, general.
-        sobre_uno = intencion is Intencion.FALTAS_POR_MES and (
+        sobre_uno = intencion in (Intencion.FALTAS_POR_MES, Intencion.COMPARAR_PERIODOS) and (
             estudiante_id is not None or filtrada.menciona_estudiante
         )
         if intencion in SOBRE_UN_ESTUDIANTE or sobre_uno:
@@ -864,6 +876,20 @@ async def _consultar(
             intencion=intencion,
             texto=f"Para {periodo.texto} puedo darte el conteo; la lista es día por día.",
             atajos=[Atajo(texto="Ver estadísticas", ruta=_ruta_estadisticas(periodo, aula, grado))],
+        )
+    if intencion is Intencion.ESTUDIANTE_DIAS and estudiante_id is not None:
+        return await _dias_del_estudiante(
+            estudiante_id, interpretacion, periodo, contexto.hoy, consultas
+        )
+    if intencion is Intencion.ESTUDIANTE_ULTIMA and estudiante_id is not None:
+        return await _ultima_falta(estudiante_id, contexto.hoy, consultas)
+    if intencion is Intencion.SIN_APODERADO:
+        return await _sin_apoderado(texto, aula, grado, consultas, propias)
+    if intencion is Intencion.QUIEN_CAMBIO and estudiante_id is not None:
+        return await _quien_cambio(estudiante_id, interpretacion, periodo, contexto, consultas)
+    if intencion is Intencion.COMPARAR_PERIODOS:
+        return await _comparar(
+            interpretacion, texto, aula, grado, estudiante_id, contexto, consultas, propias
         )
     if intencion is Intencion.FALTAS_POR_MES:
         indicador = (
@@ -2209,4 +2235,294 @@ def _actividad(actividad: "Actividad", periodo: Periodo, original: str) -> Respu
         texto=texto,
         lineas=lineas,
         atajos=[Atajo(texto="Abrir «Actividad»", ruta="/reportes/actividad")],
+    )
+
+
+# ------------------------------------------------------------------ días, última falta y rachas
+_ESTADOS_DE = {
+    Indicador.FALTAS: ("FALTA", "JUSTIFICADA"),
+    Indicador.TARDANZAS: ("TARDANZA", "TARDANZA_JUSTIFICADA"),
+    Indicador.JUSTIFICADAS: ("JUSTIFICADA", "TARDANZA_JUSTIFICADA"),
+}
+_VERBO_DE = {
+    Indicador.FALTAS: "faltó",
+    Indicador.TARDANZAS: "llegó tarde",
+    Indicador.JUSTIFICADAS: "tiene justificación",
+}
+_DIAS_SEMANA = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
+
+
+def _dia_corto(dia: date) -> str:
+    return f"{_DIAS_SEMANA[dia.weekday()]} {dia.day} de {MESES[dia.month - 1]}"
+
+
+def _meses_entre(desde: date, hasta: date) -> list[date]:
+    meses, actual = [], desde.replace(day=1)
+    while actual <= hasta:
+        meses.append(actual)
+        actual = (actual.replace(day=28) + timedelta(days=4)).replace(day=1)
+    return meses
+
+
+async def _dias_del_estudiante(
+    estudiante_id: UUID,
+    interpretacion: Interpretacion,
+    periodo: Periodo,
+    hoy: date,
+    consultas: Consultas,
+) -> Respuesta:
+    """«¿Qué días faltó Ana en octubre?»: las fechas, no solo cuántas."""
+    indicador = (
+        interpretacion.indicador if interpretacion.indicador in _ESTADOS_DE else Indicador.FALTAS
+    )
+    if interpretacion.cuando is None:
+        periodo = Periodo(hoy.replace(day=1), hoy, "este mes")
+    hasta = min(periodo.hasta, hoy)
+    meses = await asyncio.gather(
+        *(consultas.estudiante_mes(estudiante_id, m) for m in _meses_entre(periodo.desde, hasta))
+    )
+    dias = [
+        d
+        for mes in meses
+        for d in mes.dias
+        if periodo.desde <= d.fecha <= hasta and d.estado in _ESTADOS_DE[indicador]
+    ]
+    nombre = f"{meses[0].estudiante.apellidos}, {meses[0].estudiante.nombres}" if meses else ""
+    verbo = _VERBO_DE[indicador]
+    if not dias:
+        texto = f"{nombre}, {periodo.texto}: no {verbo} ningún día."
+    else:
+        texto = f"{nombre}, {periodo.texto}: {verbo} {_cuantas(len(dias), 'día')}."
+    lineas = [
+        _dia_corto(d.fecha)
+        + (
+            " (justificada)"
+            if d.estado.endswith("JUSTIFICADA") and indicador is not Indicador.JUSTIFICADAS
+            else ""
+        )
+        for d in dias
+    ]
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.ESTUDIANTE_DIAS,
+        texto=texto,
+        lineas=_recortar(lineas),
+        atajos=[Atajo(texto="Ver su calendario", ruta=f"/estudiantes/{estudiante_id}")],
+    )
+
+
+async def _ultima_falta(estudiante_id: UUID, hoy: date, consultas: Consultas) -> Respuesta:
+    """«¿Cuándo faltó por última vez?», «¿lleva varios días sin venir?»."""
+    desde = (hoy.replace(day=1) - timedelta(days=62)).replace(day=1)
+    meses = await asyncio.gather(
+        *(consultas.estudiante_mes(estudiante_id, m) for m in _meses_entre(desde, hoy))
+    )
+    dias = sorted((d for mes in meses for d in mes.dias if d.fecha <= hoy), key=lambda d: d.fecha)
+    lectivos = [
+        d for d in dias if d.estado not in ("SIN_CLASES", "FUTURO", "SIN_AULA", "OTRA_AULA")
+    ]
+    nombre = f"{meses[-1].estudiante.apellidos}, {meses[-1].estudiante.nombres}"
+    faltas = [d for d in lectivos if d.estado in ("FALTA", "JUSTIFICADA")]
+    # Días seguidos sin venir, contando desde el último día con clases (hoy sin registro cuenta
+    # solo si el día ya terminó: aquí no se cuenta).
+    seguidos = 0
+    for dia in reversed(lectivos):
+        if dia.estado == "SIN_REGISTRO" and dia.fecha == hoy:
+            continue
+        if dia.estado in ("FALTA", "JUSTIFICADA"):
+            seguidos += 1
+        else:
+            break
+    if not faltas:
+        texto = f"{nombre} no faltó en los últimos tres meses."
+    else:
+        ultima = faltas[-1]
+        texto = f"{nombre} faltó por última vez el {_dia_corto(ultima.fecha)}"
+        texto += " (justificada)." if ultima.estado == "JUSTIFICADA" else "."
+    if seguidos >= 2:
+        texto += f" Lleva {seguidos} días de clase seguidos sin venir."
+    elif lectivos and lectivos[-1].estado == "SIN_REGISTRO":
+        texto += " Hoy todavía no marca su ingreso."
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.ESTUDIANTE_ULTIMA,
+        texto=texto,
+        atajos=[Atajo(texto="Ver su calendario", ruta=f"/estudiantes/{estudiante_id}")],
+    )
+
+
+# ------------------------------------------------------------------ apoderados
+async def _sin_apoderado(
+    texto: str, aula: AulaVisible | None, grado: int | None, consultas: Consultas, propias: bool
+) -> Respuesta:
+    """«¿Qué estudiantes de 5A no tienen apoderado?», «¿quiénes tienen solicitud pendiente?»."""
+    normal = normalizar_texto(texto)
+    filtro = "PENDIENTE" if re.search(r"\b(?:pendiente|solicitud|esperando)", normal) else "SIN"
+    pagina = await consultas.sin_apoderado(filtro, aula.id if aula else None, grado)
+    if pagina is None:
+        return Respuesta(
+            tipo="respuesta",
+            intencion=Intencion.SIN_APODERADO,
+            texto="Los apoderados los ven el administrador, el auxiliar y la tutora o el tutor"
+            " del aula.",
+        )
+    donde = _alcance_texto(aula, grado, propias)
+    que = (
+        "con solicitud de apoderado pendiente"
+        if filtro == "PENDIENTE"
+        else "sin apoderado vinculado"
+    )
+    texto_respuesta = (
+        f"{donde}: {_cuantas(pagina.total, 'estudiante')} {que}."
+        if pagina.total
+        else f"{donde}: ningún estudiante {que}."
+    )
+    lineas = [
+        f"{e.apellidos}, {e.nombres}" + (f" — {e.aula.nombre}" if e.aula and aula is None else "")
+        for e in pagina.filas
+    ]
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.SIN_APODERADO,
+        texto=texto_respuesta,
+        lineas=_recortar(lineas, pagina.total),
+        atajos=[Atajo(texto="Abrir «Estudiantes»", ruta="/estudiantes")],
+    )
+
+
+# ------------------------------------------------------------------ quién cambió la asistencia
+ZONA_LIMA = ZoneInfo("America/Lima")
+_ACCIONES_ASISTENCIA = {
+    "asistencia.regularizar": "corrigió la asistencia",
+    "asistencia.anular_hecho": "anuló un registro",
+    "asistencia.anular_ingreso": "anuló el ingreso",
+    "asistencia.ingreso_manual": "registró el ingreso a mano",
+    "justificacion.registrar": "registró una justificación",
+    "justificacion.anular": "anuló una justificación",
+}
+
+
+async def _quien_cambio(
+    estudiante_id: UUID,
+    interpretacion: Interpretacion,
+    periodo: Periodo,
+    contexto: Contexto,
+    consultas: Consultas,
+) -> Respuesta:
+    """«¿Quién corrigió (o justificó) la asistencia de Ana el lunes?»: según la auditoría."""
+    if interpretacion.cuando is None:
+        periodo = Periodo(contexto.hoy - timedelta(days=30), contexto.hoy, "en los últimos 30 días")
+    pagina = await consultas.auditoria(periodo.desde, min(periodo.hasta, contexto.hoy))
+    if pagina is None:
+        return Respuesta(
+            tipo="respuesta",
+            intencion=Intencion.QUIEN_CAMBIO,
+            texto="Eso lo ve el administrador en la auditoría.",
+        )
+    nombre = contexto.nombres.get(estudiante_id, "el estudiante").split(" — ")[0]
+    apellidos = nombre.split(",")[0].strip().lower()
+    clave = str(estudiante_id)
+    filas = [
+        f
+        for f in pagina.filas
+        if f.accion in _ACCIONES_ASISTENCIA
+        and (
+            clave in json.dumps([f.antes, f.despues, f.entidad_id], default=str)
+            or (f.objeto or "").lower().startswith(apellidos)
+        )
+    ]
+    if not filas:
+        texto = f"{nombre}, {periodo.texto}: nadie corrigió, justificó ni anuló su asistencia."
+    else:
+        texto = f"{nombre}, {periodo.texto}: {_cuantas(len(filas), 'cambio')} en su asistencia."
+    lineas = [
+        f"{f.ocurrido_en.astimezone(ZONA_LIMA).strftime('%d/%m %H:%M')}: {f.actor or 'el sistema'} "
+        f"{_ACCIONES_ASISTENCIA[f.accion]}" + (f" — motivo: {f.motivo}" if f.motivo else "")
+        for f in filas[:15]
+    ]
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.QUIEN_CAMBIO,
+        texto=texto,
+        lineas=lineas,
+        atajos=[Atajo(texto="Abrir la auditoría", ruta="/reportes/auditoria")],
+    )
+
+
+# ------------------------------------------------------------------ comparar periodos
+_ANTERIOR = {
+    "hoy": "ayer",
+    "esta_semana": "semana_pasada",
+    "este_mes": "mes_pasado",
+}
+
+
+def _dos_periodos(cuando: str | None, texto: str, hoy: date) -> tuple[Periodo, Periodo]:
+    """El periodo pedido y con cuál se compara: dos meses nombrados, o el anterior."""
+    normal = normalizar_texto(texto)
+    nombrados = [i + 1 for i, m in enumerate(MESES) if re.search(rf"\b{m}\b", normal)]
+    if len(nombrados) >= 2:
+        a, b = sorted(nombrados[:2])
+        return resolver(f"mes:{b}", hoy), resolver(f"mes:{a}", hoy)
+    if cuando is None or (cuando == "mes_pasado" and "este" not in normal):
+        cuando = "este_mes" if cuando is None else cuando
+    if cuando in _ANTERIOR:
+        return resolver(cuando, hoy), resolver(_ANTERIOR[cuando], hoy)
+    actual = resolver(cuando, hoy)
+    if cuando.startswith("mes:"):
+        mes = int(cuando.split(":")[1])
+        return actual, resolver(f"mes:{12 if mes == 1 else mes - 1}", hoy)
+    if cuando == "mes_pasado":
+        anterior = (actual.desde - timedelta(days=1)).replace(day=1)
+        return actual, resolver(f"mes:{anterior.month}", hoy)
+    dias = (actual.hasta - actual.desde).days + 1
+    return actual, Periodo(
+        actual.desde - timedelta(days=dias), actual.desde - timedelta(days=1), "el periodo anterior"
+    )
+
+
+async def _comparar(
+    interpretacion: Interpretacion,
+    texto: str,
+    aula: AulaVisible | None,
+    grado: int | None,
+    estudiante_id: UUID | None,
+    contexto: Contexto,
+    consultas: Consultas,
+    propias: bool,
+) -> Respuesta:
+    """«¿Faltaron más este mes que el anterior?», «octubre contra noviembre en 3A»."""
+    indicador = (
+        interpretacion.indicador if interpretacion.indicador in _ESTADOS_DE else Indicador.FALTAS
+    )
+    actual, anterior = _dos_periodos(interpretacion.cuando, texto, contexto.hoy)
+    plural, _ = _PALABRA_INDICADOR[indicador]
+    if estudiante_id is not None:
+        mes_a = await consultas.estudiante_mes(estudiante_id, actual.desde.replace(day=1))
+        mes_b = await consultas.estudiante_mes(estudiante_id, anterior.desde.replace(day=1))
+        quien = f"{mes_a.estudiante.apellidos}, {mes_a.estudiante.nombres}"
+        a, b = (_cuenta_indicador(m.resumen_mes, indicador) for m in (mes_a, mes_b))
+    else:
+        alcance: Alcance = "AULA" if aula else "GRADO" if grado else "SECUNDARIA"
+        datos_a, datos_b = await asyncio.gather(
+            consultas.estadisticas(
+                actual.desde, actual.hasta, alcance, aula.id if aula else None, grado
+            ),
+            consultas.estadisticas(
+                anterior.desde, anterior.hasta, alcance, aula.id if aula else None, grado
+            ),
+        )
+        quien = _alcance_texto(aula, grado, propias)
+        a, b = (_cuenta_indicador(d.total, indicador) for d in (datos_a, datos_b))
+    if a == b:
+        veredicto = f"igual que {anterior.texto}"
+    elif a > b:
+        veredicto = f"{a - b} más que {anterior.texto}"
+    else:
+        veredicto = f"{b - a} menos que {anterior.texto}"
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.COMPARAR_PERIODOS,
+        texto=f"{quien}: {actual.texto}, {a} {plural}; {veredicto} ({b}).",
+        atajos=[Atajo(texto="Ver estadísticas", ruta="/reportes/estadisticas")],
     )
