@@ -251,7 +251,7 @@ async def test_que_aulas_tiene_un_docente() -> None:
 
 async def test_quienes_son_los_auxiliares_y_quien_no_activo() -> None:
     r, _ = await _responder("quienes son los auxiliares", {"intencion": "personal"})
-    assert r.texto == "Personal con cuenta activa: 1 auxiliares."
+    assert r.texto == "Personal con cuenta activa: 1 auxiliar."
     assert r.lineas == ["Mendoza Ríos, Jorge (auxiliar)"]
     r, _ = await _responder("quien no activo su cuenta", {"intencion": "personal"})
     assert r.texto == "1 persona sin activar su cuenta."

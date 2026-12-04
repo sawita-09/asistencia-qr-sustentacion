@@ -2159,8 +2159,8 @@ def _personal_lista(personas: "list[Personal]", original: str) -> Respuesta:
         )
     rol = next((r for patron, r in _PIDE_ROL if patron.search(texto_normal)), None)
     elegidas = [p for p in activas if rol is None or rol in p.roles]
-    nombre_rol = {"ADMIN": "administradores", "AUXILIAR": "auxiliares", "DOCENTE": "docentes"}
-    cuantas = f"{len(elegidas)} {nombre_rol[rol]}" if rol else _cuantas(len(elegidas), "persona")
+    nombre_rol = {"ADMIN": "administrador", "AUXILIAR": "auxiliar", "DOCENTE": "docente"}
+    cuantas = _cuantas(len(elegidas), nombre_rol[rol] if rol else "persona")
     return Respuesta(
         tipo="respuesta",
         intencion=Intencion.PERSONAL,
