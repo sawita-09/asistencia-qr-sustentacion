@@ -90,6 +90,34 @@ pregunta nueva tomada como continuación, ficha abierta ignorada) detectadas. Pl
 corrió: `e2e/asistente.spec.ts` suponía que sin clave de Cloudflare solo hay botones; con el
 intérprete local por defecto, ahora responde.
 
+## Apartado «Asistente IA» y aprendizaje por corrección (04-12-2026, misma rama)
+
+Decisión de la responsable (**N-242, ADR-21**): la frase filtrada se guarda **90 días** dentro del
+sistema; el **administrador** la ve con el **nombre y el perfil** de quien preguntó; las
+recomendadas por perfil son **automáticas**.
+
+- **Base de datos** (migración `20261210100000`, pgTAP 87 con 35): frase y perfil en
+  `asistente_uso` (sin números de 8 cifras; se olvida a los 90 días), `asistente_preguntas`,
+  `asistente_corregir` (auditado sin la frase), `asistente_entrenamiento` (descarga auditada),
+  `asistente_ejemplos` (solo `service_role`) y `asistente_recomendadas` (perfil, 30 días, sin
+  aula ni grado, sin las corregidas ni las «no me sirvió»).
+- **Backend:** registra la frase filtrada; el intérprete local usa al instante las frases
+  corregidas (parecido ≥ 0,8), refrescadas cada minuto: **aprende dentro del sistema sin
+  reentrenar**, algo que Render Free sí soporta. Rutas `/asistente/recomendadas` y
+  `/asistente/admin/…`. `entrenar_asistente.py --extra` reentrena con las frases descargadas
+  (el archivo no va al repositorio).
+- **Interfaz:** «Reportes → Asistente IA» (solo administrador): cifras, lo que más pregunta cada
+  perfil, lista con filtros, «Debió entender» + Corregir/Está bien y la descarga. La pantalla del
+  asistente y la ayuda avisan que la pregunta se guarda 90 días y solo la ve la administración.
+  Las frecuentes suman las recomendadas del perfil.
+
+Verificado: batería SQL aislada **2349 pgTAP**, lint y concurrencia; **541 pytest**; **668
+Vitest**, formato, tipos, lint y build; mutaciones detectadas en SQL (2), backend (2) y frontend
+(1). Playwright sigue sin correrse en esta rama.
+
+**Antes de publicar** (si algún día se decide): aviso de privacidad del personal, revisión legal
+de los documentos y presentar al asesor y al monitor.
+
 ## Qué se hizo
 
 | Bloque | Contenido |

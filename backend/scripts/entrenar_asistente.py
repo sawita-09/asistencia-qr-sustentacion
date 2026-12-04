@@ -3,7 +3,12 @@
 Corre en la PC (no en el servidor ni en la CI), con scikit-learn solo para entrenar:
 
     uv run --with scikit-learn python scripts/entrenar_asistente.py entrenamiento.json \\
-        [--validacion validacion.json] [--salida app/modules/assistant/clasificador_modelo.json]
+        [--validacion validacion.json] [--salida app/modules/assistant/clasificador_modelo.json] \\
+        [--extra frases_corregidas_asistente.json]
+
+--extra suma las frases corregidas que el administrador descarga en «Asistente IA» (RF-ASE-14).
+Son frases reales del personal (con los nombres tapados): el archivo se deja fuera del
+repositorio (regla 3.1) y se borra después de entrenar.
 
 entrenamiento.json y validacion.json salen de generar_frases_asistente.py con semillas
 distintas (frases ficticias). El modelo es una regresión logística multiclase sobre TF-IDF de
@@ -47,9 +52,18 @@ def main() -> None:
     argumentos.add_argument("--salida", type=Path, default=SALIDA)
     argumentos.add_argument("--c", type=float, default=10.0, help="inverso de la regularización")
     argumentos.add_argument("--min-frases", type=int, default=2, help="rasgo en al menos N frases")
+    argumentos.add_argument("--extra", type=Path, help="frases corregidas descargadas del sistema")
+    argumentos.add_argument(
+        "--peso-extra", type=int, default=5, help="copias de cada frase corregida (pesan más)"
+    )
     opciones = argumentos.parse_args()
 
     textos, etiquetas = leer(opciones.entrenamiento)
+    if opciones.extra:
+        reales, intenciones = leer(opciones.extra)
+        textos += reales * opciones.peso_extra
+        etiquetas += intenciones * opciones.peso_extra
+        print(f"+ {len(reales)} frases corregidas (x{opciones.peso_extra})")
     cuentas = [rasgos(t) for t in textos]
     # Rasgos que aparecen en muy pocas frases solo agregan ruido y tamaño.
     frecuencia: Counter[str] = Counter()
