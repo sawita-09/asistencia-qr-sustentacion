@@ -1,25 +1,34 @@
-"""Rutas del asistente de consultas del personal (Base §6.17; ADR-18).
+"""Rutas del asistente de consultas del personal (Base §6.17; ADR-18 y ADR-21).
 
 Quién puede usarlo, y qué ve, lo decide la base: el contexto y cada consulta van con el JWT de
-la persona. La frase no se guarda; se registra la intención y sus parámetros (RF-ASE-09).
+la persona. Se registra la intención, sus parámetros, el perfil y la frase YA FILTRADA (sin
+nombres de estudiantes), que la base borra a los 90 días (RF-ASE-13, N-242). Las rutas
+/asistente/admin/… solo responden al administrador (lo comprueba la base).
 """
 
 import hashlib
+import json
 import logging
 import time
 from functools import lru_cache
-from typing import Annotated
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, StringConstraints, ValidationError
 
 from app.core.config import get_settings
 from app.core.errors import ApiError
 from app.core.security import RequestId, Token
 from app.core.supabase import SupabaseClient, get_supabase
-from app.modules.assistant.frecuentes import frecuentes
-from app.modules.assistant.fuentes import ConsultasSupabase, NombresEnMemoria, construir_contexto
+from app.modules.assistant.filtro import filtrar
+from app.modules.assistant.frecuentes import frase_de, frecuentes
+from app.modules.assistant.fuentes import (
+    ConsultasSupabase,
+    EjemplosEnMemoria,
+    NombresEnMemoria,
+    construir_contexto,
+)
 from app.modules.assistant.intenciones import Intencion, Interpretacion
 from app.modules.assistant.interprete_local import InterpreteLocal
 from app.modules.assistant.modelo import InterpreteWorkersAI
@@ -59,13 +68,20 @@ class ValoracionEntrada(BaseModel):
     util: bool
 
 
+class CorreccionEntrada(BaseModel):
+    intencion: Intencion
+
+
+Perfil = Literal["ADMIN", "AUXILIAR", "TUTOR", "DOCENTE"]
+
+
 @lru_cache
 def obtener_asistente() -> Asistente:
     settings = get_settings()
     if not settings.asistente_configurado():
         return Asistente(None)
     if settings.asistente_interprete == "local":
-        return Asistente(InterpreteLocal())
+        return Asistente(obtener_interprete_local())
     return Asistente(
         InterpreteWorkersAI(
             settings.cloudflare_account_id.strip(),
@@ -76,8 +92,18 @@ def obtener_asistente() -> Asistente:
 
 
 @lru_cache
+def obtener_interprete_local() -> InterpreteLocal:
+    return InterpreteLocal()
+
+
+@lru_cache
 def obtener_nombres() -> NombresEnMemoria:
     return NombresEnMemoria()
+
+
+@lru_cache
+def obtener_ejemplos() -> EjemplosEnMemoria:
+    return EjemplosEnMemoria()
 
 
 class _Limite:
@@ -107,6 +133,7 @@ def obtener_limite() -> _Limite:
 
 AsistenteDep = Annotated[Asistente, Depends(obtener_asistente)]
 NombresDep = Annotated[NombresEnMemoria, Depends(obtener_nombres)]
+EjemplosDep = Annotated[EjemplosEnMemoria, Depends(obtener_ejemplos)]
 LimiteDep = Annotated[_Limite, Depends(obtener_limite)]
 
 
@@ -119,6 +146,7 @@ async def preguntar(
     asistente: AsistenteDep,
     nombres: NombresDep,
     limite: LimiteDep,
+    ejemplos: EjemplosDep,
 ) -> RespuestaAsistente:
     inicio = time.monotonic()
     # El contexto va primero: sin sesión de personal válida, la base responde 401/403.
@@ -127,6 +155,16 @@ async def preguntar(
         raise ApiError(
             429, "demasiadas_preguntas", "Hiciste muchas preguntas seguidas. Espera un momento."
         )
+    interprete = asistente.interprete
+    if isinstance(interprete, InterpreteLocal):
+        # RF-ASE-15: lo que el administrador corrigió se usa al instante, sin reentrenar.
+        try:
+            if interprete.usar_ejemplos(await ejemplos.obtener(cliente, request_id)):
+                asistente.olvidar()
+        except ApiError as error:
+            logger.warning(
+                "Sin frases corregidas del asistente (request_id=%s): %s", request_id, error.codigo
+            )
     respuesta = await asistente.responder(
         datos.frase,
         contexto,
@@ -145,6 +183,9 @@ async def preguntar(
                 "p_parametros": respuesta.parametros,
                 "p_entendida": entendida,
                 "p_tiempo_ms": int((time.monotonic() - inicio) * 1000),
+                # Con los nombres de estudiantes tapados (RF-ASE-13); la base descarta la frase
+                # si trae un número de 8 cifras o más.
+                "p_frase": filtrar(datos.frase, contexto.indice, contexto.visibles).texto,
             },
             token,
             request_id,
@@ -160,8 +201,87 @@ async def preguntar(
 
 @router.get("/frecuentes")
 async def preguntas_frecuentes(cliente: Cliente, token: Token, request_id: RequestId) -> list[str]:
+    """Las de la persona, después las más comunes de su perfil (RF-ASE-16) y las generales."""
     registradas = await cliente.rpc("asistente_frecuentes", {"p_limite": 5}, token, request_id)
-    return frecuentes(list(registradas or []))
+    recomendadas = await cliente.rpc("asistente_recomendadas", {"p_limite": 5}, token, request_id)
+    del_perfil = list((recomendadas or {}).get("preguntas") or [])
+    return frecuentes(list(registradas or []), del_perfil)
+
+
+@router.get("/recomendadas")
+async def preguntas_recomendadas(
+    cliente: Cliente,
+    token: Token,
+    request_id: RequestId,
+    perfil: Annotated[Perfil | None, Query()] = None,
+) -> dict[str, Any]:
+    """Las más comunes de un perfil en 30 días. Solo el administrador puede pedir otro perfil."""
+    datos = await cliente.rpc(
+        "asistente_recomendadas", {"p_perfil": perfil, "p_limite": 10}, token, request_id
+    )
+    preguntas = []
+    for fila in (datos or {}).get("preguntas") or []:
+        frase = frase_de(str(fila.get("intencion")), dict(fila.get("parametros") or {}))
+        if frase:
+            preguntas.append({**fila, "frase": frase})
+    return {"perfil": (datos or {}).get("perfil"), "preguntas": preguntas}
+
+
+# ------------------------------------------------------------ apartado del administrador
+@router.get("/admin/preguntas")
+async def admin_preguntas(
+    cliente: Cliente,
+    token: Token,
+    request_id: RequestId,
+    perfil: Annotated[Perfil | None, Query()] = None,
+    sin_revisar: Annotated[bool, Query()] = False,
+    limite: Annotated[int, Query(ge=1, le=500)] = 200,
+) -> dict[str, Any]:
+    datos = await cliente.rpc(
+        "asistente_preguntas",
+        {"p_perfil": perfil, "p_solo_sin_revisar": sin_revisar, "p_limite": limite},
+        token,
+        request_id,
+    )
+    return dict(datos or {})
+
+
+@router.post("/admin/preguntas/{uso_id}/correccion")
+async def admin_corregir(
+    uso_id: UUID,
+    datos: CorreccionEntrada,
+    cliente: Cliente,
+    token: Token,
+    request_id: RequestId,
+    ejemplos: EjemplosDep,
+) -> dict[str, Any]:
+    resultado = await cliente.rpc(
+        "asistente_corregir",
+        {"p_id": str(uso_id), "p_intencion": datos.intencion.value},
+        token,
+        request_id,
+    )
+    ejemplos.vencer()  # la corrección se usa desde la siguiente pregunta
+    return dict(resultado or {})
+
+
+@router.get("/admin/entrenamiento")
+async def admin_entrenamiento(cliente: Cliente, token: Token, request_id: RequestId) -> Response:
+    """Frases corregidas para reentrenar en la PC. El archivo no va al repositorio (ADR-21)."""
+    frases = await cliente.rpc("asistente_entrenamiento", {}, token, request_id)
+    cuerpo = json.dumps(
+        [{"frase": f["frase"], "intencion": f["intencion"]} for f in frases or []],
+        ensure_ascii=False,
+        indent=1,
+    )
+    return Response(
+        content=cuerpo,
+        media_type="application/json",
+        headers={
+            "Content-Disposition": 'attachment; filename="frases_corregidas_asistente.json"',
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 @router.post("/usos/{uso_id}/valoracion", status_code=204)

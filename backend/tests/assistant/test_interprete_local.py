@@ -162,3 +162,25 @@ def test_rendimiento_minimo_en_las_frases_de_prueba(interprete: InterpreteLocal)
             if all(obtenidos.get(k) == v for k, v in caso["parametros"].items()):
                 completas += 1
     assert completas / total >= 0.97, f"{completas}/{total}"
+
+
+def test_una_frase_corregida_gana_al_modelo_solo_si_se_parece() -> None:
+    interprete = InterpreteLocal()
+    rara = "chamba del dia zzz"
+    assert interprete.usar_ejemplos([(rara, "horario")]) is True
+    assert interprete.usar_ejemplos([(rara, "horario")]) is False  # sin cambios
+    corregida = interprete.interpretar_sincrono("chamba del dia zzz?")
+    assert corregida is not None
+    assert corregida.intencion is Intencion.HORARIO
+    # Una pregunta distinta sigue con el modelo.
+    otra = interprete.interpretar_sincrono("cuantos faltaron hoy en 3B")
+    assert otra is not None
+    assert (otra.intencion, otra.aula) == (Intencion.FALTAS_CUANTAS, "3B")
+
+
+def test_una_correccion_con_intencion_desconocida_se_ignora() -> None:
+    interprete = InterpreteLocal()
+    interprete.usar_ejemplos([("cuantos faltaron hoy", "intencion_que_ya_no_existe")])
+    resultado = interprete.interpretar_sincrono("cuantos faltaron hoy")
+    assert resultado is not None
+    assert resultado.intencion is Intencion.FALTAS_CUANTAS

@@ -31,10 +31,44 @@ _PREGUNTA_NUEVA = re.compile(
 )
 
 
+# Parecido (coseno de los rasgos) desde el que una frase corregida reemplaza al modelo.
+PARECIDO_MINIMO = 0.8
+
+
 class InterpreteLocal:
     def __init__(self, clasificador: Clasificador | None = None, umbral: float | None = None):
         self._clasificador = clasificador or cargar()
         self._umbral = self._clasificador.umbral if umbral is None else umbral
+        self._ejemplos: list[tuple[dict[str, float], Intencion]] = []
+        self._firma_ejemplos: tuple[tuple[str, str], ...] = ()
+
+    def usar_ejemplos(self, ejemplos: list[tuple[str, str]]) -> bool:
+        """Frases corregidas por el administrador (RF-ASE-15): aprendizaje sin reentrenar.
+        Devuelve True si cambiaron (para olvidar lo ya interpretado)."""
+        firma = tuple(sorted(ejemplos))
+        if firma == self._firma_ejemplos:
+            return False
+        vectores: list[tuple[dict[str, float], Intencion]] = []
+        for frase, intencion in firma:
+            try:
+                tipo = Intencion(intencion)
+            except ValueError:
+                continue  # una intención que el sistema ya no tiene
+            vectores.append((self._clasificador.vector(preparar(frase)), tipo))
+        self._ejemplos = vectores
+        self._firma_ejemplos = firma
+        return True
+
+    def _corregida(self, texto_preparado: str) -> Intencion | None:
+        if not self._ejemplos:
+            return None
+        vector = self._clasificador.vector(texto_preparado)
+        mejor, intencion = 0.0, None
+        for ejemplo, tipo in self._ejemplos:
+            parecido = sum(v * ejemplo.get(r, 0.0) for r, v in vector.items())
+            if parecido > mejor:
+                mejor, intencion = parecido, tipo
+        return intencion if mejor >= PARECIDO_MINIMO else None
 
     async def interpretar(
         self, frase: str, anterior: Interpretacion | None = None, con_estudiante: bool = False
@@ -67,9 +101,13 @@ class InterpreteLocal:
                 datos.pop("aula", None)
             return _validar(datos)
 
-        if prediccion.probabilidad < self._umbral:
+        corregida = self._corregida(preparar(frase, con_estudiante))
+        if corregida is not None:
+            intencion = corregida
+        elif prediccion.probabilidad < self._umbral:
             return Interpretacion(intencion=Intencion.NO_ENTENDIDA)
-        intencion = Intencion(prediccion.intencion)
+        else:
+            intencion = Intencion(prediccion.intencion)
         datos = {
             "intencion": intencion.value,
             "cuando": hallados.cuando,

@@ -54,7 +54,7 @@ def _preparar(
     return modelo
 
 
-def test_pregunta_registra_sin_la_frase_ni_el_estudiante(
+def test_pregunta_registra_la_frase_filtrada_sin_el_estudiante(
     cliente: TestClient, supabase: SupabaseFalso
 ) -> None:
     modelo = _preparar(cliente, supabase, {"intencion": "estudiante_mes", "cuando": "este_mes"})
@@ -106,6 +106,8 @@ def test_pregunta_registra_sin_la_frase_ni_el_estudiante(
     assert registro["p_intencion"] == "estudiante_mes"
     assert registro["p_parametros"] == {"cuando": "este_mes"}
     assert registro["p_entendida"] is True
+    # RF-ASE-13: la frase se guarda, pero con el nombre tapado.
+    assert registro["p_frase"] == "como le va a [ESTUDIANTE] este mes"
     assert "Ana" not in str(registro) and "Quispe" not in str(registro)
 
 
@@ -162,6 +164,29 @@ def test_frecuentes_de_la_cuenta_y_generales(cliente: TestClient, supabase: Supa
     assert respuesta.status_code == 200
     frases = respuesta.json()
     assert frases[:2] == ["¿Cuántos faltaron hoy en 5.º A?", "¿Qué hago si no hay internet?"]
+    assert len(frases) == 5
+
+
+def test_frecuentes_suma_las_recomendadas_del_perfil(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    supabase.respuestas["asistente_frecuentes"] = [
+        {"intencion": "faltas_cuantas", "parametros": {"cuando": "hoy", "aula": "5A"}, "veces": 7},
+    ]
+    supabase.respuestas["asistente_recomendadas"] = {
+        "perfil": "AUXILIAR",
+        "preguntas": [
+            {"intencion": "salidas_fuera", "parametros": {}, "veces": 9, "personas": 3},
+            {"intencion": "faltas_cuantas", "parametros": {"cuando": "hoy"}, "veces": 4},
+        ],
+    }
+    frases = cliente.get("/api/v1/asistente/frecuentes", headers=CABECERAS).json()
+    # Primero las suyas, luego las de su perfil (sin repetir), luego las generales.
+    assert frases[:3] == [
+        "¿Cuántos faltaron hoy en 5.º A?",
+        "¿Quiénes salieron antes hoy?",
+        "¿Cuántos faltaron hoy?",
+    ]
     assert len(frases) == 5
 
 

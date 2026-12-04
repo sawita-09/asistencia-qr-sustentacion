@@ -1,7 +1,8 @@
-"""Preguntas frecuentes de cada cuenta como botones (RF-ASE-11).
+"""Preguntas frecuentes de cada cuenta y recomendadas de su perfil, como botones (RF-ASE-11, 16).
 
-La base guarda la intención y sus parámetros, nunca la frase: aquí se vuelve a escribir una
-pregunta legible. Las de un estudiante salen sin él («Asistencia de un estudiante hoy»).
+Se arman desde la intención y sus parámetros (no desde la frase guardada): aquí se vuelve a
+escribir una pregunta legible, igual para todas las personas de un perfil. Las de un
+estudiante salen sin él («Asistencia de un estudiante hoy»).
 """
 
 from typing import Any
@@ -93,10 +94,15 @@ def frase_de(intencion: str, parametros: dict[str, Any]) -> str | None:
     return plantillas.get(tipo)
 
 
-def frecuentes(registradas: list[dict[str, Any]], cuantas: int = 5) -> list[str]:
-    """Las de la cuenta primero; si son pocas, se completan con las generales."""
+def frecuentes(
+    registradas: list[dict[str, Any]],
+    del_perfil: list[dict[str, Any]] | None = None,
+    cuantas: int = 5,
+) -> list[str]:
+    """Las de la cuenta primero; después las más comunes de su perfil (RF-ASE-16) y, si aún
+    son pocas, las generales."""
     frases: list[str] = []
-    for fila in registradas:
+    for fila in [*registradas, *(del_perfil or [])]:
         frase = frase_de(str(fila.get("intencion")), dict(fila.get("parametros") or {}))
         if frase and frase not in frases:
             frases.append(frase)

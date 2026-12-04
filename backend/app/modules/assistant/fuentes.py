@@ -84,6 +84,30 @@ class NombresEnMemoria:
         return nombres
 
 
+class EjemplosEnMemoria:
+    """Frases corregidas por el administrador (RF-ASE-15). Solo la clave secreta las lee:
+    son de todas las personas. Se refrescan cada minuto para que una corrección se note pronto."""
+
+    def __init__(self, segundos: float = 60) -> None:
+        self._segundos = segundos
+        self._guardado: tuple[float, list[tuple[str, str]]] | None = None
+
+    async def obtener(self, cliente: SupabaseClient, request_id: str) -> list[tuple[str, str]]:
+        if self._guardado and time.monotonic() - self._guardado[0] < self._segundos:
+            return self._guardado[1]
+        crudos = await cliente.rpc_servicio("asistente_ejemplos", {}, request_id)
+        ejemplos = [
+            (str(e["frase"]), str(e["intencion"]))
+            for e in crudos or []
+            if isinstance(e, dict) and e.get("frase") and e.get("intencion")
+        ]
+        self._guardado = (time.monotonic(), ejemplos)
+        return ejemplos
+
+    def vencer(self) -> None:
+        self._guardado = None
+
+
 async def construir_contexto(
     cliente: SupabaseClient, token: str, request_id: str, memoria: NombresEnMemoria
 ) -> Contexto:

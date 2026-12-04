@@ -305,6 +305,14 @@ class Asistente:
         self._memoria: dict[str, tuple[float, Interpretacion | None]] = {}
         self._memoria_segundos = memoria_segundos
 
+    @property
+    def interprete(self) -> Interprete | None:
+        return self._interprete
+
+    def olvidar(self) -> None:
+        """Tras una corrección del administrador, lo ya interpretado se vuelve a interpretar."""
+        self._memoria.clear()
+
     async def _interpretar(
         self,
         frase: FraseFiltrada,

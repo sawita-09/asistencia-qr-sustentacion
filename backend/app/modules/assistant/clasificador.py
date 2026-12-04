@@ -72,6 +72,16 @@ class Clasificador:
         self.umbral: float = float(datos.get("umbral", 0.0))
         self.version: str = str(datos.get("version", ""))
 
+    def vector(self, texto_preparado: str) -> dict[str, float]:
+        """TF-IDF normalizado (norma 1) con el vocabulario del modelo: para comparar frases."""
+        valores: dict[str, float] = {}
+        for rasgo, cuenta in rasgos(texto_preparado).items():
+            peso = self.pesos.get(rasgo)
+            if peso is not None:
+                valores[rasgo] = (1 + math.log(cuenta)) * peso[0]
+        norma = math.sqrt(sum(v * v for v in valores.values())) or 1.0
+        return {rasgo: v / norma for rasgo, v in valores.items()}
+
     def probabilidades(self, texto_preparado: str) -> dict[str, float]:
         # TF-IDF como scikit-learn (sublinear_tf, norma L2) y luego softmax de la regresión.
         valores: dict[str, float] = {}
