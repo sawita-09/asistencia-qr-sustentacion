@@ -50,6 +50,8 @@ Navegador ──► Supabase Auth (solo para iniciar sesión)
    | `TURNSTILE_SECRET_KEY` | CAPTCHA del registro de familias: ver `registro-familias.md` (puede quedar vacía; solo ese registro responde «no disponible») |
    | `VAPID_PUBLIC_KEY` | clave **pública** de los avisos al celular: ver `web-push.md` (puede quedar vacía; los avisos figuran como no disponibles) |
    | `PROXY_SECRETO` | un valor largo al azar, **el mismo** que en Cloudflare (paso 2). Con él, la API solo cree la IP que manda el sitio: quien llame a Render directamente no esquiva el límite del registro de familias. Generarlo con `openssl rand -hex 32`. Vacío: funciona, pero el log avisa al arrancar |
+   | `CLOUDFLARE_ACCOUNT_ID` | identificador de la cuenta de Cloudflare para el asistente: ver §1.1 (puede quedar vacía; el asistente responde solo con sus botones) |
+   | `CLOUDFLARE_AI_TOKEN` | token de Workers AI **de esta instalación** (§1.1); nunca el de pruebas ni en Cloudflare Pages |
 
 3. *Apply*. Cuando termine, abre `https://<servicio>.onrender.com/api/v1/health`: debe
    responder `{"status":"ok", …}`. La primera vez de cada mañana puede tardar un minuto
@@ -58,6 +60,24 @@ Navegador ──► Supabase Auth (solo para iniciar sesión)
    `configuracion_incompleta`, la clave secreta no es la `sb_secret_…`. Si la compilación
    dice `No interpreter found for Python 3.13`, falta `PYTHON_VERSION` (la fija
    `render.yaml`; Render no permite que `uv` descargue Python).
+
+### 1.1 Asistente de consultas (Cloudflare Workers AI)
+
+El asistente (F17, ADR-18) envía a Workers AI **solo la frase ya filtrada** (sin nombres
+registrados ni números largos) y recibe una intención; la respuesta la arma la API con los
+permisos de quien pregunta. Usa la **misma cuenta de Cloudflare** que el sitio.
+
+1. En Cloudflare: *AI → Workers AI → Use REST API*. Ahí se ve el **Account ID** y el botón
+   para crear un token con permiso de Workers AI (si el menú cambió: *My Profile → API Tokens
+   → Create Token* con la plantilla de Workers AI). Dale un nombre que diga para qué es (por
+   ejemplo, `asistencia-qr-asistente-produccion`).
+2. En Render, `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_AI_TOKEN`; guarda el token en el gestor.
+   `ASISTENTE_MODELO` no se escribe: el valor por defecto es el modelo elegido en F17.
+3. Comprueba: en el sistema, *Asistente* → «¿cuántas faltas hubo hoy?». Si responde solo con
+   botones, revisa los *Logs* de Render: al arrancar avisa si faltan las dos variables.
+
+Límite gratuito: **10 000 neuronas por día** (≈ 28 por pregunta, unas 360 preguntas). Si se
+agota, el asistente lo dice y ofrece sus botones hasta el día siguiente (00:00 UTC).
 
 ## 2. Sitio en Cloudflare Pages
 
@@ -167,6 +187,7 @@ cada panel (Render → *Billing → Monthly Included Usage*; Cloudflare → el p
 | Render Free | Se duerme tras **15 min** sin tráfico; despertar ≈ **1 min**. **750 horas** de instancia por mes y por espacio de trabajo. Puede reiniciarse en cualquier momento | Sin horas: **suspende** los servicios Free hasta el mes siguiente. Sin ancho de banda (cifra no publicada) y sin tarjeta: también suspende | [render.com/docs/free](https://render.com/docs/free) |
 | Cloudflare Pages | **500** compilaciones por mes, de a 1, máximo 20 min cada una; 20 000 archivos; 25 MiB por archivo | Sin compilaciones: el sitio publicado sigue, pero no se actualiza | [Pages limits](https://developers.cloudflare.com/pages/platform/limits/) |
 | Cloudflare (funciones) | Las peticiones a `/api` cuentan como Workers: **100 000 por día** (se reinicia a las 00:00 UTC = 19:00 en Lima), 10 ms de CPU por petición | Error 1027 en `/api` hasta el reinicio | [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) |
+| Cloudflare Workers AI | **10 000 neuronas por día** (se reinicia a las 00:00 UTC); el asistente gasta unas 28 por pregunta | El asistente responde solo con sus botones hasta el reinicio | [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) |
 | Supabase Free | Base de **500 MB**; 5 GB de salida; 1 GB de archivos; 50 000 usuarios activos por mes; 2 proyectos gratis | Más de 500 MB: la base queda en **solo lectura** (no se registra asistencia) | [Billing](https://supabase.com/docs/guides/platform/billing-on-supabase), [Database size](https://supabase.com/docs/guides/platform/database-size) |
 | Supabase Free | **Pausa** si hay poca actividad durante **7 días**; se puede restaurar desde el panel hasta 1 año después | El sistema deja de funcionar hasta restaurarlo (vacaciones: entrar al panel o usar el sistema al menos una vez por semana) | [Project pausing](https://supabase.com/docs/guides/platform/free-project-pausing) |
 

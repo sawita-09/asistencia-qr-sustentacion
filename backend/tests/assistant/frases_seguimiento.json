@@ -1,0 +1,183 @@
+[
+ {
+  "anterior": {
+   "intencion": "estudiante_mes",
+   "cuando": "este_mes",
+   "indicador": "faltas"
+  },
+  "frase": "y en noviembre?",
+  "acepta": [
+   "estudiante_mes"
+  ],
+  "parametros": {
+   "cuando": "mes:11",
+   "indicador": "faltas"
+  }
+ },
+ {
+  "anterior": {
+   "intencion": "estudiante_mes",
+   "cuando": "este_mes",
+   "indicador": "faltas"
+  },
+  "frase": "y las tardanzas?",
+  "acepta": [
+   "estudiante_mes"
+  ],
+  "parametros": {
+   "cuando": "este_mes",
+   "indicador": "tardanzas"
+  }
+ },
+ {
+  "anterior": {
+   "intencion": "faltas_cuantas",
+   "cuando": "hoy"
+  },
+  "frase": "y ayer?",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "cuando": "ayer"
+  }
+ },
+ {
+  "anterior": {
+   "intencion": "faltas_cuantas",
+   "cuando": "hoy",
+   "aula": "5A"
+  },
+  "frase": "y en 5B?",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "cuando": "hoy",
+   "aula": "5B"
+  }
+ },
+ {
+  "anterior": {
+   "intencion": "faltas_quienes",
+   "cuando": "ayer",
+   "aula": "1B"
+  },
+  "frase": "y en 2do a",
+  "acepta": [
+   "faltas_quienes"
+  ],
+  "parametros": {
+   "cuando": "ayer",
+   "aula": "2A"
+  }
+ },
+ {
+  "anterior": {
+   "intencion": "faltas_quienes",
+   "cuando": "hoy"
+  },
+  "frase": "y quienes llegaron tarde?",
+  "acepta": [
+   "tardanzas_quienes"
+  ],
+  "parametros": {
+   "cuando": "hoy"
+  }
+ },
+ {
+  "anterior": {
+   "intencion": "estudiante_dia",
+   "cuando": "hoy"
+  },
+  "frase": "y ayer vino?",
+  "acepta": [
+   "estudiante_dia"
+  ],
+  "parametros": {
+   "cuando": "ayer"
+  }
+ },
+ {
+  "anterior": {
+   "intencion": "estadisticas",
+   "cuando": "este_mes"
+  },
+  "frase": "y el mes pasado",
+  "acepta": [
+   "estadisticas"
+  ],
+  "parametros": {
+   "cuando": "mes_pasado"
+  }
+ },
+ {
+  "anterior": {
+   "intencion": "ranking_faltas",
+   "cuando": "este_mes"
+  },
+  "frase": "y en tercero?",
+  "acepta": [
+   "ranking_faltas"
+  ],
+  "parametros": {
+   "grado": 3
+  }
+ },
+ {
+  "anterior": {
+   "intencion": "estudiante_mes",
+   "cuando": "este_mes",
+   "indicador": "faltas"
+  },
+  "frase": "cuantos faltaron hoy en 5A",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "cuando": "hoy",
+   "aula": "5A"
+  }
+ },
+ {
+  "anterior": {
+   "intencion": "faltas_cuantas",
+   "cuando": "hoy"
+  },
+  "frase": "como justifico una falta",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {
+   "tema": "justificar"
+  }
+ },
+ {
+  "anterior": {
+   "intencion": "estudiante_mes",
+   "cuando": "este_mes"
+  },
+  "frase": "y su porcentaje?",
+  "acepta": [
+   "estudiante_mes"
+  ],
+  "parametros": {
+   "indicador": "asistencia"
+  }
+ },
+ {
+  "anterior": {
+   "intencion": "estudiante_mes",
+   "cuando": "este_mes",
+   "indicador": "faltas"
+  },
+  "frase": "y en todo el año?",
+  "acepta": [
+   "estudiante_mes"
+  ],
+  "parametros": {
+   "cuando": "este_anio",
+   "indicador": "faltas"
+  }
+ }
+]

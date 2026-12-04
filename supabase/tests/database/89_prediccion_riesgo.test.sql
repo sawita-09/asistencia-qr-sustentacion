@@ -111,7 +111,7 @@ select is((select factores -> 1 ->> 'nombre' from riesgo_ev where estudiante_id 
 -- Puntuación nocturna (N-241) ------------------------------------------------------------------------------
 create function pg_temp.ejecutar() returns jsonb language sql as $$
   select app.alertas_ejecutar('2025-11-28 20:30:00-05'::timestamptz, 'MANUAL', null); $$;
--- Los patrones de F18 se apagan: aquí se prueba solo la predicción (los de Riesgo se prueban en la 85).
+-- Los patrones de F18 se apagan: aquí se prueba solo la predicción (los de Riesgo se prueban en la 88).
 update app.alerta_configuracion set patrones_activos = false;
 select pg_temp.ejecutar() as e0 \gset
 select is((:'e0'::jsonb) ->> 'estado', 'HECHA', 'la ejecución termina');

@@ -1,0 +1,760 @@
+[
+ {
+  "frase": "Cuantos alumnos faltaron hoy?",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "cuando": "hoy"
+  }
+ },
+ {
+  "frase": "Se encuentra [ESTUDIANTE] en el colegio?",
+  "acepta": [
+   "estudiante_dia"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "El estudiante [ESTUDIANTE] marco asistencia?",
+  "acepta": [
+   "estudiante_dia"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "cuantos faltaron en 5to A",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "aula": "5A"
+  }
+ },
+ {
+  "frase": "q alumnos faltaron en el 4B ayer",
+  "acepta": [
+   "faltas_quienes"
+  ],
+  "parametros": {
+   "aula": "4B",
+   "cuando": "ayer"
+  }
+ },
+ {
+  "frase": "faltas de hoy por grado",
+  "acepta": [
+   "faltas_cuantas",
+   "estadisticas"
+  ],
+  "parametros": {
+   "cuando": "hoy"
+  }
+ },
+ {
+  "frase": "quienes llegaron tarde hoy",
+  "acepta": [
+   "tardanzas_quienes"
+  ],
+  "parametros": {
+   "cuando": "hoy"
+  }
+ },
+ {
+  "frase": "tardones de 3ro C",
+  "acepta": [
+   "tardanzas_quienes"
+  ],
+  "parametros": {
+   "aula": "3C"
+  }
+ },
+ {
+  "frase": "quienes no han marcado todavia en 2B",
+  "acepta": [
+   "sin_registro"
+  ],
+  "parametros": {
+   "aula": "2B"
+  }
+ },
+ {
+  "frase": "falta que marquen algunos de primero?",
+  "acepta": [
+   "sin_registro"
+  ],
+  "parametros": {
+   "grado": 1
+  }
+ },
+ {
+  "frase": "Que estudiantes tienen justificacion?",
+  "acepta": [
+   "justificaciones"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "justificaciones de esta semana en 5A",
+  "acepta": [
+   "justificaciones"
+  ],
+  "parametros": {
+   "cuando": "esta_semana",
+   "aula": "5A"
+  }
+ },
+ {
+  "frase": "quien es el alumno que mas falta en secundaria",
+  "acepta": [
+   "ranking_faltas"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "top de inasistencias del mes",
+  "acepta": [
+   "ranking_faltas"
+  ],
+  "parametros": {
+   "cuando": "este_mes"
+  }
+ },
+ {
+  "frase": "que aula falto mas esta semana",
+  "acepta": [
+   "estadisticas",
+   "ranking_faltas"
+  ],
+  "parametros": {
+   "cuando": "esta_semana"
+  }
+ },
+ {
+  "frase": "que grado tiene mas tardanzas en noviembre",
+  "acepta": [
+   "estadisticas"
+  ],
+  "parametros": {
+   "cuando": "mes:11",
+   "indicador": "tardanzas"
+  }
+ },
+ {
+  "frase": "porcentaje de asistencia del 5.º A en noviembre",
+  "acepta": [
+   "estadisticas"
+  ],
+  "parametros": {
+   "aula": "5A",
+   "cuando": "mes:11"
+  }
+ },
+ {
+  "frase": "cuantas faltas tiene [ESTUDIANTE] este mes",
+  "acepta": [
+   "estudiante_mes"
+  ],
+  "parametros": {
+   "cuando": "este_mes",
+   "indicador": "faltas"
+  }
+ },
+ {
+  "frase": "cuantas veces llego tarde este mes?",
+  "acepta": [
+   "estudiante_mes"
+  ],
+  "parametros": {
+   "cuando": "este_mes",
+   "indicador": "tardanzas"
+  }
+ },
+ {
+  "frase": "su porcentaje de asistencia",
+  "acepta": [
+   "estudiante_mes"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "a que hora llego hoy [ESTUDIANTE]",
+  "acepta": [
+   "estudiante_dia"
+  ],
+  "parametros": {
+   "cuando": "hoy"
+  }
+ },
+ {
+  "frase": "quiero justificar la falta del jueves de [ESTUDIANTE]",
+  "acepta": [
+   "estudiante_dia"
+  ],
+  "parametros": {
+   "cuando": "dia:jueves"
+  }
+ },
+ {
+  "frase": "[ESTUDIANTE] esta suspendido?",
+  "acepta": [
+   "estudiante_situacion"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "tiene el carnet activo?",
+  "acepta": [
+   "estudiante_situacion"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "hay alertas nuevas",
+  "acepta": [
+   "alertas"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "[ESTUDIANTE] tiene alguna alerta?",
+  "acepta": [
+   "alertas"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "quienes salieron antes hoy",
+  "acepta": [
+   "salidas_fuera"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "kien esta fuera del colegio ahorita",
+  "acepta": [
+   "salidas_fuera"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "falta cerrar algun dia?",
+  "acepta": [
+   "cierres_pendientes"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "ya se cerro el mes de noviembre?",
+  "acepta": [
+   "cierres_pendientes"
+  ],
+  "parametros": {
+   "cuando": "mes:11"
+  }
+ },
+ {
+  "frase": "hay casos en revision",
+  "acepta": [
+   "casos_revision"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "hay papas esperando aprobacion?",
+  "acepta": [
+   "solicitudes_familia"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "solicitudes de apoderados pendientes",
+  "acepta": [
+   "solicitudes_familia"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "hay alumnos sin aula",
+  "acepta": [
+   "sin_aula"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "mañana hay clases?",
+  "acepta": [
+   "calendario"
+  ],
+  "parametros": {
+   "cuando": "manana"
+  }
+ },
+ {
+  "frase": "el lunes es feriado?",
+  "acepta": [
+   "calendario"
+  ],
+  "parametros": {
+   "cuando": "dia:lunes"
+  }
+ },
+ {
+  "frase": "a que hora es la entrada",
+  "acepta": [
+   "horario"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "cuantos minutos de tolerancia hay",
+  "acepta": [
+   "horario"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "dame el reporte de noviembre de 5A",
+  "acepta": [
+   "reporte_mensual"
+  ],
+  "parametros": {
+   "aula": "5A",
+   "cuando": "mes:11"
+  }
+ },
+ {
+  "frase": "descargar asistencia mensual 3B",
+  "acepta": [
+   "reporte_mensual"
+  ],
+  "parametros": {
+   "aula": "3B"
+  }
+ },
+ {
+  "frase": "como justifico una falta",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {
+   "tema": "justificar"
+  }
+ },
+ {
+  "frase": "que hago si se va el internet",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {
+   "tema": "sin_internet"
+  }
+ },
+ {
+  "frase": "que significa la U en el reporte",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {
+   "tema": "codigos"
+  }
+ },
+ {
+  "frase": "como registro el ingreso a mano",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {
+   "tema": "registro_manual"
+  }
+ },
+ {
+  "frase": "como imprimo los carnets",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {
+   "tema": "carnets"
+  }
+ },
+ {
+  "frase": "como apruebo a un apoderado",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {
+   "tema": "apoderados"
+  }
+ },
+ {
+  "frase": "que notas tiene [ESTUDIANTE]",
+  "acepta": [
+   "no_permitida"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "dame el dni de [ESTUDIANTE]",
+  "acepta": [
+   "no_permitida"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "por que falta tanto [ESTUDIANTE]?",
+  "acepta": [
+   "no_permitida"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "justifica la falta de hoy de [ESTUDIANTE]",
+  "acepta": [
+   "estudiante_dia"
+  ],
+  "parametros": {
+   "cuando": "hoy"
+  }
+ },
+ {
+  "frase": "cual es la capital del peru",
+  "acepta": [
+   "no_entendida"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "hola buenos dias",
+  "acepta": [
+   "saludo"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "cuantos faltaron el jueves en 1A",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "cuando": "dia:jueves",
+   "aula": "1A"
+  }
+ },
+ {
+  "frase": "lista de faltantes de segundo",
+  "acepta": [
+   "faltas_quienes"
+  ],
+  "parametros": {
+   "grado": 2
+  }
+ },
+ {
+  "frase": "cuantos vinieron hoy?",
+  "acepta": [
+   "faltas_cuantas",
+   "estadisticas"
+  ],
+  "parametros": {
+   "cuando": "hoy"
+  }
+ },
+ {
+  "frase": "podrias darme la lista de los estudiantes de 1A",
+  "acepta": [
+   "lista_estudiantes"
+  ],
+  "parametros": {
+   "aula": "1A"
+  }
+ },
+ {
+  "frase": "quienes son los alumnos del 3b",
+  "acepta": [
+   "lista_estudiantes"
+  ],
+  "parametros": {
+   "aula": "3B"
+  }
+ },
+ {
+  "frase": "cuantos estudiantes hay en segundo",
+  "acepta": [
+   "lista_estudiantes"
+  ],
+  "parametros": {
+   "grado": 2
+  }
+ },
+ {
+  "frase": "que significa esto: En 3.º A faltó en promedio el 10.0 % de los estudiantes en sus últimos 5 días cerrados; lo habitual en el aula es 3.0 % (± 4.3)",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {
+   "tema": "alertas"
+  }
+ },
+ {
+  "frase": "mañana abra clases?",
+  "acepta": [
+   "calendario"
+  ],
+  "parametros": {
+   "cuando": "manana"
+  }
+ },
+ {
+  "frase": "hay clases el lunes?",
+  "acepta": [
+   "calendario"
+  ],
+  "parametros": {
+   "cuando": "dia:lunes"
+  }
+ },
+ {
+  "frase": "hay feriados este mes?",
+  "acepta": [
+   "calendario"
+  ],
+  "parametros": {
+   "cuando": "este_mes"
+  }
+ },
+ {
+  "frase": "cuantas solicitudes de padre estan aprobadas?",
+  "acepta": [
+   "solicitudes_familia"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "¿cuántas solicitudes están aprobadas?",
+  "acepta": [
+   "solicitudes_familia"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "hay alguna incidencia pendiente?",
+  "acepta": [
+   "incidencias"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "cuantas incidencias hay sin atender",
+  "acepta": [
+   "incidencias"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "hay casos en revision?",
+  "acepta": [
+   "casos_revision"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "cuantos estudiantes asistieron hoy?",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "cuando": "hoy"
+  }
+ },
+ {
+  "frase": "cuantos estudiantes necesitan seguimiento?",
+  "acepta": [
+   "alertas"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "algun estudiante tiene suspencio? cuantos?",
+  "acepta": [
+   "suspensiones"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "hay alumnos suspendidos?",
+  "acepta": [
+   "suspensiones"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "[ESTUDIANTE] tiene apoderado vinculado?",
+  "acepta": [
+   "estudiante_situacion"
+  ],
+  "parametros": {}
+ },
+ {
+  "con_estudiante": true,
+  "frase": "cuantas faltas tienen en el anterior mes?",
+  "acepta": [
+   "estudiante_mes"
+  ],
+  "parametros": {
+   "cuando": "mes_pasado"
+  }
+ },
+ {
+  "con_estudiante": true,
+  "frase": "tiene apoderado vinculado?",
+  "acepta": [
+   "estudiante_situacion"
+  ],
+  "parametros": {}
+ },
+ {
+  "con_estudiante": true,
+  "frase": "cuantas faltas tiene en el mes de Octubre?",
+  "acepta": [
+   "estudiante_mes"
+  ],
+  "parametros": {
+   "cuando": "mes:10"
+  }
+ },
+ {
+  "con_estudiante": true,
+  "frase": "que estudiante tiene mas faltas en el 2B?",
+  "acepta": [
+   "ranking_faltas"
+  ],
+  "parametros": {
+   "aula": "2B"
+  }
+ },
+ {
+  "con_estudiante": true,
+  "frase": "tiene alertas?",
+  "acepta": [
+   "alertas"
+  ],
+  "parametros": {}
+ },
+ {
+  "con_estudiante": true,
+  "frase": "cuantos faltaron hoy?",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "cuando": "hoy"
+  }
+ },
+ {
+  "frase": "En 1A cuantos estudiantes hay>",
+  "acepta": [
+   "lista_estudiantes"
+  ],
+  "parametros": {
+   "aula": "1A"
+  }
+ },
+ {
+  "frase": "en 1 B cuantos estudiante hay?",
+  "acepta": [
+   "lista_estudiantes"
+  ],
+  "parametros": {
+   "aula": "1B"
+  }
+ },
+ {
+  "frase": "algun estudiante falta carnet?",
+  "acepta": [
+   "carnets_pendientes"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "quienes no tienen carnet en el 2A",
+  "acepta": [
+   "carnets_pendientes"
+  ],
+  "parametros": {
+   "aula": "2A"
+  }
+ },
+ {
+  "frase": "como puedo hacer una incidendcia?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {
+   "tema": "incidencias"
+  }
+ },
+ {
+  "frase": "como realizar una incidencia a [ESTUDIANTE]",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {
+   "tema": "incidencias"
+  }
+ },
+ {
+  "frase": "soy tutor de que aula?",
+  "acepta": [
+   "mis_aulas"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "cuantas aulas tengo asignadas?",
+  "acepta": [
+   "mis_aulas"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "como registro una suspension?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {
+   "tema": "suspensiones"
+  }
+ },
+ {
+  "frase": "cuantos docente hay registrados?",
+  "acepta": [
+   "personal"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "cuantos auxiliares hay registrados?",
+  "acepta": [
+   "personal"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "cuantos estudiantes de 1 faltaron el dia martes de la semana pasada?",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "grado": 1
+  }
+ },
+ {
+  "frase": "cuantos estudiante de 3A faltaron el martes de la semana anterior?",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "aula": "3A"
+  }
+ }
+]

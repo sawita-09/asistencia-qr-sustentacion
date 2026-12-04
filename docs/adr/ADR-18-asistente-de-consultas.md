@@ -34,14 +34,27 @@ Restricciones que no se negocian:
    estudiante elegido.
 2. **Lo único que sale es la frase**, y sale **filtrada**: antes de enviarla, el backend reemplaza
    por marcadores los nombres y apellidos de estudiantes registrados que aparezcan en ella y
-   cualquier número de 8 o más dígitos. La pantalla pide no escribir nombres: el estudiante se
-   elige con el buscador y su identificador se queda en el sistema.
+   cualquier número de 8 o más dígitos. El personal escribe los nombres en la pregunta (lo
+   mostraron las frases de la responsable del 01-12-2026): el backend los reconoce **dentro del
+   sistema**, entre los estudiantes que la persona puede ver y con tolerancia a tildes y errores
+   de tipeo, y así sabe de quién se habla sin enviarlo. También se puede elegir al estudiante con
+   el buscador. Su identificador se queda en el sistema.
 3. **Proveedor: Cloudflare Workers AI**, en la cuenta de Cloudflare que ya publica el sitio. Sus
    condiciones declaran que **no usa el contenido para entrenar modelos** y que, en una
    inferencia normal, **no lo conserva** después de responder. Plan gratuito: 10 000 neuronas al
    día (se reinicia a las 19:00 de Lima). Modelo a elegir en la prueba de concepto entre
    **Qwen3 30B A3B** y **Gemma 4 26B A4B** (los de menor costo en neuronas con calidad
-   suficiente); se elige el que más acierte con las frases de prueba.
+   suficiente); se elige el que más acierte con las frases de prueba. **Precisión del
+   01-12-2026:** Qwen3 30B fue retirado por Cloudflare el 20-11-2026, y Gemma 4 responde como
+   `…-external`, un identificador que Cloudflare no ha explicado (podría atenderlo otro
+   proveedor); se descarta mientras no lo aclare. Solo se usan modelos que Cloudflare atiende con
+   su propio nombre.
+   **Modelo elegido (prueba de concepto del 01-12-2026, 55 frases ficticias):** **Mistral Small
+   3.1 24B** (`@cf/mistralai/mistral-small-3.1-24b-instruct`): 98 % de intenciones y parámetros
+   correctos, 1,1 s de mediana, unas 28 neuronas por pregunta (≈ 360 preguntas al día con el
+   cupo gratuito). Comparados: Llama 4 Scout 87 %, GPT-OSS 20B 84 % (con una respuesta de 60 s),
+   Granite 4.0 Micro 15 % (no respeta el formato). El script es
+   `backend/scripts/probar_modelos_asistente.py`.
 4. **El backend valida y consulta.** La intención se valida contra la lista (Pydantic); lo que no
    valide se trata como «no entendí». Con una intención válida, el backend llama a la **RPC de
    lectura que ya existe**, con el JWT de la persona: los permisos y ámbitos los sigue imponiendo

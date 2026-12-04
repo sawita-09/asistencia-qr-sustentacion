@@ -3,6 +3,9 @@ import { ChevronDown, ChevronsLeft, ChevronsRight, IdCard, LogOut, Menu, X } fro
 import { useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 
+import { AsistenteFlotante } from '../features/asistente/AsistenteFlotante'
+import { ProveedorAsistente } from '../features/asistente/ContextoAsistente'
+
 import { tieneAlgunRol, useCuenta, useSesion, useSinConexion } from '../auth/contexto'
 import { BotonAyuda } from '../ayuda/BotonAyuda'
 import { Aviso } from '../components/Aviso'
@@ -142,216 +145,220 @@ export function LayoutAutenticado() {
   const textoOculto = contraido ? 'md:sr-only' : ''
 
   return (
-    <div className="min-h-screen bg-fondo md:flex">
-      {menuAbierto ? (
-        <button
-          type="button"
-          aria-label="Cerrar menú"
-          onClick={() => setMenuAbierto(false)}
-          className="fixed inset-0 z-40 bg-texto/40 md:hidden"
-        />
-      ) : null}
-
-      <aside
-        id="menu-lateral"
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col gap-4 overflow-y-auto border-r border-borde bg-superficie p-4 transition-transform md:sticky md:top-0 md:h-screen md:translate-x-0 motion-reduce:transition-none ${
-          contraido ? 'md:w-20 md:px-3' : 'md:w-64'
-        } ${menuAbierto ? 'translate-x-0' : '-translate-x-full'}`}
-      >
-        <div className="flex items-center justify-between gap-2">
-          <Link
-            to="/"
-            title="Ir al inicio"
-            aria-label="Ir al inicio"
-            className="flex items-center gap-3 rounded-lg"
-          >
-            <Escudo className="size-11 shrink-0" />
-            <div className={`leading-tight ${soloAbierto}`}>
-              <p className="font-semibold text-texto">Alfonso Ugarte</p>
-              <p className="text-xs text-texto-suave">I. E. 88021 · Nuevo Chimbote</p>
-            </div>
-          </Link>
+    <ProveedorAsistente>
+      <div className="min-h-screen bg-fondo md:flex">
+        {menuAbierto ? (
           <button
             type="button"
+            aria-label="Cerrar menú"
             onClick={() => setMenuAbierto(false)}
-            className="inline-flex size-9 items-center justify-center rounded-lg text-texto-suave hover:bg-fondo md:hidden"
-          >
-            <X className="size-5" aria-hidden="true" />
-            <span className="sr-only">Cerrar menú</span>
-          </button>
-        </div>
+            className="fixed inset-0 z-40 bg-texto/40 md:hidden"
+          />
+        ) : null}
 
-        <nav aria-label="Principal" className="flex flex-1 flex-col gap-4">
-          {secciones.map((seccion) => (
-            <div key={seccion.titulo ?? entradaClave(seccion.entradas[0])}>
-              {seccion.titulo ? (
-                <p
-                  className={`px-3 pb-1.5 text-[11px] font-semibold tracking-wide text-texto-suave uppercase ${soloAbierto}`}
-                >
-                  {seccion.titulo}
-                </p>
-              ) : null}
-              <ul className="flex flex-col gap-0.5">
-                {seccion.entradas.map((entrada) =>
-                  esSubmenu(entrada) ? (
-                    <li key={entrada.titulo}>
-                      <GrupoDelMenu
-                        grupo={entrada}
-                        ruta={ubicacion.pathname}
-                        contraido={contraido}
-                        desplegado={
-                          entrada.elementos.some((e) => e.ruta === rutaSenalada) ||
-                          desplegados.has(entrada.titulo) ||
-                          entrada.elementos.some((e) => entradaActual(e, ubicacion.pathname))
-                        }
-                        alAlternar={() =>
-                          setDesplegados((previos) => {
-                            const nuevos = new Set(previos)
-                            if (nuevos.has(entrada.titulo)) nuevos.delete(entrada.titulo)
-                            else nuevos.add(entrada.titulo)
-                            return nuevos
-                          })
-                        }
-                        numeroDe={numeroDe}
-                        sentido={SENTIDO_CONTADOR}
-                      />
-                    </li>
-                  ) : (
-                    <li key={entrada.ruta}>
-                      <EnlaceDelMenu
-                        elemento={entrada}
-                        ruta={ubicacion.pathname}
-                        contraido={contraido}
-                        numero={numeroDe(entrada)}
-                        sentido={entrada.contador ? SENTIDO_CONTADOR[entrada.contador] : ''}
-                      />
-                    </li>
-                  ),
-                )}
-              </ul>
-            </div>
-          ))}
-        </nav>
-
-        <div className="flex flex-col gap-2 border-t border-borde pt-3">
-          {/* N-175: el docente no tiene ficha. */}
-          {gestiona ? (
+        <aside
+          id="menu-lateral"
+          className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col gap-4 overflow-y-auto border-r border-borde bg-superficie p-4 transition-transform md:sticky md:top-0 md:h-screen md:translate-x-0 motion-reduce:transition-none ${
+            contraido ? 'md:w-20 md:px-3' : 'md:w-64'
+          } ${menuAbierto ? 'translate-x-0' : '-translate-x-full'}`}
+        >
+          <div className="flex items-center justify-between gap-2">
             <Link
-              to={`/personal/${cuenta.id}`}
-              title={contraido ? 'Mi ficha' : undefined}
-              className={`inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-texto hover:bg-primario-suave ${
+              to="/"
+              title="Ir al inicio"
+              aria-label="Ir al inicio"
+              className="flex items-center gap-3 rounded-lg"
+            >
+              <Escudo className="size-11 shrink-0" />
+              <div className={`leading-tight ${soloAbierto}`}>
+                <p className="font-semibold text-texto">Alfonso Ugarte</p>
+                <p className="text-xs text-texto-suave">I. E. 88021 · Nuevo Chimbote</p>
+              </div>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setMenuAbierto(false)}
+              className="inline-flex size-9 items-center justify-center rounded-lg text-texto-suave hover:bg-fondo md:hidden"
+            >
+              <X className="size-5" aria-hidden="true" />
+              <span className="sr-only">Cerrar menú</span>
+            </button>
+          </div>
+
+          <nav aria-label="Principal" className="flex flex-1 flex-col gap-4">
+            {secciones.map((seccion) => (
+              <div key={seccion.titulo ?? entradaClave(seccion.entradas[0])}>
+                {seccion.titulo ? (
+                  <p
+                    className={`px-3 pb-1.5 text-[11px] font-semibold tracking-wide text-texto-suave uppercase ${soloAbierto}`}
+                  >
+                    {seccion.titulo}
+                  </p>
+                ) : null}
+                <ul className="flex flex-col gap-0.5">
+                  {seccion.entradas.map((entrada) =>
+                    esSubmenu(entrada) ? (
+                      <li key={entrada.titulo}>
+                        <GrupoDelMenu
+                          grupo={entrada}
+                          ruta={ubicacion.pathname}
+                          contraido={contraido}
+                          desplegado={
+                            entrada.elementos.some((e) => e.ruta === rutaSenalada) ||
+                            desplegados.has(entrada.titulo) ||
+                            entrada.elementos.some((e) => entradaActual(e, ubicacion.pathname))
+                          }
+                          alAlternar={() =>
+                            setDesplegados((previos) => {
+                              const nuevos = new Set(previos)
+                              if (nuevos.has(entrada.titulo)) nuevos.delete(entrada.titulo)
+                              else nuevos.add(entrada.titulo)
+                              return nuevos
+                            })
+                          }
+                          numeroDe={numeroDe}
+                          sentido={SENTIDO_CONTADOR}
+                        />
+                      </li>
+                    ) : (
+                      <li key={entrada.ruta}>
+                        <EnlaceDelMenu
+                          elemento={entrada}
+                          ruta={ubicacion.pathname}
+                          contraido={contraido}
+                          numero={numeroDe(entrada)}
+                          sentido={entrada.contador ? SENTIDO_CONTADOR[entrada.contador] : ''}
+                        />
+                      </li>
+                    ),
+                  )}
+                </ul>
+              </div>
+            ))}
+          </nav>
+
+          <div className="flex flex-col gap-2 border-t border-borde pt-3">
+            {/* N-175: el docente no tiene ficha. */}
+            {gestiona ? (
+              <Link
+                to={`/personal/${cuenta.id}`}
+                title={contraido ? 'Mi ficha' : undefined}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-texto hover:bg-primario-suave ${
+                  contraido ? 'md:justify-center md:px-0' : ''
+                }`}
+              >
+                <IdCard className="size-4 shrink-0" aria-hidden="true" />
+                <span className={textoOculto}>Mi ficha</span>
+              </Link>
+            ) : null}
+            <button
+              type="button"
+              onClick={cambiarOperador}
+              disabled={cerrando}
+              title={contraido ? 'Cerrar sesión / cambiar operador' : undefined}
+              className={`inline-flex min-h-11 items-center gap-2 rounded-lg border border-borde bg-superficie px-3 py-2 text-left text-sm font-medium text-texto hover:bg-fondo disabled:opacity-60 ${
                 contraido ? 'md:justify-center md:px-0' : ''
               }`}
             >
-              <IdCard className="size-4 shrink-0" aria-hidden="true" />
-              <span className={textoOculto}>Mi ficha</span>
-            </Link>
-          ) : null}
-          <button
-            type="button"
-            onClick={cambiarOperador}
-            disabled={cerrando}
-            title={contraido ? 'Cerrar sesión / cambiar operador' : undefined}
-            className={`inline-flex min-h-11 items-center gap-2 rounded-lg border border-borde bg-superficie px-3 py-2 text-left text-sm font-medium text-texto hover:bg-fondo disabled:opacity-60 ${
-              contraido ? 'md:justify-center md:px-0' : ''
-            }`}
-          >
-            <LogOut className="size-4 shrink-0" aria-hidden="true" />
-            <span className={textoOculto}>
-              {cerrando ? 'Cerrando…' : 'Cerrar sesión / cambiar operador'}
-            </span>
-          </button>
-        </div>
-      </aside>
-
-      <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-        {/* Barra superior: avisos y operador a la derecha (en el celular, también el menú). */}
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-borde bg-superficie px-4 md:px-8">
-          <button
-            type="button"
-            onClick={() => setMenuAbierto(true)}
-            aria-expanded={menuAbierto}
-            aria-controls="menu-lateral"
-            className="inline-flex size-11 items-center justify-center rounded-lg border border-borde text-texto md:hidden"
-          >
-            <Menu className="size-5" aria-hidden="true" />
-            <span className="sr-only">Abrir menú</span>
-          </button>
-          <button
-            type="button"
-            onClick={alternarContraido}
-            aria-expanded={!contraido}
-            aria-controls="menu-lateral"
-            title={contraido ? 'Expandir menú' : 'Contraer menú'}
-            className="hidden size-10 items-center justify-center rounded-lg border border-borde text-texto-suave hover:bg-fondo hover:text-texto md:inline-flex"
-          >
-            {contraido ? (
-              <ChevronsRight className="size-5" aria-hidden="true" />
-            ) : (
-              <ChevronsLeft className="size-5" aria-hidden="true" />
-            )}
-            <span className="sr-only">{contraido ? 'Expandir menú' : 'Contraer menú'}</span>
-          </button>
-          <Link
-            to="/"
-            aria-label="Ir al inicio"
-            className="flex items-center gap-2 rounded-lg md:hidden"
-          >
-            <Escudo className="size-9" />
-            <span className="hidden text-sm font-semibold text-texto min-[400px]:inline">
-              Alfonso Ugarte
-            </span>
-          </Link>
-
-          <div className="ml-auto flex items-center gap-3">
-            <BotonAyuda base="/ayuda" />
-            {sinConexion ? null : <PanelAvisos />}
-
-            <div className="flex items-center gap-3">
-              <div className="hidden min-w-0 text-right leading-tight sm:block">
-                <p className="max-w-56 truncate text-sm font-semibold text-texto">
-                  {cuenta.nombres} {cuenta.apellidos}
-                </p>
-                <p className="max-w-56 truncate text-xs font-medium text-primario">{roles}</p>
-              </div>
-              <span
-                title={`${cuenta.nombres} ${cuenta.apellidos} · ${roles}`}
-                className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-primario text-sm font-semibold text-sobre-primario ring-2 ring-primario-suave"
-              >
-                <span aria-hidden="true">{iniciales(cuenta.nombres, cuenta.apellidos)}</span>
-                <span className="sr-only sm:hidden">
-                  {cuenta.nombres} {cuenta.apellidos} · {roles}
-                </span>
+              <LogOut className="size-4 shrink-0" aria-hidden="true" />
+              <span className={textoOculto}>
+                {cerrando ? 'Cerrando…' : 'Cerrar sesión / cambiar operador'}
               </span>
-            </div>
+            </button>
           </div>
-        </header>
+        </aside>
 
-        <main className="min-w-0 flex-1 p-4 md:p-8">
-          {sinConexion ? (
-            <div className="mb-4">
-              <Aviso tipo="aviso">
-                Sin conexión: solo funciona el escáner. Las lecturas quedan pendientes y se envían
-                solas cuando vuelve la red.
-              </Aviso>
+        <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+          {/* Barra superior: avisos y operador a la derecha (en el celular, también el menú). */}
+          <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-borde bg-superficie px-4 md:px-8">
+            <button
+              type="button"
+              onClick={() => setMenuAbierto(true)}
+              aria-expanded={menuAbierto}
+              aria-controls="menu-lateral"
+              className="inline-flex size-11 items-center justify-center rounded-lg border border-borde text-texto md:hidden"
+            >
+              <Menu className="size-5" aria-hidden="true" />
+              <span className="sr-only">Abrir menú</span>
+            </button>
+            <button
+              type="button"
+              onClick={alternarContraido}
+              aria-expanded={!contraido}
+              aria-controls="menu-lateral"
+              title={contraido ? 'Expandir menú' : 'Contraer menú'}
+              className="hidden size-10 items-center justify-center rounded-lg border border-borde text-texto-suave hover:bg-fondo hover:text-texto md:inline-flex"
+            >
+              {contraido ? (
+                <ChevronsRight className="size-5" aria-hidden="true" />
+              ) : (
+                <ChevronsLeft className="size-5" aria-hidden="true" />
+              )}
+              <span className="sr-only">{contraido ? 'Expandir menú' : 'Contraer menú'}</span>
+            </button>
+            <Link
+              to="/"
+              aria-label="Ir al inicio"
+              className="flex items-center gap-2 rounded-lg md:hidden"
+            >
+              <Escudo className="size-9" />
+              <span className="hidden text-sm font-semibold text-texto min-[400px]:inline">
+                Alfonso Ugarte
+              </span>
+            </Link>
+
+            <div className="ml-auto flex items-center gap-3">
+              <BotonAyuda base="/ayuda" />
+              {sinConexion ? null : <PanelAvisos />}
+
+              <div className="flex items-center gap-3">
+                <div className="hidden min-w-0 text-right leading-tight sm:block">
+                  <p className="max-w-56 truncate text-sm font-semibold text-texto">
+                    {cuenta.nombres} {cuenta.apellidos}
+                  </p>
+                  <p className="max-w-56 truncate text-xs font-medium text-primario">{roles}</p>
+                </div>
+                <span
+                  title={`${cuenta.nombres} ${cuenta.apellidos} · ${roles}`}
+                  className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-primario text-sm font-semibold text-sobre-primario ring-2 ring-primario-suave"
+                >
+                  <span aria-hidden="true">{iniciales(cuenta.nombres, cuenta.apellidos)}</span>
+                  <span className="sr-only sm:hidden">
+                    {cuenta.nombres} {cuenta.apellidos} · {roles}
+                  </span>
+                </span>
+              </div>
             </div>
-          ) : null}
-          <Outlet />
-        </main>
-        {/* Recorrido guiado al primer ingreso (N-188); en el celular abre el menú para señalarlo. */}
-        <RecorridosDeCuenta cuenta={cuenta} rutaInicio="/" alNecesitarMenu={alNecesitarMenu} />
+          </header>
 
-        {/* Pie común: siempre al fondo, aunque el contenido sea corto. */}
-        <footer className="flex flex-col gap-1 border-t border-borde px-4 py-3 text-xs text-texto-suave sm:flex-row sm:items-center sm:justify-between md:px-8">
-          <p>I. E. N.º 88021 «Alfonso Ugarte» · Asistencia QR</p>
-          <p>
-            Por seguridad, la sesión se cierra tras{' '}
-            {plazoSesionLegible(cuenta.inactividad_segundos)} sin actividad. En equipos compartidos,
-            cierra sesión al terminar.
-          </p>
-        </footer>
+          <main className="min-w-0 flex-1 p-4 md:p-8">
+            {sinConexion ? (
+              <div className="mb-4">
+                <Aviso tipo="aviso">
+                  Sin conexión: solo funciona el escáner. Las lecturas quedan pendientes y se envían
+                  solas cuando vuelve la red.
+                </Aviso>
+              </div>
+            ) : null}
+            <Outlet />
+          </main>
+          {/* Recorrido guiado al primer ingreso (N-188); en el celular abre el menú para señalarlo. */}
+          <RecorridosDeCuenta cuenta={cuenta} rutaInicio="/" alNecesitarMenu={alNecesitarMenu} />
+
+          {/* Pie común: siempre al fondo, aunque el contenido sea corto. */}
+          <footer className="flex flex-col gap-1 border-t border-borde px-4 py-3 text-xs text-texto-suave sm:flex-row sm:items-center sm:justify-between md:px-8">
+            <p>I. E. N.º 88021 «Alfonso Ugarte» · Asistencia QR</p>
+            <p>
+              Por seguridad, la sesión se cierra tras{' '}
+              {plazoSesionLegible(cuenta.inactividad_segundos)} sin actividad. En equipos
+              compartidos, cierra sesión al terminar.
+            </p>
+          </footer>
+        </div>
+        {/* F17: el asistente en una ventanita abajo a la derecha, en todas las pantallas. */}
+        <AsistenteFlotante />
       </div>
-    </div>
+    </ProveedorAsistente>
   )
 }
 

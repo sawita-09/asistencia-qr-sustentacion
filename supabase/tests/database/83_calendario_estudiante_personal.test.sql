@@ -65,7 +65,9 @@ select pg_temp.actuar_como(:'aux', :'s_aux');
 select api.estudiante_mes(:'e2', :'d1') as mes \gset
 select is((:'mes'::jsonb) ->> 'mes', date_trunc('month', :'d1'::date)::date::text, 'devuelve el mes pedido');
 select is(jsonb_array_length((:'mes'::jsonb) -> 'dias'),
-  extract(day from date_trunc('month', :'d1'::date) + interval '1 month - 1 day')::int, 'con todos sus días');
+  -- Hasta el fin del mes o del año de la prueba (30-12): en diciembre son 30 días.
+  extract(day from least(date_trunc('month', :'d1'::date) + interval '1 month - 1 day',
+                         make_date(:y, 12, 30)))::int, 'con todos sus días');
 select is(pg_temp.dia(:'e2', :'d1') ->> 'estado', 'PUNTUAL', 'el auxiliar ve el día en el aula actual…');
 select is(pg_temp.dia(:'e2', :'d1') ->> 'hora_ingreso', '07:40', '…con la hora de ingreso');
 select is(pg_temp.dia(:'e2', :'d3') ->> 'estado', 'FALTA', '…y el día en el aula anterior');

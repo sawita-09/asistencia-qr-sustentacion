@@ -62,8 +62,8 @@ select is(
 select is(
   (select coalesce(array_agg(p.proname::text order by p.proname), '{}') from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'api' and has_function_privilege('service_role', p.oid, 'EXECUTE')),
-  array['entrega_registrar', 'familia_aviso_privacidad', 'familia_registro_confirmar', 'familia_registro_reservar', 'outbox_reclamar'],
-  'service_role (la clave secreta) solo ejecuta el registro público de familias, su aviso y el despacho de avisos (N-155)'
+  array['asistente_ejemplos', 'asistente_nombres', 'entrega_registrar', 'familia_aviso_privacidad', 'familia_registro_confirmar', 'familia_registro_reservar', 'outbox_reclamar'],
+  'service_role (la clave secreta) solo ejecuta el registro público de familias, su aviso, el despacho de avisos (N-155) , los nombres para el filtro del asistente (RF-ASE-02) y sus frases corregidas (RF-ASE-15)'
 );
 select is(
   (select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace

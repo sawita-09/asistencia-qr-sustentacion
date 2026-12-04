@@ -5,9 +5,10 @@ import {
   FilePlus2,
   LogOut,
   Pencil,
+  Sparkles,
   UserRoundPlus,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 
 import { tieneAlgunRol, useCuenta } from '../../auth/contexto'
@@ -44,6 +45,7 @@ import {
 import { AlertasDelEstudiante } from '../alertas/AlertasDelEstudiante'
 import { useAlertasEstudiante, useMarcasPatron } from '../alertas/marcasPatron'
 import { RiesgoDelEstudiante } from '../riesgo/RiesgoDelEstudiante'
+import { useAsistenteOpcional } from '../asistente/usoAsistente'
 import { SeccionApoderados } from '../apoderados/SeccionApoderados'
 import { CasosDelEstudiante } from '../correcciones/CasosDelEstudiante'
 import { PanelJustificaciones } from '../correcciones/PanelJustificaciones'
@@ -67,6 +69,7 @@ export function FichaEstudiantePage() {
   const { id = '' } = useParams()
   const cuenta = useCuenta()
   const gestiona = tieneAlgunRol(cuenta.roles, ['ADMIN', 'AUXILIAR'])
+  const asistente = useAsistenteOpcional()
   // N-210: la tutora ve y revoca los apoderados de los estudiantes de su aula.
   const tutorias = useMisTutorias()
   const consulta = useConsulta(`estudiante-${id}`, (senal) =>
@@ -84,6 +87,16 @@ export function FichaEstudiantePage() {
   // marcados en el calendario, con una sola petición.
   const alertas = useAlertasEstudiante(id, gestiona || tutoraDelAula)
   const marcas = useMarcasPatron(alertas.datos?.filas)
+  // F17: con la ficha abierta, el asistente pregunta sobre este estudiante sin tocar ningún
+  // botón (observación de la responsable, 02-12-2026); al salir de la ficha se suelta solo.
+  const elegirEnAsistente = asistente?.elegirEstudiante
+  const puedePreguntar = !!estudiante && (gestiona || tutoraDelAula)
+  const nombreCompleto = estudiante ? `${estudiante.apellidos}, ${estudiante.nombres}` : ''
+  useEffect(() => {
+    if (puedePreguntar && elegirEnAsistente && estudiante?.id) {
+      elegirEnAsistente({ id: estudiante.id, nombre: nombreCompleto })
+    }
+  }, [puedePreguntar, elegirEnAsistente, estudiante?.id, nombreCompleto])
 
   function completado(exito: string, advertencias: Advertencia[] = []) {
     setAviso({ exito, advertencias })
@@ -133,19 +146,38 @@ export function FichaEstudiantePage() {
               : 'Hoy no tiene aula asignada.'}
           </p>
         </div>
-        {gestiona ? (
+        {gestiona || esSuTutora ? (
           <div className="flex flex-wrap gap-2">
-            <Link
-              to={`/asistencia/correccion?estudiante=${estudiante.id}`}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-borde bg-superficie px-4 text-sm font-medium text-texto hover:bg-fondo"
-            >
-              <FilePen className="size-4" aria-hidden="true" />
-              Corregir asistencia
-            </Link>
-            <Boton variante="secundario" onClick={() => setAccion({ tipo: 'datos' })}>
-              <Pencil className="size-4" aria-hidden="true" />
-              Corregir datos
-            </Boton>
+            {/* F17: abre la ventanita del asistente con este estudiante elegido. */}
+            {asistente ? (
+              <Boton
+                variante="secundario"
+                onClick={() =>
+                  asistente.abrir({
+                    id: estudiante.id,
+                    nombre: `${estudiante.apellidos}, ${estudiante.nombres}`,
+                  })
+                }
+              >
+                <Sparkles className="size-4" aria-hidden="true" />
+                Preguntar al asistente
+              </Boton>
+            ) : null}
+            {gestiona ? (
+              <>
+                <Link
+                  to={`/asistencia/correccion?estudiante=${estudiante.id}`}
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-borde bg-superficie px-4 text-sm font-medium text-texto hover:bg-fondo"
+                >
+                  <FilePen className="size-4" aria-hidden="true" />
+                  Corregir asistencia
+                </Link>
+                <Boton variante="secundario" onClick={() => setAccion({ tipo: 'datos' })}>
+                  <Pencil className="size-4" aria-hidden="true" />
+                  Corregir datos
+                </Boton>
+              </>
+            ) : null}
           </div>
         ) : null}
       </header>

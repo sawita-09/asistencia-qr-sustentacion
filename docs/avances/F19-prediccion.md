@@ -99,7 +99,7 @@ script detectó una demo levantada con la migración mutada a propósito: racha 
 ## Pruebas
 
 - pytest: 7 del módulo de características + 5 de la API (307 en total); mypy cubre `scripts/`.
-- pgTAP 86 (44 casos): modelo (uno activo, coeficientes completos), características a mano
+- pgTAP 86 (44 casos; en la rama `fase-20/ia-integrada` es la 89): modelo (uno activo, coeficientes completos), características a mano
   (incluida una mirada atrás a D40), probabilidades iguales a Python, puntuación apagada y
   encendida, repetición sin duplicar, baja de asignación, quién ve. Batería: 2387 pgTAP y lint
   (solo 52 y 83, previas, por la fecha). El lint SQL atrapó un error real (`app.aula_vigente_estudiante`

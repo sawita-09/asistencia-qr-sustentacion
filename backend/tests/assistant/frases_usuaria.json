@@ -1,0 +1,498 @@
+[
+ {
+  "frase": "como hago una justificacion?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {
+   "tema": "justificar"
+  }
+ },
+ {
+  "frase": "Cuantos asistieron ayes?",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "cuando": "ayer"
+  }
+ },
+ {
+  "frase": "ayer Jueves 3 cuantos alumnos asistieorn?",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "cuando": "fecha:3"
+  }
+ },
+ {
+  "frase": "q alumnos llegaron tarde el lunes en 1A",
+  "acepta": [
+   "tardanzas_quienes"
+  ],
+  "parametros": {
+   "cuando": "dia:lunes",
+   "aula": "1A"
+  }
+ },
+ {
+  "frase": "hola",
+  "acepta": [
+   "saludo"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "que aula falto mas este mes",
+  "acepta": [
+   "estadisticas"
+  ],
+  "parametros": {
+   "cuando": "este_mes"
+  }
+ },
+ {
+  "frase": "que estudiantes tuvieron mas falta el mes anteiror?",
+  "acepta": [
+   "ranking_faltas"
+  ],
+  "parametros": {
+   "cuando": "mes_pasado"
+  }
+ },
+ {
+  "frase": "ayer cuantos faltaron?",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "cuando": "ayer"
+  }
+ },
+ {
+  "frase": "y anteayer?",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "cuando": "anteayer"
+  },
+  "anterior": {
+   "intencion": "faltas_cuantas",
+   "cuando": "ayer"
+  }
+ },
+ {
+  "frase": "cuantos faltaron el mes anterior?",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "cuando": "mes_pasado"
+  }
+ },
+ {
+  "frase": "cuantos faltaron el mes antes de noviembre?",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "cuando": "mes:10"
+  }
+ },
+ {
+  "frase": "cuantos faltaron en el año?",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "cuando": "este_anio"
+  }
+ },
+ {
+  "frase": "que estudiante tiene mas falta en el año?",
+  "acepta": [
+   "ranking_faltas"
+  ],
+  "parametros": {
+   "cuando": "este_anio"
+  }
+ },
+ {
+  "frase": "quien falto mas el mes de noviembre?",
+  "acepta": [
+   "ranking_faltas"
+  ],
+  "parametros": {
+   "cuando": "mes:11"
+  }
+ },
+ {
+  "frase": "quien falto mas el mes de octubre?",
+  "acepta": [
+   "ranking_faltas"
+  ],
+  "parametros": {
+   "cuando": "mes:10"
+  }
+ },
+ {
+  "frase": "mañana hay clases?",
+  "acepta": [
+   "calendario"
+  ],
+  "parametros": {
+   "cuando": "manana"
+  }
+ },
+ {
+  "frase": "el dia 7 de diciembre abra clases?",
+  "acepta": [
+   "calendario"
+  ],
+  "parametros": {
+   "cuando": "fecha:7-12"
+  }
+ },
+ {
+  "frase": "que estudiantes hay en 1A?",
+  "acepta": [
+   "lista_estudiantes"
+  ],
+  "parametros": {
+   "aula": "1A"
+  }
+ },
+ {
+  "frase": "cual es el estudiante que mas falto en 1A?",
+  "acepta": [
+   "ranking_faltas"
+  ],
+  "parametros": {
+   "aula": "1A"
+  }
+ },
+ {
+  "frase": "[ESTUDIANTE] tiene apoderado vinculado?",
+  "acepta": [
+   "estudiante_situacion"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "que mes falto mas?",
+  "acepta": [
+   "faltas_por_mes"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "El alumno [ESTUDIANTE] en que mes falto mas?",
+  "acepta": [
+   "faltas_por_mes"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "tiene asistencia hoy?",
+  "acepta": [
+   "estudiante_dia"
+  ],
+  "parametros": {
+   "cuando": "hoy"
+  },
+  "con_estudiante": true
+ },
+ {
+  "frase": "que mes falto mas?",
+  "acepta": [
+   "faltas_por_mes"
+  ],
+  "parametros": {},
+  "con_estudiante": true
+ },
+ {
+  "frase": "asistio el 3 jueves?",
+  "acepta": [
+   "estudiante_dia"
+  ],
+  "parametros": {
+   "cuando": "fecha:3"
+  },
+  "con_estudiante": true
+ },
+ {
+  "frase": "¿Quiénes llegaron tarde hoy?",
+  "acepta": [
+   "tardanzas_quienes"
+  ],
+  "parametros": {
+   "cuando": "hoy"
+  }
+ },
+ {
+  "frase": "como hago una justificacion?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "como realizo un reporte para el aula 1A",
+  "acepta": [
+   "ayuda",
+   "reporte_mensual"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "como cambio el horario?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "como realizo una excepcion de horario?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "como suspendo a un alumno?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "cual es la ficha de [ESTUDIANTE] ?",
+  "acepta": [
+   "estudiante_ficha"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "como abro la ficha de [ESTUDIANTE]?",
+  "acepta": [
+   "estudiante_ficha"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "Podrias buscar a la alumna [ESTUDIANTE]?",
+  "acepta": [
+   "estudiante_ficha"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "como ingreso a la ficha de la estudiante [ESTUDIANTE]?",
+  "acepta": [
+   "estudiante_ficha"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "porque no puedo escanerr",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {},
+  "capitulo": [
+   "escaner"
+  ]
+ },
+ {
+  "frase": "porque no puedo scanear",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {},
+  "capitulo": [
+   "escaner"
+  ]
+ },
+ {
+  "frase": "como escaneo",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {},
+  "capitulo": [
+   "escaner"
+  ]
+ },
+ {
+  "frase": "xq me sale J para un estudiante?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "porque en un reporte me sale J en un estudiante?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "esta cerrada el aula de 3A?",
+  "acepta": [
+   "cierres_pendientes"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "que aulas no estan cerradas?",
+  "acepta": [
+   "cierres_pendientes"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "algun estudiante se quedo despues de clases?",
+  "acepta": [
+   "salidas_fuera"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "a que hora termina el dia de clases?",
+  "acepta": [
+   "horario"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "puedo crear la cuenta de un personal",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {},
+  "capitulo": [
+   "personal"
+  ]
+ },
+ {
+  "frase": "como creo a otro persona?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {},
+  "capitulo": [
+   "personal"
+  ]
+ },
+ {
+  "frase": "como creo una cuenta de personal?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {},
+  "capitulo": [
+   "personal"
+  ]
+ },
+ {
+  "frase": "como asigno un tutor a un docente?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {},
+  "capitulo": [
+   "asignacion-docente"
+  ]
+ },
+ {
+  "frase": "que dias tengo que corregir?",
+  "acepta": [
+   "cierres_pendientes",
+   "casos_revision",
+   "ayuda"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "cuando se scierra el mes?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {},
+  "capitulo": [
+   "cierre-mensual"
+  ]
+ },
+ {
+  "frase": "cuando debo cerrar el mes?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {},
+  "capitulo": [
+   "cierre-mensual"
+  ]
+ },
+ {
+  "frase": "para que sirve cerrar el mes?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {},
+  "capitulo": [
+   "cierre-mensual"
+  ]
+ },
+ {
+  "frase": "quiénes están fuera del colegio o no marcaron salida;",
+  "acepta": [
+   "salidas_fuera"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "como hago para registrar que un estudiante se queda mas del tiempo establecido?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {},
+  "capitulo": [
+   "movimientos"
+  ]
+ },
+ {
+  "frase": "el estudiante [ESTUDIANTE] en que aula esta?",
+  "acepta": [
+   "estudiante_ficha",
+   "estudiante_situacion"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "el estudiante [ESTUDIANTE] que aula es?",
+  "acepta": [
+   "estudiante_ficha",
+   "estudiante_situacion"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "el estudainte [ESTUDIANTE] esta presente?",
+  "acepta": [
+   "estudiante_dia"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "el estudiante [ESTUDIANTE] del aula 2A, tiene alguna falta en el mes de octubre?",
+  "acepta": [
+   "estudiante_mes"
+  ],
+  "parametros": {
+   "cuando": "mes:10"
+  }
+ }
+]

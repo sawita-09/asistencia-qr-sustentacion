@@ -81,7 +81,7 @@ detectarse en 120 días. «Faltan juntos» no dice por qué (hermanos, vecinos, 
 
 ## Pruebas
 
-- pgTAP 85 (53 casos): patrones conocidos y casos que no deben alertar (justificadas, día
+- pgTAP 85 (53 casos; en la rama `fase-20/ia-integrada` es la 88): patrones conocidos y casos que no deben alertar (justificadas, día
   atípico, 3 faltas que podrían ser azar —solo la corrección por cinco días las frena—, faltas
   repartidas, una sola coincidencia), segunda ejecución sin caducar, quién ve. La 69 (F14) apaga
   los patrones con un umbral mínimo porque sus datos también los tienen.

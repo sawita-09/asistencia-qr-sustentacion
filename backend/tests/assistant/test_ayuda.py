@@ -1,0 +1,437 @@
+"""Preguntas sobre el sistema: el asistente explica cada pantalla con lo que dice la ayuda."""
+
+import importlib.util
+import json
+from pathlib import Path
+
+import pytest
+
+from app.modules.assistant.ayuda import ARCHIVO, buscador, es_pregunta_sobre_el_sistema
+from app.modules.assistant.servicio import Asistente
+from tests.assistant.test_servicio import ConsultasFalsas, ModeloFalso, contexto
+
+SCRIPT = Path(__file__).parents[2] / "scripts" / "exportar_ayuda_asistente.py"
+CAPITULOS_FRONTEND = Path(__file__).parents[3] / "frontend" / "src" / "ayuda" / "capitulos"
+
+
+@pytest.mark.skipif(not CAPITULOS_FRONTEND.is_dir(), reason="sin el frontend al lado")
+def test_lo_que_explica_el_asistente_esta_al_dia_con_la_ayuda() -> None:
+    """Si cambia un capítulo, hay que volver a correr scripts/exportar_ayuda_asistente.py."""
+    spec = importlib.util.spec_from_file_location("exportar", SCRIPT)
+    assert spec is not None and spec.loader is not None
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    assert modulo.exportar() == json.loads(ARCHIVO.read_text(encoding="utf-8"))
+
+
+def test_todos_los_capitulos_del_personal_tienen_para_que_y_pasos() -> None:
+    capitulos = buscador().capitulos
+    assert len(capitulos) >= 35
+    assert all(c.para_que and c.pasos for c in capitulos)
+    assert {c.id for c in capitulos if c.recorrido} >= {"escaner", "inicio", "cierre-dia"}
+
+
+@pytest.mark.parametrize(
+    ("frase", "capitulo"),
+    [
+        ("para que es la relacion diaria?", "relacion-diaria"),
+        ("cual es la relacion diaria de presenciales", "relacion-diaria"),
+        ("para que sirve alertas de asistencia", "alertas"),
+        ("como uso el escaner", "escaner"),
+        ("como registro a un alumno sin carnet", "registro-manual"),
+        ("como cierro el mes", "cierre-mensual"),
+        ("donde veo las estadisticas", "estadisticas"),
+        ("como importo la nomina del siagie", "importar-nominas"),
+        ("como apruebo a un apoderado", "solicitudes-apoderados"),
+        ("como invito a un docente", "personal"),
+        ("como cambio mi contraseña", "acceso"),
+        ("explicame el reporte mensual", "reporte-mensual"),
+    ],
+)
+def test_encuentra_la_pantalla(frase: str, capitulo: str) -> None:
+    encontrado = buscador().buscar(frase)
+    assert encontrado is not None
+    assert encontrado.id == capitulo
+
+
+@pytest.mark.parametrize(
+    "frase", ["para que sirve la relacion diaria", "¿Qué es el cierre del día?", "como uso esto"]
+)
+def test_reconoce_preguntas_sobre_el_sistema(frase: str) -> None:
+    assert es_pregunta_sobre_el_sistema(frase)
+
+
+@pytest.mark.parametrize("frase", ["hay alertas", "cuantos faltaron hoy", "quienes faltaron"])
+def test_no_confunde_preguntas_de_datos(frase: str) -> None:
+    assert not es_pregunta_sobre_el_sistema(frase)
+
+
+async def _responder(frase: str, respuesta: dict[str, str], roles: set[str] | None = None):  # type: ignore[no-untyped-def]
+    consultas = ConsultasFalsas()
+    resultado = await Asistente(ModeloFalso(respuesta)).responder(frase, contexto(roles), consultas)
+    return resultado, consultas
+
+
+async def test_para_que_sirve_explica_aunque_el_modelo_vea_datos() -> None:
+    # Prueba de la responsable (04-12-2026): daba la lista de alertas.
+    r, consultas = await _responder(
+        "para que sirve alertas de asistencia", {"intencion": "alertas"}
+    )
+    assert r.intencion is not None and r.intencion.value == "ayuda"
+    assert r.texto.startswith("«Alertas de asistencia»: ")
+    assert r.lineas and r.lineas[0].startswith("1. ")
+    assert consultas.llamadas == []
+
+
+async def test_si_no_entiende_pero_nombra_una_pantalla_la_explica() -> None:
+    r, _ = await _responder(
+        "cual es la relacion diaria de presenciales", {"intencion": "no_entendida"}
+    )
+    assert r.texto.startswith("«Relación diaria»: ")
+    assert [a.texto for a in r.atajos] == ["Abrir «Relación diaria»", "Leer en la ayuda"]
+
+
+async def test_lo_ajeno_sigue_sin_entenderse() -> None:
+    r, _ = await _responder("cuentame un chiste", {"intencion": "no_entendida"})
+    assert r.tipo == "no_entendida"
+
+
+async def test_con_recorrido_guiado_ofrece_mostrarlo_en_la_pantalla() -> None:
+    r, _ = await _responder("como uso el escaner", {"intencion": "ayuda"})
+    assert ("Mostrarme en la pantalla", "/asistencia/escaner?recorrido=1") in [
+        (a.texto, a.ruta) for a in r.atajos
+    ]
+
+
+async def test_si_el_rol_no_usa_la_pantalla_lo_dice_sin_pasos() -> None:
+    r, _ = await _responder("como uso el escaner", {"intencion": "ayuda"}, roles={"DOCENTE"})
+    assert "Tu rol no la usa." in r.texto
+    assert r.lineas == []
+    assert [a.ruta for a in r.atajos] == ["/ayuda/escaner"]
+
+
+async def test_la_ficha_de_un_estudiante_se_abre_con_un_boton() -> None:
+    # «cual es la ficha de Figueroa?» respondía «No puedo responder eso» (04-12-2026).
+    r, consultas = await _responder(
+        "cual es la ficha de Ana Quispe?", {"intencion": "estudiante_ficha"}
+    )
+    assert r.texto.startswith("Ficha de Quispe Rojas, Ana Lucía")
+    assert [(a.texto, a.ruta) for a in r.atajos] == [
+        ("Abrir la ficha", "/estudiantes/00000000-0000-0000-0000-000000000001")
+    ]
+    assert consultas.llamadas == []
+
+
+async def test_la_ficha_con_varios_parecidos_pide_elegir() -> None:
+    r, _ = await _responder("busca a Garcia", {"intencion": "estudiante_ficha"})
+    assert r.tipo == "elegir_estudiante"
+    assert len(r.candidatos) == 2
+
+
+async def test_como_abro_la_ficha_de_alguien_no_explica_la_pantalla() -> None:
+    r, _ = await _responder("como abro la ficha de Ana Quispe?", {"intencion": "estudiante_ficha"})
+    assert r.atajos[0].texto == "Abrir la ficha"
+
+
+# Prueba de la responsable (04-12-2026, tarde): respondían «Eso se ve en…» o explicaban otra cosa.
+async def test_que_aulas_no_cerraron_el_dia() -> None:
+    r, consultas = await _responder(
+        "que aulas no estan cerradas?", {"intencion": "cierres_pendientes"}
+    )
+    assert r.texto.startswith("Hoy, ")
+    assert "1 aula sin cerrar el día de 2" in r.texto
+    assert r.lineas == ["5.º A"]
+    assert consultas.llamadas[0][0] == "relacion"
+
+
+async def test_esta_cerrada_un_aula() -> None:
+    r, _ = await _responder(
+        "esta cerrada el aula de 4B?", {"intencion": "cierres_pendientes", "aula": "4B"}
+    )
+    assert r.texto.endswith("el día ya está cerrado.")
+
+
+async def test_a_que_hora_termina_el_dia() -> None:
+    r, _ = await _responder("a que hora termina el dia de clases?", {"intencion": "horario"})
+    assert r.texto == "Horario general de hoy:"
+    assert "Entrada: 07:30 (puntual hasta las 07:40)" in r.lineas
+    assert "Salida: 13:00 (se puede marcar hasta las 14:00)" in r.lineas
+
+
+async def test_que_significa_la_j_aunque_el_modelo_vea_datos() -> None:
+    r, consultas = await _responder(
+        "xq me sale J para un estudiante?", {"intencion": "sin_registro"}
+    )
+    assert r.texto.startswith("J es falta justificada")
+    assert any(a.ruta == "/asistencia/justificaciones" for a in r.atajos)
+    assert consultas.llamadas == []
+
+
+async def test_por_que_no_puedo_escanear_explica_el_escaner() -> None:
+    r, _ = await _responder("porque no puedo scanear", {"intencion": "sin_registro"})
+    assert r.texto.startswith("«Escáner QR»")
+
+
+async def test_quienes_estan_fuera_o_sin_salida() -> None:
+    r, consultas = await _responder(
+        "algun estudiante se quedo despues de clases?", {"intencion": "salidas_fuera"}
+    )
+    assert "1 estudiante fuera sin volver y 1 estudiante sin salida registrada" in r.texto
+    assert r.lineas[0].endswith("fuera (volvía a las 11:00)")
+    assert consultas.llamadas[0][0] == "salidas"
+
+
+async def test_casos_en_revision_sin_abiertos() -> None:
+    r, _ = await _responder("hay casos en revision?", {"intencion": "casos_revision"})
+    assert r.texto == "No hay casos en revisión abiertos."
+
+
+@pytest.mark.parametrize(
+    ("frase", "pantalla"),
+    [
+        # Del examen reservado (no se entrenó con él): uno que acierta, para que no se pierda.
+        ("el lector no reconoce el codigo del carnet", "escaner"),
+    ],
+)
+def test_el_modelo_de_pantallas_entiende_problemas_sin_nombrar_la_pantalla(
+    frase: str, pantalla: str
+) -> None:
+    from app.modules.assistant.ayuda import pantalla_probable
+
+    capitulo, _ = pantalla_probable(frase)
+    assert capitulo is not None and capitulo.id == pantalla
+
+
+def _con_aulas() -> object:
+    """El contexto con el aula en cada nombre, como en el sistema («— 4.º B»)."""
+    from dataclasses import replace
+
+    from tests.assistant.test_servicio import JUAN, ROSA
+
+    base = contexto()
+    nombres = dict(base.nombres)
+    nombres[JUAN.id] = f"{JUAN.apellidos}, {JUAN.nombres} — 4.º B"
+    nombres[ROSA.id] = f"{ROSA.apellidos}, {ROSA.nombres} — 5.º A"
+    return replace(base, nombres=nombres)
+
+
+async def test_el_aula_dicha_elige_entre_los_que_se_llaman_igual() -> None:
+    # «el estudiante Alvarado del aula 2A…» respondía por toda el aula (04-12-2026).
+    from tests.assistant.test_servicio import ROSA
+
+    r = await Asistente(ModeloFalso({"intencion": "estudiante_ficha"})).responder(
+        "la ficha de Garcia del aula 5A",
+        _con_aulas(),
+        ConsultasFalsas(),  # type: ignore[arg-type]
+    )
+    assert r.atajos[0].ruta == f"/estudiantes/{ROSA.id}"
+
+
+async def test_en_que_aula_esta_un_estudiante() -> None:
+    r = await Asistente(ModeloFalso({"intencion": "estudiante_ficha"})).responder(
+        "en que aula esta Garcia Torres?",
+        _con_aulas(),
+        ConsultasFalsas(),  # type: ignore[arg-type]
+    )
+    assert r.texto == "García Torres, Juan está en 4.º B."
+
+
+# Preguntas sobre el personal (pedido de la responsable, 04-12-2026).
+async def test_quien_es_el_tutor_de_un_aula() -> None:
+    r, _ = await _responder(
+        "quien es la tutora de 5A", {"intencion": "docentes_aula", "aula": "5A"}
+    )
+    assert r.texto == "5.º A: tutoría de Ramírez Vega, Rosa."
+
+
+async def test_que_aulas_tiene_un_docente() -> None:
+    r, _ = await _responder("que aulas tiene la profe Ramirez", {"intencion": "aulas_docente"})
+    assert r.texto == "Ramírez Vega, Rosa: tutoría de 5.º A; curso en 4.º B."
+
+
+async def test_quienes_son_los_auxiliares_y_quien_no_activo() -> None:
+    r, _ = await _responder("quienes son los auxiliares", {"intencion": "personal"})
+    assert r.texto == "Personal con cuenta activa: 1 auxiliar."
+    assert r.lineas == ["Mendoza Ríos, Jorge (auxiliar)"]
+    r, _ = await _responder("quien no activo su cuenta", {"intencion": "personal"})
+    assert r.texto == "1 persona sin activar su cuenta."
+
+
+async def test_ultimo_ingreso_de_alguien_del_personal() -> None:
+    r, _ = await _responder(
+        "cuando entro por ultima vez la profesora Ramirez", {"intencion": "personal"}
+    )
+    assert r.texto.startswith("Ramírez Vega, Rosa (docente): último ingreso el 30/11/2026")
+
+
+async def test_actividad_del_personal() -> None:
+    r, _ = await _responder(
+        "cuanto registro el auxiliar Mendoza hoy",
+        {"intencion": "actividad_personal", "cuando": "hoy"},
+    )
+    assert r.lineas[0].startswith("Jorge Mendoza Ríos: 120 ingresos con QR")
+
+
+async def test_sin_permiso_no_se_ve_el_personal() -> None:
+    from tests.assistant.test_servicio import ConsultasFalsas as Falsas
+
+    consultas = Falsas()
+    consultas.sin_personal = True
+    r = await Asistente(ModeloFalso({"intencion": "aulas_docente"})).responder(
+        "que aulas tiene la profe Ramirez", contexto({"DOCENTE"}), consultas
+    )
+    assert r.texto.startswith("Eso lo ve el administrador")
+    assert not r.lineas
+
+
+def test_plurales_del_espanol() -> None:
+    from app.modules.assistant.servicio import _cuantas
+
+    assert _cuantas(3, "auxiliar") == "3 auxiliares"
+    assert _cuantas(2, "administrador") == "2 administradores"
+    assert _cuantas(4, "falta justificada") == "4 faltas justificadas"
+    assert _cuantas(1, "docente") == "1 docente"
+
+
+# Las 5 preguntas pedidas por la responsable (04-12-2026, noche).
+async def test_que_dias_falto_un_estudiante() -> None:
+    r, _ = await _responder(
+        "que dias falto Ana Quispe en noviembre",
+        {"intencion": "estudiante_dias", "cuando": "mes:11"},
+    )
+    assert "faltó 1 día" in r.texto
+    assert r.lineas == ["jueves 26 de noviembre"]
+
+
+async def test_cuando_falto_por_ultima_vez() -> None:
+    r, _ = await _responder(
+        "cuando falto por ultima vez Ana Quispe", {"intencion": "estudiante_ultima"}
+    )
+    assert r.texto == "Quispe Rojas, Ana Lucía faltó por última vez el jueves 26 de noviembre."
+
+
+async def test_estudiantes_sin_apoderado() -> None:
+    r, consultas = await _responder(
+        "que alumnos de 5A no tienen apoderado", {"intencion": "sin_apoderado", "aula": "5A"}
+    )
+    assert r.texto == "5.º A: 1 estudiante sin apoderado vinculado."
+    assert r.lineas == ["Mamani Flores, Luis"]
+    assert consultas.llamadas[0][:2] == ("sin_apoderado", "SIN")
+    r, consultas = await _responder(
+        "quienes tienen solicitud pendiente", {"intencion": "sin_apoderado"}
+    )
+    assert consultas.llamadas[0][1] == "PENDIENTE"
+
+
+async def test_quien_cambio_la_asistencia() -> None:
+    r, _ = await _responder(
+        "quien corrigio la asistencia de Ana Quispe", {"intencion": "quien_cambio"}
+    )
+    assert "1 cambio en su asistencia" in r.texto
+    assert r.lineas == [
+        "27/11 09:10: Jorge Mendoza Ríos corrigió la asistencia"
+        " — motivo: Llegó con permiso de la dirección"
+    ]
+
+
+async def test_comparar_este_mes_con_el_anterior() -> None:
+    r, consultas = await _responder(
+        "faltaron mas este mes que el anterior en 5A",
+        {"intencion": "comparar_periodos", "cuando": "este_mes", "aula": "5A"},
+    )
+    assert r.texto.startswith("5.º A: diciembre")
+    assert "igual que noviembre" in r.texto
+    assert r.texto.endswith("Ojo: el periodo actual todavía no termina.")
+    assert [c[1].month for c in consultas.llamadas if c[0] == "estadisticas"] == [12, 11]
+
+
+async def test_comparar_dos_meses_nombrados() -> None:
+    _, consultas = await _responder(
+        "compara octubre con noviembre", {"intencion": "comparar_periodos", "cuando": "mes:10"}
+    )
+    assert sorted(c[1].month for c in consultas.llamadas if c[0] == "estadisticas") == [10, 11]
+    # Dos meses ya terminados: sin aviso.
+    r, _ = await _responder(
+        "compara octubre con noviembre", {"intencion": "comparar_periodos", "cuando": "mes:10"}
+    )
+    assert "Ojo" not in r.texto
+
+
+async def test_que_dias_falto_no_cuenta_los_dias_que_vino() -> None:
+    # En diciembre solo tiene un día puntual: no es una falta.
+    r, _ = await _responder("que dias falto Ana Quispe este mes", {"intencion": "estudiante_dias"})
+    assert "no faltó ningún día" in r.texto
+    assert r.lineas == []
+
+
+# La segunda tanda de la lista (04-12-2026, noche).
+async def test_permanencias_de_hoy() -> None:
+    r, _ = await _responder("quienes tienen permanencia hoy", {"intencion": "permanencias"})
+    assert r.texto == "Hoy hay 2 estudiantes con permanencia."
+    assert r.lineas[0] == (
+        "Quispe Rojas, Ana Lucía — 5.º A: hasta las 15:30 (Ensayo de danza); sigue en el colegio"
+    )
+    r, _ = await _responder("permanencias de 4B", {"intencion": "permanencias", "aula": "4B"})
+    assert r.texto == "Hoy hay 1 estudiante con permanencia."
+
+
+async def test_meses_sin_cerrar() -> None:
+    r, _ = await _responder("que meses faltan cerrar", {"intencion": "meses_abiertos"})
+    assert r.texto == "2 meses sin cerrar:"
+    assert r.lineas == ["Octubre: 5.º A", "Noviembre: 4.º B, 5.º A"]
+    r, _ = await _responder(
+        "esta cerrado octubre en 4B",
+        {"intencion": "meses_abiertos", "cuando": "mes:10", "aula": "4B"},
+    )
+    assert r.texto == "Octubre en 4.º B ya está cerrado."
+
+
+async def test_incidencias_pendientes_de_un_aula() -> None:
+    r, _ = await _responder(
+        "incidencias pendientes de 4B", {"intencion": "incidencias", "aula": "4B"}
+    )
+    assert r.texto == "1 incidencia pendiente de 4.º B."
+    assert r.lineas == ["30/11 — 4.º B, Matemática: pendiente"]
+
+
+async def test_suspendidos_de_un_aula() -> None:
+    r, _ = await _responder("hay suspendidos en 4B", {"intencion": "suspensiones", "aula": "4B"})
+    assert r.texto.startswith("No hay estudiantes suspendidos")
+
+
+async def test_dias_de_clase_y_proximo_feriado() -> None:
+    r, _ = await _responder(
+        "cuantos dias de clase hay este mes", {"intencion": "calendario", "cuando": "este_mes"}
+    )
+    assert "día" in r.texto and "de clase" in r.texto
+    r, _ = await _responder("cuando es el proximo feriado", {"intencion": "calendario"})
+    assert (
+        r.texto == "El próximo día sin clases es el martes 8 de diciembre (Inmaculada Concepción)."
+    )
+
+
+def test_dos_preguntas_en_una_frase() -> None:
+    from app.modules.assistant.servicio import dividir_preguntas
+
+    assert dividir_preguntas("¿cuántos faltaron hoy y quiénes llegaron tarde?") == [
+        "cuántos faltaron hoy",
+        "quiénes llegaron tarde",
+    ]
+    assert dividir_preguntas("faltas y tardanzas de 5A") == ["faltas y tardanzas de 5A"]
+
+
+async def test_dos_preguntas_se_responden_las_dos() -> None:
+    class DosModelos(ModeloFalso):
+        async def interpretar(self, frase, anterior=None, con_estudiante=False):  # type: ignore[no-untyped-def]
+            from app.modules.assistant.intenciones import Interpretacion
+
+            if "tarde" in frase:
+                return Interpretacion(
+                    intencion="tardanzas_quienes", cuando=anterior.cuando if anterior else None
+                )
+            return Interpretacion(intencion="faltas_cuantas", cuando="hoy")
+
+    r = await Asistente(DosModelos()).responder(
+        "cuantos faltaron hoy y quienes llegaron tarde", contexto(), ConsultasFalsas()
+    )
+    assert any(linea.startswith("Además: ") for linea in r.lineas)

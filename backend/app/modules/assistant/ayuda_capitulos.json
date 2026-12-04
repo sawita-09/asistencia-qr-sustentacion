@@ -1,0 +1,1059 @@
+[
+ {
+  "id": "acceso",
+  "titulo": "Ingresar y recuperar la contraseña",
+  "roles": null,
+  "rutas": [
+   "/ingresar",
+   "/recuperar",
+   "/activar",
+   "/restablecer",
+   "/confirmar-correo"
+  ],
+  "familia": true,
+  "para_que": "Es la puerta del sistema: con tu correo y tu contraseña entras a tu propia cuenta. El personal recibe la cuenta por una invitación del administrador (un enlace de un solo uso que llega al correo y vence en 24 horas); las familias crean la suya con «Crear cuenta nueva».",
+  "quien": "Todo el personal (administrador, auxiliar, docente) y las madres, padres y apoderados.",
+  "pasos": [
+   "Abre el sistema y escribe tu correo electrónico y tu contraseña.",
+   "Toca Ingresar. Entras a Inicio (el personal) o a Mi familia (las familias).",
+   "¿Olvidaste la contraseña? Toca «¿Olvidaste tu contraseña?», escribe tu correo y abre el enlace que te llega para crear una nueva. Por seguridad, el sistema no dice si el correo existe o no: si no te llega nada, revisa que sea el correo con el que te invitaron.",
+   "Al terminar, toca Cerrar sesión (en el menú, abajo). En una laptop compartida es obligatorio: la siguiente persona entra con su propia cuenta."
+  ],
+  "preguntas": [
+   "¿Puedo entrar desde el celular?"
+  ],
+  "recorrido": false
+ },
+ {
+  "id": "inicio",
+  "titulo": "Inicio",
+  "roles": null,
+  "rutas": [
+   "/"
+  ],
+  "familia": false,
+  "para_que": "Es el resumen del día y el punto de partida: de un vistazo ves cuánto se registró hoy, qué quedó pendiente y los últimos avisos. Cada rol ve lo suyo: el docente, sus aulas; el auxiliar y el administrador, toda la secundaria. Las cifras, las cajas y los contadores del menú se actualizan solos cada minuto mientras tienes la pantalla abierta: no hace falta recargar para ver una incidencia o una solicitud nueva.",
+  "quien": "Todo el personal. Las cajas con acciones (cerrar, casos, solicitudes) solo salen para el administrador y el auxiliar.",
+  "pasos": [
+   "Arriba, el saludo y la fecha escolar de hoy. Si hoy no hay clases, lo dice.",
+   "Resumen: estudiantes matriculados (o «de tus aulas» si eres docente), docentes y auxiliares registrados, la asistencia de hoy (ingresos registrados frente a los que faltan) y Suspendidos hoy. Toca una caja para abrir su lista.",
+   "Para revisar hoy (solo si hay algo): Casos por revisar y Alertas de asistencia (patrones de faltas o tardanzas que conviene revisar).",
+   "Accesos rápidos: lo que más se usa cada día (Escáner, Registro manual y Movimientos; el docente ve Relación diaria, Incidencias y Estudiantes).",
+   "El calendario del mes marca los días lectivos, feriados y vacaciones; Ver calendario abre la configuración completa.",
+   "Al lado, Últimos avisos (por ejemplo, aulas con cierre pendiente o un mes cerrado) y Últimas justificaciones, con Ver todos y Ver todas."
+  ],
+  "preguntas": [
+   "¿Qué era la cajita que apareció la primera vez?",
+   "¿Dónde empiezo el día?",
+   "¿Cómo está ordenado el menú?"
+  ],
+  "recorrido": true
+ },
+ {
+  "id": "avisos",
+  "titulo": "Avisos (la campana)",
+  "roles": null,
+  "rutas": [
+   "/avisos"
+  ],
+  "familia": false,
+  "para_que": "La campana de la barra superior reúne los avisos internos del sistema para tu cuenta: aulas con cierre pendiente al terminar la ventana de ingreso, solicitudes de apoderados nuevas, meses pendientes de cierre y cierres mensuales hechos. No son los avisos que reciben las familias en el celular (eso se explica en «Avisos en el celular»).",
+  "quien": "Todo el personal; cada cuenta ve solo sus avisos. Los de solicitudes y cierres llegan al administrador y al auxiliar.",
+  "pasos": [
+   "Toca la campana: se despliega la lista de los últimos avisos sin salir de la pantalla. El número rojo indica cuántos no has leído.",
+   "Al abrirla, los avisos que ves quedan leídos solos y el número baja. Mientras la tengas abierta siguen resaltados con la palabra Nuevo, para que sepas cuáles acaban de llegar.",
+   "Toca un aviso para ir a la pantalla donde se resuelve (por ejemplo, la solicitud o el cierre). Leer un aviso no cambia nada en la asistencia.",
+   "Ver todos los avisos abre la pantalla Avisos, con el filtro Solo los no leídos. Al entrar ahí también quedan leídos los que se muestran."
+  ],
+  "preguntas": [
+   "¿Llegan al correo?",
+   "Abrí la campana y el número no llegó a cero."
+  ],
+  "recorrido": false
+ },
+ {
+  "id": "escaner",
+  "titulo": "Escáner QR",
+  "roles": [
+   "ADMIN",
+   "AUXILIAR"
+  ],
+  "rutas": [
+   "/asistencia/escaner"
+  ],
+  "familia": false,
+  "para_que": "Registra el ingreso o la salida de cada estudiante leyendo el QR de su carnet, con la cámara del equipo o con un lector USB. Es la pantalla del día a día en la puerta.",
+  "quien": "Administrador y auxiliar.",
+  "pasos": [
+   "Paso 1, elige el modo: Ingreso o Salida. Hasta que no eliges, no se registra nada. Un escaneo repetido nunca cambia el modo.",
+   "Paso 2, con cámara: toca Encender cámara y acerca el carnet. Si el equipo tiene más de una, Cambiar cámara alterna entre trasera y frontal (se recuerda en ese equipo).",
+   "Con lector USB: solo apunta al carnet; el código entra como si se escribiera y termina con Enter. No hace falta encender la cámara.",
+   "Cada lectura muestra unos segundos el resultado (nombre, ID, aula y clasificación) y pasa a Últimas lecturas, en el recuadro Lecturas (arriba dice cuántas van; Limpiar las quita de la pantalla, no del registro). No pide confirmar, para no frenar la fila.",
+   "Arriba, el Horario general de hoy: apertura, entrada, puntual hasta (entrada más tolerancia), límite del QR y salida. Es el horario general; un aula con horario especial puede diferir."
+  ],
+  "preguntas": [
+   "Se cayó la red, ¿sigo escaneando?",
+   "Sin red, ¿puedo recargar o volver a abrir el sistema?",
+   "Cerré sesión sin red, ¿quedó cerrada?",
+   "Pasó el límite del QR y llega un estudiante",
+   "La cámara no enciende"
+  ],
+  "recorrido": true
+ },
+ {
+  "id": "registro-manual",
+  "titulo": "Registro manual",
+  "roles": [
+   "ADMIN",
+   "AUXILIAR"
+  ],
+  "rutas": [
+   "/asistencia/manual"
+  ],
+  "familia": false,
+  "para_que": "Registra ingresos y salidas sin carnet: cuando el estudiante no lo trajo, el lector falla, llegó después del límite del QR o se carga lo anotado en papel (contingencia).",
+  "quien": "Administrador y auxiliar.",
+  "pasos": [
+   "Elige Qué registras: Ingreso o Salida. Con Fecha puedes cargar un día pasado del mes abierto (solo para lo anotado en papel). En el ingreso de hoy, arriba se ve la franja del día (de la apertura al fin de la salida).",
+   "Filtra por Grado, Aula o Buscar (nombre, ID o documento). Mostrar cambia entre quienes están sin ingreso (o sin salida) y todos.",
+   "Toca el botón de la fila del estudiante. En el ingreso eliges tú la clasificación: Puntual o Tardanza (no viene marcada). Indica la hora anotada si la conoces (solo para registros en papel) y, si quieres, un motivo (opcional).",
+   "Si la ausencia tiene un documento que la justifica, usa Registrar una justificación… desde el mismo diálogo: te lleva a Justificaciones con el estudiante ya elegido."
+  ],
+  "preguntas": [
+   "¿Y si otro puesto ya lo registró?",
+   "¿Puedo registrar una falta?",
+   "¿Puedo registrar un ingreso de hoy fuera de horario?",
+   "¿Y la salida?"
+  ],
+  "recorrido": true
+ },
+ {
+  "id": "movimientos",
+  "titulo": "Movimientos",
+  "roles": [
+   "ADMIN",
+   "AUXILIAR"
+  ],
+  "rutas": [
+   "/asistencia/movimientos"
+  ],
+  "familia": false,
+  "para_que": "Todo lo que pasa entre el ingreso y la salida regular: salidas antes de hora (definitivas o temporales), retornos, reingresos excepcionales y permanencias después del horario. Ningún movimiento cambia la clasificación del ingreso: una tardanza sigue siendo tardanza.",
+  "quien": "Administrador y auxiliar.",
+  "pasos": [
+   "Arriba, busca al estudiante (nombre, ID o documento). Con Fecha puedes cargar lo anotado en papel de un día pasado; entonces la hora real es obligatoria.",
+   "La tarjeta Estado de hoy muestra si está dentro, fuera o sin ingreso, desde qué hora, la línea de tiempo del día y solo los botones que aplican: - Salida anticipada: definitiva, con motivo y quién autoriza. - Salida temporal: con hora prevista de retorno; mientras está fuera no se permite otra salida. - Registrar retorno: cierra la salida temporal (si vuelve tarde, se avisa). - Convertir en definitiva: una salida temporal que ya no vuelve, con motivo. - Reingreso: excepcional, después de una salida definitiva; no crea un segundo ingreso. - Anular el último movimiento: si se registró por error, con motivo.",
+   "Pestaña Fuera ahora (N): quiénes están fuera en este momento, con Registrar retorno o No volverá.",
+   "Pestaña Permanencias: Nueva permanencia (individual o todo el aula) con el responsable de la actividad, quién autoriza y la hora límite. Quien está en una permanencia queda excluido de la salida automática; después se confirma su salida."
+  ],
+  "preguntas": [
+   "¿Quién autoriza?"
+  ],
+  "recorrido": true
+ },
+ {
+  "id": "pendientes-salida",
+  "titulo": "Pendientes de salida",
+  "roles": [
+   "ADMIN",
+   "AUXILIAR"
+  ],
+  "rutas": [
+   "/asistencia/pendientes-salida"
+  ],
+  "familia": false,
+  "para_que": "Muestra quién no terminó el día con una salida registrada, para revisarlo al final de la jornada o en fechas anteriores. Ningún pendiente cambia la asistencia del ingreso.",
+  "quien": "Administrador y auxiliar.",
+  "pasos": [
+   "Elige la Fecha (hoy o una anterior) y el alcance: toda la secundaria, un grado o un aula.",
+   "Revisa la lista; cada fila dice por qué está pendiente.",
+   "Resuélvelo desde la fila: - Registrar salida (con la hora real y un motivo si hace falta; vacía = ahora). - Registrar retorno o No volvió para una salida temporal. - Confirmar salida para una salida automática sin confirmar o una permanencia vencida."
+  ],
+  "preguntas": [
+   "¿Hace falta dejarlo en cero cada día?"
+  ],
+  "recorrido": false
+ },
+ {
+  "id": "cierre-dia",
+  "titulo": "Cierre del día",
+  "roles": [
+   "ADMIN",
+   "AUXILIAR"
+  ],
+  "rutas": [
+   "/asistencia/cierre"
+  ],
+  "familia": false,
+  "para_que": "Al terminar la jornada, cierra las aulas: quien no tiene ingreso queda con falta (F), o con justificada (J) si ya tenía una justificación para ese día. Sin cierre, la relación diaria muestra «sin ingreso registrado» y el mes no se puede cerrar.",
+  "quien": "Administrador y auxiliar. Deshacer un cierre: solo el administrador.",
+  "pasos": [
+   "Elige la Fecha (hoy o un día pasado del mes abierto; nunca un día futuro).",
+   "En la vista previa, las aulas aparecen agrupadas por grado con una casilla cada una. Marca las que vas a cerrar, o usa Todo el grado / Todas las aulas (marcan solo las que se pueden cerrar en ese momento).",
+   "Toca Cerrar N aulas y confirma con Cerrar ahora. Cada aula se cierra por separado y se informa su resultado.",
+   "Si te equivocaste, el administrador puede Deshacer cierre en esa aula, con motivo: solo las F y J que puso el cierre vuelven a pendiente."
+  ],
+  "preguntas": [
+   "Un estudiante llega después del cierre",
+   "¿Se puede automatizar?"
+  ],
+  "recorrido": true
+ },
+ {
+  "id": "cierre-mensual",
+  "titulo": "Cierre mensual",
+  "roles": [
+   "ADMIN",
+   "AUXILIAR"
+  ],
+  "rutas": [
+   "/asistencia/cierre-mensual"
+  ],
+  "familia": false,
+  "para_que": "Al terminar el mes, cierra cada aula: queda guardada una versión del mes tal como quedó (estudiantes, días y resultados) y de ahí sale el reporte mensual oficial. Un mes cerrado ya no admite cambios.",
+  "quien": "Administrador y auxiliar. Reabrir un mes: solo el administrador.",
+  "pasos": [
+   "Elige el Mes y el Alcance (un aula, un grado o toda la secundaria).",
+   "Revisa la vista previa: cada aula muestra si está lista o qué le falta.",
+   "Toca Cerrar N aulas y confirma con Cerrar el mes. El resultado es por aula.",
+   "Si hace falta corregir algo después, el administrador usa Reabrir con motivo; se corrige y se vuelve a cerrar. La versión anterior queda marcada como sustituida, nunca se borra."
+  ],
+  "preguntas": [
+   "Las salidas pendientes, ¿bloquean?",
+   "¿Qué pasa con las justificaciones de un mes cerrado?"
+  ],
+  "recorrido": false
+ },
+ {
+  "id": "corregir-asistencia",
+  "titulo": "Corregir asistencia",
+  "roles": [
+   "ADMIN",
+   "AUXILIAR"
+  ],
+  "rutas": [
+   "/asistencia/correccion"
+  ],
+  "familia": false,
+  "para_que": "Revisa lo registrado de un estudiante en una fecha y lo corrige con motivo: cambia la clasificación de un día, confirma una presencia sin hora o anula un ingreso mal registrado. Todo cambio guarda el valor anterior y el nuevo y queda en la auditoría.",
+  "quien": "Administrador y auxiliar.",
+  "pasos": [
+   "Al entrar ves la lista del día: elige la Fecha y el Aula o grado. Arriba, los botones de Estado filtran la lista; empieza en Por revisar (falta, tardanza, sin ingreso o pendiente), con cuántos hay de cada uno.",
+   "En la fila del estudiante toca Corregir para ver y corregir su día, o Justificar si tiene falta o tardanza (abre el registro de la justificación con esa fecha). Si ya sabes su nombre o ID, escríbelo en Estudiante. También llegas desde la ficha del estudiante y desde Corregir en la relación diaria. Volver a la lista regresa a la lista del día.",
+   "Revisa Registros del día (ingresos, salidas y movimientos), la clasificación vigente y las Justificaciones que cubren la fecha.",
+   "Elige la acción: - Regularizar: fija la clasificación (Puntual, Tardanza, Falta, Justificada o Tardanza justificada) con fundamento. J y U exigen una justificación ya registrada para esa fecha. - Confirmar presencia sin hora: el estudiante estuvo, pero no se sabe a qué hora llegó; queda pendiente de decidir puntual o tardanza (hay que regularizarlo antes del cierre mensual). - Anular el ingreso: si se registró por error, con motivo.",
+   "En Regularizaciones queda el historial de correcciones del día."
+  ],
+  "preguntas": [
+   "¿Se puede corregir un mes cerrado?",
+   "Una falta no reemplaza un ingreso"
+  ],
+  "recorrido": false
+ },
+ {
+  "id": "justificaciones",
+  "titulo": "Justificaciones",
+  "roles": [
+   "ADMIN",
+   "AUXILIAR"
+  ],
+  "rutas": [
+   "/asistencia/justificaciones",
+   "/asistencia/justificaciones/lista"
+  ],
+  "familia": false,
+  "para_que": "Registra las justificaciones ya aprobadas en la institución (el trámite sigue siendo presencial, con su oficio, constancia o certificado). Su efecto es automático: la falta pasa a justificada (J) y la tardanza a tardanza justificada (U), según el alcance; lo puntual no cambia.",
+  "quien": "Administrador y auxiliar.",
+  "pasos": [
+   "Al entrar ves la lista de justificaciones (vigentes primero), con filtros por estado, fechas y Aula. La registrada más recientemente va primero.",
+   "Toca Registrar justificación, elige el Aula y toca al estudiante (o escribe su nombre o ID). También se justifica desde Corregir asistencia (botón Justificar en quien tiene falta o tardanza), desde su ficha y desde el registro manual.",
+   "Indica Desde y Hasta (una o varias fechas), el alcance (falta, tardanza o ambas) y la Referencia (n.º de oficio, constancia o certificado).",
+   "Guarda: las F y T de esas fechas cambian al instante, sea cual sea su origen (cierre diario, manual o regularización).",
+   "Para deshacerla, abre la ficha del estudiante (su nombre en la lista) y toca Anular con motivo: revierte el efecto."
+  ],
+  "preguntas": [
+   "¿Hasta cuándo se puede justificar?",
+   "¿Y las fechas futuras?"
+  ],
+  "recorrido": false
+ },
+ {
+  "id": "suspensiones",
+  "titulo": "Suspensiones",
+  "roles": [
+   "ADMIN",
+   "AUXILIAR"
+  ],
+  "rutas": [
+   "/asistencia/suspensiones",
+   "/asistencia/suspendidos"
+  ],
+  "familia": false,
+  "para_que": "Registra una suspensión autorizada por la institución: mientras rige, el escáner y el registro manual bloquean el ingreso de ese estudiante con el mensaje «Estudiante con suspensión activa» y el intento queda registrado. Es distinta de un día sin clases.",
+  "quien": "Administrador y auxiliar. Levantar una suspensión o autorizar una excepción: solo el administrador.",
+  "pasos": [
+   "Al entrar ves a quiénes rige una suspensión en la fecha elegida (hoy, de inicio), con filtro por Aula. Es la misma lista de la caja Suspendidos hoy de Inicio.",
+   "Toca Registrar suspensión, elige el Aula y toca al estudiante (o escribe su nombre o ID); también se registra desde su ficha. Indica Desde, Hasta, el Motivo y la Referencia (n.º de resolución o acta).",
+   "Durante la suspensión, en los días exigibles sin ingreso: J si hay justificación válida; si no, F al cierre. La justificación no levanta la suspensión.",
+   "Si termina antes, el administrador la levanta; si un día concreto debe asistir, autoriza una excepción. Las dos cosas se hacen en la ficha (su nombre en la lista)."
+  ],
+  "preguntas": [
+   "Ya había asistencia en esas fechas"
+  ],
+  "recorrido": false
+ },
+ {
+  "id": "casos-revision",
+  "titulo": "Casos en revisión",
+  "roles": [
+   "ADMIN",
+   "AUXILIAR"
+  ],
+  "rutas": [
+   "/asistencia/casos"
+  ],
+  "familia": false,
+  "para_que": "Es la bandeja de situaciones que el sistema no corrige solo para no inventar asistencia. Cada caso explica qué pasó; una persona lo revisa, corrige lo que haga falta y lo cierra con una decisión que queda en la auditoría.",
+  "quien": "Administrador y auxiliar. El número junto al menú y la caja Casos por revisar de Inicio muestran cuántos hay abiertos.",
+  "pasos": [
+   "Filtra por Estado (Abiertos, Resueltos, Descartados) y por Tipo.",
+   "Abre un caso y lee la explicación. Si hace falta, corrige primero la asistencia (por ejemplo, en Corregir asistencia o en Movimientos).",
+   "Toca Cerrar caso, elige si queda resuelto o descartado y escribe el motivo.",
+   "Los casos de un estudiante también se ven y se cierran desde su ficha."
+  ],
+  "preguntas": [
+   "¿Cerrar el caso cambia la asistencia?"
+  ],
+  "recorrido": false
+ },
+ {
+  "id": "asistente",
+  "titulo": "Asistente",
+  "roles": [
+   "ADMIN",
+   "AUXILIAR",
+   "DOCENTE"
+  ],
+  "rutas": [
+   "/asistente",
+   "/reportes/asistente-ia"
+  ],
+  "familia": false,
+  "para_que": "Para preguntar por la asistencia como lo escribirías, sin saber qué pantalla abrir ni qué filtros poner: «¿cuántos faltaron hoy?», «q alumnos faltaron en el 4B ayer», «¿Ana Quispe vino hoy?», «¿quién es el que más falta?». Responde con los datos del sistema y con botones que te llevan a la pantalla donde se actúa (por ejemplo, Justificar o corregir ese día). Entiende preguntas sin tildes, sin signos o con faltas de ortografía, y el aula escrita como «5a», «5to A» o «quinto A».",
+  "quien": "Lo usan el administrador, el auxiliar y el docente. Cada uno ve lo mismo que en las demás pantallas: el tutor, sus aulas de tutoría; el docente de curso, solo la asistencia de hoy de sus aulas. Si preguntas algo que tu rol no permite, el asistente te lo dice.",
+  "pasos": [
+   "Toca el botón redondo de abajo a la derecha: se abre una ventanita, sin salir de la pantalla en la que estás. Con Ampliar lo ves a pantalla completa.",
+   "Escribe tu pregunta en Tu pregunta y toca Preguntar, o toca una de Tus preguntas frecuentes (las que más usas aparecen primero).",
+   "Si la pregunta es sobre un estudiante, escribe su nombre. Si hay varios con ese nombre, toca el que buscas. Desde la ficha de un estudiante, Preguntar al asistente abre la ventanita ya con ese estudiante elegido.",
+   "Lee la respuesta: siempre dice qué día o periodo y qué aula usó. Toca un botón para ir a la pantalla, que se abre con el día, el aula y el estado ya filtrados.",
+   "Si quieres, marca si te sirvió: ayuda a mejorar las preguntas frecuentes."
+  ],
+  "preguntas": [],
+  "recorrido": false
+ },
+ {
+  "id": "alertas",
+  "titulo": "Alertas de asistencia",
+  "roles": [
+   "ADMIN",
+   "AUXILIAR",
+   "DOCENTE"
+  ],
+  "rutas": [
+   "/asistencia/alertas",
+   "/asistencia/alertas/:id"
+  ],
+  "familia": false,
+  "para_que": "El sistema compara cada noche la asistencia reciente de cada estudiante con lo habitual en él y con lo habitual en su aula, abre una alerta cuando algo se sale de lo normal y también cuando encuentra un patrón que se repite (un día de la semana, faltar juntos). Es un aviso para que una persona revise: no cambia la asistencia, no es una sanción y la familia no lo ve. Cada alerta explica con cifras por qué apareció.",
+  "quien": "Administrador y auxiliar ven todas y pueden marcarlas revisadas o descartarlas. El tutor ve solo las de sus aulas de tutoría. El número junto al menú y la caja Alertas de asistencia de Inicio muestran cuántas hay abiertas. Solo el administrador puede desactivar las alertas (con motivo).",
+  "pasos": [
+   "Filtra por Estado (Abiertas por defecto), Tipo, Nivel y Aula. Las de nivel Alta van primero.",
+   "Lee la explicación y abre Ver detalle para ver la tabla de cifras: lo reciente, lo habitual en el estudiante y lo habitual en su aula.",
+   "Revisa la situación (ficha del estudiante, justificaciones, familia). Luego toca Marcar revisada (puedes dejar una nota) o Descartar (con motivo). Las dos quedan en la auditoría.",
+   "Las alertas de un estudiante también se ven y se cierran desde su ficha.",
+   "Si necesitas evaluar de nuevo (por ejemplo, después de cargar contingencia), toca Recalcular ahora."
+  ],
+  "preguntas": [
+   "¿Por qué no aparece un estudiante que falta seguido?",
+   "¿Y si después se registra una justificación?",
+   "¿Qué días cuentan?",
+   "¿Se vuelve a abrir una alerta ya revisada?"
+  ],
+  "recorrido": false
+ },
+ {
+  "id": "riesgo",
+  "titulo": "Riesgo estimado de inasistencia",
+  "roles": [
+   "ADMIN",
+   "AUXILIAR",
+   "DOCENTE"
+  ],
+  "rutas": [
+   "/asistencia/riesgo"
+  ],
+  "familia": false,
+  "para_que": "Cada noche el sistema estima, para cada estudiante con al menos 40 días evaluables, la probabilidad de que acumule 3 o más faltas sin justificar en sus próximos 20 días, a partir de su asistencia reciente y de la de su aula. La lista ordena a los estudiantes por esa probabilidad para decidir a quién mirar primero. Es una estimación: no es un diagnóstico ni una sanción, no cambia la asistencia y la familia no la ve. Siempre decide una persona. > Modelo entrenado con datos simulados. Esta versión muestra el método con una población > inventada; con los datos reales de la institución se puede volver a entrenar y mejorar.",
+  "quien": "Administrador y auxiliar ven a todos; el tutor, solo a los estudiantes de sus aulas de tutoría. El docente de curso y la familia no la ven.",
+  "pasos": [
+   "Abre Riesgo estimado en el menú. La lista muestra el riesgo alto, medio o bajo y la probabilidad en porcentaje, de mayor a menor. Por defecto trae solo alto y medio; la casilla Mostrar también el riesgo bajo trae a todos los evaluados, y Aula filtra una sección.",
+   "Lee los tres factores que más pesan en cada caso: por ejemplo, «6 faltas sin justificar en sus últimos 40 días (sube el riesgo)». Cuando el resto del aula también faltó mucho, el peso de las faltas propias baja: lo que le pasa a toda el aula no distingue a nadie.",
+   "Abre la ficha del estudiante (su nombre es un enlace): ahí está el mismo riesgo con sus factores, junto a sus alertas y su calendario, para revisar antes de decidir algo.",
+   "Despliega Cómo se calcula y qué tan bien acierta para ver el método (una regresión logística con ocho características), los umbrales y las cifras de la evaluación comparadas con la regla simple «faltó 2 o más en las últimas 4 semanas»."
+  ],
+  "preguntas": [
+   "¿Por qué un estudiante que faltó mucho sale en riesgo bajo?",
+   "¿Por qué no aparece un estudiante?",
+   "¿Se puede confiar?"
+  ],
+  "recorrido": false
+ },
+ {
+  "id": "relacion-diaria",
+  "titulo": "Relación diaria",
+  "roles": [
+   "ADMIN",
+   "AUXILIAR",
+   "DOCENTE"
+  ],
+  "rutas": [
+   "/asistencia/relacion"
+  ],
+  "familia": false,
+  "para_que": "La lista de un día con el estado de cada estudiante: ingreso, salida y clasificación. Es lo que se imprime o se envía al final de la jornada y lo que el docente consulta de sus aulas.",
+  "quien": "Administrador, auxiliar y docente (el docente, solo sus aulas y solo el día de hoy).",
+  "pasos": [
+   "Elige la Fecha y Aula o grado (o toda la secundaria).",
+   "Con los botones de Estado ves solo a quienes tienen falta, tardanza, sin ingreso… sin descargar nada; cada botón dice cuántos hay. Todos vuelve a la lista completa. El Excel siempre trae a todos los del aula o grado elegido.",
+   "Revisa las columnas: Apellidos y nombres, Documento, Aula, Ingreso, Salida y Estado.",
+   "Descargar Excel: un archivo con una hoja por clasificación, en este orden: Puntual, Falta (primero las F y al final las J), Tardanza (primero las T y al final las U) y Sin ingreso registrado; dentro de cada hoja, por grado, sección y apellidos. Lleva fecha y hora de generación.",
+   "Corregir en una fila abre Corregir asistencia con ese estudiante y esa fecha (administrador y auxiliar)."
+  ],
+  "preguntas": [
+   "¿Por qué el docente no ve días anteriores?"
+  ],
+  "recorrido": false
+ },
+ {
+  "id": "reporte-mensual",
+  "titulo": "Reporte mensual",
+  "roles": [
+   "ADMIN",
+   "AUXILIAR"
+  ],
+  "rutas": [
+   "/reportes/mensual"
+  ],
+  "familia": false,
+  "para_que": "Es el Excel oficial del mes por aula, con la plantilla de los auxiliares: un símbolo por día y estudiante (. puntual, F falta, T tardanza, J falta justificada, U tardanza justificada) y la leyenda de días no lectivos, traslados, retiros y fallecidos. Sin columnas de totales: los conteos están en Estadísticas.",
+  "quien": "Administrador y auxiliar.",
+  "pasos": [
+   "Elige el Mes y el Alcance (Aula, Grado o toda la secundaria).",
+   "Revisa la vista en pantalla y la Leyenda.",
+   "Descarga el Excel. Con el mes abierto sale marcado PRELIMINAR en el encabezado y en el nombre del archivo; con el mes cerrado, el definitivo sale de la versión del cierre e incluye su número."
+  ],
+  "preguntas": [
+   "¿Las salidas cambian el símbolo?",
+   "¿Puedo editar el Excel?"
+  ],
+  "recorrido": false
+ },
+ {
+  "id": "estadisticas",
+  "titulo": "Estadísticas",
+  "roles": [
+   "ADMIN",
+   "AUXILIAR",
+   "DOCENTE"
+  ],
+  "rutas": [
+   "/reportes/estadisticas"
+  ],
+  "familia": false,
+  "para_que": "Muestra la asistencia de un periodo por estudiante, aula, grado o toda la secundaria, con conteos y porcentajes, para detectar a quién hay que atender y comparar aulas.",
+  "quien": "Administrador, auxiliar y docente (el docente, sus aulas y tutorías).",
+  "pasos": [
+   "En Filtros, elige Desde, Hasta y el Aula (o un grado, o toda la secundaria).",
+   "Resumen del periodo: puntuales, tardanzas, faltas, pendientes y el porcentaje de asistencia; Distribución de registros lo muestra en gráfico.",
+   "Resumen comparativo por grado o por aula: toca una fila para bajar un nivel (la Ruta de arriba permite volver).",
+   "Estudiantes destacados: Sin faltas y Con más faltas en el periodo.",
+   "Detalle por estudiante y Ver estudiantes abren la lista y cada ficha, con el mismo periodo."
+  ],
+  "preguntas": [
+   "¿Por qué la tardanza cuenta como asistencia?"
+  ],
+  "recorrido": false
+ },
+ {
+  "id": "actividad",
+  "titulo": "Actividad del personal",
+  "roles": [
+   "ADMIN",
+   "AUXILIAR"
+  ],
+  "rutas": [
+   "/reportes/actividad"
+  ],
+  "familia": false,
+  "para_que": "Resume cuánto registró cada persona en un periodo: ingresos, salidas, correcciones y cierres confirmados. Es informativo, para saber quién registró qué; no mide ni califica el trabajo.",
+  "quien": "Administrador (todas las personas) y auxiliar (solo lo propio; también desde «Mi ficha»).",
+  "pasos": [
+   "Elige Desde y Hasta.",
+   "Revisa la tabla por Persona. Los procesos automáticos (cierre y salida automáticos) aparecen en su propia fila.",
+   "Para el detalle de una persona, abre su ficha desde Personal.",
+   "Para ver cada cambio con quién lo hizo, cuándo y con qué motivo, toca Ver auditoría."
+  ],
+  "preguntas": [
+   "¿Sirve para evaluar al personal?"
+  ],
+  "recorrido": false
+ },
+ {
+  "id": "auditoria",
+  "titulo": "Auditoría",
+  "roles": [
+   "ADMIN",
+   "AUXILIAR"
+  ],
+  "rutas": [
+   "/reportes/auditoria"
+  ],
+  "familia": false,
+  "para_que": "Es el registro de cada cambio del sistema: quién lo hizo, sobre qué, cuándo, con qué motivo y qué valores cambiaron. Está escrito en lenguaje claro (una frase por acción) y no se puede editar ni borrar: es la evidencia de lo ocurrido.",
+  "quien": "Administrador (todo) y auxiliar (solo lo que hizo él, también desde «Mi ficha»). Se abre desde Reportes → Actividad → Ver auditoría o desde «Mi ficha».",
+  "pasos": [
+   "En Filtros, elige el Tema (asistencia, estudiantes, personal, organización, familia…), la Persona, Desde y Hasta. Hay un filtro para ver solo los procesos automáticos.",
+   "Cada fila dice la acción y sobre qué (el estudiante, el aula, la cuenta). Despliega la fila para ver la lista de cambios (valor anterior → nuevo) y, plegados, los datos técnicos.",
+   "Usa Anterior y Siguiente para recorrer las páginas."
+  ],
+  "preguntas": [
+   "¿Se puede corregir un registro equivocado?"
+  ],
+  "recorrido": false
+ },
+ {
+  "id": "estudiantes",
+  "titulo": "Estudiantes",
+  "roles": [
+   "ADMIN",
+   "AUXILIAR",
+   "DOCENTE"
+  ],
+  "rutas": [
+   "/estudiantes"
+  ],
+  "familia": false,
+  "para_que": "Es el padrón de la secundaria: busca a cualquier estudiante, revisa su aula a una fecha y abre su ficha, desde donde nacen todas las acciones sobre él. También es la puerta a Importar nómina y a Estudiantes sin aula.",
+  "quien": "Administrador, auxiliar y docente (el docente ve solo sus aulas; la búsqueda por documento es solo para administrador y auxiliar).",
+  "pasos": [
+   "Elige el Año escolar y, si quieres, el Grado y la Sección / aula. Aula a la fecha muestra la asignación vigente en ese día.",
+   "Buscar por apellidos, nombres, ID de estudiante o documento. Los homónimos aparecen como personas distintas: fíjate en el ID.",
+   "Toca Ver ficha (o la fila) para abrir al estudiante.",
+   "Registrar estudiante: alta individual (apellidos, nombres, documento, fecha de nacimiento, aula y fecha efectiva de incorporación), con los mismos controles que la importación.",
+   "Importar nómina: carga toda un aula desde el PDF de SIAGIE. Pendientes de aula avisa cuántos están sin aula.",
+   "Apoderado: para saber a qué familias les falta registrarse, elige la Sección / aula y mira los botones Con apoderado, Sin apoderado y Con solicitud pendiente: cada uno trae su número. Toca uno para ver solo a esos estudiantes; Todos quita el filtro. Lo ven el administrador, el auxiliar y la tutora o el tutor en su aula de tutoría."
+  ],
+  "preguntas": [
+   "Un estudiante no aparece",
+   "¿Por qué los botones de Apoderado no tienen número?"
+  ],
+  "recorrido": true
+ },
+ {
+  "id": "ficha-estudiante",
+  "titulo": "Ficha del estudiante",
+  "roles": [
+   "ADMIN",
+   "AUXILIAR",
+   "DOCENTE"
+  ],
+  "rutas": [
+   "/estudiantes/:id"
+  ],
+  "familia": false,
+  "para_que": "Reúne todo lo de un estudiante en un solo lugar: datos y documentos, aula vigente e historial de aulas, carnet, apoderados vinculados, asistencia del periodo con su calendario día por día, suspensiones, justificaciones y casos en revisión. Las acciones nacen aquí.",
+  "quien": "Administrador, auxiliar y docente (el docente, solo sus aulas y sin acciones). El calendario de asistencia lo ven el administrador, el auxiliar y el tutor del aula; el docente de curso no.",
+  "pasos": [
+   "Arriba, el nombre, el ID y el estado de suspensión si tiene una vigente.",
+   "Datos personales y Documentos: Corregir datos (nombres, fecha de nacimiento, con motivo) y Agregar documento (por ejemplo, el DNI cuando llega; el código anterior queda en el historial).",
+   "Aulas asignadas: Cambiar de aula (desde una fecha; la anterior termina el día antes), Traslado o retiro (con fecha efectiva y causa) o Incorporar si no tiene aula. Durante el año solo se cambia de sección dentro del mismo grado (de 5.º A a 5.º B). Si el grado se registró por error, el administrador marca «Corregir un grado registrado por error» y explica el error en el motivo.",
+   "Asistencia del periodo, con Corregir asistencia para un día concreto.",
+   "Calendario de asistencia: el mes con la letra de cada día (P puntual, T tardanza, F falta, J justificada). Toca un día para ver la hora de llegada, la salida y los movimientos; cambia de mes con las flechas. Sin abrir el reporte mensual.",
+   "Apoderados: los vínculos aprobados, con WhatsApp (abre un mensaje con texto inicial editable) y Revocar; los pendientes se revisan desde Solicitudes.",
+   "Suspensiones, Justificaciones, Casos y Alertas de asistencia del estudiante, con sus acciones (registrar, anular, levantar o autorizar una excepción, cerrar caso, marcar una alerta revisada o descartarla)."
+  ],
+  "preguntas": [
+   "¿Dónde repongo el carnet?",
+   "¿El calendario es el registro oficial?",
+   "¿Puedo ver un año ya cerrado?",
+   "¿Puedo borrar un estudiante?"
+  ],
+  "recorrido": true
+ },
+ {
+  "id": "estudiantes-sin-aula",
+  "titulo": "Estudiantes sin aula",
+  "roles": [
+   "ADMIN",
+   "AUXILIAR"
+  ],
+  "rutas": [
+   "/estudiantes/sin-aula"
+  ],
+  "familia": false,
+  "para_que": "Lista a quienes no tienen aula vigente en una fecha del año elegido: los del año anterior todavía no asignados, los recién registrados sin aula y los que terminaron una asignación (traslado, retiro, fin de año). Sin aula no se exige asistencia.",
+  "quien": "Administrador y auxiliar.",
+  "pasos": [
+   "Elige el Año escolar y Sin aula al (la fecha). Puedes filtrar por el Grado de su última aula, por Situación o con Buscar.",
+   "Revisa Última aula y Situación de cada fila.",
+   "Toca Incorporar para asignarle un aula desde una fecha. Si la fecha es anterior a días ya cerrados, se abre un caso en revisión (no se inventan presencias ni faltas)."
+  ],
+  "preguntas": [
+   "Al preparar el año nuevo, ¿los estudiantes suben de grado solos?"
+  ],
+  "recorrido": false
+ },
+ {
+  "id": "importar-nominas",
+  "titulo": "Importar nóminas",
+  "roles": [
+   "ADMIN",
+   "AUXILIAR"
+  ],
+  "rutas": [
+   "/estudiantes/importar",
+   "/estudiantes/importar/lotes"
+  ],
+  "familia": false,
+  "para_que": "Carga un aula completa desde la Nómina de Matrícula en PDF descargada de SIAGIE. El sistema lee cada fila, valida la institución, el grado y la sección contra el aula elegida y compara el conteo con el Resumen de la nómina. Nunca quita estudiantes existentes.",
+  "quien": "Administrador y auxiliar. Compensar un lote equivocado: solo el administrador.",
+  "pasos": [
+   "Elige el Aula y el Archivo PDF (solo el PDF original de SIAGIE: no escaneado, sin contraseña, máximo 5 MiB y 20 páginas). Toca Leer nómina.",
+   "Revisa la Vista previa: cada fila sale como válida, duplicada, en conflicto o rechazada, con su Fecha efectiva (se propone el inicio del periodo; puedes cambiarla por fila o Aplicar a todas las válidas).",
+   "Marca «Revisé las filas elegidas y su fecha efectiva» y toca Importar. Se aplican todas las filas válidas o ninguna; el Resultado se muestra por fila.",
+   "Lotes importados guarda cada importación: quién, cuándo, aula y filas. Si una nómina se importó por error (por ejemplo, en otra aula), el administrador abre Revisar y usa Compensar lote con motivo, viendo antes las dependencias."
+  ],
+  "preguntas": [
+   "¿Se guarda el PDF?",
+   "¿Se puede importar una nómina adicional con un solo estudiante?"
+  ],
+  "recorrido": true
+ },
+ {
+  "id": "carnets",
+  "titulo": "Carnets QR",
+  "roles": [
+   "ADMIN",
+   "AUXILIAR",
+   "DOCENTE"
+  ],
+  "rutas": [
+   "/carnets"
+  ],
+  "familia": false,
+  "para_que": "Genera los carnets con QR para marcar el ingreso y la salida, y produce el PDF para imprimir (tarjetas horizontales de 86 × 54 mm, diez por hoja A4). Cada carnet lleva nombre, ID de estudiante, QR, logo y fecha de emisión; no lleva grado, DNI ni foto, y sirve de un año a otro.",
+  "quien": "Administrador, auxiliar y docente (el docente solo consulta).",
+  "pasos": [
+   "Elige el Aula. La lista muestra cada estudiante y si tiene carnet vigente.",
+   "Marca a quienes necesitan carnet: Seleccionar los que no tienen carnet o Seleccionar toda el aula los marcan de una vez; Quitar selección limpia.",
+   "Si nadie de la selección tiene carnet, toca Emitir carnets. Si alguno ya tiene, toca Reponer (o Reponer y emitir, si hay de los dos): pide un motivo, reemplaza los carnets anteriores y emite el primero a quien no tenía. Así se rehace toda un aula en un solo paso.",
+   "Se descarga el PDF. Guárdalo e imprímelo; el servidor no lo conserva.",
+   "Para un carnet perdido o dañado, marca solo a ese estudiante y toca Reponer: el QR anterior deja de funcionar al instante."
+  ],
+  "preguntas": [
+   "Un escaneo repetido, ¿anula el carnet?",
+   "¿Se puede leer el QR sin entrar al sistema?"
+  ],
+  "recorrido": false
+ },
+ {
+  "id": "solicitudes-apoderados",
+  "titulo": "Solicitudes de apoderados",
+  "roles": [
+   "ADMIN",
+   "AUXILIAR",
+   "DOCENTE"
+  ],
+  "rutas": [
+   "/apoderados/solicitudes",
+   "/apoderados/solicitudes/:id"
+  ],
+  "familia": false,
+  "para_que": "Las madres, padres y apoderados piden desde su cuenta ver la asistencia de un estudiante. Saber el ID no da acceso: alguien del colegio debe comprobar que es el apoderado real y aprobar o rechazar cada solicitud. Orientación: responder en cinco días hábiles.",
+  "quien": "Administrador y auxiliar, de todas las aulas. La tutora o el tutor, solo las de los estudiantes de su aula de tutoría: ella conoce a las familias y puede confirmar mejor quién es quién. Cada solicitud nueva avisa en la campana (a la tutora, solo las de su aula). Nadie aprueba su propia solicitud.",
+  "pasos": [
+   "Las cajas de arriba cuentan las solicitudes por estado; filtra por Estado, Aula o Buscar (apoderado, estudiante o ID).",
+   "Abre una solicitud: verás al Solicitante (nombre, documento, celular, correo, parentesco), al Estudiante y su aula actual, Antecedentes y otras solicitudes y los Otros apoderados del estudiante.",
+   "Si no reconoces al solicitante, llama a su celular registrado o pide que se acerque al colegio. Si aparece Posible duplicado, otra cuenta con el mismo documento ya pidió a ese estudiante (suele ser la misma persona con dos correos): abre Ver la otra solicitud, aprueba la de la cuenta que confirmó su correo y rechaza la otra.",
+   "Aprobar: indica ¿Cómo confirmaste que es el apoderado?. Si quien pide no es la madre, el padre ni el tutor legal (abuela o abuelo, tía o tío, hermana o hermano mayor, otro), pídele antes la autorización escrita de uno de ellos, guárdala en el colegio y marca la casilla Tengo la autorización escrita…: sin ella no se puede aprobar. Rechazar: con un motivo interno (el solicitante solo ve que fue rechazada).",
+   "Un vínculo aprobado se puede Revocar después (aquí o en la ficha del estudiante).",
+   "Corregir datos del apoderado: si el apoderado pide corregir sus nombres, apellidos o su documento, compruébalo con su documento y corrígelo aquí con un Motivo (queda en la auditoría con el dato anterior). El celular y el correo los cambia él desde Mis datos. No puedes corregir los tuyos; los de alguien del personal los corrige el administrador."
+  ],
+  "preguntas": [
+   "¿Por qué a un tío o a una abuela se le pide una autorización?",
+   "¿Un estudiante puede tener varios apoderados?"
+  ],
+  "recorrido": true
+ },
+ {
+  "id": "incidencias",
+  "titulo": "Incidencias",
+  "roles": [
+   "ADMIN",
+   "AUXILIAR",
+   "DOCENTE"
+  ],
+  "rutas": [
+   "/incidencias",
+   "/incidencias/:id"
+  ],
+  "familia": false,
+  "para_que": "Un docente comunica a los auxiliares una situación de uno o varios estudiantes de su aula (curso, fecha y hora, observación). Un auxiliar la asume y la resuelve. Una incidencia nunca cambia la asistencia ni se envía a las familias.",
+  "quien": "Docente (reporta, edita y cancela), auxiliar (asume y resuelve) y administrador (reasigna). El auxiliar no crea incidencias.",
+  "pasos": [
+   "Docente: toca Reportar incidencia, elige el aula y los estudiantes, el curso, la fecha y hora, la observación y los destinatarios (uno, varios o todos los auxiliares activos). Si ya hay un caso abierto del mismo estudiante y fecha, se advierte, sin impedirlo.",
+   "Auxiliar: en la lista (botones de Estado, Ver: para mí o todas, y Buscar incidencia por estudiante o descripción), toca Asumir: pasas a ser el único responsable. La lista y el contador del menú se actualizan solos cada minuto: una incidencia nueva aparece sin recargar.",
+   "En el detalle, Añadir información (cualquiera de los implicados), Resolver con el resultado (solo el responsable), Reasignar con motivo (administrador o responsable).",
+   "Docente: mientras está pendiente puede Editar o Cancelar incidencia con motivo; en atención solo añade información. El Historial guarda todo."
+  ],
+  "preguntas": [
+   "¿La familia se entera?"
+  ],
+  "recorrido": false
+ },
+ {
+  "id": "personal",
+  "titulo": "Personal",
+  "roles": [
+   "ADMIN"
+  ],
+  "rutas": [
+   "/personal"
+  ],
+  "familia": false,
+  "para_que": "Las cuentas del personal que usa el sistema, con sus roles: administrador (gobierna cuentas y configuración), auxiliar (registra la asistencia) y docente (consulta sus aulas e informa incidencias). Una cuenta puede tener varios roles. Cada cambio queda en la auditoría.",
+  "quien": "Administrador.",
+  "pasos": [
+   "Invitar personal: nombres, apellidos, correo y roles. Llega al correo un enlace de activación válido por 24 horas; mientras no se active, la fila dice Invitación pendiente.",
+   "Si no llegó o venció, Reenviar; si el correo estaba mal o era otra persona, Cancelar invitación y volver a invitar con el correo correcto. (No se edita el correo de una invitación.) Usa de preferencia un correo de Gmail: a Hotmail y Outlook el mensaje puede no llegar.",
+   "Filtra por rol con las cajas de arriba o Buscar por nombre, apellido o correo. Último ingreso indica cuándo entró por última vez.",
+   "Toca la fila para abrir la ficha (datos, roles, aulas, actividad y auditoría). Desde ahí se cambian roles, Desactivar o Activar."
+  ],
+  "preguntas": [
+   "¿Puedo quitarme el rol de administrador?"
+  ],
+  "recorrido": false
+ },
+ {
+  "id": "ficha-personal",
+  "titulo": "Ficha del personal",
+  "roles": [
+   "ADMIN",
+   "AUXILIAR"
+  ],
+  "rutas": [
+   "/personal/:id"
+  ],
+  "familia": false,
+  "para_que": "Muestra a una persona del personal: datos y roles, sus aulas (si es docente), su resumen de actividad y lo que hizo según la auditoría. Para el auxiliar es Mi ficha (en el menú, abajo): ve solo la suya.",
+  "quien": "Administrador (todas) y auxiliar (la suya). El docente no tiene ficha.",
+  "pasos": [
+   "Abre la ficha desde Personal (administrador) o con Mi ficha (auxiliar).",
+   "Secciones de la ficha: datos, roles y estado; aulas asignadas; actividad (Desde, Hasta); auditoría.",
+   "Corregir nombres: nombres y apellidos (el auxiliar puede corregir los suyos). Los roles y Desactivar / Activar son solo del administrador.",
+   "Si es docente: Nueva asignación (una o varias aulas a la vez, con el mismo tipo y fechas) y Terminar antes una asignación vigente."
+  ],
+  "preguntas": [
+   "¿El administrador puede cambiar sus propios roles?"
+  ],
+  "recorrido": false
+ },
+ {
+  "id": "asignacion-docente",
+  "titulo": "Asignación docente",
+  "roles": [
+   "ADMIN"
+  ],
+  "rutas": [
+   "/organizacion/docentes"
+  ],
+  "familia": false,
+  "para_que": "Define qué aulas atiende cada docente (como curso) y de cuáles es tutor o tutora. Con la asignación, el docente ve en el sistema solo sus aulas: relación diaria, estudiantes, estadísticas e incidencias. La tutoría no es un cargo administrativo: solo amplía lo que ve.",
+  "quien": "Administrador.",
+  "pasos": [
+   "Filtra por Aula para ver quién la atiende.",
+   "Nueva asignación: elige al Docente, el Tipo (curso o tutoría), las aulas (una o varias a la vez; se crean todas o ninguna) y la Vigencia (por defecto, todo el año).",
+   "Terminar antes: cierra una asignación vigente desde una fecha (por ejemplo, un cambio de docente a mitad de año).",
+   "Lo mismo se puede hacer desde la ficha del docente."
+  ],
+  "preguntas": [
+   "El docente no ve su aula"
+  ],
+  "recorrido": false
+ },
+ {
+  "id": "configuracion",
+  "titulo": "Configuración",
+  "roles": [
+   "ADMIN",
+   "AUXILIAR"
+  ],
+  "rutas": [
+   "/configuracion"
+  ],
+  "familia": false,
+  "para_que": "Reúne la organización del colegio en un solo lugar, con su propio submenú: Institución, Años y aulas, Calendario escolar, Horarios, Bloqueos y habilitaciones y Tareas automáticas. Cada sección tiene su capítulo; este explica el conjunto y el orden para instalar el sistema.",
+  "quien": "Administrador y auxiliar. Institución y Años y aulas: solo el administrador. El cuadro Quién modifica qué lo recuerda en pantalla.",
+  "pasos": [
+   "Institución: nombre, código modular, DRE, UGEL, gestión, nivel, turno y ubicación.",
+   "Personal (en Comunidad educativa): invitar a auxiliares, docentes y otros administradores.",
+   "Años y aulas: crear el año escolar, sus aulas por grado y sección, y activarlo.",
+   "Calendario escolar: feriados, vacaciones y días sin clases.",
+   "Horarios: apertura, entrada, tolerancia, límite del QR y salida.",
+   "Asignación docente (en Comunidad educativa).",
+   "Estudiantes → Importar nómina de cada aula y revisar los lotes.",
+   "Carnets QR: generar, imprimir y entregar.",
+   "Tareas automáticas: activarlas cuando el personal ya registre con normalidad.",
+   "Probar un día completo: ingreso por QR, registro manual, salida, cierre y relación diaria."
+  ],
+  "preguntas": [
+   "¿Quién hace la instalación definitiva?"
+  ],
+  "recorrido": false
+ },
+ {
+  "id": "institucion",
+  "titulo": "Institución",
+  "roles": [
+   "ADMIN"
+  ],
+  "rutas": [
+   "/organizacion/institucion"
+  ],
+  "familia": false,
+  "para_que": "Los datos del colegio que encabezan los reportes oficiales, los carnets y el manual: nombre, número, código modular, DRE, UGEL, gestión, nivel, turno y ubicación. Es una configuración única.",
+  "quien": "Administrador.",
+  "pasos": [
+   "Revisa los campos de Información institucional y las Preferencias regionales.",
+   "Corrige lo que haga falta y escribe el Motivo del cambio: es obligatorio y queda en la auditoría.",
+   "Guarda. Los reportes que se generen desde ese momento usan los datos nuevos; las versiones de cierre ya guardadas conservan los que tenían."
+  ],
+  "preguntas": [
+   "¿Puedo tener dos instituciones?"
+  ],
+  "recorrido": false
+ },
+ {
+  "id": "anios-aulas",
+  "titulo": "Años escolares y aulas",
+  "roles": [
+   "ADMIN"
+  ],
+  "rutas": [
+   "/organizacion/anios",
+   "/organizacion/anios/:id/limpieza"
+  ],
+  "familia": false,
+  "para_que": "Crea cada año escolar (inicio y fin) y sus aulas por grado y sección. Un solo año está activo a la vez; al activar el siguiente, el anterior pasa a en cierre. Sin año activo y sin aulas no se puede registrar asistencia.",
+  "quien": "Administrador.",
+  "pasos": [
+   "Nuevo año escolar: Año, Inicio y Fin; toca Crear año. Nace en preparación.",
+   "Ver aulas y Nueva aula: Grado y Sección; Crear aula. No hay cantidad fija de aulas.",
+   "Activar año cuando las aulas estén listas. Corregir fechas ajusta inicio y fin con motivo.",
+   "Al terminar el año, Cerrar año (exige los meses cerrados). Si hace falta corregir algo después, Reabrir año con motivo.",
+   "Para el año siguiente, crea el año nuevo y sus aulas y carga cada aula con su nómina: no hay promoción automática de grado.",
+   "Un año cerrado tiene Exportar y limpiar: primero se exportan sus reportes definitivos (un ZIP con huella que la institución archiva fuera del sistema) y, cuando la política de conservación lo permite, se limpia: se borran sus registros del día a día y las instantáneas quedan sin nombres; los estudiantes, carnets y vínculos se conservan. No se puede deshacer. En esa misma pantalla el administrador elige qué se conserva en línea: solo el año en curso, también el último año cerrado, o los dos últimos (así empieza). Cambiar la política pide un motivo y no borra nada por sí solo."
+  ],
+  "preguntas": [
+   "¿Puedo inhabilitar un aula?"
+  ],
+  "recorrido": false
+ },
+ {
+  "id": "calendario",
+  "titulo": "Calendario escolar",
+  "roles": [
+   "ADMIN",
+   "AUXILIAR"
+  ],
+  "rutas": [
+   "/organizacion/calendario"
+  ],
+  "familia": false,
+  "para_que": "Define qué días se exige asistencia. De lunes a viernes dentro del año es lectivo; aquí se registran las excepciones por fecha: feriados, vacaciones, días sin clases, jornadas especiales (clases en sábado) e interrupciones, para toda la institución, un grado o un aula.",
+  "quien": "Administrador y auxiliar.",
+  "pasos": [
+   "Nueva excepción: Fecha, Tipo (no lectivo, jornada especial o interrupción), Categoría (feriado, vacaciones o sin clases), Alcance (institución, grado o Aula) y Motivo; toca Registrar. Una interrupción lleva además la Hora de la interrupción. - Varios días sin clases de una vez (por ejemplo, una semana): en un día no lectivo marca Varios días seguidos y elige Desde y Hasta. Se registra cada día de lunes a viernes (los sábados y domingos no se tocan), hasta 31 días seguidos. Si un día ya tiene una regla con el mismo alcance, no se guarda ninguno y el aviso dice qué fecha es: elimínala o cambia las fechas. Después, cada día aparece en la lista y se elimina por separado.",
+   "¿Cómo queda un día?: elige una Fecha y Consultar para ver si es lectivo y por qué.",
+   "Eliminar una excepción registrada por error, con motivo.",
+   "El filtro Qué excepciones ver limita la lista por tipo o alcance."
+  ],
+  "preguntas": [
+   "¿Hay bimestres?"
+  ],
+  "recorrido": false
+ },
+ {
+  "id": "horarios",
+  "titulo": "Horarios",
+  "roles": [
+   "ADMIN",
+   "AUXILIAR"
+  ],
+  "rutas": [
+   "/organizacion/horarios"
+  ],
+  "familia": false,
+  "para_que": "Fija el horario general que usa el escáner y el cierre: apertura (desde cuándo se puede marcar), entrada, tolerancia (hasta cuándo es puntual), límite del QR (hasta cuándo se marca con carnet), salida regular y fin de salida. Sin horario no se puede registrar asistencia.",
+  "quien": "Administrador y auxiliar.",
+  "pasos": [
+   "Revisa el Horario general vigente.",
+   "Para cambiarlo, Nueva versión del horario: completa las horas y Guardar versión. Rige desde ese momento para las operaciones siguientes; nada del pasado cambia (cada día conserva la versión con la que se registró).",
+   "Para un día concreto (por ejemplo, una jornada corta), Nueva excepción de horario: Fecha y horas propias; Guardar horario. Eliminar la quita.",
+   "El escáner muestra arriba el horario del día."
+  ],
+  "preguntas": [
+   "Un aula con horario distinto"
+  ],
+  "recorrido": false
+ },
+ {
+  "id": "bloqueos",
+  "titulo": "Bloqueos y habilitaciones",
+  "roles": [
+   "ADMIN",
+   "AUXILIAR"
+  ],
+  "rutas": [
+   "/organizacion/bloqueos"
+  ],
+  "familia": false,
+  "para_que": "Excepciones del registro. Un bloqueo impide una operación y siempre prevalece; una habilitación solo amplía la ventana horaria de un día lectivo. Ninguna crea un día de clases: para eso está el calendario.",
+  "quien": "Administrador y auxiliar.",
+  "pasos": [
+   "Nuevo bloqueo: Operación (ingreso, salida o retorno), Medio (QR, manual o ambos), alcance (institución, grado o aula), Desde (hora de Lima) y, si es programado, hasta cuándo; motivo; Registrar. También frena los procesos automáticos; no bloquea consultas.",
+   "Nueva habilitación: motivo, operación, medio, aulas e inicio y fin dentro de un día lectivo; Registrar. Nunca anula un bloqueo.",
+   "Las listas Bloqueos y Habilitaciones muestran lo vigente y lo programado; termina antes el que ya no haga falta, con motivo."
+  ],
+  "preguntas": [
+   "Hay un bloqueo y una habilitación a la vez",
+   "¿Una habilitación sirve para el registro manual?"
+  ],
+  "recorrido": false
+ },
+ {
+  "id": "tareas-automaticas",
+  "titulo": "Tareas automáticas",
+  "roles": [
+   "ADMIN",
+   "AUXILIAR"
+  ],
+  "rutas": [
+   "/organizacion/tareas"
+  ],
+  "familia": false,
+  "para_que": "Dos tareas que el sistema hace solo a la hora programada: el cierre automático del día (pone falta a quien no ingresó, como el cierre manual) y la salida automática (da por salidos, al fin de la salida, a quienes ingresaron y no tienen otro movimiento). Se activan por separado.",
+  "quien": "Administrador y auxiliar.",
+  "pasos": [
+   "Revisa cada tarea: si está Activa, su horario efectivo (Límite QR, Fin de la salida) y Sin clases cuando hoy no toca.",
+   "Cambiar → activa o desactiva y Guardar. Actívalas cuando el personal ya registre con normalidad.",
+   "Últimas ejecuciones: cuándo corrió cada una, por aula, con retrasos y fallos.",
+   "Ejecutar ahora: fuerza la tarea de hoy (por ejemplo, si el sistema estuvo apagado a la hora programada). No duplica efectos."
+  ],
+  "preguntas": [
+   "¿La salida automática cambia la asistencia?"
+  ],
+  "recorrido": false
+ },
+ {
+  "id": "registro-familia",
+  "titulo": "Crear la cuenta de familia",
+  "roles": [],
+  "rutas": [
+   "/registro"
+  ],
+  "familia": true,
+  "para_que": "Las madres, padres y apoderados crean su propia cuenta para ver la asistencia de sus hijos y recibir avisos en el celular. El colegio revisa cada solicitud antes de dar acceso. Si trabajas en el colegio, no crees una cuenta de familia: ingresa con tu cuenta y usa Mi familia.",
+  "quien": "Madres, padres y apoderados.",
+  "pasos": [
+   "En Ingresar, toca Crear cuenta nueva.",
+   "Completa tus datos: Nombres, Apellidos, Correo electrónico, Tu documento (tipo y Número) y Celular.",
+   "Completa los datos del estudiante: DNI, carné de extranjería, código o ID del carnet, Fecha de nacimiento, Grado, Sección y tu Parentesco (si es «otro», ¿Cuál?). Si no eres la madre, el padre ni el tutor legal, el colegio te pedirá la autorización escrita de uno de ellos antes de aprobar tu solicitud: entrégala en el colegio.",
+   "Acepta el aviso de privacidad, pasa la verificación «No soy un robot» y toca Crear cuenta.",
+   "Revisa tu correo: ábrelo y crea tu contraseña (el enlace vence en un día). Entras a Mi familia con tu hijo o hija como solicitud pendiente. Si el correo no aparece, revisa «Spam» o «Correo no deseado» y que tu correo tenga espacio libre; si vuelves a registrarte, usa el mismo correo (con otro correo se crea una segunda solicitud).",
+   "El colegio revisa la solicitud; puede tardar hasta cinco días hábiles. Mientras tanto no verás su asistencia. Si tienes más hijos, los agregas después desde Mi familia."
+  ],
+  "preguntas": [
+   "¿Puedo usar el mismo correo que otro familiar?"
+  ],
+  "recorrido": false
+ },
+ {
+  "id": "mi-familia",
+  "titulo": "Mi familia",
+  "roles": [],
+  "rutas": [
+   "/mi-familia",
+   "/familia",
+   "/mi-familia/mis-datos",
+   "/familia/mis-datos"
+  ],
+  "familia": true,
+  "para_que": "Es la pantalla de las familias: tus hijas e hijos en el colegio, el estado de cada solicitud, la asistencia de cada uno y los avisos en este celular.",
+  "quien": "Apoderados con cuenta de familia y personal del colegio con perfil de apoderado (lo ven en el menú como Mi familia).",
+  "pasos": [
+   "Arriba ves tres cifras de hoy: Estudiantes vinculados, Con asistencia hoy y Sin registro hoy (sin registro no significa falta: el colegio lo confirma al cerrar el día).",
+   "En Mis hijos hay una tarjeta por estudiante con su aula, el estado de hoy y las horas de Ingreso y Salida; toca Ver asistencia para abrir su calendario.",
+   "Agregar estudiante: completa los datos del estudiante y, la primera vez, Tus datos de apoderado; el colegio revisa la solicitud (hasta cinco días hábiles).",
+   "En Solicitudes de vinculación ves las pendientes, rechazadas o revocadas. Una pendiente se puede Retirar si te equivocaste de datos; después la vuelves a enviar.",
+   "Avisos en este celular: Activar avisos para recibir un aviso cuando tu hija o hijo ingresa, falta, sale o se corrige su registro; Desactivar cuando quieras.",
+   "Mis datos: ves tus nombres, apellidos, documento, celular y correo. - Celular: escribe el nuevo y toca Guardar celular. - Correo: escribe el Correo nuevo y toca Cambiar correo. Te llega un enlace al correo actual y otro al nuevo: el cambio se hace cuando abres los dos. Después ingresas con el correo nuevo y tu misma contraseña. - Nombres, apellidos o documento mal escritos: pide a la tutora o al auxiliar que los corrija (son los datos con los que el colegio verificó que eres el apoderado).",
+   "Cerrar sesión al terminar: en ese momento este celular deja de recibir avisos."
+  ],
+  "preguntas": [
+   "¿Puedo ver el reporte oficial?"
+  ],
+  "recorrido": true
+ },
+ {
+  "id": "asistencia-hijo",
+  "titulo": "Asistencia de mi hijo",
+  "roles": [],
+  "rutas": [
+   "/mi-familia/estudiantes/:id",
+   "/familia/estudiantes/:id"
+  ],
+  "familia": true,
+  "para_que": "Muestra, día por día, la asistencia de tu hija o hijo en el año en curso: puntual, tardanza, falta, justificada, día no lectivo o pendiente, y los movimientos permitidos (salidas, retornos). Es solo consulta.",
+  "quien": "Apoderados con el vínculo aprobado.",
+  "pasos": [
+   "Desde Mi familia, toca Ver asistencia del estudiante.",
+   "Recorre el calendario por mes; toca un día para ver el Detalle del día (hora de ingreso, clasificación, justificación si la hay) y sus Movimientos.",
+   "El estado es el actual: puede cambiar si el colegio registra una justificación o una corrección (recibes un aviso si los tienes activos)."
+  ],
+  "preguntas": [
+   "¿Cómo justifico una falta?",
+   "Veo un error"
+  ],
+  "recorrido": false
+ },
+ {
+  "id": "avisos-celular",
+  "titulo": "Avisos en el celular",
+  "roles": [],
+  "rutas": [],
+  "familia": true,
+  "para_que": "Recibe un aviso en el celular cuando tu hija o hijo ingresa (con su clasificación), falta al cierre del día, sale o retorna (indicando si la salida fue automática) y cuando el colegio corrige su registro. Los avisos salen de 06:00 a 20:00; lo que ocurre de noche llega a las 06:00.",
+  "quien": "Apoderados con el vínculo aprobado, en cada dispositivo que elijan.",
+  "pasos": [
+   "En Mi familia, baja hasta Avisos en este celular y toca Activar avisos.",
+   "Acepta el permiso del navegador. En la pantalla bloqueada solo aparece el nombre de pila.",
+   "Para dejar de recibirlos en ese celular, Desactivar. Al cerrar sesión, ese celular también deja de recibirlos.",
+   "Es por dispositivo: si cambias de celular, actívalos de nuevo."
+  ],
+  "preguntas": [
+   "No me llegó un aviso"
+  ],
+  "recorrido": false
+ }
+]

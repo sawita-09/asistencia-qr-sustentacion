@@ -11,6 +11,7 @@ import {
 
 import { supabase } from '../lib/supabase'
 import { configurarApi, ErrorApi } from '../services/api'
+import { olvidarConversaciones } from '../features/asistente/memoria'
 import { desactivarEsteDispositivo } from '../services/avisos'
 import { servicioSesion } from '../services/sesion'
 import {
@@ -85,6 +86,8 @@ function esFaltaDeRed(error: unknown): boolean {
 /** Cierra la sesión en este navegador (y la revoca en Auth si aún es válida). */
 async function cerrarSesionLocal() {
   limpiarActividadCompartida()
+  // F17: la conversación con el asistente no queda para quien use el equipo después.
+  olvidarConversaciones()
   olvidarCuenta()
   await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
 }

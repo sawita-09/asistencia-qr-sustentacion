@@ -137,3 +137,33 @@ describe('RelacionDiariaPage: buscador y tarjetas del celular (11-11-2026)', () 
     expect(screen.getByText(/1 de 2/)).toBeInTheDocument()
   })
 })
+
+describe('RelacionDiariaPage: abre lo que pide el asistente (F17)', () => {
+  test('día, aula y estado vienen en la dirección', async () => {
+    const relacion = vi.spyOn(servicioAsistencia, 'relacion').mockResolvedValue(RELACION)
+    renderizarAutenticado(
+      <RelacionDiariaPage />,
+      { ...ADMIN, roles: ['AUXILIAR'] },
+      `/asistencia/relacion?fecha=2026-10-20&aula=${AULA_1A.id}&estado=FALTA`,
+    )
+    await screen.findByRole('row', { name: /Quispe, Ana/ })
+    expect(relacion).toHaveBeenCalledWith(
+      { fecha: '2026-10-20', aula_id: AULA_1A.id, grado: undefined },
+      expect.anything(),
+    )
+    expect(screen.getByLabelText('Fecha')).toHaveValue('2026-10-20')
+  })
+
+  test('una fecha futura o inválida no se usa', async () => {
+    const relacion = vi.spyOn(servicioAsistencia, 'relacion').mockResolvedValue(RELACION)
+    renderizarAutenticado(
+      <RelacionDiariaPage />,
+      { ...ADMIN, roles: ['AUXILIAR'] },
+      '/asistencia/relacion?fecha=2999-01-01&grado=3',
+    )
+    await screen.findByRole('row', { name: /Quispe, Ana/ })
+    const pedido = relacion.mock.calls[0]![0] as { fecha: string; grado?: number }
+    expect(pedido.fecha).not.toBe('2999-01-01')
+    expect(pedido.grado).toBe(3)
+  })
+})

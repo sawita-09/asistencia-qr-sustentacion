@@ -1,4 +1,5 @@
 import {
+  Bot,
   ClipboardCheck,
   FilePenLine,
   GraduationCap,
@@ -79,6 +80,13 @@ export const TEMAS: readonly TemaAuditoria[] = [
     prefijos: ['alerta'],
     icono: Siren,
     clase: 'bg-peligro-suave text-peligro',
+  },
+  {
+    id: 'asistente',
+    etiqueta: 'Asistente IA',
+    prefijos: ['asistente'],
+    icono: Bot,
+    clase: 'bg-info-suave text-info',
   },
   {
     id: 'incidencias',
@@ -240,6 +248,9 @@ export const ACCIONES: Record<string, Accion> = {
   'alerta.descartar': { frase: 'descartó una alerta de asistencia', sobre: DE },
   'alerta.recalcular': { frase: 'recalculó las alertas de asistencia' },
   'alerta.configurar': { frase: 'cambió el interruptor', sobre: DE },
+  // Asistente IA (N-242): la auditoría no copia la frase.
+  'asistente.corregir': { frase: 'corrigió lo que entendió el asistente en una pregunta' },
+  'asistente.descargar_frases': { frase: 'descargó las frases corregidas del asistente' },
 }
 
 const TEMA_POR_PREFIJO = new Map(TEMAS.flatMap((t) => t.prefijos.map((p) => [p, t] as const)))

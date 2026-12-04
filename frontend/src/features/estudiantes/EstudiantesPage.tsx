@@ -9,7 +9,7 @@ import {
   UserX,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 
 import { tieneAlgunRol, useCuenta } from '../../auth/contexto'
 import { Aviso } from '../../components/Aviso'
@@ -65,8 +65,13 @@ export function EstudiantesPage() {
   const anios = useAnioElegido()
   const [texto, setTexto] = useState('')
   const [buscar, setBuscar] = useState('')
-  const [aulaId, setAulaId] = useState('')
-  const [grado, setGrado] = useState('')
+  // El asistente (F17) abre la lista ya filtrada: ?aula=<id> o ?grado=<1-5>.
+  const [parametros] = useSearchParams()
+  const [aulaId, setAulaId] = useState(() => parametros.get('aula') ?? '')
+  const [grado, setGrado] = useState(() => {
+    const pedido = parametros.get('aula') ? '' : (parametros.get('grado') ?? '')
+    return /^[1-5]$/.test(pedido) ? pedido : ''
+  })
   const [fecha, setFecha] = useState('')
   const [apoderado, setApoderado] = useState<FiltroApoderado | ''>('')
   const [pagina, setPagina] = useState(0)

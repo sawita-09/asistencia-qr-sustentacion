@@ -23,6 +23,8 @@ import { RelacionDiariaPage } from './features/asistencia/RelacionDiariaPage'
 import { CarnetsPage } from './features/carnets/CarnetsPage'
 import { CasosRevisionPage } from './features/correcciones/CasosRevisionPage'
 import { AlertasPage } from './features/alertas/AlertasPage'
+import { AsistenteIAPage } from './features/asistente/AsistenteIAPage'
+import { AsistentePage } from './features/asistente/AsistentePage'
 import { DetalleAlertaPage } from './features/alertas/DetalleAlertaPage'
 import { RiesgoPage } from './features/riesgo/RiesgoPage'
 import { CorreccionPage } from './features/correcciones/CorreccionPage'
@@ -113,6 +115,8 @@ export default function App() {
                 <Route path="/personal" element={<PersonalPage />} />
                 <Route path="/organizacion/docentes" element={<DocentesPage />} />
                 <Route path="/estudiantes/importar/lotes" element={<LotesImportadosPage />} />
+                {/* N-242 (RF-ASE-14): preguntas al asistente, corrección y entrenamiento. */}
+                <Route path="/reportes/asistente-ia" element={<AsistenteIAPage />} />
               </Route>
               <Route element={<RutaProtegida roles={['ADMIN', 'AUXILIAR', 'DOCENTE']} />}>
                 <Route path="/estudiantes" element={<EstudiantesPage />} />
@@ -123,6 +127,8 @@ export default function App() {
                 <Route path="/incidencias" element={<IncidenciasPage />} />
                 <Route path="/incidencias/:id" element={<DetalleIncidenciaPage />} />
                 {/* F14 (N-205): el tutor solo lee las de sus aulas; la RPC lo decide. */}
+                {/* F17 (§6.17): el asistente; permisos y ámbito los decide la base. */}
+                <Route path="/asistente" element={<AsistentePage />} />
                 <Route path="/asistencia/alertas" element={<AlertasPage />} />
                 <Route path="/asistencia/alertas/:id" element={<DetalleAlertaPage />} />
                 <Route path="/asistencia/riesgo" element={<RiesgoPage />} />

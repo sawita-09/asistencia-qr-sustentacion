@@ -14,6 +14,7 @@ from app.core.registro import configurar_registro
 from app.core.request_id import RequestIdMiddleware
 from app.modules.access.router import router as access_router
 from app.modules.alerts.router import router as alerts_router
+from app.modules.assistant.router import router as assistant_router
 from app.modules.attendance.router import router as attendance_router
 from app.modules.corrections.router import router as corrections_router
 from app.modules.credentials.router import router as credentials_router
@@ -55,6 +56,12 @@ async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
             "Configuración: falta PROXY_SECRETO. El límite por conexión del registro de familias"
             " se puede esquivar llamando a la API directamente."
         )
+    # F17: sin Cloudflare el asistente responde solo con los botones de preguntas frecuentes.
+    if not settings.asistente_configurado():
+        logging.getLogger(__name__).info(
+            "Configuración: sin CLOUDFLARE_ACCOUNT_ID o CLOUDFLARE_AI_TOKEN; el asistente"
+            " funciona solo con preguntas frecuentes."
+        )
     # Un solo cliente HTTP compartido; la identidad va en cada petición, nunca en el cliente.
     async with httpx.AsyncClient(timeout=settings.supabase_timeout_segundos) as http:
         app.state.http = http
@@ -76,6 +83,7 @@ def create_app() -> FastAPI:
     app.add_middleware(RequestIdMiddleware)
     registrar_manejadores(app)
     app.include_router(health_router, prefix=API_PREFIX)
+    app.include_router(assistant_router, prefix=API_PREFIX)
     app.include_router(access_router, prefix=API_PREFIX)
     app.include_router(school_router, prefix=API_PREFIX)
     app.include_router(students_router, prefix=API_PREFIX)
