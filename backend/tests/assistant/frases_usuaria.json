@@ -1,0 +1,64 @@
+[
+ {
+  "frase": "como hago una justificacion?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {
+   "tema": "justificar"
+  }
+ },
+ {
+  "frase": "Cuantos asistieron ayes?",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "cuando": "ayer"
+  }
+ },
+ {
+  "frase": "ayer Jueves 3 cuantos alumnos asistieorn?",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "cuando": "fecha:3"
+  }
+ },
+ {
+  "frase": "q alumnos llegaron tarde el lunes en 1A",
+  "acepta": [
+   "tardanzas_quienes"
+  ],
+  "parametros": {
+   "cuando": "dia:lunes",
+   "aula": "1A"
+  }
+ },
+ {
+  "frase": "hola",
+  "acepta": [
+   "saludo"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "que aula falto mas este mes",
+  "acepta": [
+   "estadisticas"
+  ],
+  "parametros": {
+   "cuando": "este_mes"
+  }
+ },
+ {
+  "frase": "que estudiantes tuvieron mas falta el mes anteiror?",
+  "acepta": [
+   "ranking_faltas"
+  ],
+  "parametros": {
+   "cuando": "mes_pasado"
+  }
+ }
+]

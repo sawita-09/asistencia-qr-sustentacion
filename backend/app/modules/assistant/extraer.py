@@ -134,18 +134,74 @@ _FECHA_CON_MES = re.compile(
     r"\b([0-3]?\d)\s+(?:de\s+)?(" + "|".join(list(MESES) + list(_MES_ABREV)) + r")\b"
 )
 _DIA_NUMERO = re.compile(
-    r"\b(?:el|dia|del|este|al)\s+(?:(?:"
+    # «el 23», «el lunes 23» y también «jueves 3» sin artículo.
+    r"(?:\b(?:el|dia|del|este|al)\s+(?:(?:" + "|".join(DIAS) + r")\s+)?"
+    r"|\b(?:"
     + "|".join(DIAS)
-    + r")\s+)?([0-3]?\d)\b"
+    + r")\s+)"
+    + r"([0-3]?\d)\b"
     # No es un día si sigue una sección, un ordinal, un porcentaje o una hora.
     + r"(?!\s*(?:[a-h]\b|ro|do|er|to|vo|°|º|grado|ano|%|por"
     + r"|de\s+la\s+(?:manana|tarde)|am|pm|h\b|horas|:))"
 )
 
 
+# Palabras de fecha que se corrigen si vienen con un error de tipeo («anteiror», «noviebre»).
+_PALABRAS_FECHA = frozenset(
+    {
+        "anterior",
+        "pasado",
+        "pasada",
+        "semana",
+        "manana",
+        "ultimo",
+        "ultima",
+        "ahorita",
+        *DIAS,
+        *(m for m in MESES if len(m) >= 5),
+    }
+)
+# Palabras reales a un error de distancia de una de fecha: no se tocan.
+_NO_CORREGIR = frozenset({"partes", "vienes", "manzana", "pesado", "pesada", "lunas", "abierto"})
+# «ayer» es corta: solo sus errores frecuentes, para no confundirla con otras palabras.
+_AYER_MAL_ESCRITO = frozenset({"ayes", "ayr", "ayet", "aller", "ahyer", "ayerr", "ayre", "aeyr"})
+
+
+def _a_un_error(a: str, b: str) -> bool:
+    """Si a y b difieren en una letra: cambiada, sobrante, faltante o dos vecinas invertidas."""
+    if a == b or abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) == len(b):
+        distintas = [i for i in range(len(a)) if a[i] != b[i]]
+        if len(distintas) == 1:
+            return True
+        i = distintas[0]
+        return (
+            len(distintas) == 2 and distintas[1] == i + 1 and a[i] == b[i + 1] and a[i + 1] == b[i]
+        )
+    corta, larga = (a, b) if len(a) < len(b) else (b, a)
+    return any(larga[:i] + larga[i + 1 :] == corta for i in range(len(larga)))
+
+
+def corregir_fechas(texto: str) -> str:
+    """Corrige los errores de tipeo de las palabras de fecha antes de leerlas."""
+
+    def corregir(palabra: str) -> str:
+        if palabra in _AYER_MAL_ESCRITO:
+            return "ayer"
+        if len(palabra) < 5 or palabra in _PALABRAS_FECHA or palabra in _NO_CORREGIR:
+            return palabra
+        for correcta in _PALABRAS_FECHA:
+            if _a_un_error(palabra, correcta):
+                return correcta
+        return palabra
+
+    return re.sub(r"[a-zñ]+", lambda m: corregir(m.group(0)), texto)
+
+
 def cuando(texto: str) -> str | None:
     """El periodo simbólico que entiende fechas.resolver(): nunca una fecha calculada aquí."""
-    t = texto
+    t = corregir_fechas(texto)
     coincide = _FECHA_NUMERICA.search(t)
     if coincide and not re.search(r"\d\s*:\s*\d", coincide.group(0)):
         dia, mes = int(coincide.group(1)), int(coincide.group(2))

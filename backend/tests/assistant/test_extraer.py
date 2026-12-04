@@ -76,12 +76,20 @@ def test_no_inventa_aula_ni_grado(frase: str) -> None:
         ("el jueves", "dia:jueves"),
         ("el martes de la semana pasada", "dia:martes"),
         ("el lunes 23", "fecha:23"),  # sin mes: no se inventa
+        ("ayer Jueves 3 cuantos asistieron", "fecha:3"),
         ("el 5 de noviembre", "fecha:5-11"),
         ("el 3/11", "fecha:3-11"),
         ("porcentaje del 5.º A en noviembre", "mes:11"),  # «del 5» no es el día 5
         ("cuantos faltaron en 5A", None),
         ("a las 8:30", None),
         ("cuantos no asistieron ayer en todo el colegio", "ayer"),  # no es «todo el año»
+        # Errores de tipeo en la palabra de fecha (pruebas de la responsable, 04-12-2026).
+        ("cuantos asistieron ayes?", "ayer"),
+        ("que estudiantes tuvieron mas falta el mes anteiror?", "mes_pasado"),
+        ("faltas de la semna pasada", "semana_pasada"),
+        ("en noviebre", "mes:11"),
+        ("el juevse", "dia:jueves"),
+        ("vienes mañana?", "manana"),  # «vienes» no es «viernes»
     ],
 )
 def test_cuando_simbolico(frase: str, cuando: str | None) -> None:
