@@ -2520,9 +2520,11 @@ async def _comparar(
         veredicto = f"{a - b} más que {anterior.texto}"
     else:
         veredicto = f"{b - a} menos que {anterior.texto}"
+    # Un periodo que incluye hoy todavía no termina y se compara con uno completo: se avisa.
+    aviso = " Ojo: el periodo actual todavía no termina." if actual.hasta >= contexto.hoy else ""
     return Respuesta(
         tipo="respuesta",
         intencion=Intencion.COMPARAR_PERIODOS,
-        texto=f"{quien}: {actual.texto}, {a} {plural}; {veredicto} ({b}).",
+        texto=f"{quien}: {actual.texto}, {a} {plural}; {veredicto} ({b}).{aviso}",
         atajos=[Atajo(texto="Ver estadísticas", ruta="/reportes/estadisticas")],
     )

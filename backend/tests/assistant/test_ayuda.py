@@ -341,6 +341,7 @@ async def test_comparar_este_mes_con_el_anterior() -> None:
     )
     assert r.texto.startswith("5.º A: diciembre")
     assert "igual que noviembre" in r.texto
+    assert r.texto.endswith("Ojo: el periodo actual todavía no termina.")
     assert [c[1].month for c in consultas.llamadas if c[0] == "estadisticas"] == [12, 11]
 
 
@@ -349,6 +350,11 @@ async def test_comparar_dos_meses_nombrados() -> None:
         "compara octubre con noviembre", {"intencion": "comparar_periodos", "cuando": "mes:10"}
     )
     assert sorted(c[1].month for c in consultas.llamadas if c[0] == "estadisticas") == [10, 11]
+    # Dos meses ya terminados: sin aviso.
+    r, _ = await _responder(
+        "compara octubre con noviembre", {"intencion": "comparar_periodos", "cuando": "mes:10"}
+    )
+    assert "Ojo" not in r.texto
 
 
 async def test_que_dias_falto_no_cuenta_los_dias_que_vino() -> None:
