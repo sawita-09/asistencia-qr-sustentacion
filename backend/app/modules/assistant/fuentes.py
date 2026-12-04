@@ -30,8 +30,14 @@ from app.modules.assistant.servicio import (
     SituacionEstudiante,
 )
 from app.modules.attendance.schemas import RelacionDiaria
-from app.modules.corrections.schemas import PaginaJustificaciones, Suspension, SuspensionesVigentes
+from app.modules.corrections.schemas import (
+    BandejaCasos,
+    PaginaJustificaciones,
+    Suspension,
+    SuspensionesVigentes,
+)
 from app.modules.credentials.schemas import Credencial, ListadoCarnets
+from app.modules.movements.schemas import FueraAhora, PendientesSalida
 from app.modules.reports.schemas import Estadisticas
 from app.modules.school.schemas import AsignacionDocente, HorarioEfectivo
 from app.modules.students.schemas import (
@@ -170,6 +176,25 @@ class ConsultasSupabase:
             },
         )
         return Estadisticas.model_validate(resultado)
+
+    async def salidas(
+        self, fecha: date, aula_id: UUID | None, grado: int | None
+    ) -> tuple[FueraAhora, PendientesSalida]:
+        fuera = await self._rpc(
+            "movimientos_fuera", {"p_fecha": _iso(fecha), "p_aula_id": _iso(aula_id)}
+        )
+        pendientes = await self._rpc(
+            "pendientes_salida",
+            {"p_fecha": _iso(fecha), "p_aula_id": _iso(aula_id), "p_grado": grado},
+        )
+        return FueraAhora.model_validate(fuera), PendientesSalida.model_validate(pendientes)
+
+    async def casos(self) -> BandejaCasos:
+        resultado = await self._rpc(
+            "casos_revision_listar",
+            {"p_estado": "ABIERTO", "p_tipo": None, "p_limite": 10, "p_desplazamiento": 0},
+        )
+        return BandejaCasos.model_validate(resultado)
 
     async def horario(self, aula_id: UUID, fecha: date) -> HorarioEfectivo:
         resultado = await self._rpc(

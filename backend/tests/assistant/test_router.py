@@ -51,6 +51,13 @@ def _preparar(
     supabase.respuestas["asistente_contexto"] = CONTEXTO_AUX
     supabase.respuestas["asistente_nombres"] = NOMBRES
     supabase.respuestas["asistente_registrar"] = USO
+    supabase.respuestas["casos_revision_listar"] = {
+        "total": 0,
+        "abiertos": 0,
+        "limite": 10,
+        "desplazamiento": 0,
+        "filas": [],
+    }
     return modelo
 
 

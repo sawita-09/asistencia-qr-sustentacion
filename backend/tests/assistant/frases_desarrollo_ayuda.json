@@ -1,246 +1,1799 @@
 [
- {"frase": "no me acuerdo mi contrasena como la recupero", "acepta": ["ayuda"], "capitulo": ["acceso"]},
- {"frase": "profe una consulta xq no puedo entrar al sistema me dice credenciales incorrectas", "acepta": ["ayuda"], "capitulo": ["acceso"]},
- {"frase": "como ingreso con mi correo", "acepta": ["ayuda"], "capitulo": ["acceso"]},
- {"frase": "olvide la clave", "acepta": ["ayuda"], "capitulo": ["acceso"]},
-
- {"frase": "para q sirve la pantalla de inicio", "acepta": ["ayuda"], "capitulo": ["inicio"]},
- {"frase": "q significan los numeros del incio", "acepta": ["ayuda"], "capitulo": ["inicio"]},
- {"frase": "donde veo el resumen del dia apenas entro", "acepta": ["ayuda"], "capitulo": ["inicio"]},
-
- {"frase": "q es la campanita de arriba", "acepta": ["ayuda"], "capitulo": ["avisos"]},
- {"frase": "como marco los avisos como leidos", "acepta": ["ayuda"], "capitulo": ["avisos"]},
- {"frase": "me sale un numerito rojo en la campana q significa", "acepta": ["ayuda"], "capitulo": ["avisos"]},
-
- {"frase": "como escaneo el carnet de un alumno", "acepta": ["ayuda"], "capitulo": ["escaner"]},
- {"frase": "no me deja escanear la camara no abre", "acepta": ["ayuda"], "capitulo": ["escaner"]},
- {"frase": "se fue el internet en el escaenr se pierden las lecturas?", "acepta": ["ayuda"], "capitulo": ["escaner"]},
- {"frase": "como registro la salida con el qr", "acepta": ["ayuda"], "capitulo": ["escaner"]},
- {"frase": "disculpa xq me sale suspension activa al escanear a un chico", "acepta": ["ayuda"], "capitulo": ["escaner", "suspensiones"]},
- {"frase": "q significa cuando sale en azul la lectura", "acepta": ["ayuda"], "capitulo": ["escaner"]},
- {"frase": "el qr no lee q hago", "acepta": ["ayuda"], "capitulo": ["escaner", "registro-manual"]},
- {"frase": "se puede usar la camara del celular para marcar el ingreso", "acepta": ["ayuda"], "capitulo": ["escaner"]},
- {"frase": "me dice fuera de horario al escanear xq", "acepta": ["ayuda"], "capitulo": ["escaner", "horarios"]},
-
- {"frase": "el alumno no trajo su carnet como lo marco", "acepta": ["ayuda"], "capitulo": ["registro-manual"]},
- {"frase": "como registro manualmente el ingreso", "acepta": ["ayuda"], "capitulo": ["registro-manual"]},
- {"frase": "no se como poner la entrada de un chico q olvido el carnest", "acepta": ["ayuda"], "capitulo": ["registro-manual"]},
- {"frase": "llego despues de q cerre el escaner como lo registro", "acepta": ["ayuda"], "capitulo": ["registro-manual"]},
- {"frase": "donde hago el registro a mano", "acepta": ["ayuda"], "capitulo": ["registro-manual"]},
- {"frase": "se puede marcar la salida sin qr", "acepta": ["ayuda"], "capitulo": ["registro-manual"]},
- {"frase": "como busco al alumno por su nombre para marcarle ingreso", "acepta": ["ayuda"], "capitulo": ["registro-manual"]},
-
- {"frase": "un alumno se retira temprano xq se sintio mal como lo registro", "acepta": ["ayuda"], "capitulo": ["movimientos"]},
- {"frase": "como pongo una salida temporal y su retorno", "acepta": ["ayuda"], "capitulo": ["movimientos"]},
- {"frase": "para q sirve movimientos", "acepta": ["ayuda"], "capitulo": ["movimientos"]},
- {"frase": "salio al medico y regreso donde lo anoto", "acepta": ["ayuda"], "capitulo": ["movimientos"]},
-
- {"frase": "q son los pendientes de salida", "acepta": ["ayuda"], "capitulo": ["pendientes-salida"]},
- {"frase": "donde veo quienes no marcaron su salida", "acepta": ["ayuda"], "capitulo": ["pendientes-salida"]},
- {"frase": "como resuelvo los q quedaron sin salida al final del dia", "acepta": ["ayuda"], "capitulo": ["pendientes-salida"]},
-
- {"frase": "como cierro el dia", "acepta": ["ayuda"], "capitulo": ["cierre-dia"]},
- {"frase": "profe como hago el cierre de las aulas al terminar la jornada", "acepta": ["ayuda"], "capitulo": ["cierre-dia"]},
- {"frase": "me olvide cerrar el dia de ayer q pasa", "acepta": ["ayuda"], "capitulo": ["cierre-dia", "tareas-automaticas"]},
- {"frase": "xq al cerrar les pone falta a todos los q no vinieron", "acepta": ["ayuda"], "capitulo": ["cierre-dia"]},
- {"frase": "se puede deshacer un cierre del dia", "acepta": ["ayuda"], "capitulo": ["cierre-dia"]},
- {"frase": "cierre pendiente q significa", "acepta": ["ayuda"], "capitulo": ["cierre-dia"]},
- {"frase": "q boton es para cerar el dia de 3b", "acepta": ["ayuda"], "capitulo": ["cierre-dia"]},
-
- {"frase": "como hago el cierre mensual", "acepta": ["ayuda"], "capitulo": ["cierre-mensual"]},
- {"frase": "para q sirve cerrar el mes", "acepta": ["ayuda"], "capitulo": ["cierre-mensual"]},
- {"frase": "ya cerre el mes y necesito corregir algo se puede", "acepta": ["ayuda"], "capitulo": ["cierre-mensual", "corregir-asistencia"]},
- {"frase": "cierre mesual no me deja dice q hay dias abiertos", "acepta": ["ayuda"], "capitulo": ["cierre-mensual"]},
-
- {"frase": "como corrijo una falta q puse mal", "acepta": ["ayuda"], "capitulo": ["corregir-asistencia"]},
- {"frase": "me equivoque de alumno al escanear como anulo ese ingreso", "acepta": ["ayuda"], "capitulo": ["corregir-asistencia"]},
- {"frase": "como cambio una tardanza a puntual", "acepta": ["ayuda"], "capitulo": ["corregir-asistencia"]},
- {"frase": "donde corrijo la asistencia de un dia pasado", "acepta": ["ayuda"], "capitulo": ["corregir-asistencia"]},
- {"frase": "necesito cambiar la hora de ingreso de [ESTUDIANTE] q salio mal", "acepta": ["ayuda"], "capitulo": ["corregir-asistencia"]},
- {"frase": "xq me pide motivo al corregir", "acepta": ["ayuda"], "capitulo": ["corregir-asistencia"]},
- {"frase": "como justifico desde la correccion", "acepta": ["ayuda"], "capitulo": ["justificaciones", "corregir-asistencia"]},
-
- {"frase": "como anulo una justifcacion q puse mal", "acepta": ["ayuda"], "capitulo": ["justificaciones"]},
- {"frase": "como registro una justificacion", "acepta": ["ayuda"], "capitulo": ["justificaciones"]},
- {"frase": "la mama trajo el certificado medico donde lo pongo", "acepta": ["ayuda"], "capitulo": ["justificaciones"]},
- {"frase": "se puede justificar varios dias de golpe", "acepta": ["ayuda"], "capitulo": ["justificaciones"]},
- {"frase": "q diferencia hay entre J y U", "acepta": ["ayuda"], "capitulo": ["justificaciones", "reporte-mensual"]},
- {"frase": "justifique pero sigue saliendo falta xq", "acepta": ["ayuda"], "capitulo": ["justificaciones", "cierre-dia"]},
- {"frase": "no se como justificar una tardanza", "acepta": ["ayuda"], "capitulo": ["justificaciones"]},
- {"frase": "donde hago las justificasiones", "acepta": ["ayuda"], "capitulo": ["justificaciones"]},
- {"frase": "los padres pueden justificar desde su cuenta?", "acepta": ["ayuda"], "capitulo": ["justificaciones"]},
-
- {"frase": "como registro una suspension", "acepta": ["ayuda"], "capitulo": ["suspensiones"]},
- {"frase": "como levanto una suspension antes de tiempo", "acepta": ["ayuda"], "capitulo": ["suspensiones"]},
- {"frase": "suspendieron a un alumno 3 dias donde lo pongo", "acepta": ["ayuda"], "capitulo": ["suspensiones"]},
- {"frase": "q pasa con la asistencia mientras esta suspendido", "acepta": ["ayuda"], "capitulo": ["suspensiones"]},
-
- {"frase": "q son los casos en revision", "acepta": ["ayuda"], "capitulo": ["casos-revision"]},
- {"frase": "me aparecio un caso en revision como lo resuelvo", "acepta": ["ayuda"], "capitulo": ["casos-revision"]},
- {"frase": "xq el sistema manda cosas a revision en vez de arreglarlas solo", "acepta": ["ayuda"], "capitulo": ["casos-revision"]},
-
- {"frase": "como se usa el asistente", "acepta": ["ayuda"], "capitulo": ["asistente"]},
- {"frase": "q le puedo preguntar al asistente", "acepta": ["ayuda"], "capitulo": ["asistente"]},
- {"frase": "el asistente guarda lo q escribo?", "acepta": ["ayuda"], "capitulo": ["asistente"]},
-
- {"frase": "para q sirven las alertas", "acepta": ["ayuda"], "capitulo": ["alertas"]},
- {"frase": "q significa una alerta de racha", "acepta": ["ayuda"], "capitulo": ["alertas"]},
- {"frase": "como descarto una alerta q no es real", "acepta": ["ayuda"], "capitulo": ["alertas"]},
- {"frase": "cada cuanto se calculan las alertas", "acepta": ["ayuda"], "capitulo": ["alertas"]},
- {"frase": "q hago cuando me sale una alerta de un alumno", "acepta": ["ayuda"], "capitulo": ["alertas"]},
- {"frase": "me explicas como funciona lo del riesgo estimado", "acepta": ["ayuda"], "capitulo": ["alertas"]},
- {"frase": "en q parte veo las alerats", "acepta": ["ayuda"], "capitulo": ["alertas"]},
-
- {"frase": "como saco la relacion diaria", "acepta": ["ayuda"], "capitulo": ["relacion-diaria"]},
- {"frase": "como imprimo la lista del dia", "acepta": ["ayuda"], "capitulo": ["relacion-diaria"]},
- {"frase": "donde veo la relasion diaria de 2c", "acepta": ["ayuda"], "capitulo": ["relacion-diaria"]},
- {"frase": "necesito la lista de hoy con las horas de ingreso para direccion", "acepta": ["ayuda"], "capitulo": ["relacion-diaria"]},
- {"frase": "se puede descargar la relacion diaria en pdf", "acepta": ["ayuda"], "capitulo": ["relacion-diaria"]},
- {"frase": "q quiere decir sin registro en la relacion", "acepta": ["ayuda"], "capitulo": ["relacion-diaria"]},
-
- {"frase": "en q parte veo el excel del mes", "acepta": ["ayuda"], "capitulo": ["reporte-mensual"]},
- {"frase": "como descargo el reporte mensual", "acepta": ["ayuda"], "capitulo": ["reporte-mensual"]},
- {"frase": "q significa la P la T la F en el reporte", "acepta": ["ayuda"], "capitulo": ["reporte-mensual"]},
- {"frase": "q es la U en el excel", "acepta": ["ayuda"], "capitulo": ["reporte-mensual"]},
- {"frase": "el punto en el reporte q significa", "acepta": ["ayuda"], "capitulo": ["reporte-mensual"]},
- {"frase": "como imprimo el reprote del mes de 4a", "acepta": ["ayuda"], "capitulo": ["reporte-mensual"]},
- {"frase": "xq el reporte mensual sale en borrador", "acepta": ["ayuda"], "capitulo": ["reporte-mensual", "cierre-mensual"]},
- {"frase": "disculpa el excel mensual es igual a la plantilla de los auxiliares?", "acepta": ["ayuda"], "capitulo": ["reporte-mensual"]},
-
- {"frase": "donde veo el porcentaje de asistencia por grado", "acepta": ["ayuda"], "capitulo": ["estadisticas"]},
- {"frase": "como uso las estadisticas", "acepta": ["ayuda"], "capitulo": ["estadisticas"]},
- {"frase": "se puede ver la asistencia de toda la secundaria en un periodo", "acepta": ["ayuda"], "capitulo": ["estadisticas"]},
- {"frase": "como filtro las estadsiticas por aula", "acepta": ["ayuda"], "capitulo": ["estadisticas"]},
-
- {"frase": "para q sirve actividad del personal", "acepta": ["ayuda"], "capitulo": ["actividad"]},
- {"frase": "donde veo cuanto registro cada auxiliar", "acepta": ["ayuda"], "capitulo": ["actividad"]},
- {"frase": "como reviso las correcciones q hizo el personal este mes", "acepta": ["ayuda"], "capitulo": ["actividad", "auditoria"]},
-
- {"frase": "donde veo quien cambio una asistencia", "acepta": ["ayuda"], "capitulo": ["auditoria"]},
- {"frase": "para q sirve la auditoria", "acepta": ["ayuda"], "capitulo": ["auditoria"]},
- {"frase": "como busco en la auditria lo q se hizo ayer", "acepta": ["ayuda"], "capitulo": ["auditoria"]},
- {"frase": "se puede borrar algo de la auditoria", "acepta": ["ayuda"], "capitulo": ["auditoria"]},
-
- {"frase": "como busco a un alumno", "acepta": ["ayuda"], "capitulo": ["estudiantes"]},
- {"frase": "como cambio de aula a un alumno", "acepta": ["ayuda"], "capitulo": ["estudiantes", "ficha-estudiante"]},
- {"frase": "como agrego un estudiante nuevo q llego de traslado", "acepta": ["ayuda"], "capitulo": ["estudiantes"]},
- {"frase": "un alumno se retiro del colegio como lo doy de baja", "acepta": ["ayuda"], "capitulo": ["estudiantes", "ficha-estudiante"]},
- {"frase": "donde esta la lista de todos los alumnos", "acepta": ["ayuda"], "capitulo": ["estudiantes"]},
- {"frase": "registraron mal el grado de un chico como lo corrijo", "acepta": ["ayuda"], "capitulo": ["estudiantes", "ficha-estudiante"]},
- {"frase": "como veo en q aula estaba un alumno en marzo", "acepta": ["ayuda"], "capitulo": ["estudiantes", "ficha-estudiante"]},
-
- {"frase": "como abro la ficha de un alumno", "acepta": ["ayuda"], "capitulo": ["ficha-estudiante"]},
- {"frase": "q hay en la ficha del estudiante", "acepta": ["ayuda"], "capitulo": ["ficha-estudiante"]},
- {"frase": "donde veo el calendario de asistencia de [ESTUDIANTE]", "acepta": ["ayuda"], "capitulo": ["ficha-estudiante"]},
- {"frase": "como corrijo el dni de un estudiante en su ficha", "acepta": ["ayuda"], "capitulo": ["ficha-estudiante"]},
-
- {"frase": "q son los estudiantes sin aula", "acepta": ["ayuda"], "capitulo": ["estudiantes-sin-aula"]},
- {"frase": "como asigno aula a los q quedaron sin aula del año pasado", "acepta": ["ayuda"], "capitulo": ["estudiantes-sin-aula"]},
- {"frase": "xq un alumno me sale sin aula", "acepta": ["ayuda"], "capitulo": ["estudiantes-sin-aula"]},
-
- {"frase": "como importo la nomina del siagie", "acepta": ["ayuda"], "capitulo": ["importar-nominas"]},
- {"frase": "subi el pdf de la nomina y me da error", "acepta": ["ayuda"], "capitulo": ["importar-nominas"]},
- {"frase": "se puede cargar un aula entera de golpe", "acepta": ["ayuda"], "capitulo": ["importar-nominas"]},
- {"frase": "q pdf de siagie tengo q descargar para importar", "acepta": ["ayuda"], "capitulo": ["importar-nominas"]},
-
- {"frase": "como genero los carnets", "acepta": ["ayuda"], "capitulo": ["carnets"]},
- {"frase": "como reimprimo un carnet perdido", "acepta": ["ayuda"], "capitulo": ["carnets"]},
- {"frase": "un alumno perdio su carnest q hago", "acepta": ["ayuda"], "capitulo": ["carnets"]},
- {"frase": "como imprimo los carnets de todo 1a", "acepta": ["ayuda"], "capitulo": ["carnets"]},
- {"frase": "el carnet viejo sigue sirviendo si genero uno nuevo", "acepta": ["ayuda"], "capitulo": ["carnets"]},
- {"frase": "como anulo un carnet robado", "acepta": ["ayuda"], "capitulo": ["carnets"]},
- {"frase": "en q tamaño salen los carnets para imprimir", "acepta": ["ayuda"], "capitulo": ["carnets"]},
- {"frase": "donde descargo el pdf de los carnest", "acepta": ["ayuda"], "capitulo": ["carnets"]},
-
- {"frase": "como apruebo al papa de un alumno", "acepta": ["ayuda"], "capitulo": ["solicitudes-apoderados"]},
- {"frase": "una mama pidio ver la asistencia de su hijo donde la acepto", "acepta": ["ayuda"], "capitulo": ["solicitudes-apoderados"]},
- {"frase": "q hago si dice posible duplicado en la solicitud", "acepta": ["ayuda"], "capitulo": ["solicitudes-apoderados"]},
- {"frase": "como rechazo una solicitud de apoderado", "acepta": ["ayuda"], "capitulo": ["solicitudes-apoderados"]},
- {"frase": "la abuela quiere ver la asistencia se puede aprobar", "acepta": ["ayuda"], "capitulo": ["solicitudes-apoderados"]},
- {"frase": "xq me pide autorizacion escrita para aprobar al tio", "acepta": ["ayuda"], "capitulo": ["solicitudes-apoderados"]},
- {"frase": "como desvinculo a un apoderado", "acepta": ["ayuda"], "capitulo": ["solicitudes-apoderados"]},
-
- {"frase": "como reporto una incidencia de mi aula", "acepta": ["ayuda"], "capitulo": ["incidencias"]},
- {"frase": "un alumno se escapo de mi clase como aviso a los auxiliares", "acepta": ["ayuda"], "capitulo": ["incidencias"]},
- {"frase": "donde veo las incidensias q mandaron los profes", "acepta": ["ayuda"], "capitulo": ["incidencias"]},
- {"frase": "como marco una incidencia como atendida", "acepta": ["ayuda"], "capitulo": ["incidencias"]},
- {"frase": "profe una consulta la incidencia cuenta como falta?", "acepta": ["ayuda"], "capitulo": ["incidencias"]},
- {"frase": "se puede poner varios alumnos en una incidencia", "acepta": ["ayuda"], "capitulo": ["incidencias"]},
-
- {"frase": "como invito a un nuevo auxiliar", "acepta": ["ayuda"], "capitulo": ["personal"]},
- {"frase": "como creo la cuenta de un profe", "acepta": ["ayuda"], "capitulo": ["personal"]},
- {"frase": "q roles hay en el sistema", "acepta": ["ayuda"], "capitulo": ["personal"]},
- {"frase": "como desactivo la cuenta de un docente q se fue", "acepta": ["ayuda"], "capitulo": ["personal", "ficha-personal"]},
- {"frase": "la invitacion no le llego al correo q hago", "acepta": ["ayuda"], "capitulo": ["personal"]},
-
- {"frase": "donde veo los datos de un auxiliar", "acepta": ["ayuda"], "capitulo": ["ficha-personal"]},
- {"frase": "como le agrego el rol de tutor a una profesora", "acepta": ["ayuda"], "capitulo": ["ficha-personal", "personal"]},
- {"frase": "q muestra la ficha del personal", "acepta": ["ayuda"], "capitulo": ["ficha-personal"]},
-
- {"frase": "como asigno las aulas a un docente", "acepta": ["ayuda"], "capitulo": ["asignacion-docente"]},
- {"frase": "como pongo a una profe de tutora de 5b", "acepta": ["ayuda"], "capitulo": ["asignacion-docente"]},
- {"frase": "el profe no ve su aula xq", "acepta": ["ayuda"], "capitulo": ["asignacion-docente"]},
- {"frase": "asignasion docente para q sirve", "acepta": ["ayuda"], "capitulo": ["asignacion-docente"]},
-
- {"frase": "donde esta la configuracion", "acepta": ["ayuda"], "capitulo": ["configuracion"]},
- {"frase": "q cosas se configuran en el sistema", "acepta": ["ayuda"], "capitulo": ["configuracion"]},
- {"frase": "como cambio los dias de conservacion de los datos", "acepta": ["ayuda"], "capitulo": ["configuracion"]},
-
- {"frase": "como cambio el nombre del colegio q sale en los reportes", "acepta": ["ayuda"], "capitulo": ["institucion"]},
- {"frase": "donde pongo el codigo modular", "acepta": ["ayuda"], "capitulo": ["institucion"]},
- {"frase": "como cambio el logo de la institucion", "acepta": ["ayuda"], "capitulo": ["institucion"]},
-
- {"frase": "como creo el año escolar 2027", "acepta": ["ayuda"], "capitulo": ["anios-aulas"]},
- {"frase": "como agrego una seccion nueva 1e", "acepta": ["ayuda"], "capitulo": ["anios-aulas"]},
- {"frase": "como activo el nuevo año", "acepta": ["ayuda"], "capitulo": ["anios-aulas"]},
- {"frase": "donde creo las aulas", "acepta": ["ayuda"], "capitulo": ["anios-aulas"]},
-
- {"frase": "como registro un feriado", "acepta": ["ayuda"], "capitulo": ["calendario"]},
- {"frase": "mañana no hay clases por el aniversario como lo pongo", "acepta": ["ayuda"], "capitulo": ["calendario"]},
- {"frase": "como marco las vacaciones de medio año", "acepta": ["ayuda"], "capitulo": ["calendario"]},
- {"frase": "se puede poner un sabado como dia de clases", "acepta": ["ayuda"], "capitulo": ["calendario"]},
-
- {"frase": "como cambio la hora de entrada", "acepta": ["ayuda"], "capitulo": ["horarios"]},
- {"frase": "como hago una excepcion de horario", "acepta": ["ayuda"], "capitulo": ["horarios", "bloqueos"]},
- {"frase": "donde pongo los minutos de tolerancia", "acepta": ["ayuda"], "capitulo": ["horarios"]},
- {"frase": "a q hora se abre el escaner donde se cambia", "acepta": ["ayuda"], "capitulo": ["horarios"]},
- {"frase": "mañana entran mas tarde por un desfile como cambio el horario solo ese dia", "acepta": ["ayuda"], "capitulo": ["horarios", "bloqueos"]},
- {"frase": "xq a los q llegan 7 35 les pone tardanza", "acepta": ["ayuda"], "capitulo": ["horarios"]},
-
- {"frase": "q es un bloqueo", "acepta": ["ayuda"], "capitulo": ["bloqueos"]},
- {"frase": "como habilito el registro fuera de hora un dia", "acepta": ["ayuda"], "capitulo": ["bloqueos"]},
- {"frase": "como bloqueo el escaner para un aula q salio de paseo", "acepta": ["ayuda"], "capitulo": ["bloqueos"]},
- {"frase": "diferencia entre bloqueo y habilitacion", "acepta": ["ayuda"], "capitulo": ["bloqueos"]},
-
- {"frase": "q son las tareas automaticas", "acepta": ["ayuda"], "capitulo": ["tareas-automaticas"]},
- {"frase": "el dia se cierra solo? a q hora", "acepta": ["ayuda"], "capitulo": ["tareas-automaticas"]},
- {"frase": "como cambio la hora del cierre automatico", "acepta": ["ayuda"], "capitulo": ["tareas-automaticas"]},
- {"frase": "como apago el cierre automatico", "acepta": ["ayuda"], "capitulo": ["tareas-automaticas"]},
-
- {"frase": "hay alertas hoy?", "acepta": ["alertas"]},
- {"frase": "cuantos faltaron hoy", "acepta": ["faltas_cuantas"]},
- {"frase": "quienes llegaron tarde en 3B", "acepta": ["tardanzas_quienes"]},
- {"frase": "quienes faltaron ayer en 2a", "acepta": ["faltas_quienes"]},
- {"frase": "cuantas faltas tiene [ESTUDIANTE] este mes", "acepta": ["faltas_cuantas"]},
- {"frase": "quien no tiene registro hoy en 4c", "acepta": ["sin_registro"]},
- {"frase": "[ESTUDIANTE] tiene justificaciones", "acepta": ["justificaciones"]},
- {"frase": "quienes son los q mas faltan sin justificar", "acepta": ["ranking_faltas"]},
- {"frase": "faltas por mes de [ESTUDIANTE]", "acepta": ["faltas_por_mes"]},
- {"frase": "q porcentaje de asistencia tiene 5a en noviembre", "acepta": ["estadisticas"]},
- {"frase": "hay alumnos suspendidos ahora", "acepta": ["suspensiones"]},
- {"frase": "hay incidencias nuevas", "acepta": ["incidencias"]},
- {"frase": "cuantas solicitudes de papas hay pendientes", "acepta": ["solicitudes_familia"]},
- {"frase": "como le fue a [ESTUDIANTE] en octubre dia por dia", "acepta": ["calendario"]},
- {"frase": "a q hora es la entrada hoy", "acepta": ["horario"]},
-
- {"frase": "quien gano el partido", "acepta": ["no_entendida"]},
- {"frase": "como esta el clima en chimbote", "acepta": ["no_entendida"]},
- {"frase": "pasame una receta de ceviche", "acepta": ["no_entendida"]},
- {"frase": "cuanto esta el dolar hoy", "acepta": ["no_entendida"]},
- {"frase": "cuentame un chiste", "acepta": ["no_entendida"]},
- {"frase": "a q hora pasa la combi a nuevo chimbote", "acepta": ["no_entendida"]},
- {"frase": "jajaja ok", "acepta": ["no_entendida"]},
- {"frase": "quien es el presidente del peru", "acepta": ["no_entendida"]},
- {"frase": "recomiendame una serie", "acepta": ["no_entendida"]},
- {"frase": "cuanto es 25 por 4", "acepta": ["no_entendida"]}
+ {
+  "frase": "no me acuerdo mi contrasena como la recupero",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "acceso"
+  ]
+ },
+ {
+  "frase": "profe una consulta xq no puedo entrar al sistema me dice credenciales incorrectas",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "acceso"
+  ]
+ },
+ {
+  "frase": "como ingreso con mi correo",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "acceso"
+  ]
+ },
+ {
+  "frase": "olvide la clave",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "acceso"
+  ]
+ },
+ {
+  "frase": "para q sirve la pantalla de inicio",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "inicio"
+  ]
+ },
+ {
+  "frase": "q significan los numeros del incio",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "inicio"
+  ]
+ },
+ {
+  "frase": "donde veo el resumen del dia apenas entro",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "inicio"
+  ]
+ },
+ {
+  "frase": "q es la campanita de arriba",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "avisos"
+  ]
+ },
+ {
+  "frase": "como marco los avisos como leidos",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "avisos"
+  ]
+ },
+ {
+  "frase": "me sale un numerito rojo en la campana q significa",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "avisos"
+  ]
+ },
+ {
+  "frase": "como escaneo el carnet de un alumno",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "escaner"
+  ]
+ },
+ {
+  "frase": "no me deja escanear la camara no abre",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "escaner"
+  ]
+ },
+ {
+  "frase": "se fue el internet en el escaenr se pierden las lecturas?",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "escaner"
+  ]
+ },
+ {
+  "frase": "como registro la salida con el qr",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "escaner"
+  ]
+ },
+ {
+  "frase": "disculpa xq me sale suspension activa al escanear a un chico",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "escaner",
+   "suspensiones"
+  ]
+ },
+ {
+  "frase": "q significa cuando sale en azul la lectura",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "escaner"
+  ]
+ },
+ {
+  "frase": "el qr no lee q hago",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "escaner",
+   "registro-manual"
+  ]
+ },
+ {
+  "frase": "se puede usar la camara del celular para marcar el ingreso",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "escaner"
+  ]
+ },
+ {
+  "frase": "me dice fuera de horario al escanear xq",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "escaner",
+   "horarios"
+  ]
+ },
+ {
+  "frase": "el alumno no trajo su carnet como lo marco",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "registro-manual"
+  ]
+ },
+ {
+  "frase": "como registro manualmente el ingreso",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "registro-manual"
+  ]
+ },
+ {
+  "frase": "no se como poner la entrada de un chico q olvido el carnest",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "registro-manual"
+  ]
+ },
+ {
+  "frase": "llego despues de q cerre el escaner como lo registro",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "registro-manual"
+  ]
+ },
+ {
+  "frase": "donde hago el registro a mano",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "registro-manual"
+  ]
+ },
+ {
+  "frase": "se puede marcar la salida sin qr",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "registro-manual"
+  ]
+ },
+ {
+  "frase": "como busco al alumno por su nombre para marcarle ingreso",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "registro-manual"
+  ]
+ },
+ {
+  "frase": "un alumno se retira temprano xq se sintio mal como lo registro",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "movimientos"
+  ]
+ },
+ {
+  "frase": "como pongo una salida temporal y su retorno",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "movimientos"
+  ]
+ },
+ {
+  "frase": "para q sirve movimientos",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "movimientos"
+  ]
+ },
+ {
+  "frase": "salio al medico y regreso donde lo anoto",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "movimientos"
+  ]
+ },
+ {
+  "frase": "q son los pendientes de salida",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "pendientes-salida"
+  ]
+ },
+ {
+  "frase": "donde veo quienes no marcaron su salida",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "pendientes-salida"
+  ]
+ },
+ {
+  "frase": "como resuelvo los q quedaron sin salida al final del dia",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "pendientes-salida"
+  ]
+ },
+ {
+  "frase": "como cierro el dia",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "cierre-dia"
+  ]
+ },
+ {
+  "frase": "profe como hago el cierre de las aulas al terminar la jornada",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "cierre-dia"
+  ]
+ },
+ {
+  "frase": "me olvide cerrar el dia de ayer q pasa",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "cierre-dia",
+   "tareas-automaticas"
+  ]
+ },
+ {
+  "frase": "xq al cerrar les pone falta a todos los q no vinieron",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "cierre-dia"
+  ]
+ },
+ {
+  "frase": "se puede deshacer un cierre del dia",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "cierre-dia"
+  ]
+ },
+ {
+  "frase": "cierre pendiente q significa",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "cierre-dia"
+  ]
+ },
+ {
+  "frase": "q boton es para cerar el dia de 3b",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "cierre-dia"
+  ]
+ },
+ {
+  "frase": "como hago el cierre mensual",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "cierre-mensual"
+  ]
+ },
+ {
+  "frase": "para q sirve cerrar el mes",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "cierre-mensual"
+  ]
+ },
+ {
+  "frase": "ya cerre el mes y necesito corregir algo se puede",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "cierre-mensual",
+   "corregir-asistencia"
+  ]
+ },
+ {
+  "frase": "cierre mesual no me deja dice q hay dias abiertos",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "cierre-mensual"
+  ]
+ },
+ {
+  "frase": "como corrijo una falta q puse mal",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "corregir-asistencia"
+  ]
+ },
+ {
+  "frase": "me equivoque de alumno al escanear como anulo ese ingreso",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "corregir-asistencia"
+  ]
+ },
+ {
+  "frase": "como cambio una tardanza a puntual",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "corregir-asistencia"
+  ]
+ },
+ {
+  "frase": "donde corrijo la asistencia de un dia pasado",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "corregir-asistencia"
+  ]
+ },
+ {
+  "frase": "necesito cambiar la hora de ingreso de [ESTUDIANTE] q salio mal",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "corregir-asistencia"
+  ]
+ },
+ {
+  "frase": "xq me pide motivo al corregir",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "corregir-asistencia"
+  ]
+ },
+ {
+  "frase": "como justifico desde la correccion",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "justificaciones",
+   "corregir-asistencia"
+  ]
+ },
+ {
+  "frase": "como anulo una justifcacion q puse mal",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "justificaciones"
+  ]
+ },
+ {
+  "frase": "como registro una justificacion",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "justificaciones"
+  ]
+ },
+ {
+  "frase": "la mama trajo el certificado medico donde lo pongo",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "justificaciones"
+  ]
+ },
+ {
+  "frase": "se puede justificar varios dias de golpe",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "justificaciones"
+  ]
+ },
+ {
+  "frase": "q diferencia hay entre J y U",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "justificaciones",
+   "reporte-mensual"
+  ]
+ },
+ {
+  "frase": "justifique pero sigue saliendo falta xq",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "justificaciones",
+   "cierre-dia"
+  ]
+ },
+ {
+  "frase": "no se como justificar una tardanza",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "justificaciones"
+  ]
+ },
+ {
+  "frase": "donde hago las justificasiones",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "justificaciones"
+  ]
+ },
+ {
+  "frase": "los padres pueden justificar desde su cuenta?",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "justificaciones"
+  ]
+ },
+ {
+  "frase": "como registro una suspension",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "suspensiones"
+  ]
+ },
+ {
+  "frase": "como levanto una suspension antes de tiempo",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "suspensiones"
+  ]
+ },
+ {
+  "frase": "suspendieron a un alumno 3 dias donde lo pongo",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "suspensiones"
+  ]
+ },
+ {
+  "frase": "q pasa con la asistencia mientras esta suspendido",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "suspensiones"
+  ]
+ },
+ {
+  "frase": "q son los casos en revision",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "casos-revision"
+  ]
+ },
+ {
+  "frase": "me aparecio un caso en revision como lo resuelvo",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "casos-revision"
+  ]
+ },
+ {
+  "frase": "xq el sistema manda cosas a revision en vez de arreglarlas solo",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "casos-revision"
+  ]
+ },
+ {
+  "frase": "como se usa el asistente",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "asistente"
+  ]
+ },
+ {
+  "frase": "q le puedo preguntar al asistente",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "asistente"
+  ]
+ },
+ {
+  "frase": "el asistente guarda lo q escribo?",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "asistente"
+  ]
+ },
+ {
+  "frase": "para q sirven las alertas",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "alertas"
+  ]
+ },
+ {
+  "frase": "q significa una alerta de racha",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "alertas"
+  ]
+ },
+ {
+  "frase": "como descarto una alerta q no es real",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "alertas"
+  ]
+ },
+ {
+  "frase": "cada cuanto se calculan las alertas",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "alertas"
+  ]
+ },
+ {
+  "frase": "q hago cuando me sale una alerta de un alumno",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "alertas"
+  ]
+ },
+ {
+  "frase": "me explicas como funciona lo del riesgo estimado",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "alertas"
+  ]
+ },
+ {
+  "frase": "en q parte veo las alerats",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "alertas"
+  ]
+ },
+ {
+  "frase": "como saco la relacion diaria",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "relacion-diaria"
+  ]
+ },
+ {
+  "frase": "como imprimo la lista del dia",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "relacion-diaria"
+  ]
+ },
+ {
+  "frase": "donde veo la relasion diaria de 2c",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "relacion-diaria"
+  ]
+ },
+ {
+  "frase": "necesito la lista de hoy con las horas de ingreso para direccion",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "relacion-diaria"
+  ]
+ },
+ {
+  "frase": "se puede descargar la relacion diaria en pdf",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "relacion-diaria"
+  ]
+ },
+ {
+  "frase": "q quiere decir sin registro en la relacion",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "relacion-diaria"
+  ]
+ },
+ {
+  "frase": "en q parte veo el excel del mes",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "reporte-mensual"
+  ]
+ },
+ {
+  "frase": "como descargo el reporte mensual",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "reporte-mensual"
+  ]
+ },
+ {
+  "frase": "q significa la P la T la F en el reporte",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "reporte-mensual"
+  ]
+ },
+ {
+  "frase": "q es la U en el excel",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "reporte-mensual"
+  ]
+ },
+ {
+  "frase": "el punto en el reporte q significa",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "reporte-mensual"
+  ]
+ },
+ {
+  "frase": "como imprimo el reprote del mes de 4a",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "reporte-mensual"
+  ]
+ },
+ {
+  "frase": "xq el reporte mensual sale en borrador",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "reporte-mensual",
+   "cierre-mensual"
+  ]
+ },
+ {
+  "frase": "disculpa el excel mensual es igual a la plantilla de los auxiliares?",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "reporte-mensual"
+  ]
+ },
+ {
+  "frase": "donde veo el porcentaje de asistencia por grado",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "estadisticas"
+  ]
+ },
+ {
+  "frase": "como uso las estadisticas",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "estadisticas"
+  ]
+ },
+ {
+  "frase": "se puede ver la asistencia de toda la secundaria en un periodo",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "estadisticas"
+  ]
+ },
+ {
+  "frase": "como filtro las estadsiticas por aula",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "estadisticas"
+  ]
+ },
+ {
+  "frase": "para q sirve actividad del personal",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "actividad"
+  ]
+ },
+ {
+  "frase": "donde veo cuanto registro cada auxiliar",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "actividad"
+  ]
+ },
+ {
+  "frase": "como reviso las correcciones q hizo el personal este mes",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "actividad",
+   "auditoria"
+  ]
+ },
+ {
+  "frase": "donde veo quien cambio una asistencia",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "auditoria"
+  ]
+ },
+ {
+  "frase": "para q sirve la auditoria",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "auditoria"
+  ]
+ },
+ {
+  "frase": "como busco en la auditria lo q se hizo ayer",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "auditoria"
+  ]
+ },
+ {
+  "frase": "se puede borrar algo de la auditoria",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "auditoria"
+  ]
+ },
+ {
+  "frase": "como busco a un alumno",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "estudiantes"
+  ]
+ },
+ {
+  "frase": "como cambio de aula a un alumno",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "estudiantes",
+   "ficha-estudiante"
+  ]
+ },
+ {
+  "frase": "como agrego un estudiante nuevo q llego de traslado",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "estudiantes"
+  ]
+ },
+ {
+  "frase": "un alumno se retiro del colegio como lo doy de baja",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "estudiantes",
+   "ficha-estudiante"
+  ]
+ },
+ {
+  "frase": "donde esta la lista de todos los alumnos",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "estudiantes"
+  ]
+ },
+ {
+  "frase": "registraron mal el grado de un chico como lo corrijo",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "estudiantes",
+   "ficha-estudiante"
+  ]
+ },
+ {
+  "frase": "como veo en q aula estaba un alumno en marzo",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "estudiantes",
+   "ficha-estudiante"
+  ]
+ },
+ {
+  "frase": "como abro la ficha de un alumno",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "ficha-estudiante"
+  ]
+ },
+ {
+  "frase": "q hay en la ficha del estudiante",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "ficha-estudiante"
+  ]
+ },
+ {
+  "frase": "donde veo el calendario de asistencia de [ESTUDIANTE]",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "ficha-estudiante"
+  ]
+ },
+ {
+  "frase": "como corrijo el dni de un estudiante en su ficha",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "ficha-estudiante"
+  ]
+ },
+ {
+  "frase": "q son los estudiantes sin aula",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "estudiantes-sin-aula"
+  ]
+ },
+ {
+  "frase": "como asigno aula a los q quedaron sin aula del año pasado",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "estudiantes-sin-aula"
+  ]
+ },
+ {
+  "frase": "xq un alumno me sale sin aula",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "estudiantes-sin-aula"
+  ]
+ },
+ {
+  "frase": "como importo la nomina del siagie",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "importar-nominas"
+  ]
+ },
+ {
+  "frase": "subi el pdf de la nomina y me da error",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "importar-nominas"
+  ]
+ },
+ {
+  "frase": "se puede cargar un aula entera de golpe",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "importar-nominas"
+  ]
+ },
+ {
+  "frase": "q pdf de siagie tengo q descargar para importar",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "importar-nominas"
+  ]
+ },
+ {
+  "frase": "como genero los carnets",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "carnets"
+  ]
+ },
+ {
+  "frase": "como reimprimo un carnet perdido",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "carnets"
+  ]
+ },
+ {
+  "frase": "un alumno perdio su carnest q hago",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "carnets"
+  ]
+ },
+ {
+  "frase": "como imprimo los carnets de todo 1a",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "carnets"
+  ]
+ },
+ {
+  "frase": "el carnet viejo sigue sirviendo si genero uno nuevo",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "carnets"
+  ]
+ },
+ {
+  "frase": "como anulo un carnet robado",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "carnets"
+  ]
+ },
+ {
+  "frase": "en q tamaño salen los carnets para imprimir",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "carnets"
+  ]
+ },
+ {
+  "frase": "donde descargo el pdf de los carnest",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "carnets"
+  ]
+ },
+ {
+  "frase": "como apruebo al papa de un alumno",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "solicitudes-apoderados"
+  ]
+ },
+ {
+  "frase": "una mama pidio ver la asistencia de su hijo donde la acepto",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "solicitudes-apoderados"
+  ]
+ },
+ {
+  "frase": "q hago si dice posible duplicado en la solicitud",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "solicitudes-apoderados"
+  ]
+ },
+ {
+  "frase": "como rechazo una solicitud de apoderado",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "solicitudes-apoderados"
+  ]
+ },
+ {
+  "frase": "la abuela quiere ver la asistencia se puede aprobar",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "solicitudes-apoderados"
+  ]
+ },
+ {
+  "frase": "xq me pide autorizacion escrita para aprobar al tio",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "solicitudes-apoderados"
+  ]
+ },
+ {
+  "frase": "como desvinculo a un apoderado",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "solicitudes-apoderados"
+  ]
+ },
+ {
+  "frase": "como reporto una incidencia de mi aula",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "incidencias"
+  ]
+ },
+ {
+  "frase": "un alumno se escapo de mi clase como aviso a los auxiliares",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "incidencias"
+  ]
+ },
+ {
+  "frase": "donde veo las incidensias q mandaron los profes",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "incidencias"
+  ]
+ },
+ {
+  "frase": "como marco una incidencia como atendida",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "incidencias"
+  ]
+ },
+ {
+  "frase": "profe una consulta la incidencia cuenta como falta?",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "incidencias"
+  ]
+ },
+ {
+  "frase": "se puede poner varios alumnos en una incidencia",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "incidencias"
+  ]
+ },
+ {
+  "frase": "como invito a un nuevo auxiliar",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "personal"
+  ]
+ },
+ {
+  "frase": "como creo la cuenta de un profe",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "personal"
+  ]
+ },
+ {
+  "frase": "q roles hay en el sistema",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "personal"
+  ]
+ },
+ {
+  "frase": "como desactivo la cuenta de un docente q se fue",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "personal",
+   "ficha-personal"
+  ]
+ },
+ {
+  "frase": "la invitacion no le llego al correo q hago",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "personal"
+  ]
+ },
+ {
+  "frase": "donde veo los datos de un auxiliar",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "ficha-personal"
+  ]
+ },
+ {
+  "frase": "como le agrego el rol de tutor a una profesora",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "ficha-personal",
+   "personal"
+  ]
+ },
+ {
+  "frase": "q muestra la ficha del personal",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "ficha-personal"
+  ]
+ },
+ {
+  "frase": "como asigno las aulas a un docente",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "asignacion-docente"
+  ]
+ },
+ {
+  "frase": "como pongo a una profe de tutora de 5b",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "asignacion-docente"
+  ]
+ },
+ {
+  "frase": "el profe no ve su aula xq",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "asignacion-docente"
+  ]
+ },
+ {
+  "frase": "asignasion docente para q sirve",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "asignacion-docente"
+  ]
+ },
+ {
+  "frase": "donde esta la configuracion",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "configuracion"
+  ]
+ },
+ {
+  "frase": "q cosas se configuran en el sistema",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "configuracion"
+  ]
+ },
+ {
+  "frase": "como cambio los dias de conservacion de los datos",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "configuracion"
+  ]
+ },
+ {
+  "frase": "como cambio el nombre del colegio q sale en los reportes",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "institucion"
+  ]
+ },
+ {
+  "frase": "donde pongo el codigo modular",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "institucion"
+  ]
+ },
+ {
+  "frase": "como cambio el logo de la institucion",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "institucion"
+  ]
+ },
+ {
+  "frase": "como creo el año escolar 2027",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "anios-aulas"
+  ]
+ },
+ {
+  "frase": "como agrego una seccion nueva 1e",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "anios-aulas"
+  ]
+ },
+ {
+  "frase": "como activo el nuevo año",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "anios-aulas"
+  ]
+ },
+ {
+  "frase": "donde creo las aulas",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "anios-aulas"
+  ]
+ },
+ {
+  "frase": "como registro un feriado",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "calendario"
+  ]
+ },
+ {
+  "frase": "mañana no hay clases por el aniversario como lo pongo",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "calendario"
+  ]
+ },
+ {
+  "frase": "como marco las vacaciones de medio año",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "calendario"
+  ]
+ },
+ {
+  "frase": "se puede poner un sabado como dia de clases",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "calendario"
+  ]
+ },
+ {
+  "frase": "como cambio la hora de entrada",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "horarios"
+  ]
+ },
+ {
+  "frase": "como hago una excepcion de horario",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "horarios",
+   "bloqueos"
+  ]
+ },
+ {
+  "frase": "donde pongo los minutos de tolerancia",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "horarios"
+  ]
+ },
+ {
+  "frase": "a q hora se abre el escaner donde se cambia",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "horarios"
+  ]
+ },
+ {
+  "frase": "mañana entran mas tarde por un desfile como cambio el horario solo ese dia",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "horarios",
+   "bloqueos"
+  ]
+ },
+ {
+  "frase": "xq a los q llegan 7 35 les pone tardanza",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "horarios"
+  ]
+ },
+ {
+  "frase": "q es un bloqueo",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "bloqueos"
+  ]
+ },
+ {
+  "frase": "como habilito el registro fuera de hora un dia",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "bloqueos"
+  ]
+ },
+ {
+  "frase": "como bloqueo el escaner para un aula q salio de paseo",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "bloqueos"
+  ]
+ },
+ {
+  "frase": "diferencia entre bloqueo y habilitacion",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "bloqueos"
+  ]
+ },
+ {
+  "frase": "q son las tareas automaticas",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "tareas-automaticas"
+  ]
+ },
+ {
+  "frase": "el dia se cierra solo? a q hora",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "tareas-automaticas"
+  ]
+ },
+ {
+  "frase": "como cambio la hora del cierre automatico",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "tareas-automaticas"
+  ]
+ },
+ {
+  "frase": "como apago el cierre automatico",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "tareas-automaticas"
+  ]
+ },
+ {
+  "frase": "hay alertas hoy?",
+  "acepta": [
+   "alertas"
+  ]
+ },
+ {
+  "frase": "cuantos faltaron hoy",
+  "acepta": [
+   "faltas_cuantas"
+  ]
+ },
+ {
+  "frase": "quienes llegaron tarde en 3B",
+  "acepta": [
+   "tardanzas_quienes"
+  ]
+ },
+ {
+  "frase": "quienes faltaron ayer en 2a",
+  "acepta": [
+   "faltas_quienes"
+  ]
+ },
+ {
+  "frase": "cuantas faltas tiene [ESTUDIANTE] este mes",
+  "acepta": [
+   "estudiante_mes"
+  ]
+ },
+ {
+  "frase": "quien no tiene registro hoy en 4c",
+  "acepta": [
+   "sin_registro"
+  ]
+ },
+ {
+  "frase": "[ESTUDIANTE] tiene justificaciones",
+  "acepta": [
+   "justificaciones"
+  ]
+ },
+ {
+  "frase": "quienes son los q mas faltan sin justificar",
+  "acepta": [
+   "ranking_faltas"
+  ]
+ },
+ {
+  "frase": "faltas por mes de [ESTUDIANTE]",
+  "acepta": [
+   "faltas_por_mes"
+  ]
+ },
+ {
+  "frase": "q porcentaje de asistencia tiene 5a en noviembre",
+  "acepta": [
+   "estadisticas"
+  ]
+ },
+ {
+  "frase": "hay alumnos suspendidos ahora",
+  "acepta": [
+   "suspensiones"
+  ]
+ },
+ {
+  "frase": "hay incidencias nuevas",
+  "acepta": [
+   "incidencias"
+  ]
+ },
+ {
+  "frase": "cuantas solicitudes de papas hay pendientes",
+  "acepta": [
+   "solicitudes_familia"
+  ]
+ },
+ {
+  "frase": "como le fue a [ESTUDIANTE] en octubre dia por dia",
+  "acepta": [
+   "calendario"
+  ]
+ },
+ {
+  "frase": "a q hora es la entrada hoy",
+  "acepta": [
+   "horario"
+  ]
+ },
+ {
+  "frase": "quien gano el partido",
+  "acepta": [
+   "no_entendida"
+  ]
+ },
+ {
+  "frase": "como esta el clima en chimbote",
+  "acepta": [
+   "no_entendida"
+  ]
+ },
+ {
+  "frase": "pasame una receta de ceviche",
+  "acepta": [
+   "no_entendida"
+  ]
+ },
+ {
+  "frase": "cuanto esta el dolar hoy",
+  "acepta": [
+   "no_entendida"
+  ]
+ },
+ {
+  "frase": "cuentame un chiste",
+  "acepta": [
+   "no_entendida"
+  ]
+ },
+ {
+  "frase": "a q hora pasa la combi a nuevo chimbote",
+  "acepta": [
+   "no_entendida"
+  ]
+ },
+ {
+  "frase": "jajaja ok",
+  "acepta": [
+   "no_entendida"
+  ]
+ },
+ {
+  "frase": "quien es el presidente del peru",
+  "acepta": [
+   "no_entendida"
+  ]
+ },
+ {
+  "frase": "recomiendame una serie",
+  "acepta": [
+   "no_entendida"
+  ]
+ },
+ {
+  "frase": "cuanto es 25 por 4",
+  "acepta": [
+   "no_entendida"
+  ]
+ }
 ]

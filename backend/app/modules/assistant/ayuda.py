@@ -15,8 +15,12 @@ from collections import Counter
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from app.modules.assistant.extraer import normalizar
+
+if TYPE_CHECKING:
+    from app.modules.assistant.clasificador import Clasificador
 
 ARCHIVO = Path(__file__).with_name("ayuda_capitulos.json")
 
@@ -131,6 +135,7 @@ class Capitulo:
     quien: str
     pasos: tuple[str, ...]
     recorrido: bool
+    preguntas: tuple[str, ...] = ()
 
     def lo_usa(self, roles: frozenset[str]) -> bool:
         return self.roles is None or bool(set(self.roles) & roles)
@@ -160,6 +165,9 @@ class Buscador:
                 f"{c.titulo} {c.titulo} {c.titulo} {SINONIMOS.get(c.id, '')} "
                 f"{SINONIMOS.get(c.id, '')} {c.id.replace('-', ' ')} {c.para_que} "
                 + " ".join(c.pasos)
+                + " "
+                # Las preguntas frecuentes de la ayuda: los problemas como los cuenta la gente.
+                + " ".join(c.preguntas)
             )
             documentos.append(_rasgos(texto))
         aparece: Counter[str] = Counter()
@@ -201,6 +209,7 @@ def buscador() -> Buscador:
                 quien=c["quien"],
                 pasos=tuple(c["pasos"]),
                 recorrido=bool(c["recorrido"]),
+                preguntas=tuple(c.get("preguntas", ())),
             )
             for c in crudos
             if c["roles"] != []  # los de solo familia no se ofrecen al personal
@@ -244,3 +253,48 @@ _DUDA_CLARA = re.compile(r"\b(?:no puedo|no me deja|por que no|no funciona|no pr
 
 def es_duda_clara(frase: str) -> bool:
     return bool(_DUDA_CLARA.search(normalizar_consulta(frase)))
+
+
+# ------------------------------------------------------------------ modelo «frase → pantalla»
+MODELO_PANTALLAS = Path(__file__).with_name("pantallas_modelo.json")
+
+
+def preparar_pantalla(frase: str) -> str:
+    """El texto que ve el modelo de pantallas (mismo al entrenar y al responder)."""
+    from app.modules.assistant.clasificador import preparar
+
+    return preparar(normalizar_consulta(frase))
+
+
+@cache
+def _modelo_pantallas() -> "Clasificador | None":
+    from app.modules.assistant.clasificador import Clasificador
+
+    if not MODELO_PANTALLAS.is_file():
+        return None
+    return Clasificador(json.loads(MODELO_PANTALLAS.read_text(encoding="utf-8")))
+
+
+def pantalla_probable(frase: str) -> tuple[Capitulo | None, float]:
+    """La pantalla que elige el modelo entrenado y su probabilidad (None si no hay modelo)."""
+    modelo = _modelo_pantallas()
+    if modelo is None:
+        return None, 0.0
+    prediccion = modelo.predecir(preparar_pantalla(frase))
+    capitulo = next((c for c in buscador().capitulos if c.id == prediccion.intencion), None)
+    return capitulo, prediccion.probabilidad
+
+
+# Seguridad del modelo de pantallas desde la que una duda de uso cuenta como ayuda (elegido con
+# los bancos de desarrollo: 789 → 794 de 815; el examen de ayuda no se usó).
+SEGURIDAD_PANTALLA = 0.5
+
+
+def apunta_a_una_pantalla(frase: str, minimo_buscador: float) -> bool:
+    """Si una duda de uso señala una pantalla: por la letra, el buscador o el modelo."""
+    if letra_preguntada(frase) is not None:
+        return True
+    if buscador().buscar(frase, minimo_buscador) is not None:
+        return True
+    _, seguridad = pantalla_probable(frase)
+    return seguridad >= SEGURIDAD_PANTALLA

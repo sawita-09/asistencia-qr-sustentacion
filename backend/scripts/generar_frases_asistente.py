@@ -836,28 +836,47 @@ def error_tipeo(palabra: str, r: random.Random) -> str:
     return palabra
 
 
+# Abreviaturas de chat: (patrón, reemplazo, probabilidad).
+_ABREVIATURAS = (
+    (r"\bque\b", "q", 0.3),
+    (r"\bque\b", "k", 0.05),
+    (r"\bpor que\b", "xq", 0.15),
+    (r"\bpor que\b", "porque", 0.15),
+    (r"\bpor\b", "x", 0.12),
+    (r"\bde\b", "d", 0.06),
+    (r"\btambien\b", "tb", 0.3),
+    (r"\bquienes\b", "kienes", 0.12),
+    (r"\bquiero\b", "kiero", 0.2),
+    (r"\bporfavor\b|\bpor favor\b", "xfa", 0.2),
+    (r"\bhoy\b", "oy", 0.08),
+    (r"\bcuantos\b", "cuantoss", 0.03),
+    (r"\bestudiantes\b", "estudiants", 0.05),
+    (r"\bmañana\b|\bmanana\b", "mañna", 0.04),
+)
+
+
 def ensuciar(frase: str, r: random.Random) -> str:
-    if r.random() < 0.25:
-        frase = re.sub(r"\bque\b", "q", frase)
-    if r.random() < 0.1:
-        frase = re.sub(r"\bpor que\b", "xq", frase)
-    if r.random() < 0.1:
-        frase = re.sub(r"\bcuantos\b", "cuantos", frase).replace("cuantos", "cuantos")
+    for patron, reemplazo, probabilidad in _ABREVIATURAS:
+        if r.random() < probabilidad:
+            frase = re.sub(patron, reemplazo, frase)
     if r.random() < 0.15:
         frase = frase.replace("qu", "k", 1)
-    if r.random() < 0.3:
+    # Errores de tipeo: uno a menudo, a veces dos o tres.
+    for probabilidad in (0.4, 0.15, 0.05):
+        if r.random() < probabilidad:
+            palabras = frase.split()
+            if palabras:
+                k = r.randrange(len(palabras))
+                if "[" not in palabras[k]:
+                    palabras[k] = error_tipeo(palabras[k], r)
+                frase = " ".join(palabras)
+    # Dos palabras pegadas («5toA», «enel»), a veces.
+    if r.random() < 0.04:
         palabras = frase.split()
-        if palabras:
-            j = r.randrange(len(palabras))
-            if "[" not in palabras[j]:
-                palabras[j] = error_tipeo(palabras[j], r)
-            frase = " ".join(palabras)
-    if r.random() < 0.08:
-        palabras = frase.split()
-        if len(palabras) > 2:
-            j = r.randrange(len(palabras))
-            if "[" not in palabras[j]:
-                palabras[j] = error_tipeo(palabras[j], r)
+        if len(palabras) > 3:
+            k = r.randrange(len(palabras) - 1)
+            if "[" not in palabras[k] + palabras[k + 1]:
+                palabras[k : k + 2] = [palabras[k] + palabras[k + 1]]
             frase = " ".join(palabras)
     return frase
 

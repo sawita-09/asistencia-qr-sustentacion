@@ -14,7 +14,13 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from app.modules.assistant.ayuda import MINIMO_AYUDA, MINIMO_SIN_PREGUNTA, buscador
+from app.modules.assistant.ayuda import (
+    MINIMO_AYUDA,
+    MINIMO_SIN_PREGUNTA,
+    buscador,
+    letra_preguntada,
+    pantalla_probable,
+)
 from app.modules.assistant.intenciones import Intencion, Interpretacion
 from app.modules.assistant.interprete_local import InterpreteLocal
 from app.modules.assistant.servicio import CAPITULOS
@@ -83,7 +89,11 @@ def evaluar(
 def _capitulo(frase: str, resultado: Interpretacion) -> str | None:
     """La pantalla que explicaría el asistente, con las mismas reglas que servicio.py."""
     if resultado.intencion is Intencion.AYUDA:
-        encontrado = buscador().buscar(frase, MINIMO_AYUDA)
+        if letra_preguntada(frase) is not None:
+            return "reporte-mensual"
+        encontrado, _ = pantalla_probable(frase)
+        if encontrado is None:
+            encontrado = buscador().buscar(frase, MINIMO_AYUDA)
         if encontrado is None and resultado.tema in CAPITULOS:
             return CAPITULOS[resultado.tema][0]
         return encontrado.id if encontrado else None

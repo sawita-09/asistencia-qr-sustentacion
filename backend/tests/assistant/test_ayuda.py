@@ -170,3 +170,33 @@ async def test_que_significa_la_j_aunque_el_modelo_vea_datos() -> None:
 async def test_por_que_no_puedo_escanear_explica_el_escaner() -> None:
     r, _ = await _responder("porque no puedo scanear", {"intencion": "sin_registro"})
     assert r.texto.startswith("«Escáner QR»")
+
+
+async def test_quienes_estan_fuera_o_sin_salida() -> None:
+    r, consultas = await _responder(
+        "algun estudiante se quedo despues de clases?", {"intencion": "salidas_fuera"}
+    )
+    assert "1 estudiante fuera sin volver y 1 estudiante sin salida registrada" in r.texto
+    assert r.lineas[0].endswith("fuera (volvía a las 11:00)")
+    assert consultas.llamadas[0][0] == "salidas"
+
+
+async def test_casos_en_revision_sin_abiertos() -> None:
+    r, _ = await _responder("hay casos en revision?", {"intencion": "casos_revision"})
+    assert r.texto == "No hay casos en revisión abiertos."
+
+
+@pytest.mark.parametrize(
+    ("frase", "pantalla"),
+    [
+        # Del examen reservado (no se entrenó con él): uno que acierta, para que no se pierda.
+        ("el lector no reconoce el codigo del carnet", "escaner"),
+    ],
+)
+def test_el_modelo_de_pantallas_entiende_problemas_sin_nombrar_la_pantalla(
+    frase: str, pantalla: str
+) -> None:
+    from app.modules.assistant.ayuda import pantalla_probable
+
+    capitulo, _ = pantalla_probable(frase)
+    assert capitulo is not None and capitulo.id == pantalla

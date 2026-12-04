@@ -25,11 +25,13 @@ from app.modules.assistant.servicio import (
 )
 from app.modules.attendance.schemas import RelacionDiaria
 from app.modules.corrections.schemas import (
+    BandejaCasos,
     PaginaJustificaciones,
     Suspension,
     SuspensionesVigentes,
 )
 from app.modules.credentials.schemas import Credencial, ListadoCarnets
+from app.modules.movements.schemas import FueraAhora, PendientesSalida
 from app.modules.reports.schemas import Estadisticas
 from app.modules.school.schemas import AsignacionDocente, HorarioEfectivo
 from app.modules.students.schemas import ApoderadosDelEstudiante, MesEstudiante
@@ -147,6 +149,70 @@ class ConsultasFalsas:
                     _fila(ROSA, A4B, "FALTA"),
                 ],
             }
+        )
+
+    async def salidas(
+        self, fecha: date, aula_id: UUID | None, grado: int | None
+    ) -> tuple[FueraAhora, PendientesSalida]:
+        self.llamadas.append(("salidas", fecha, aula_id, grado))
+        hecho = {
+            "id": str(UUID(int=900)),
+            "tipo": "SALIDA_TEMPORAL",
+            "origen": "MANUAL",
+            "fecha": fecha,
+            "hora_observada": "10:15:00",
+            "registrada_en": "2026-12-01T15:15:00Z",
+            "clasificacion": None,
+            "motivo_codigo": None,
+            "nota": None,
+            "motivo": None,
+            "aula_id": str(A4B.id),
+            "aula": A4B.nombre,
+        }
+        fuera = {
+            "fecha": fecha,
+            "generado_en": "2026-12-01T15:00:00Z",
+            "filas": [
+                {
+                    "estudiante_id": str(JUAN.id),
+                    "codigo": "EST-000003",
+                    "apellidos": JUAN.apellidos,
+                    "nombres": JUAN.nombres,
+                    "aula_id": str(A4B.id),
+                    "aula": A4B.nombre,
+                    "salida": hecho,
+                    "hora_prevista_retorno": "11:00:00",
+                    "minutos_retraso": 20,
+                }
+            ],
+        }
+        pendientes = {
+            "fecha": fecha,
+            "generado_en": "2026-12-01T15:00:00Z",
+            "alcance": "SECUNDARIA",
+            "conteos": {"SIN_SALIDA": 1},
+            "filas": [
+                {
+                    "estudiante_id": str(LUIS.id),
+                    "codigo": "EST-000002",
+                    "apellidos": LUIS.apellidos,
+                    "nombres": LUIS.nombres,
+                    "aula_id": str(A5A.id),
+                    "aula": A5A.nombre,
+                    "categoria": "SIN_SALIDA",
+                    "ingreso": None,
+                    "ultimo": None,
+                    "minutos_retraso": None,
+                    "permanencia": None,
+                }
+            ],
+        }
+        return FueraAhora.model_validate(fuera), PendientesSalida.model_validate(pendientes)
+
+    async def casos(self) -> BandejaCasos:
+        self.llamadas.append(("casos",))
+        return BandejaCasos.model_validate(
+            {"total": 0, "abiertos": 0, "limite": 10, "desplazamiento": 0, "filas": []}
         )
 
     async def horario(self, aula_id: UUID, fecha: date) -> HorarioEfectivo:

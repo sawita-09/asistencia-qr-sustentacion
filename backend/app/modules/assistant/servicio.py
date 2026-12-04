@@ -29,10 +29,12 @@ from app.modules.assistant.ayuda import (
     MINIMO,
     MINIMO_AYUDA,
     MINIMO_SIN_PREGUNTA,
+    apunta_a_una_pantalla,
     buscador,
     es_duda_clara,
     es_pregunta_sobre_el_sistema,
     letra_preguntada,
+    pantalla_probable,
 )
 from app.modules.assistant.ayuda import Capitulo as CapituloAyuda
 from app.modules.assistant.explicar import Explicacion, explicar_alerta
@@ -56,11 +58,13 @@ from app.modules.assistant.modelo import Interprete, ModeloNoDisponibleError
 from app.modules.assistant.respuestas import Atajo, Candidato, Respuesta
 from app.modules.attendance.schemas import FilaRelacion, RelacionDiaria
 from app.modules.corrections.schemas import (
+    BandejaCasos,
     PaginaJustificaciones,
     Suspension,
     SuspensionesVigentes,
 )
 from app.modules.credentials.schemas import Credencial, ListadoCarnets
+from app.modules.movements.schemas import FueraAhora, PendientesSalida
 from app.modules.reports.schemas import Conteo, Estadisticas
 from app.modules.school.schemas import AsignacionDocente, HorarioEfectivo
 from app.modules.students.schemas import (
@@ -110,6 +114,12 @@ class Consultas(Protocol):
     ) -> RelacionDiaria: ...
 
     async def horario(self, aula_id: UUID, fecha: date) -> HorarioEfectivo: ...
+
+    async def salidas(
+        self, fecha: date, aula_id: UUID | None, grado: int | None
+    ) -> tuple[FueraAhora, PendientesSalida]: ...
+
+    async def casos(self) -> BandejaCasos: ...
 
     async def estudiante_mes(self, estudiante_id: UUID, mes: date) -> MesEstudiante: ...
 
@@ -387,10 +397,7 @@ class Asistente:
             (interpretacion is None or interpretacion.intencion is Intencion.NO_ENTENDIDA)
             and not filtrada.menciona_estudiante
             and es_pregunta_sobre_el_sistema(filtrada.texto)
-            and (
-                letra_preguntada(filtrada.texto) is not None
-                or buscador().buscar(filtrada.texto, MINIMO_AYUDA) is not None
-            )
+            and apunta_a_una_pantalla(filtrada.texto, MINIMO_AYUDA)
         ):
             # Una duda de uso que el modelo no entendió («¿por qué me pide motivo al corregir?»).
             interpretacion = Interpretacion(intencion=Intencion.AYUDA)
@@ -405,12 +412,8 @@ class Asistente:
             # «¿Cómo abro la ficha de Ana?» es sobre ella, no sobre la pantalla.
             and not filtrada.menciona_estudiante
             and es_pregunta_sobre_el_sistema(filtrada.texto)
-            and (
-                letra_preguntada(filtrada.texto) is not None
-                or buscador().buscar(
-                    filtrada.texto, MINIMO_AYUDA if es_duda_clara(filtrada.texto) else MINIMO
-                )
-                is not None
+            and apunta_a_una_pantalla(
+                filtrada.texto, MINIMO_AYUDA if es_duda_clara(filtrada.texto) else MINIMO
             )
         ):
             interpretacion = Interpretacion(intencion=Intencion.AYUDA)
@@ -640,7 +643,12 @@ def _ayuda(
             atajos=atajos,
         )
     # «¿Para qué sirve…?», «¿cómo uso…?»: la pantalla y sus pasos, tal como los dice la ayuda.
-    buscado = buscador().buscar(texto, MINIMO_AYUDA) if texto else None
+    # La elige el modelo entrenado «frase → pantalla»; sin modelo, el buscador por parecido.
+    buscado = None
+    if texto:
+        buscado, _ = pantalla_probable(texto)
+        if buscado is None:
+            buscado = buscador().buscar(texto, MINIMO_AYUDA)
     if buscado is None and interpretacion.tema in CAPITULOS:
         identificador_tema = CAPITULOS[interpretacion.tema][0]
         buscado = next((c for c in buscador().capitulos if c.id == identificador_tema), None)
@@ -918,6 +926,20 @@ async def _consultar(
     if intencion is Intencion.CALENDARIO and (periodo.hasta - periodo.desde).days <= 31:
         calendario = await consultas.calendario(periodo.desde, periodo.hasta)
         return _calendario(calendario, periodo, corrige, propias)
+    if intencion in (Intencion.SALIDAS_FUERA, Intencion.CASOS_REVISION) and not corrige:
+        # Solo administrador y auxiliar (la base respondería 403): se dice quién lo ve.
+        pantalla = PANTALLAS[intencion][0]
+        return Respuesta(
+            tipo="respuesta",
+            intencion=intencion,
+            texto=f"Eso lo ven el administrador y el auxiliar, en «{pantalla}».",
+        )
+    if intencion is Intencion.SALIDAS_FUERA:
+        fecha = periodo.desde if periodo.un_dia and periodo.desde <= contexto.hoy else contexto.hoy
+        fuera, pendientes = await consultas.salidas(fecha, aula.id if aula else None, grado)
+        return _salidas(fuera, pendientes, fecha, contexto.hoy, aula, grado, propias)
+    if intencion is Intencion.CASOS_REVISION:
+        return _casos(await consultas.casos())
     if intencion is Intencion.CIERRES_PENDIENTES:
         fecha = periodo.desde if periodo.un_dia else contexto.hoy
         relacion = await consultas.relacion(fecha, aula.id if aula else None, grado)
@@ -1809,4 +1831,81 @@ def _horario(
             f"{_hora(horario.fin_salida)})",
         ],
         atajos=[Atajo(texto="Abrir «Horarios»", ruta="/organizacion/horarios")] if corrige else [],
+    )
+
+
+# ------------------------------------------------------------------ salidas y casos
+_TIPO_CASO = {
+    "INCORPORACION_RETROACTIVA": "incorporación con fecha pasada",
+    "SUSPENSION_RETROACTIVA": "suspensión con fecha pasada",
+    "CAMBIO_CALENDARIO": "cambio de calendario",
+    "SALIDA_AUTOMATICA_INCIERTA": "salida automática dudosa",
+    "CONFLICTO_CIERRE": "conflicto con un cierre",
+}
+
+
+def _salidas(
+    fuera: FueraAhora,
+    pendientes: PendientesSalida,
+    fecha: date,
+    hoy: date,
+    aula: AulaVisible | None,
+    grado: int | None,
+    propias: bool,
+) -> Respuesta:
+    """«¿Quiénes están fuera?», «¿quiénes no marcaron salida?»: salidas temporales sin retorno y
+    pendientes de salida del día."""
+    dia = "hoy, " + fecha_larga(fecha) if fecha == hoy else fecha_larga(fecha)
+    donde = _alcance_texto(aula, grado, propias)
+    sin_salida = [f for f in pendientes.filas if f.categoria == "SIN_SALIDA"]
+    partes = []
+    if fuera.filas:
+        partes.append(f"{_cuantas(len(fuera.filas), 'estudiante')} fuera sin volver")
+    if sin_salida:
+        partes.append(f"{_cuantas(len(sin_salida), 'estudiante')} sin salida registrada")
+    if not partes:
+        texto = f"{donde}, {dia}: nadie está fuera y no hay salidas pendientes."
+    else:
+        texto = f"{donde}, {dia}: " + " y ".join(partes) + "."
+    lineas = [
+        f"{f.apellidos}, {f.nombres} — {f.aula}: fuera (volvía a las "
+        f"{f.hora_prevista_retorno.strftime('%H:%M')})"
+        for f in fuera.filas[:10]
+    ] + [f"{f.apellidos}, {f.nombres} — {f.aula}: sin salida" for f in sin_salida[:20]]
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.SALIDAS_FUERA,
+        texto=texto,
+        lineas=_recortar(lineas, len(fuera.filas) + len(sin_salida)),
+        atajos=[
+            Atajo(texto="Abrir «Movimientos»", ruta="/asistencia/movimientos"),
+            Atajo(texto="Abrir «Pendientes de salida»", ruta="/asistencia/pendientes-salida"),
+        ],
+    )
+
+
+def _casos(bandeja: BandejaCasos) -> Respuesta:
+    """«¿Hay casos en revisión?»: los abiertos, con su tipo."""
+    if not bandeja.abiertos:
+        texto = "No hay casos en revisión abiertos."
+    else:
+        texto = f"{_cuantas(bandeja.abiertos, 'caso')} en revisión por resolver."
+    lineas = []
+    for caso in bandeja.filas:
+        estudiante = caso.estudiante or {}
+        nombre = (
+            f"{estudiante.get('apellidos')}, {estudiante.get('nombres')}"
+            if estudiante.get("apellidos")
+            else "sin estudiante"
+        )
+        lineas.append(
+            f"{_TIPO_CASO.get(caso.tipo, caso.tipo)} — {nombre}"
+            + (f" — {caso.aula}" if caso.aula else "")
+        )
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.CASOS_REVISION,
+        texto=texto,
+        lineas=lineas,
+        atajos=[Atajo(texto="Abrir «Casos en revisión»", ruta="/asistencia/casos")],
     )

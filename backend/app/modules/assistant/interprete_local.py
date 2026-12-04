@@ -18,10 +18,9 @@ from app.modules.assistant import extraer
 from app.modules.assistant.ayuda import (
     MINIMO,
     MINIMO_AYUDA,
-    buscador,
+    apunta_a_una_pantalla,
     es_duda_clara,
     es_pregunta_sobre_el_sistema,
-    letra_preguntada,
     normalizar_consulta,
 )
 from app.modules.assistant.clasificador import Clasificador, cargar, preparar
@@ -127,12 +126,8 @@ class InterpreteLocal:
             "[estudiante]" not in texto
             and es_pregunta_sobre_el_sistema(frase)
             # Si el modelo no la entendió basta un parecido de ayuda; si vio datos, se exige más.
-            and (
-                letra_preguntada(frase) is not None
-                or buscador().buscar(
-                    frase, MINIMO_AYUDA if es_duda_clara(frase) else _minimo(prediccion.intencion)
-                )
-                is not None
+            and apunta_a_una_pantalla(
+                frase, MINIMO_AYUDA if es_duda_clara(frase) else _minimo(prediccion.intencion)
             )
         ):
             intencion = Intencion.AYUDA

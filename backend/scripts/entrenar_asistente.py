@@ -45,6 +45,30 @@ def leer(ruta: Path) -> tuple[list[str], list[str]]:
     return textos, [d["intencion"] for d in datos]
 
 
+# Bancos ficticios de práctica (escritos aparte y etiquetados). frases_examen_ayuda_2.json y los
+# conjuntos de regresión (frases_prueba, _variantes, _seguimiento) quedan fuera: sirven para medir.
+PRACTICA = (
+    "frases_desarrollo_ayuda.json",
+    "frases_desarrollo_registros.json",
+    "frases_examen_final.json",
+    "frases_examen.json",
+    "frases_usuaria.json",
+)
+
+
+def etiquetadas() -> tuple[list[str], list[str]]:
+    carpeta = Path(__file__).resolve().parents[1] / "tests" / "assistant"
+    textos: list[str] = []
+    etiquetas: list[str] = []
+    for nombre in PRACTICA:
+        for caso in json.loads((carpeta / nombre).read_text(encoding="utf-8")):
+            if caso.get("anterior"):
+                continue  # los seguimientos los resuelven las reglas
+            textos.append(preparar(caso["frase"], bool(caso.get("con_estudiante"))))
+            etiquetas.append(caso["acepta"][0])
+    return textos, etiquetas
+
+
 def main() -> None:
     argumentos = argparse.ArgumentParser()
     argumentos.add_argument("entrenamiento", type=Path)
@@ -54,11 +78,21 @@ def main() -> None:
     argumentos.add_argument("--min-frases", type=int, default=2, help="rasgo en al menos N frases")
     argumentos.add_argument("--extra", type=Path, help="frases corregidas descargadas del sistema")
     argumentos.add_argument(
+        "--con-etiquetadas",
+        action="store_true",
+        help="suma las frases ficticias de práctica de tests/assistant (no el examen reservado)",
+    )
+    argumentos.add_argument(
         "--peso-extra", type=int, default=5, help="copias de cada frase corregida (pesan más)"
     )
     opciones = argumentos.parse_args()
 
     textos, etiquetas = leer(opciones.entrenamiento)
+    if opciones.con_etiquetadas:
+        practica_textos, practica_etiquetas = etiquetadas()
+        textos += practica_textos * 3
+        etiquetas += practica_etiquetas * 3
+        print(f"+ {len(practica_textos)} frases de práctica etiquetadas (x3)")
     if opciones.extra:
         reales, intenciones = leer(opciones.extra)
         textos += reales * opciones.peso_extra

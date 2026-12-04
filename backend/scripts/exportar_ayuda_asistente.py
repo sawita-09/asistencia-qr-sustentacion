@@ -60,6 +60,11 @@ def _pasos(texto: str) -> list[str]:
     return [_limpiar(p) for p in pasos]
 
 
+def _preguntas(texto: str) -> list[str]:
+    """Las preguntas de «Preguntas frecuentes» (el texto en negrita al inicio de cada punto)."""
+    return [_limpiar(p) for p in re.findall(r"^- \*\*(.+?)\*\*", texto, re.MULTILINE)]
+
+
 def _indice() -> list[dict[str, Any]]:
     fuente = (AYUDA / "indice.ts").read_text(encoding="utf-8")
     cuerpo = fuente[fuente.index("export const CAPITULOS") :]
@@ -98,6 +103,7 @@ def exportar() -> list[dict[str, Any]]:
                 "para_que": _limpiar(secciones.get("para qué sirve", "")),
                 "quien": _limpiar(secciones.get("quién puede usarla", "")),
                 "pasos": _pasos(secciones.get("paso a paso", "")),
+                "preguntas": _preguntas(secciones.get("preguntas frecuentes", "")),
                 "recorrido": entrada["id"] in con_recorrido,
             }
         )

@@ -19,6 +19,9 @@
    "¿Olvidaste la contraseña? Toca «¿Olvidaste tu contraseña?», escribe tu correo y abre el enlace que te llega para crear una nueva. Por seguridad, el sistema no dice si el correo existe o no: si no te llega nada, revisa que sea el correo con el que te invitaron.",
    "Al terminar, toca Cerrar sesión (en el menú, abajo). En una laptop compartida es obligatorio: la siguiente persona entra con su propia cuenta."
   ],
+  "preguntas": [
+   "¿Puedo entrar desde el celular?"
+  ],
   "recorrido": false
  },
  {
@@ -39,6 +42,11 @@
    "El calendario del mes marca los días lectivos, feriados y vacaciones; Ver calendario abre la configuración completa.",
    "Al lado, Últimos avisos (por ejemplo, aulas con cierre pendiente o un mes cerrado) y Últimas justificaciones, con Ver todos y Ver todas."
   ],
+  "preguntas": [
+   "¿Qué era la cajita que apareció la primera vez?",
+   "¿Dónde empiezo el día?",
+   "¿Cómo está ordenado el menú?"
+  ],
   "recorrido": true
  },
  {
@@ -56,6 +64,10 @@
    "Al abrirla, los avisos que ves quedan leídos solos y el número baja. Mientras la tengas abierta siguen resaltados con la palabra Nuevo, para que sepas cuáles acaban de llegar.",
    "Toca un aviso para ir a la pantalla donde se resuelve (por ejemplo, la solicitud o el cierre). Leer un aviso no cambia nada en la asistencia.",
    "Ver todos los avisos abre la pantalla Avisos, con el filtro Solo los no leídos. Al entrar ahí también quedan leídos los que se muestran."
+  ],
+  "preguntas": [
+   "¿Llegan al correo?",
+   "Abrí la campana y el número no llegó a cero."
   ],
   "recorrido": false
  },
@@ -79,6 +91,13 @@
    "Cada lectura muestra unos segundos el resultado (nombre, ID, aula y clasificación) y pasa a Últimas lecturas, en el recuadro Lecturas (arriba dice cuántas van; Limpiar las quita de la pantalla, no del registro). No pide confirmar, para no frenar la fila.",
    "Arriba, el Horario general de hoy: apertura, entrada, puntual hasta (entrada más tolerancia), límite del QR y salida. Es el horario general; un aula con horario especial puede diferir."
   ],
+  "preguntas": [
+   "Se cayó la red, ¿sigo escaneando?",
+   "Sin red, ¿puedo recargar o volver a abrir el sistema?",
+   "Cerré sesión sin red, ¿quedó cerrada?",
+   "Pasó el límite del QR y llega un estudiante",
+   "La cámara no enciende"
+  ],
   "recorrido": true
  },
  {
@@ -99,6 +118,12 @@
    "Filtra por Grado, Aula o Buscar (nombre, ID o documento). Mostrar cambia entre quienes están sin ingreso (o sin salida) y todos.",
    "Toca el botón de la fila del estudiante. En el ingreso eliges tú la clasificación: Puntual o Tardanza (no viene marcada). Indica la hora anotada si la conoces (solo para registros en papel) y, si quieres, un motivo (opcional).",
    "Si la ausencia tiene un documento que la justifica, usa Registrar una justificación… desde el mismo diálogo: te lleva a Justificaciones con el estudiante ya elegido."
+  ],
+  "preguntas": [
+   "¿Y si otro puesto ya lo registró?",
+   "¿Puedo registrar una falta?",
+   "¿Puedo registrar un ingreso de hoy fuera de horario?",
+   "¿Y la salida?"
   ],
   "recorrido": true
  },
@@ -121,6 +146,9 @@
    "Pestaña Fuera ahora (N): quiénes están fuera en este momento, con Registrar retorno o No volverá.",
    "Pestaña Permanencias: Nueva permanencia (individual o todo el aula) con el responsable de la actividad, quién autoriza y la hora límite. Quien está en una permanencia queda excluido de la salida automática; después se confirma su salida."
   ],
+  "preguntas": [
+   "¿Quién autoriza?"
+  ],
   "recorrido": true
  },
  {
@@ -140,6 +168,9 @@
    "Elige la Fecha (hoy o una anterior) y el alcance: toda la secundaria, un grado o un aula.",
    "Revisa la lista; cada fila dice por qué está pendiente.",
    "Resuélvelo desde la fila: - Registrar salida (con la hora real y un motivo si hace falta; vacía = ahora). - Registrar retorno o No volvió para una salida temporal. - Confirmar salida para una salida automática sin confirmar o una permanencia vencida."
+  ],
+  "preguntas": [
+   "¿Hace falta dejarlo en cero cada día?"
   ],
   "recorrido": false
  },
@@ -162,6 +193,10 @@
    "Toca Cerrar N aulas y confirma con Cerrar ahora. Cada aula se cierra por separado y se informa su resultado.",
    "Si te equivocaste, el administrador puede Deshacer cierre en esa aula, con motivo: solo las F y J que puso el cierre vuelven a pendiente."
   ],
+  "preguntas": [
+   "Un estudiante llega después del cierre",
+   "¿Se puede automatizar?"
+  ],
   "recorrido": true
  },
  {
@@ -182,6 +217,10 @@
    "Revisa la vista previa: cada aula muestra si está lista o qué le falta.",
    "Toca Cerrar N aulas y confirma con Cerrar el mes. El resultado es por aula.",
    "Si hace falta corregir algo después, el administrador usa Reabrir con motivo; se corrige y se vuelve a cerrar. La versión anterior queda marcada como sustituida, nunca se borra."
+  ],
+  "preguntas": [
+   "Las salidas pendientes, ¿bloquean?",
+   "¿Qué pasa con las justificaciones de un mes cerrado?"
   ],
   "recorrido": false
  },
@@ -204,6 +243,10 @@
    "Revisa Registros del día (ingresos, salidas y movimientos), la clasificación vigente y las Justificaciones que cubren la fecha.",
    "Elige la acción: - Regularizar: fija la clasificación (Puntual, Tardanza, Falta, Justificada o Tardanza justificada) con fundamento. J y U exigen una justificación ya registrada para esa fecha. - Confirmar presencia sin hora: el estudiante estuvo, pero no se sabe a qué hora llegó; queda pendiente de decidir puntual o tardanza (hay que regularizarlo antes del cierre mensual). - Anular el ingreso: si se registró por error, con motivo.",
    "En Regularizaciones queda el historial de correcciones del día."
+  ],
+  "preguntas": [
+   "¿Se puede corregir un mes cerrado?",
+   "Una falta no reemplaza un ingreso"
   ],
   "recorrido": false
  },
@@ -228,6 +271,10 @@
    "Guarda: las F y T de esas fechas cambian al instante, sea cual sea su origen (cierre diario, manual o regularización).",
    "Para deshacerla, abre la ficha del estudiante (su nombre en la lista) y toca Anular con motivo: revierte el efecto."
   ],
+  "preguntas": [
+   "¿Hasta cuándo se puede justificar?",
+   "¿Y las fechas futuras?"
+  ],
   "recorrido": false
  },
  {
@@ -250,6 +297,9 @@
    "Durante la suspensión, en los días exigibles sin ingreso: J si hay justificación válida; si no, F al cierre. La justificación no levanta la suspensión.",
    "Si termina antes, el administrador la levanta; si un día concreto debe asistir, autoriza una excepción. Las dos cosas se hacen en la ficha (su nombre en la lista)."
   ],
+  "preguntas": [
+   "Ya había asistencia en esas fechas"
+  ],
   "recorrido": false
  },
  {
@@ -270,6 +320,9 @@
    "Abre un caso y lee la explicación. Si hace falta, corrige primero la asistencia (por ejemplo, en Corregir asistencia o en Movimientos).",
    "Toca Cerrar caso, elige si queda resuelto o descartado y escribe el motivo.",
    "Los casos de un estudiante también se ven y se cierran desde su ficha."
+  ],
+  "preguntas": [
+   "¿Cerrar el caso cambia la asistencia?"
   ],
   "recorrido": false
  },
@@ -295,6 +348,7 @@
    "Lee la respuesta: siempre dice qué día o periodo y qué aula usó. Toca un botón para ir a la pantalla, que se abre con el día, el aula y el estado ya filtrados.",
    "Si quieres, marca si te sirvió: ayuda a mejorar las preguntas frecuentes."
   ],
+  "preguntas": [],
   "recorrido": false
  },
  {
@@ -319,6 +373,12 @@
    "Las alertas de un estudiante también se ven y se cierran desde su ficha.",
    "Si necesitas evaluar de nuevo (por ejemplo, después de cargar contingencia), toca Recalcular ahora."
   ],
+  "preguntas": [
+   "¿Por qué no aparece un estudiante que falta seguido?",
+   "¿Y si después se registra una justificación?",
+   "¿Qué días cuentan?",
+   "¿Se vuelve a abrir una alerta ya revisada?"
+  ],
   "recorrido": false
  },
  {
@@ -342,6 +402,9 @@
    "Descargar Excel: un archivo con una hoja por clasificación, en este orden: Puntual, Falta (primero las F y al final las J), Tardanza (primero las T y al final las U) y Sin ingreso registrado; dentro de cada hoja, por grado, sección y apellidos. Lleva fecha y hora de generación.",
    "Corregir en una fila abre Corregir asistencia con ese estudiante y esa fecha (administrador y auxiliar)."
   ],
+  "preguntas": [
+   "¿Por qué el docente no ve días anteriores?"
+  ],
   "recorrido": false
  },
  {
@@ -361,6 +424,10 @@
    "Elige el Mes y el Alcance (Aula, Grado o toda la secundaria).",
    "Revisa la vista en pantalla y la Leyenda.",
    "Descarga el Excel. Con el mes abierto sale marcado PRELIMINAR en el encabezado y en el nombre del archivo; con el mes cerrado, el definitivo sale de la versión del cierre e incluye su número."
+  ],
+  "preguntas": [
+   "¿Las salidas cambian el símbolo?",
+   "¿Puedo editar el Excel?"
   ],
   "recorrido": false
  },
@@ -385,6 +452,9 @@
    "Estudiantes destacados: Sin faltas y Con más faltas en el periodo.",
    "Detalle por estudiante y Ver estudiantes abren la lista y cada ficha, con el mismo periodo."
   ],
+  "preguntas": [
+   "¿Por qué la tardanza cuenta como asistencia?"
+  ],
   "recorrido": false
  },
  {
@@ -406,6 +476,9 @@
    "Para el detalle de una persona, abre su ficha desde Personal.",
    "Para ver cada cambio con quién lo hizo, cuándo y con qué motivo, toca Ver auditoría."
   ],
+  "preguntas": [
+   "¿Sirve para evaluar al personal?"
+  ],
   "recorrido": false
  },
  {
@@ -425,6 +498,9 @@
    "En Filtros, elige el Tema (asistencia, estudiantes, personal, organización, familia…), la Persona, Desde y Hasta. Hay un filtro para ver solo los procesos automáticos.",
    "Cada fila dice la acción y sobre qué (el estudiante, el aula, la cuenta). Despliega la fila para ver la lista de cambios (valor anterior → nuevo) y, plegados, los datos técnicos.",
    "Usa Anterior y Siguiente para recorrer las páginas."
+  ],
+  "preguntas": [
+   "¿Se puede corregir un registro equivocado?"
   ],
   "recorrido": false
  },
@@ -449,6 +525,10 @@
    "Registrar estudiante: alta individual (apellidos, nombres, documento, fecha de nacimiento, aula y fecha efectiva de incorporación), con los mismos controles que la importación.",
    "Importar nómina: carga toda un aula desde el PDF de SIAGIE. Pendientes de aula avisa cuántos están sin aula.",
    "Apoderado: para saber a qué familias les falta registrarse, elige la Sección / aula y mira los botones Con apoderado, Sin apoderado y Con solicitud pendiente: cada uno trae su número. Toca uno para ver solo a esos estudiantes; Todos quita el filtro. Lo ven el administrador, el auxiliar y la tutora o el tutor en su aula de tutoría."
+  ],
+  "preguntas": [
+   "Un estudiante no aparece",
+   "¿Por qué los botones de Apoderado no tienen número?"
   ],
   "recorrido": true
  },
@@ -475,6 +555,12 @@
    "Apoderados: los vínculos aprobados, con WhatsApp (abre un mensaje con texto inicial editable) y Revocar; los pendientes se revisan desde Solicitudes.",
    "Suspensiones, Justificaciones, Casos y Alertas de asistencia del estudiante, con sus acciones (registrar, anular, levantar o autorizar una excepción, cerrar caso, marcar una alerta revisada o descartarla)."
   ],
+  "preguntas": [
+   "¿Dónde repongo el carnet?",
+   "¿El calendario es el registro oficial?",
+   "¿Puedo ver un año ya cerrado?",
+   "¿Puedo borrar un estudiante?"
+  ],
   "recorrido": true
  },
  {
@@ -494,6 +580,9 @@
    "Elige el Año escolar y Sin aula al (la fecha). Puedes filtrar por el Grado de su última aula, por Situación o con Buscar.",
    "Revisa Última aula y Situación de cada fila.",
    "Toca Incorporar para asignarle un aula desde una fecha. Si la fecha es anterior a días ya cerrados, se abre un caso en revisión (no se inventan presencias ni faltas)."
+  ],
+  "preguntas": [
+   "Al preparar el año nuevo, ¿los estudiantes suben de grado solos?"
   ],
   "recorrido": false
  },
@@ -517,6 +606,10 @@
    "Marca «Revisé las filas elegidas y su fecha efectiva» y toca Importar. Se aplican todas las filas válidas o ninguna; el Resultado se muestra por fila.",
    "Lotes importados guarda cada importación: quién, cuándo, aula y filas. Si una nómina se importó por error (por ejemplo, en otra aula), el administrador abre Revisar y usa Compensar lote con motivo, viendo antes las dependencias."
   ],
+  "preguntas": [
+   "¿Se guarda el PDF?",
+   "¿Se puede importar una nómina adicional con un solo estudiante?"
+  ],
   "recorrido": true
  },
  {
@@ -539,6 +632,10 @@
    "Si nadie de la selección tiene carnet, toca Emitir carnets. Si alguno ya tiene, toca Reponer (o Reponer y emitir, si hay de los dos): pide un motivo, reemplaza los carnets anteriores y emite el primero a quien no tenía. Así se rehace toda un aula en un solo paso.",
    "Se descarga el PDF. Guárdalo e imprímelo; el servidor no lo conserva.",
    "Para un carnet perdido o dañado, marca solo a ese estudiante y toca Reponer: el QR anterior deja de funcionar al instante."
+  ],
+  "preguntas": [
+   "Un escaneo repetido, ¿anula el carnet?",
+   "¿Se puede leer el QR sin entrar al sistema?"
   ],
   "recorrido": false
  },
@@ -565,6 +662,10 @@
    "Un vínculo aprobado se puede Revocar después (aquí o en la ficha del estudiante).",
    "Corregir datos del apoderado: si el apoderado pide corregir sus nombres, apellidos o su documento, compruébalo con su documento y corrígelo aquí con un Motivo (queda en la auditoría con el dato anterior). El celular y el correo los cambia él desde Mis datos. No puedes corregir los tuyos; los de alguien del personal los corrige el administrador."
   ],
+  "preguntas": [
+   "¿Por qué a un tío o a una abuela se le pide una autorización?",
+   "¿Un estudiante puede tener varios apoderados?"
+  ],
   "recorrido": true
  },
  {
@@ -588,6 +689,9 @@
    "En el detalle, Añadir información (cualquiera de los implicados), Resolver con el resultado (solo el responsable), Reasignar con motivo (administrador o responsable).",
    "Docente: mientras está pendiente puede Editar o Cancelar incidencia con motivo; en atención solo añade información. El Historial guarda todo."
   ],
+  "preguntas": [
+   "¿La familia se entera?"
+  ],
   "recorrido": false
  },
  {
@@ -607,6 +711,9 @@
    "Si no llegó o venció, Reenviar; si el correo estaba mal o era otra persona, Cancelar invitación y volver a invitar con el correo correcto. (No se edita el correo de una invitación.) Usa de preferencia un correo de Gmail: a Hotmail y Outlook el mensaje puede no llegar.",
    "Filtra por rol con las cajas de arriba o Buscar por nombre, apellido o correo. Último ingreso indica cuándo entró por última vez.",
    "Toca la fila para abrir la ficha (datos, roles, aulas, actividad y auditoría). Desde ahí se cambian roles, Desactivar o Activar."
+  ],
+  "preguntas": [
+   "¿Puedo quitarme el rol de administrador?"
   ],
   "recorrido": false
  },
@@ -629,6 +736,9 @@
    "Corregir nombres: nombres y apellidos (el auxiliar puede corregir los suyos). Los roles y Desactivar / Activar son solo del administrador.",
    "Si es docente: Nueva asignación (una o varias aulas a la vez, con el mismo tipo y fechas) y Terminar antes una asignación vigente."
   ],
+  "preguntas": [
+   "¿El administrador puede cambiar sus propios roles?"
+  ],
   "recorrido": false
  },
  {
@@ -648,6 +758,9 @@
    "Nueva asignación: elige al Docente, el Tipo (curso o tutoría), las aulas (una o varias a la vez; se crean todas o ninguna) y la Vigencia (por defecto, todo el año).",
    "Terminar antes: cierra una asignación vigente desde una fecha (por ejemplo, un cambio de docente a mitad de año).",
    "Lo mismo se puede hacer desde la ficha del docente."
+  ],
+  "preguntas": [
+   "El docente no ve su aula"
   ],
   "recorrido": false
  },
@@ -676,6 +789,9 @@
    "Tareas automáticas: activarlas cuando el personal ya registre con normalidad.",
    "Probar un día completo: ingreso por QR, registro manual, salida, cierre y relación diaria."
   ],
+  "preguntas": [
+   "¿Quién hace la instalación definitiva?"
+  ],
   "recorrido": false
  },
  {
@@ -694,6 +810,9 @@
    "Revisa los campos de Información institucional y las Preferencias regionales.",
    "Corrige lo que haga falta y escribe el Motivo del cambio: es obligatorio y queda en la auditoría.",
    "Guarda. Los reportes que se generen desde ese momento usan los datos nuevos; las versiones de cierre ya guardadas conservan los que tenían."
+  ],
+  "preguntas": [
+   "¿Puedo tener dos instituciones?"
   ],
   "recorrido": false
  },
@@ -718,6 +837,9 @@
    "Para el año siguiente, crea el año nuevo y sus aulas y carga cada aula con su nómina: no hay promoción automática de grado.",
    "Un año cerrado tiene Exportar y limpiar: primero se exportan sus reportes definitivos (un ZIP con huella que la institución archiva fuera del sistema) y, cuando la política de conservación lo permite, se limpia: se borran sus registros del día a día y las instantáneas quedan sin nombres; los estudiantes, carnets y vínculos se conservan. No se puede deshacer. En esa misma pantalla el administrador elige qué se conserva en línea: solo el año en curso, también el último año cerrado, o los dos últimos (así empieza). Cambiar la política pide un motivo y no borra nada por sí solo."
   ],
+  "preguntas": [
+   "¿Puedo inhabilitar un aula?"
+  ],
   "recorrido": false
  },
  {
@@ -738,6 +860,9 @@
    "¿Cómo queda un día?: elige una Fecha y Consultar para ver si es lectivo y por qué.",
    "Eliminar una excepción registrada por error, con motivo.",
    "El filtro Qué excepciones ver limita la lista por tipo o alcance."
+  ],
+  "preguntas": [
+   "¿Hay bimestres?"
   ],
   "recorrido": false
  },
@@ -760,6 +885,9 @@
    "Para un día concreto (por ejemplo, una jornada corta), Nueva excepción de horario: Fecha y horas propias; Guardar horario. Eliminar la quita.",
    "El escáner muestra arriba el horario del día."
   ],
+  "preguntas": [
+   "Un aula con horario distinto"
+  ],
   "recorrido": false
  },
  {
@@ -779,6 +907,10 @@
    "Nuevo bloqueo: Operación (ingreso, salida o retorno), Medio (QR, manual o ambos), alcance (institución, grado o aula), Desde (hora de Lima) y, si es programado, hasta cuándo; motivo; Registrar. También frena los procesos automáticos; no bloquea consultas.",
    "Nueva habilitación: motivo, operación, medio, aulas e inicio y fin dentro de un día lectivo; Registrar. Nunca anula un bloqueo.",
    "Las listas Bloqueos y Habilitaciones muestran lo vigente y lo programado; termina antes el que ya no haga falta, con motivo."
+  ],
+  "preguntas": [
+   "Hay un bloqueo y una habilitación a la vez",
+   "¿Una habilitación sirve para el registro manual?"
   ],
   "recorrido": false
  },
@@ -801,6 +933,9 @@
    "Últimas ejecuciones: cuándo corrió cada una, por aula, con retrasos y fallos.",
    "Ejecutar ahora: fuerza la tarea de hoy (por ejemplo, si el sistema estuvo apagado a la hora programada). No duplica efectos."
   ],
+  "preguntas": [
+   "¿La salida automática cambia la asistencia?"
+  ],
   "recorrido": false
  },
  {
@@ -820,6 +955,9 @@
    "Acepta el aviso de privacidad, pasa la verificación «No soy un robot» y toca Crear cuenta.",
    "Revisa tu correo: ábrelo y crea tu contraseña (el enlace vence en un día). Entras a Mi familia con tu hijo o hija como solicitud pendiente. Si el correo no aparece, revisa «Spam» o «Correo no deseado» y que tu correo tenga espacio libre; si vuelves a registrarte, usa el mismo correo (con otro correo se crea una segunda solicitud).",
    "El colegio revisa la solicitud; puede tardar hasta cinco días hábiles. Mientras tanto no verás su asistencia. Si tienes más hijos, los agregas después desde Mi familia."
+  ],
+  "preguntas": [
+   "¿Puedo usar el mismo correo que otro familiar?"
   ],
   "recorrido": false
  },
@@ -845,6 +983,9 @@
    "Mis datos: ves tus nombres, apellidos, documento, celular y correo. - Celular: escribe el nuevo y toca Guardar celular. - Correo: escribe el Correo nuevo y toca Cambiar correo. Te llega un enlace al correo actual y otro al nuevo: el cambio se hace cuando abres los dos. Después ingresas con el correo nuevo y tu misma contraseña. - Nombres, apellidos o documento mal escritos: pide a la tutora o al auxiliar que los corrija (son los datos con los que el colegio verificó que eres el apoderado).",
    "Cerrar sesión al terminar: en ese momento este celular deja de recibir avisos."
   ],
+  "preguntas": [
+   "¿Puedo ver el reporte oficial?"
+  ],
   "recorrido": true
  },
  {
@@ -863,6 +1004,10 @@
    "Recorre el calendario por mes; toca un día para ver el Detalle del día (hora de ingreso, clasificación, justificación si la hay) y sus Movimientos.",
    "El estado es el actual: puede cambiar si el colegio registra una justificación o una corrección (recibes un aviso si los tienes activos)."
   ],
+  "preguntas": [
+   "¿Cómo justifico una falta?",
+   "Veo un error"
+  ],
   "recorrido": false
  },
  {
@@ -878,6 +1023,9 @@
    "Acepta el permiso del navegador. En la pantalla bloqueada solo aparece el nombre de pila.",
    "Para dejar de recibirlos en ese celular, Desactivar. Al cerrar sesión, ese celular también deja de recibirlos.",
    "Es por dispositivo: si cambias de celular, actívalos de nuevo."
+  ],
+  "preguntas": [
+   "No me llegó un aviso"
   ],
   "recorrido": false
  }
