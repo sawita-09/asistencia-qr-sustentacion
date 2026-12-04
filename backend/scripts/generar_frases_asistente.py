@@ -213,6 +213,8 @@ PLANTILLAS: dict[str, list[str]] = {
         "cuantos faltaron {lugar}",
         "cuantos faltan {dia} {lugar}",
         "(hubo|hay) muchas faltas {dia} {lugar}",
+        "(hubo|hay|habra) (muchas|bastantes|pocas) (faltas|inasistencias) {periodo} {lugar}",
+        "(se falto|faltaron) mucho {periodo} {lugar}",
         "cuantos ausentes (hay|hubo) {lugar} {dia}",
         "cuantas faltas (van|lleva|tiene) {lugar} {dia}",
         "cuantos " + AL + " (vinieron|asistieron) {dia}",
