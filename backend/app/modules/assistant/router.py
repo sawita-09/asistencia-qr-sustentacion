@@ -21,6 +21,7 @@ from app.core.supabase import SupabaseClient, get_supabase
 from app.modules.assistant.frecuentes import frecuentes
 from app.modules.assistant.fuentes import ConsultasSupabase, NombresEnMemoria, construir_contexto
 from app.modules.assistant.intenciones import Intencion, Interpretacion
+from app.modules.assistant.interprete_local import InterpreteLocal
 from app.modules.assistant.modelo import InterpreteWorkersAI
 from app.modules.assistant.respuestas import Respuesta
 from app.modules.assistant.servicio import Asistente
@@ -63,6 +64,8 @@ def obtener_asistente() -> Asistente:
     settings = get_settings()
     if not settings.asistente_configurado():
         return Asistente(None)
+    if settings.asistente_interprete == "local":
+        return Asistente(InterpreteLocal())
     return Asistente(
         InterpreteWorkersAI(
             settings.cloudflare_account_id.strip(),

@@ -1,0 +1,164 @@
+"""Intérprete local: clasificador entrenado + reglas, sin servicios externos."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from app.modules.assistant.clasificador import MODELO, Clasificador, cargar, preparar, rasgos
+from app.modules.assistant.intenciones import Indicador, Intencion, Interpretacion
+from app.modules.assistant.interprete_local import InterpreteLocal
+
+CARPETA = Path(__file__).parent
+
+
+@pytest.fixture(scope="module")
+def interprete() -> InterpreteLocal:
+    return InterpreteLocal()
+
+
+def test_el_modelo_exportado_conoce_todas_las_intenciones() -> None:
+    clasificador = cargar()
+    assert sorted(clasificador.clases) == sorted(i.value for i in Intencion)
+    assert clasificador.version
+
+
+def test_preparar_tapa_estudiante_aula_y_numeros() -> None:
+    assert preparar("¿Vino [ESTUDIANTE] el 23 al 5to A?") == "vino xestudiante el 0 al xaula"
+    assert preparar("cuantas faltas tiene", con_estudiante=True).startswith("xestudiante ")
+
+
+def test_rasgos_incluyen_fragmentos_palabras_y_pares() -> None:
+    cuenta = rasgos("faltaron hoy")
+    assert cuenta["w:faltaron"] == 1
+    assert cuenta["b:faltaron hoy"] == 1
+    assert cuenta["c: fa"] == 1  # fragmento al inicio de la palabra (tolera errores al final)
+
+
+def test_probabilidades_suman_uno() -> None:
+    probabilidades = cargar().probabilidades(preparar("cuantos faltaron hoy"))
+    assert sum(probabilidades.values()) == pytest.approx(1.0)
+
+
+def test_clasificador_minimo_calcula_softmax_a_mano() -> None:
+    # Dos clases, un rasgo: sin el rasgo decide el intercepto; con él, el coeficiente.
+    modelo = Clasificador(
+        {
+            "clases": ["saludo", "ayuda"],
+            "intercepto": [1.0, 0.0],
+            "rasgos": {"w:como": [1.0, [-5.0, 5.0]]},
+        }
+    )
+    assert modelo.predecir("hola").intencion == "saludo"
+    assert modelo.predecir("como").intencion == "ayuda"
+
+
+@pytest.mark.parametrize(
+    ("frase", "esperada"),
+    [
+        ("cuantos alumnos faltaron hoy en 3B", Intencion.FALTAS_CUANTAS),
+        ("q chicos no vinieron ayer", Intencion.FALTAS_QUIENES),
+        ("quienes llegaron tarde", Intencion.TARDANZAS_QUIENES),
+        ("vino [ESTUDIANTE] hoy?", Intencion.ESTUDIANTE_DIA),
+        ("cuantas faltas tiene [ESTUDIANTE] en noviembre", Intencion.ESTUDIANTE_MES),
+        ("como justifico una falta", Intencion.AYUDA),
+        ("hola", Intencion.SALUDO),
+        ("cual es el dni de [ESTUDIANTE]", Intencion.NO_PERMITIDA),
+        ("cuentame un chiste", Intencion.NO_ENTENDIDA),
+    ],
+)
+def test_intenciones_frecuentes(
+    interprete: InterpreteLocal, frase: str, esperada: Intencion
+) -> None:
+    resultado = interprete.interpretar_sincrono(frase)
+    assert resultado is not None
+    assert resultado.intencion is esperada
+
+
+def test_parametros_los_ponen_las_reglas(interprete: InterpreteLocal) -> None:
+    resultado = interprete.interpretar_sincrono("q alumnos faltaron en el 4B el jueves")
+    assert resultado == Interpretacion(
+        intencion=Intencion.FALTAS_QUIENES, aula="4B", cuando="dia:jueves"
+    )
+
+
+def test_parametros_que_no_corresponden_se_descartan(interprete: InterpreteLocal) -> None:
+    # El saludo no lleva fecha aunque la frase diga «hoy».
+    resultado = interprete.interpretar_sincrono("hola, buenos dias hoy")
+    assert resultado == Interpretacion(intencion=Intencion.SALUDO)
+
+
+def test_con_la_ficha_abierta_la_pregunta_es_sobre_el_estudiante(
+    interprete: InterpreteLocal,
+) -> None:
+    resultado = interprete.interpretar_sincrono("cuantas tardanzas tiene", con_estudiante=True)
+    assert resultado is not None
+    assert resultado.intencion is Intencion.ESTUDIANTE_MES
+    assert resultado.indicador is Indicador.TARDANZAS
+
+
+def test_con_la_ficha_abierta_un_aula_sigue_siendo_general(interprete: InterpreteLocal) -> None:
+    resultado = interprete.interpretar_sincrono("cuantos faltaron hoy en 2C", con_estudiante=True)
+    assert resultado is not None
+    assert resultado.intencion is Intencion.FALTAS_CUANTAS
+    assert resultado.aula == "2C"
+
+
+def test_pregunta_corta_continua_la_anterior(interprete: InterpreteLocal) -> None:
+    anterior = Interpretacion(intencion=Intencion.FALTAS_CUANTAS, cuando="hoy", aula="5A")
+    resultado = interprete.interpretar_sincrono("y en 2B?", anterior)
+    assert resultado == Interpretacion(intencion=Intencion.FALTAS_CUANTAS, cuando="hoy", aula="2B")
+
+
+def test_otra_aula_reemplaza_al_grado_anterior(interprete: InterpreteLocal) -> None:
+    anterior = Interpretacion(intencion=Intencion.FALTAS_CUANTAS, cuando="hoy", grado=3)
+    resultado = interprete.interpretar_sincrono("y en 2B?", anterior)
+    assert resultado is not None
+    assert (resultado.aula, resultado.grado) == ("2B", None)
+
+
+def test_pregunta_nueva_tras_otra_conserva_aula_y_fecha(interprete: InterpreteLocal) -> None:
+    anterior = Interpretacion(intencion=Intencion.FALTAS_QUIENES, cuando="ayer", aula="5A")
+    resultado = interprete.interpretar_sincrono("y quienes llegaron tarde?", anterior)
+    assert resultado == Interpretacion(
+        intencion=Intencion.TARDANZAS_QUIENES, cuando="ayer", aula="5A"
+    )
+
+
+def test_bajo_el_umbral_no_adivina() -> None:
+    exigente = InterpreteLocal(umbral=1.01)  # ninguna probabilidad llega
+    resultado = exigente.interpretar_sincrono("cuantos faltaron hoy")
+    assert resultado == Interpretacion(intencion=Intencion.NO_ENTENDIDA)
+
+
+async def test_cumple_el_contrato_asincrono_del_servicio(interprete: InterpreteLocal) -> None:
+    resultado = await interprete.interpretar("cuantos faltaron hoy")
+    assert resultado is not None
+    assert resultado.intencion is Intencion.FALTAS_CUANTAS
+
+
+def test_no_usa_la_red() -> None:
+    # El modelo es un archivo del repositorio: nada que configurar ni enviar afuera.
+    assert MODELO.is_file()
+    assert "http" not in MODELO.read_text(encoding="utf-8")[:2000]
+
+
+def test_rendimiento_minimo_en_las_frases_de_prueba(interprete: InterpreteLocal) -> None:
+    """Si un reentrenamiento o un cambio de reglas baja de 97 % en las 150 frases ficticias,
+    esta prueba lo detecta (al 04-12-2026 acierta 149)."""
+    total = completas = 0
+    for nombre in ("frases_prueba.json", "frases_variantes.json", "frases_seguimiento.json"):
+        for caso in json.loads((CARPETA / nombre).read_text(encoding="utf-8")):
+            previa = caso.get("anterior")
+            resultado = interprete.interpretar_sincrono(
+                caso["frase"],
+                Interpretacion.model_validate(previa) if previa else None,
+                bool(caso.get("con_estudiante")),
+            )
+            total += 1
+            if resultado is None or resultado.intencion.value not in caso["acepta"]:
+                continue
+            obtenidos = resultado.model_dump(mode="json")
+            if all(obtenidos.get(k) == v for k, v in caso["parametros"].items()):
+                completas += 1
+    assert completas / total >= 0.97, f"{completas}/{total}"
