@@ -248,3 +248,11 @@ def test_bancos_de_frases_con_errores(interprete: InterpreteLocal) -> None:
             if resultado is not None and resultado.intencion.value in caso["acepta"]:
                 bien += 1
         assert bien / len(casos) >= minimo, f"{nombre}: {bien}/{len(casos)}"
+
+
+def test_con_un_estudiante_nombrado_la_pregunta_es_sobre_el(interprete: InterpreteLocal) -> None:
+    resultado = interprete.interpretar_sincrono(
+        "el estudiante [ESTUDIANTE] del aula 2A, tiene alguna falta en el mes de octubre?"
+    )
+    assert resultado is not None
+    assert (resultado.intencion, resultado.cuando) == (Intencion.ESTUDIANTE_MES, "mes:10")

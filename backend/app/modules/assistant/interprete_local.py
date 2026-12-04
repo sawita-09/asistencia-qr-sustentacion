@@ -172,6 +172,15 @@ class InterpreteLocal:
         ):
             intencion = Intencion.FALTAS_POR_MES
             datos["intencion"] = intencion.value
+        # «¿El estudiante Alvarado del 2A tiene faltas en octubre?»: si se nombra a un estudiante,
+        # la pregunta es sobre él, no sobre el aula (prueba de la responsable, 04-12-2026).
+        if "[estudiante]" in texto and intencion in _GENERALES:
+            intencion = (
+                Intencion.ESTUDIANTE_DIA if _un_dia(hallados.cuando) else Intencion.ESTUDIANTE_MES
+            )
+            datos["intencion"] = intencion.value
+            datos["cuando"] = hallados.cuando
+            datos["indicador"] = hallados.indicador
         # «¿Tiene asistencia hoy?» no es el resumen del mes: con un solo día es ese día.
         if intencion is Intencion.ESTUDIANTE_MES and _un_dia(hallados.cuando):
             intencion = Intencion.ESTUDIANTE_DIA
@@ -190,6 +199,19 @@ _COMPARA_AULAS = re.compile(
 )
 _PIDE_PERSONAS = re.compile(r"\b(?:estudiantes?|alumnos?|alumnas?|quien|quienes|chicos?)\b")
 
+
+# Preguntas generales que, con un estudiante nombrado, son sobre él.
+_GENERALES = frozenset(
+    {
+        Intencion.FALTAS_CUANTAS,
+        Intencion.FALTAS_QUIENES,
+        Intencion.TARDANZAS_QUIENES,
+        Intencion.RANKING_FALTAS,
+        Intencion.ESTADISTICAS,
+        Intencion.JUSTIFICACIONES,
+        Intencion.SIN_REGISTRO,
+    }
+)
 
 _LISTA_DE = {
     Intencion.FALTAS_CUANTAS: Intencion.FALTAS_QUIENES,

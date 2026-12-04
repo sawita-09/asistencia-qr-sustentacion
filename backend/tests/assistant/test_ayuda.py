@@ -200,3 +200,37 @@ def test_el_modelo_de_pantallas_entiende_problemas_sin_nombrar_la_pantalla(
 
     capitulo, _ = pantalla_probable(frase)
     assert capitulo is not None and capitulo.id == pantalla
+
+
+def _con_aulas() -> object:
+    """El contexto con el aula en cada nombre, como en el sistema («— 4.º B»)."""
+    from dataclasses import replace
+
+    from tests.assistant.test_servicio import JUAN, ROSA
+
+    base = contexto()
+    nombres = dict(base.nombres)
+    nombres[JUAN.id] = f"{JUAN.apellidos}, {JUAN.nombres} — 4.º B"
+    nombres[ROSA.id] = f"{ROSA.apellidos}, {ROSA.nombres} — 5.º A"
+    return replace(base, nombres=nombres)
+
+
+async def test_el_aula_dicha_elige_entre_los_que_se_llaman_igual() -> None:
+    # «el estudiante Alvarado del aula 2A…» respondía por toda el aula (04-12-2026).
+    from tests.assistant.test_servicio import ROSA
+
+    r = await Asistente(ModeloFalso({"intencion": "estudiante_ficha"})).responder(
+        "la ficha de Garcia del aula 5A",
+        _con_aulas(),
+        ConsultasFalsas(),  # type: ignore[arg-type]
+    )
+    assert r.atajos[0].ruta == f"/estudiantes/{ROSA.id}"
+
+
+async def test_en_que_aula_esta_un_estudiante() -> None:
+    r = await Asistente(ModeloFalso({"intencion": "estudiante_ficha"})).responder(
+        "en que aula esta Garcia Torres?",
+        _con_aulas(),
+        ConsultasFalsas(),  # type: ignore[arg-type]
+    )
+    assert r.texto == "García Torres, Juan está en 4.º B."

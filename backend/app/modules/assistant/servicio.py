@@ -38,6 +38,8 @@ from app.modules.assistant.ayuda import (
 )
 from app.modules.assistant.ayuda import Capitulo as CapituloAyuda
 from app.modules.assistant.explicar import Explicacion, explicar_alerta
+from app.modules.assistant.extraer import aula_y_grado
+from app.modules.assistant.extraer import normalizar as normalizar_texto
 from app.modules.assistant.fechas import (
     DIAS,
     MESES,
@@ -230,6 +232,8 @@ class RankingFaltas(BaseModel):
     hasta: date
     filas: list[FilaRanking]
 
+
+_PREGUNTA_AULA = re.compile(r"\b(?:aula|salon|seccion|grado)\b")
 
 SOBRE_UN_ESTUDIANTE = frozenset(
     {
@@ -483,7 +487,14 @@ class Asistente:
             )
         try:
             return await _consultar(
-                intencion, interpretacion, periodo, aula, elegido, contexto, consultas
+                intencion,
+                interpretacion,
+                periodo,
+                aula,
+                elegido,
+                contexto,
+                consultas,
+                filtrada.texto,
             )
         except ApiError as error:
             if error.status_code == 403:
@@ -718,16 +729,26 @@ def _estudiante(
                 texto="No puedes consultar a ese estudiante.",
             )
         return estudiante_id, None
-    if len(filtrada.candidatos) == 1:
-        return filtrada.candidatos[0], None
-    if len(filtrada.candidatos) > 1:
+    candidatos = filtrada.candidatos
+    if len(candidatos) > 1:
+        # «Alvarado del aula 2A»: el aula dicha elige entre los que se llaman igual.
+        aula_dicha, _ = aula_y_grado(normalizar_texto(filtrada.texto))
+        if aula_dicha is not None:
+            nombre_aula = f"{aula_dicha[0]}.º {aula_dicha[1:]}"
+            en_esa = tuple(
+                i for i in candidatos if contexto.nombres.get(i, "").endswith(f"— {nombre_aula}")
+            )
+            if en_esa:
+                candidatos = en_esa
+    if len(candidatos) == 1:
+        return candidatos[0], None
+    if len(candidatos) > 1:
         return None, Respuesta(
             tipo="elegir_estudiante",
             intencion=intencion,
             texto="Hay más de un estudiante con ese nombre. ¿Cuál es?",
             candidatos=[
-                Candidato(id=i, nombre=contexto.nombres.get(i, "Estudiante"))
-                for i in filtrada.candidatos
+                Candidato(id=i, nombre=contexto.nombres.get(i, "Estudiante")) for i in candidatos
             ],
         )
     texto = (
@@ -807,6 +828,7 @@ async def _consultar(
     estudiante_id: UUID | None,
     contexto: Contexto,
     consultas: Consultas,
+    texto: str = "",
 ) -> Respuesta:
     grado = None if aula is not None else interpretacion.grado
     corrige = bool(contexto.roles & ROLES_QUE_CORRIGEN)
@@ -908,10 +930,16 @@ async def _consultar(
         return _dia_estudiante(mes, periodo.desde, contexto.hoy, corrige)
     if intencion is Intencion.ESTUDIANTE_FICHA and estudiante_id is not None:
         nombre = contexto.nombres.get(estudiante_id, "el estudiante")
+        if _PREGUNTA_AULA.search(normalizar_texto(texto)) and " — " in nombre:
+            # «¿En qué aula está Acosta?»
+            persona, aula_actual = nombre.split(" — ", 1)
+            texto = f"{persona} está en {aula_actual}."
+        else:
+            texto = f"Ficha de {nombre}: sus datos, su calendario de asistencia y sus apoderados."
         return Respuesta(
             tipo="respuesta",
             intencion=intencion,
-            texto=f"Ficha de {nombre}: sus datos, su calendario de asistencia y sus apoderados.",
+            texto=texto,
             atajos=[Atajo(texto="Abrir la ficha", ruta=f"/estudiantes/{estudiante_id}")],
         )
     if intencion is Intencion.ESTUDIANTE_SITUACION and estudiante_id is not None:

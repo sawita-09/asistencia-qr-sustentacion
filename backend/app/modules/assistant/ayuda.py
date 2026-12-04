@@ -32,7 +32,7 @@ SINONIMOS: dict[str, str] = {
     "avisos-celular": "avisos en el celular notificaciones push telefono",
     "escaner": "escaner escanear qr camara lector marcar ingreso pasar carnet camara no abre no lee el qr lectura en azul sin conexion fuera de horario suspension activa al escanear registrar salida con el qr modo ingreso salida lector usb se fue el internet en el escaner lecturas en espera la camara no prende leer el qr desde el celular",
     "registro-manual": "registro manual a mano sin carnet sin escaner marcar manualmente olvido el carnet marcar sin qr buscar por nombre marcar ingreso a mano marcar salida sin qr",
-    "movimientos": "movimientos salidas retornos permiso salida anticipada retiro se retira temprano se fue antes salio al medico regreso volvio permiso de salida salio un rato y volvio salidas antes de hora",
+    "movimientos": "movimientos salidas retornos permiso salida anticipada retiro se retira temprano se fue antes salio al medico regreso volvio permiso de salida salio un rato y volvio salidas antes de hora permanencia se queda despues del horario se queda mas tiempo quedarse despues de clases permiso para quedarse taller despues de la salida",
     "pendientes-salida": "pendientes de salida no marcaron salida no registraron su salida",
     "cierre-dia": "cierre del dia cerrar el dia cerrar asistencia deshacer el cierre olvide cerrar el dia cierre pendiente les pone falta boton cerrar el dia reabrir llega despues del cierre confirmar el cierre del aula",
     "cierre-mensual": "cierre mensual cerrar el mes dias abiertos no me deja cerrar el mes reabrir el mes mes cerrado",

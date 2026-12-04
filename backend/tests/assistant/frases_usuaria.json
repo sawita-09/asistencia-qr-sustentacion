@@ -445,5 +445,54 @@
   "capitulo": [
    "cierre-mensual"
   ]
+ },
+ {
+  "frase": "quiénes están fuera del colegio o no marcaron salida;",
+  "acepta": [
+   "salidas_fuera"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "como hago para registrar que un estudiante se queda mas del tiempo establecido?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {},
+  "capitulo": [
+   "movimientos"
+  ]
+ },
+ {
+  "frase": "el estudiante [ESTUDIANTE] en que aula esta?",
+  "acepta": [
+   "estudiante_ficha",
+   "estudiante_situacion"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "el estudiante [ESTUDIANTE] que aula es?",
+  "acepta": [
+   "estudiante_ficha",
+   "estudiante_situacion"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "el estudainte [ESTUDIANTE] esta presente?",
+  "acepta": [
+   "estudiante_dia"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "el estudiante [ESTUDIANTE] del aula 2A, tiene alguna falta en el mes de octubre?",
+  "acepta": [
+   "estudiante_mes"
+  ],
+  "parametros": {
+   "cuando": "mes:10"
+  }
  }
 ]
