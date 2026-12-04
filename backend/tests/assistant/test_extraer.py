@@ -20,6 +20,7 @@ def _p(frase: str) -> extraer.Parametros:
         ("reporte del 2° 'D'", "2D"),
         ("en el 4to grado seccion E", "4E"),
         ("del 1-b", "1B"),
+        ("faltaron en 3 d el lunes", "3D"),
     ],
 )
 def test_aula_en_cualquier_forma(frase: str, aula: str) -> None:
@@ -90,6 +91,9 @@ def test_no_inventa_aula_ni_grado(frase: str) -> None:
         ("[ESTUDIANTE] marco su entrada oy", "hoy"),
         ("vinieron junto con sus papas", None),
         ("los ausentes de hoi", "hoy"),
+        # Examen con escritura muy sucia (04-12-2026).
+        ("kienes llegaron tarde hoyy", "hoy"),
+        ("el 3 d noviembre vino o falto", "fecha:3-11"),
         ("cuantos faltaron antier", "anteayer"),
         ("cuantos faltaron el mes antes de noviembre?", "mes:10"),
         ("el mes anterior a enero", "mes:12"),

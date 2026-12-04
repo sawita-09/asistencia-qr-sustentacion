@@ -90,7 +90,7 @@ def aula_y_grado(texto: str) -> tuple[str | None, int | None]:
     sin_rango = _RANGO_GRADOS.sub(" ", texto)
     for coincide in _AULA.finditer(sin_rango):
         numero, palabra, seccion = coincide.groups()
-        if seccion == "a" and _es_preposicion(sin_rango, coincide):
+        if _no_es_seccion(seccion, sin_rango, coincide):
             continue
         grado = int(numero) if numero else GRADOS_PALABRA[palabra]
         return f"{grado}{seccion.upper()}", None
@@ -115,9 +115,20 @@ def aula_y_grado(texto: str) -> tuple[str | None, int | None]:
     return None, None
 
 
-def _es_preposicion(texto: str, coincide: re.Match[str]) -> bool:
-    """«5 a 6», «de 3 a la», «1 a 5»: la «a» es una preposición, no la sección."""
+def _no_es_seccion(seccion: str, texto: str, coincide: re.Match[str]) -> bool:
+    """La «a» de «5 a 6» es preposición; la «d» de «3 d noviembre» es «de»: no son secciones."""
+    if seccion == "a":
+        return _es_preposicion(texto, coincide)
     despues = texto[coincide.end() :].lstrip()
+    return seccion == "d" and bool(re.match(r"^(?:" + "|".join(MESES) + r"|set)\b", despues))
+
+
+def _es_preposicion(texto: str, coincide: re.Match[str]) -> bool:
+    """«5 a 6», «de 3 a la», «1 a 5»: la «a» es una preposición, no la sección. Y «3 d
+    noviembre» (con «d» por «de») es una fecha, no el aula 3.º D."""
+    despues = texto[coincide.end() :].lstrip()
+    if re.match(r"^(?:" + "|".join(MESES) + r"|set|setiembre)\b", despues):
+        return True
     if re.match(r"^(?:[0-9]|la\b|las\b|los\b|el\b|un\b|una\b|que\b|ver\b|las\b)", despues):
         return True
     return bool(re.match(r"^(?:" + "|".join(GRADOS_PALABRA) + r")\b", despues))
@@ -134,7 +145,7 @@ def _mes_de(palabra: str) -> int | None:
 
 _FECHA_NUMERICA = re.compile(r"\b([0-3]?\d)\s*[/\-]\s*(1[0-2]|0?[1-9])(?:\s*[/\-]\s*\d{2,4})?\b")
 _FECHA_CON_MES = re.compile(
-    r"\b([0-3]?\d)\s+(?:de\s+)?(" + "|".join(list(MESES) + list(_MES_ABREV)) + r")\b"
+    r"\b([0-3]?\d)\s+(?:de\s+|d\s+|del\s+)?(" + "|".join(list(MESES) + list(_MES_ABREV)) + r")\b"
 )
 _DIA_NUMERO = re.compile(
     # «el 23», «el lunes 23» y también «jueves 3» sin artículo.
@@ -285,7 +296,8 @@ def cuando(texto: str) -> str | None:
     ):
         return "manana"
     if re.search(
-        r"\b(?:hoy|oy|hoi|ahora|ahorita|en este momento|actualmente|esta manana|esta mañana)\b", t
+        r"\b(?:ho+y+|oy+|hoi|ahora|ahorita|en este momento|actualmente|esta manana|esta mañana)\b",
+        t,
     ):
         return "hoy"
     return None
@@ -369,7 +381,7 @@ def tapar_aula_y_grado(texto_normalizado: str) -> str:
     t = _RANGO_GRADOS.sub(" xgrado a xgrado ", texto_normalizado)
 
     def _aula(coincide: re.Match[str]) -> str:
-        if coincide.groups()[2] == "a" and _es_preposicion(t, coincide):
+        if _no_es_seccion(coincide.groups()[2], t, coincide):
             return coincide.group(0)
         return " xaula "
 
