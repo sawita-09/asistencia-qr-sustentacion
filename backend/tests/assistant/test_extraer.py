@@ -1,0 +1,132 @@
+"""Reglas que leen fecha, aula, grado, indicador y tema sin el modelo (extraer.py)."""
+
+import pytest
+
+from app.modules.assistant import extraer
+from app.modules.assistant.intenciones import Indicador, TemaAyuda
+
+
+def _p(frase: str) -> extraer.Parametros:
+    return extraer.parametros(extraer.normalizar(frase))
+
+
+@pytest.mark.parametrize(
+    ("frase", "aula"),
+    [
+        ("cuantos faltaron en 5A", "5A"),
+        ("faltas del 3ro c", "3C"),
+        ("lista del 5.º A", "5A"),
+        ("tardanzas de quinto b", "5B"),
+        ("reporte del 2° 'D'", "2D"),
+        ("en el 4to grado seccion E", "4E"),
+        ("del 1-b", "1B"),
+    ],
+)
+def test_aula_en_cualquier_forma(frase: str, aula: str) -> None:
+    resultado = _p(frase)
+    assert resultado.aula == aula
+    assert resultado.grado is None
+
+
+@pytest.mark.parametrize(
+    ("frase", "grado"),
+    [
+        ("cuantos faltaron de primero", 1),
+        ("asistencia de 3er grado", 3),
+        ("los de quinto", 5),
+        ("estudiantes de 1 que faltaron", 1),
+        ("grado 2", 2),
+    ],
+)
+def test_grado_entero(frase: str, grado: int) -> None:
+    resultado = _p(frase)
+    assert resultado.grado == grado
+    assert resultado.aula is None
+
+
+@pytest.mark.parametrize(
+    "frase",
+    [
+        "de primero a quinto cuantos faltaron",  # rango, no el aula 1A
+        "de 1 a 5 de la tarde",
+        "lo primero que quiero saber",  # «primero» sin sentido de grado
+    ],
+)
+def test_no_inventa_aula_ni_grado(frase: str) -> None:
+    resultado = _p(frase)
+    assert resultado.aula is None
+    assert resultado.grado is None
+
+
+@pytest.mark.parametrize(
+    ("frase", "cuando"),
+    [
+        ("cuantos faltaron hoy", "hoy"),
+        ("cuantos faltaron oy", "hoy"),  # error de tipeo frecuente
+        ("y ayer?", "ayer"),
+        ("mañana hay clases?", "manana"),
+        ("llego en la mañana", None),  # la mañana del día, no el día siguiente
+        ("faltas de esta semana", "esta_semana"),
+        ("la semana pasada", "semana_pasada"),
+        ("faltas del mes", "este_mes"),
+        ("cuantas faltas tienen en el anterior mes", "mes_pasado"),
+        ("en noviembre", "mes:11"),
+        ("en setiembre", "mes:9"),
+        ("en lo que va del año", "este_anio"),
+        ("el jueves", "dia:jueves"),
+        ("el martes de la semana pasada", "dia:martes"),
+        ("el lunes 23", "fecha:23"),  # sin mes: no se inventa
+        ("el 5 de noviembre", "fecha:5-11"),
+        ("el 3/11", "fecha:3-11"),
+        ("porcentaje del 5.º A en noviembre", "mes:11"),  # «del 5» no es el día 5
+        ("cuantos faltaron en 5A", None),
+        ("a las 8:30", None),
+        ("cuantos no asistieron ayer en todo el colegio", "ayer"),  # no es «todo el año»
+    ],
+)
+def test_cuando_simbolico(frase: str, cuando: str | None) -> None:
+    assert _p(frase).cuando == cuando
+
+
+def test_dia_de_la_semana_para_resolver_la_fecha() -> None:
+    assert extraer.dia_semana("el lunes 23") == 0
+    assert extraer.dia_semana("el 23") is None
+
+
+@pytest.mark.parametrize(
+    ("frase", "indicador"),
+    [
+        ("cuantas tardanzas tiene", Indicador.TARDANZAS),
+        ("cuantas tardansas tiene", Indicador.TARDANZAS),
+        ("cuantas veces llego tarde", Indicador.TARDANZAS),
+        ("faltas justificadas", Indicador.JUSTIFICADAS),
+        ("cuantas faltas tiene", Indicador.FALTAS),
+        ("su porcentaje de asistencia", Indicador.ASISTENCIA),
+        ("buenas tardes, resumen de asistencia de octubre", Indicador.ASISTENCIA),
+    ],
+)
+def test_indicador(frase: str, indicador: Indicador) -> None:
+    assert _p(frase).indicador is indicador
+
+
+@pytest.mark.parametrize(
+    ("frase", "tema"),
+    [
+        ("como justifico una falta", TemaAyuda.JUSTIFICAR),
+        ("komo corrijo una asistencia", TemaAyuda.CORREGIR),
+        ("como puedo hacer una incidendcia", TemaAyuda.INCIDENCIAS),
+        ("que hago si no hay internet", TemaAyuda.SIN_INTERNET),
+        ("que significa la T", TemaAyuda.CODIGOS),
+        ("como importo la nomina del siagie", TemaAyuda.IMPORTAR),
+        ("como funciona esto", TemaAyuda.OTRO),
+    ],
+)
+def test_tema_de_ayuda(frase: str, tema: TemaAyuda) -> None:
+    assert _p(frase).tema is tema
+
+
+def test_tapar_aula_y_grado_para_el_clasificador() -> None:
+    assert (
+        extraer.tapar_aula_y_grado("faltas del 5to a y de tercero")
+        == "faltas del xaula y de xgrado"
+    )
