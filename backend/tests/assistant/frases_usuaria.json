@@ -60,5 +60,166 @@
   "parametros": {
    "cuando": "mes_pasado"
   }
+ },
+ {
+  "frase": "ayer cuantos faltaron?",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "cuando": "ayer"
+  }
+ },
+ {
+  "frase": "y anteayer?",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "cuando": "anteayer"
+  },
+  "anterior": {
+   "intencion": "faltas_cuantas",
+   "cuando": "ayer"
+  }
+ },
+ {
+  "frase": "cuantos faltaron el mes anterior?",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "cuando": "mes_pasado"
+  }
+ },
+ {
+  "frase": "cuantos faltaron el mes antes de noviembre?",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "cuando": "mes:10"
+  }
+ },
+ {
+  "frase": "cuantos faltaron en el año?",
+  "acepta": [
+   "faltas_cuantas"
+  ],
+  "parametros": {
+   "cuando": "este_anio"
+  }
+ },
+ {
+  "frase": "que estudiante tiene mas falta en el año?",
+  "acepta": [
+   "ranking_faltas"
+  ],
+  "parametros": {
+   "cuando": "este_anio"
+  }
+ },
+ {
+  "frase": "quien falto mas el mes de noviembre?",
+  "acepta": [
+   "ranking_faltas"
+  ],
+  "parametros": {
+   "cuando": "mes:11"
+  }
+ },
+ {
+  "frase": "quien falto mas el mes de octubre?",
+  "acepta": [
+   "ranking_faltas"
+  ],
+  "parametros": {
+   "cuando": "mes:10"
+  }
+ },
+ {
+  "frase": "mañana hay clases?",
+  "acepta": [
+   "calendario"
+  ],
+  "parametros": {
+   "cuando": "manana"
+  }
+ },
+ {
+  "frase": "el dia 7 de diciembre abra clases?",
+  "acepta": [
+   "calendario"
+  ],
+  "parametros": {
+   "cuando": "fecha:7-12"
+  }
+ },
+ {
+  "frase": "que estudiantes hay en 1A?",
+  "acepta": [
+   "lista_estudiantes"
+  ],
+  "parametros": {
+   "aula": "1A"
+  }
+ },
+ {
+  "frase": "cual es el estudiante que mas falto en 1A?",
+  "acepta": [
+   "ranking_faltas"
+  ],
+  "parametros": {
+   "aula": "1A"
+  }
+ },
+ {
+  "frase": "[ESTUDIANTE] tiene apoderado vinculado?",
+  "acepta": [
+   "estudiante_situacion"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "que mes falto mas?",
+  "acepta": [
+   "faltas_por_mes"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "El alumno [ESTUDIANTE] en que mes falto mas?",
+  "acepta": [
+   "faltas_por_mes"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "tiene asistencia hoy?",
+  "acepta": [
+   "estudiante_dia"
+  ],
+  "parametros": {
+   "cuando": "hoy"
+  },
+  "con_estudiante": true
+ },
+ {
+  "frase": "que mes falto mas?",
+  "acepta": [
+   "faltas_por_mes"
+  ],
+  "parametros": {},
+  "con_estudiante": true
+ },
+ {
+  "frase": "asistio el 3 jueves?",
+  "acepta": [
+   "estudiante_dia"
+  ],
+  "parametros": {
+   "cuando": "fecha:3"
+  },
+  "con_estudiante": true
  }
 ]

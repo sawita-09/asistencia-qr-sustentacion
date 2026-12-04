@@ -14,6 +14,7 @@ from app.modules.assistant.respuestas import SUGERENCIAS
 _CUANDO = {
     "hoy": " hoy",
     "ayer": " ayer",
+    "anteayer": " anteayer",
     "manana": " mañana",
     "esta_semana": " esta semana",
     "semana_pasada": " la semana pasada",
@@ -72,6 +73,7 @@ def frase_de(intencion: str, parametros: dict[str, Any]) -> str | None:
         Intencion.SIN_REGISTRO: f"¿Quiénes no han marcado todavía{d}?",
         Intencion.JUSTIFICACIONES: f"¿Qué estudiantes tienen justificación{c}{d}?",
         Intencion.RANKING_FALTAS: f"¿Quiénes faltan más{c}{d}?",
+        Intencion.FALTAS_POR_MES: f"¿En qué mes se faltó más{d}?",
         Intencion.ESTADISTICAS: f"Porcentaje de asistencia{d}{c}",
         Intencion.ESTUDIANTE_MES: f"Faltas de un estudiante{c or ' este mes'}",
         Intencion.ESTUDIANTE_DIA: f"Asistencia de un estudiante{c or ' hoy'}",

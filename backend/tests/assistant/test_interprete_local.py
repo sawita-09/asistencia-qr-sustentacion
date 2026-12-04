@@ -184,3 +184,10 @@ def test_una_correccion_con_intencion_desconocida_se_ignora() -> None:
     resultado = interprete.interpretar_sincrono("cuantos faltaron hoy")
     assert resultado is not None
     assert resultado.intencion is Intencion.FALTAS_CUANTAS
+
+
+def test_el_mes_de_un_estudiante_con_un_solo_dia_es_ese_dia(interprete: InterpreteLocal) -> None:
+    # Prueba de la responsable (04-12-2026) con la ficha abierta.
+    resultado = interprete.interpretar_sincrono("cuantas faltas tiene hoy", con_estudiante=True)
+    assert resultado is not None
+    assert (resultado.intencion, resultado.cuando) == (Intencion.ESTUDIANTE_DIA, "hoy")

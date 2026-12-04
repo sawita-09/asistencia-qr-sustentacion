@@ -122,8 +122,18 @@ class InterpreteLocal:
                 datos["aula"], datos["grado"] = anterior.aula, anterior.grado
             if hallados.cuando is None:
                 datos["cuando"] = anterior.cuando
+        # «¿Tiene asistencia hoy?» no es el resumen del mes: con un solo día es ese día.
+        if intencion is Intencion.ESTUDIANTE_MES and _un_dia(hallados.cuando):
+            intencion = Intencion.ESTUDIANTE_DIA
+            datos["intencion"] = intencion.value
         relevantes = RELEVANTES[intencion] | {"intencion"}
         return _validar({k: v for k, v in datos.items() if k in relevantes})
+
+
+def _un_dia(cuando: str | None) -> bool:
+    return cuando is not None and (
+        cuando in ("hoy", "ayer", "anteayer", "manana") or cuando.startswith(("dia:", "fecha:"))
+    )
 
 
 def _continua(texto: str) -> bool:

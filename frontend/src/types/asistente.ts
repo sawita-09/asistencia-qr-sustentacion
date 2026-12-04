@@ -43,6 +43,7 @@ export const ETIQUETA_INTENCION: Record<string, string> = {
   sin_registro: 'Sin registro todavía',
   justificaciones: 'Justificaciones',
   ranking_faltas: 'Los que más faltan',
+  faltas_por_mes: 'Qué mes faltó más',
   estadisticas: 'Estadísticas',
   estudiante_mes: 'Un estudiante en el mes',
   estudiante_dia: 'Un estudiante en un día',

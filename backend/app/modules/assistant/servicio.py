@@ -12,6 +12,7 @@ import asyncio
 import logging
 import re
 import time
+from calendar import monthrange
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -26,6 +27,7 @@ from app.modules.alerts.schemas import Bandeja
 from app.modules.assistant.explicar import Explicacion, explicar_alerta
 from app.modules.assistant.fechas import (
     DIAS,
+    MESES,
     FechaInvalidaError,
     Periodo,
     fecha_larga,
@@ -50,7 +52,11 @@ from app.modules.corrections.schemas import (
 from app.modules.credentials.schemas import Credencial, ListadoCarnets
 from app.modules.reports.schemas import Conteo, Estadisticas
 from app.modules.school.schemas import AsignacionDocente
-from app.modules.students.schemas import ApoderadosDelEstudiante, MesEstudiante
+from app.modules.students.schemas import (
+    ApoderadosDelEstudiante,
+    ConteoCalendario,
+    MesEstudiante,
+)
 
 logger = logging.getLogger(__name__)
 Alcance = Literal["AULA", "GRADO", "SECUNDARIA"]
@@ -396,7 +402,11 @@ class Asistente:
             elegido = estudiante_id or (
                 filtrada.candidatos[0] if len(filtrada.candidatos) == 1 else None
             )
-        if intencion in SOBRE_UN_ESTUDIANTE:
+        # «¿Qué mes faltó más?» es de un estudiante si hay uno elegido o nombrado; si no, general.
+        sobre_uno = intencion is Intencion.FALTAS_POR_MES and (
+            estudiante_id is not None or filtrada.menciona_estudiante
+        )
+        if intencion in SOBRE_UN_ESTUDIANTE or sobre_uno:
             elegido, pedir = _estudiante(intencion, filtrada, contexto, estudiante_id)
             if pedir is not None:
                 return pedir
@@ -716,6 +726,15 @@ async def _consultar(
             texto=f"Para {periodo.texto} puedo darte el conteo; la lista es día por día.",
             atajos=[Atajo(texto="Ver estadísticas", ruta=_ruta_estadisticas(periodo, aula, grado))],
         )
+    if intencion is Intencion.FALTAS_POR_MES:
+        indicador = (
+            interpretacion.indicador
+            if interpretacion.indicador in (Indicador.TARDANZAS, Indicador.JUSTIFICADAS)
+            else Indicador.FALTAS
+        )
+        if estudiante_id is not None:
+            return await _meses_estudiante(estudiante_id, indicador, contexto.hoy, consultas)
+        return await _meses_general(indicador, aula, grado, contexto.hoy, consultas, propias)
     if intencion is Intencion.RANKING_FALTAS:
         ranking = await consultas.ranking(
             periodo.desde, periodo.hasta, aula.id if aula else None, grado
@@ -1508,4 +1527,100 @@ def _dia_estudiante(mes: MesEstudiante, fecha: date, hoy: date, corrige: bool) -
         intencion=Intencion.ESTUDIANTE_DIA,
         texto=f"{nombre}, {cuando}: {', '.join(partes)}.",
         atajos=atajos,
+    )
+
+
+# ------------------------------------------------------------------ «¿qué mes faltó más?»
+_PALABRA_INDICADOR = {
+    Indicador.FALTAS: ("faltas", "falta"),
+    Indicador.TARDANZAS: ("tardanzas", "tardanza"),
+    Indicador.JUSTIFICADAS: ("faltas justificadas", "falta justificada"),
+}
+
+
+def _cuenta_indicador(conteo: Conteo | ConteoCalendario, indicador: Indicador) -> int:
+    if indicador is Indicador.TARDANZAS:
+        return conteo.tardanzas + conteo.tardanzas_justificadas
+    if indicador is Indicador.JUSTIFICADAS:
+        return conteo.justificadas
+    return conteo.faltas
+
+
+def _meses_texto(
+    quien: str, valores: list[tuple[int, int]], indicador: Indicador
+) -> tuple[str, list[str]]:
+    """valores: (mes, cuántas) en orden. El texto dice el mes (o meses) con más."""
+    plural, singular = _PALABRA_INDICADOR[indicador]
+    lineas = [f"{MESES[m - 1].capitalize()}: {_cuantas(n, singular)}" for m, n in valores]
+    maximo = max((n for _, n in valores), default=0)
+    if maximo == 0:
+        return f"{quien}, en lo que va del año: no hay {plural}.", lineas
+    cuales = [MESES[m - 1] for m, n in valores if n == maximo]
+    if len(cuales) == 1:
+        return (
+            f"{quien}, en lo que va del año: el mes con más {plural} fue {cuales[0]} ({maximo}).",
+            lineas,
+        )
+    nombres = ", ".join(cuales[:-1]) + f" y {cuales[-1]}"
+    return (
+        f"{quien}, en lo que va del año: los meses con más {plural} fueron {nombres}"
+        f" ({maximo} cada uno).",
+        lineas,
+    )
+
+
+async def _meses_estudiante(
+    estudiante_id: UUID, indicador: Indicador, hoy: date, consultas: Consultas
+) -> Respuesta:
+    actual = await consultas.estudiante_mes(estudiante_id, hoy.replace(day=1))
+    inicio = max(actual.anio.inicio, date(hoy.year, 1, 1))
+    meses = [date(hoy.year, m, 1) for m in range(inicio.month, hoy.month)]
+    anteriores = await asyncio.gather(*(consultas.estudiante_mes(estudiante_id, m) for m in meses))
+    valores = [
+        (mes.mes.month, _cuenta_indicador(mes.resumen_mes, indicador))
+        for mes in [*anteriores, actual]
+    ]
+    nombre = f"{actual.estudiante.apellidos}, {actual.estudiante.nombres}"
+    texto, lineas = _meses_texto(nombre, valores, indicador)
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.FALTAS_POR_MES,
+        texto=texto,
+        lineas=lineas,
+        atajos=[Atajo(texto="Ver su calendario", ruta=f"/estudiantes/{estudiante_id}")],
+    )
+
+
+async def _meses_general(
+    indicador: Indicador,
+    aula: AulaVisible | None,
+    grado: int | None,
+    hoy: date,
+    consultas: Consultas,
+    propias: bool,
+) -> Respuesta:
+    alcance: Alcance = "AULA" if aula else "GRADO" if grado else "SECUNDARIA"
+    periodos = [
+        (m, date(hoy.year, m, 1), min(hoy, date(hoy.year, m, monthrange(hoy.year, m)[1])))
+        for m in range(1, hoy.month + 1)
+    ]
+    datos = await asyncio.gather(
+        *(
+            consultas.estadisticas(desde, hasta, alcance, aula.id if aula else None, grado)
+            for _, desde, hasta in periodos
+        )
+    )
+    # Los meses sin días evaluados (antes del inicio de clases) no se muestran.
+    valores = [
+        (m, _cuenta_indicador(d.total, indicador))
+        for (m, _, _), d in zip(periodos, datos, strict=True)
+        if d.total.porcentaje is not None or d.total.faltas or d.total.tardanzas
+    ]
+    texto, lineas = _meses_texto(_alcance_texto(aula, grado, propias), valores, indicador)
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.FALTAS_POR_MES,
+        texto=texto,
+        lineas=lineas,
+        atajos=[Atajo(texto="Ver estadísticas", ruta="/reportes/estadisticas")],
     )

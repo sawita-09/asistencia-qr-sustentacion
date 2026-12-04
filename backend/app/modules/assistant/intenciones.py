@@ -20,6 +20,7 @@ class Intencion(StrEnum):
     SIN_REGISTRO = "sin_registro"
     JUSTIFICACIONES = "justificaciones"
     RANKING_FALTAS = "ranking_faltas"
+    FALTAS_POR_MES = "faltas_por_mes"
     ESTADISTICAS = "estadisticas"
     ESTUDIANTE_MES = "estudiante_mes"
     ESTUDIANTE_DIA = "estudiante_dia"
@@ -73,7 +74,7 @@ class TemaAyuda(StrEnum):
 # «cuando» es simbólico; el backend lo convierte en fechas con app.fecha_escolar(): así el
 # modelo no calcula fechas (se equivoca) ni necesita saber qué día es.
 _CUANDO = re.compile(
-    r"^(hoy|ayer|manana|esta_semana|semana_pasada|este_mes|mes_pasado|este_anio"
+    r"^(hoy|ayer|anteayer|manana|esta_semana|semana_pasada|este_mes|mes_pasado|este_anio"
     r"|dia:(lunes|martes|miercoles|jueves|viernes|sabado|domingo)"
     r"|mes:(1[0-2]|[1-9])"
     r"|fecha:([1-9]|[12][0-9]|3[01])(-(1[0-2]|[1-9]))?)$"
@@ -122,6 +123,7 @@ RELEVANTES: dict[Intencion, frozenset[str]] = {
     Intencion.SIN_REGISTRO: frozenset({"aula", "grado"}),
     Intencion.JUSTIFICACIONES: frozenset({"cuando", "aula", "grado"}),
     Intencion.RANKING_FALTAS: frozenset({"cuando", "aula", "grado"}),
+    Intencion.FALTAS_POR_MES: frozenset({"aula", "grado", "indicador"}),
     Intencion.ESTADISTICAS: frozenset({"cuando", "aula", "grado", "indicador"}),
     Intencion.ESTUDIANTE_MES: frozenset({"cuando", "indicador"}),
     Intencion.ESTUDIANTE_DIA: frozenset({"cuando"}),
@@ -250,6 +252,8 @@ intencion (una):
 - sin_registro: quiénes no han marcado todavía hoy.
 - justificaciones: qué estudiantes tienen justificación.
 - ranking_faltas: qué ESTUDIANTE o estudiantes faltan más (personas, no aulas).
+- faltas_por_mes: en qué MES se faltó (o se llegó tarde) más, de la secundaria, un aula, un \
+grado o UN estudiante («¿qué mes faltó más?», «mes con más faltas»).
 - estadisticas: porcentajes y comparaciones entre aulas, salones o grados en un periodo \
 («qué aula o qué grado falta más»).
 - estudiante_mes: faltas, tardanzas, justificaciones o porcentaje de UN estudiante en un mes o \
@@ -293,10 +297,10 @@ venir sin tildes, sin signos de interrogación y con faltas de ortografía.
 [ESTUDIANTE] reemplaza el nombre de un estudiante; «su», «él» o «ella» también se refieren a \
 un estudiante ya elegido.
 
-cuando: hoy | ayer | manana | esta_semana | semana_pasada | este_mes | mes_pasado | este_anio | \
-dia:<lunes…domingo> | mes:<1-12> | fecha:<día> | fecha:<día>-<mes>. Tú no sabes qué día es \
-hoy: si la pregunta no nombra el mes, usa fecha:<día> SIN mes («el lunes 23» → fecha:23); \
-nunca inventes el mes. Si no se dice y la \
+cuando: hoy | ayer | anteayer | manana | esta_semana | semana_pasada | este_mes | mes_pasado | \
+este_anio | dia:<lunes…domingo> | mes:<1-12> | fecha:<día> | fecha:<día>-<mes>. \
+Tú no sabes qué día es hoy: si la pregunta no nombra el mes, usa fecha:<día> SIN \
+mes («el lunes 23» → fecha:23); nunca inventes el mes. Si no se dice y la \
 pregunta es sobre el día, usa hoy. «Del mes» o «este mes» → este_mes. «Todo el año», «en el \
 año», «hasta ahora», «en lo que va del año» → este_anio. Un mes nombrado («noviembre») → \
 mes:<número>, nunca mes_pasado.
