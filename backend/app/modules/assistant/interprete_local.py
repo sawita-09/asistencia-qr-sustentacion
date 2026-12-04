@@ -15,7 +15,13 @@ import re
 from pydantic import ValidationError
 
 from app.modules.assistant import extraer
-from app.modules.assistant.ayuda import buscador, es_pregunta_sobre_el_sistema
+from app.modules.assistant.ayuda import (
+    MINIMO,
+    MINIMO_AYUDA,
+    buscador,
+    es_pregunta_sobre_el_sistema,
+    normalizar_consulta,
+)
 from app.modules.assistant.clasificador import Clasificador, cargar, preparar
 from app.modules.assistant.intenciones import RELEVANTES, Intencion, Interpretacion
 
@@ -84,6 +90,15 @@ class InterpreteLocal:
         prediccion = self._clasificador.predecir(preparar(frase, con_estudiante))
 
         continua = anterior is not None and _continua(texto)
+        lista = _LISTA_DE.get(anterior.intencion) if anterior is not None else None
+        if (
+            anterior is not None
+            and continua
+            and lista is not None
+            and _QUIENES_SON.match(normalizar_consulta(frase))
+        ):
+            # «¿Cuántos faltaron hoy?» → «¿y quiénes son?»: la lista con los mismos datos.
+            return _validar({**anterior.model_dump(exclude_none=True), "intencion": lista.value})
         if anterior is not None and continua and not _PREGUNTA_NUEVA.search(texto):
             datos = anterior.model_dump(exclude_none=True)
             nuevos = {
@@ -109,7 +124,12 @@ class InterpreteLocal:
             # «¿Cómo cambio el horario?»: pregunta sobre una pantalla, sin un estudiante nombrado.
             "[estudiante]" not in texto
             and es_pregunta_sobre_el_sistema(frase)
-            and buscador().buscar(frase) is not None
+            # Si el modelo no la entendió basta un parecido de ayuda; si vio datos, se exige más.
+            and buscador().buscar(
+                frase,
+                MINIMO_AYUDA if prediccion.intencion == Intencion.NO_ENTENDIDA.value else MINIMO,
+            )
+            is not None
         ):
             intencion = Intencion.AYUDA
         elif prediccion.probabilidad < self._umbral:
@@ -130,17 +150,26 @@ class InterpreteLocal:
                 datos["aula"], datos["grado"] = anterior.aula, anterior.grado
             if hallados.cuando is None:
                 datos["cuando"] = anterior.cuando
+        reglas = normalizar_consulta(frase)  # «q», «xq» escritos completos
+        # «¿Qué aula/salón falta más?» compara aulas, no personas.
+        if intencion in (
+            Intencion.RANKING_FALTAS,
+            Intencion.FALTAS_POR_MES,
+        ) and _COMPARA_AULAS.search(reglas):
+            intencion = Intencion.ESTADISTICAS
+            datos["intencion"] = intencion.value
+            datos["indicador"] = hallados.indicador
         # «¿Qué mes faltó más?» compara meses; «¿qué estudiantes faltaron más el mes pasado?»
         # pide personas. Se decide por lo que pregunta, no solo por el modelo.
-        if intencion is Intencion.FALTAS_POR_MES and not _COMPARA_MESES.search(texto):
-            if _PIDE_PERSONAS.search(texto):
+        if intencion is Intencion.FALTAS_POR_MES and not _COMPARA_MESES.search(reglas):
+            if _PIDE_PERSONAS.search(reglas):
                 intencion = Intencion.RANKING_FALTAS
                 datos["intencion"] = intencion.value
                 datos["cuando"] = hallados.cuando
         elif (
             intencion is Intencion.RANKING_FALTAS
-            and _COMPARA_MESES.search(texto)
-            and (not _PIDE_PERSONAS.search(texto) or "[estudiante]" in texto)
+            and _COMPARA_MESES.search(reglas)
+            and (not _PIDE_PERSONAS.search(reglas) or "[estudiante]" in reglas)
         ):
             intencion = Intencion.FALTAS_POR_MES
             datos["intencion"] = intencion.value
@@ -155,7 +184,21 @@ class InterpreteLocal:
 _COMPARA_MESES = re.compile(
     r"\b(?:(?:que|cual|en que|en cual|cada|por|peor|mejor) mes(?:es)?|mes(?:es)? con mas)\b"
 )
+_COMPARA_AULAS = re.compile(
+    r"\b(?:que|cual|cuales|en que|en cual) (?:aula|aulas|salon|salones|seccion|secciones|grado)\b"
+    r"|\bcompar\w* .*\b(?:entre|aulas|salones|secciones|grados|quintos|cuartos|terceros"
+    r"|segundos|primeros)\b"
+)
 _PIDE_PERSONAS = re.compile(r"\b(?:estudiantes?|alumnos?|alumnas?|quien|quienes|chicos?)\b")
+
+
+_LISTA_DE = {
+    Intencion.FALTAS_CUANTAS: Intencion.FALTAS_QUIENES,
+    Intencion.SUSPENSIONES: Intencion.SUSPENSIONES,
+}
+_QUIENES_SON = re.compile(
+    r"^(?:y|e)?\s*(?:quienes|cuales|que alumnos|que estudiantes)(?: son| fueron)?\s*\??$"
+)
 
 
 def _un_dia(cuando: str | None) -> bool:

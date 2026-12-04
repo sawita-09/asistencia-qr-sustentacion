@@ -42,6 +42,8 @@ select = ["E", "F", "W", "I", "B", "UP", "N", "S", "SIM", "RUF"]
 "tests/**" = ["S101"]
 # Plantillas de frases (datos, no lógica) y azar con semilla para frases ficticias.
 "scripts/generar_frases_asistente.py" = ["E501", "S311"]
+# Sinónimos de las pantallas (datos, no lógica).
+"app/modules/assistant/ayuda.py" = ["E501"]
 
 [tool.mypy]
 python_version = "3.13"

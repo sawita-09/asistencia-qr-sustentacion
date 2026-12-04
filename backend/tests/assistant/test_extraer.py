@@ -35,6 +35,8 @@ def test_aula_en_cualquier_forma(frase: str, aula: str) -> None:
         ("asistencia de 3er grado", 3),
         ("los de quinto", 5),
         ("estudiantes de 1 que faltaron", 1),
+        ("quienes faltaron ayer en todo segundo", 2),
+        ("cuantos estudiantes tiene cuarto", 4),
         ("grado 2", 2),
     ],
 )
@@ -84,6 +86,10 @@ def test_no_inventa_aula_ni_grado(frase: str) -> None:
         ("a las 8:30", None),
         ("cuantos no asistieron ayer en todo el colegio", "ayer"),  # no es «todo el año»
         ("y anteayer?", "anteayer"),
+        # «marcó su entrada» no es marzo; «junto» no es junio (banco de frases del 04-12-2026).
+        ("[ESTUDIANTE] marco su entrada oy", "hoy"),
+        ("vinieron junto con sus papas", None),
+        ("los ausentes de hoi", "hoy"),
         ("cuantos faltaron antier", "anteayer"),
         ("cuantos faltaron el mes antes de noviembre?", "mes:10"),
         ("el mes anterior a enero", "mes:12"),
@@ -111,6 +117,7 @@ def test_dia_de_la_semana_para_resolver_la_fecha() -> None:
     [
         ("cuantas tardanzas tiene", Indicador.TARDANZAS),
         ("cuantas tardansas tiene", Indicador.TARDANZAS),
+        ("cuantas tardnzas lleva", Indicador.TARDANZAS),
         ("cuantas veces llego tarde", Indicador.TARDANZAS),
         ("faltas justificadas", Indicador.JUSTIFICADAS),
         ("cuantas faltas tiene", Indicador.FALTAS),

@@ -104,7 +104,10 @@ def aula_y_grado(texto: str) -> tuple[str | None, int | None]:
             # «primero» también es «lo primero», «el primer día»: solo cuenta junto a un contexto
             # escolar o como complemento («de primero», «en quinto», «los de tercero»).
             if not re.search(
-                r"\b(?:de|en|del|los|las|grado|ano|año|para|a|y)\s+" + palabra + r"\b", sin_rango
+                r"\b(?:de|en|del|los|las|grado|ano|año|para|a|y|todo|toda|tiene|tienen)\s+"
+                + palabra
+                + r"\b",
+                sin_rango,
             ) and not re.search(palabra + r"\s+(?:grado|ano|año)\b", sin_rango):
                 return None, None
             return None, GRADOS_PALABRA[palabra]
@@ -162,7 +165,30 @@ _PALABRAS_FECHA = frozenset(
     }
 )
 # Palabras reales a un error de distancia de una de fecha: no se tocan.
-_NO_CORREGIR = frozenset({"partes", "vienes", "manzana", "pesado", "pesada", "lunas", "abierto"})
+_NO_CORREGIR = frozenset(
+    {
+        "partes",
+        "vienes",
+        "manzana",
+        "pesado",
+        "pesada",
+        "lunas",
+        "abierto",
+        # «marcó su entrada» no es marzo; «junto» no es junio; «abrir» no es abril.
+        "marco",
+        "marca",
+        "marcos",
+        "junto",
+        "juntos",
+        "abrir",
+        "abril",
+        "mayor",
+        "julia",
+        "jueces",
+        "martes",
+        "semanal",
+    }
+)
 # «ayer» es corta: solo sus errores frecuentes, para no confundirla con otras palabras.
 _AYER_MAL_ESCRITO = frozenset({"ayes", "ayr", "ayet", "aller", "ahyer", "ayerr", "ayre", "aeyr"})
 
@@ -259,7 +285,7 @@ def cuando(texto: str) -> str | None:
     ):
         return "manana"
     if re.search(
-        r"\b(?:hoy|oy|ahora|ahorita|en este momento|actualmente|esta manana|esta mañana)\b", t
+        r"\b(?:hoy|oy|hoi|ahora|ahorita|en este momento|actualmente|esta manana|esta mañana)\b", t
     ):
         return "hoy"
     return None
@@ -278,7 +304,9 @@ def dia_semana(texto: str) -> int | None:
 
 def indicador(texto: str) -> Indicador | None:
     # «tarde», «tardanzas», «tardón»; no «buenas tardes».
-    if re.search(r"\b(?:tarde\b|tardan\w*|tardon\w*|retras\w*|impuntual\w*)", texto):
+    if re.search(
+        r"\b(?:tarde\b|tardan\w*|tardn\w*|tadan\w*|tardon\w*|retras\w*|impuntual\w*)", texto
+    ):
         return Indicador.TARDANZAS
     if re.search(r"\bjustific\w*", texto):
         return Indicador.JUSTIFICADAS

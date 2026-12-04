@@ -206,6 +206,13 @@ def test_el_mes_de_un_estudiante_con_un_solo_dia_es_ese_dia(interprete: Interpre
         ("cual es la ficha de [ESTUDIANTE] ?", Intencion.ESTUDIANTE_FICHA),
         ("Podrias buscar a la alumna [ESTUDIANTE]?", Intencion.ESTUDIANTE_FICHA),
         ("como abro la ficha de [ESTUDIANTE]?", Intencion.ESTUDIANTE_FICHA),
+        # Banco de frases con errores (04-12-2026).
+        ("en q mes [ESTUDIANTE] falto mas", Intencion.FALTAS_POR_MES),
+        ("q aula falta mas", Intencion.ESTADISTICAS),
+        ("oe cual salon falta mas oy", Intencion.ESTADISTICAS),
+        ("como rechazo una solicitud de apoderado", Intencion.AYUDA),
+        ("xq me pide motivo al corregir", Intencion.AYUDA),
+        ("mañana no hay clases por el aniversario como lo pongo", Intencion.AYUDA),
     ],
 )
 def test_preguntas_de_la_responsable(
@@ -214,3 +221,30 @@ def test_preguntas_de_la_responsable(
     resultado = interprete.interpretar_sincrono(frase)
     assert resultado is not None
     assert resultado.intencion is esperada
+
+
+def test_y_quienes_son_tras_un_conteo_pide_la_lista(interprete: InterpreteLocal) -> None:
+    anterior = Interpretacion(intencion=Intencion.FALTAS_CUANTAS, cuando="hoy", aula="3B")
+    resultado = interprete.interpretar_sincrono("y quienes son?", anterior)
+    assert resultado == Interpretacion(intencion=Intencion.FALTAS_QUIENES, cuando="hoy", aula="3B")
+
+
+def test_bancos_de_frases_con_errores(interprete: InterpreteLocal) -> None:
+    """Bancos de desarrollo (frases ficticias escritas aparte, 04-12-2026). Si un cambio baja de
+    estos mínimos, esta prueba lo detecta. Al 04-12: registros 216/220, ayuda 191/206."""
+    for nombre, minimo in (
+        ("frases_desarrollo_registros.json", 0.95),
+        ("frases_desarrollo_ayuda.json", 0.9),
+    ):
+        casos = json.loads((CARPETA / nombre).read_text(encoding="utf-8"))
+        bien = 0
+        for caso in casos:
+            previa = caso.get("anterior")
+            resultado = interprete.interpretar_sincrono(
+                caso["frase"],
+                Interpretacion.model_validate(previa) if previa else None,
+                bool(caso.get("con_estudiante")),
+            )
+            if resultado is not None and resultado.intencion.value in caso["acepta"]:
+                bien += 1
+        assert bien / len(casos) >= minimo, f"{nombre}: {bien}/{len(casos)}"

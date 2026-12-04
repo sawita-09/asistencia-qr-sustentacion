@@ -22,47 +22,77 @@ ARCHIVO = Path(__file__).with_name("ayuda_capitulos.json")
 
 # Cómo llama el personal a cada pantalla, además de su título.
 SINONIMOS: dict[str, str] = {
-    "acceso": "ingresar entrar contraseña clave olvide mi contraseña recuperar cuenta login",
-    "inicio": "inicio pantalla principal resumen de hoy",
-    "avisos": "avisos campana notificaciones",
+    "acceso": "ingresar entrar contraseña clave olvide mi contraseña recuperar cuenta login credenciales incorrectas no puedo entrar no me deja ingresar sesion cerrada ingresar con mi correo",
+    "inicio": "inicio pantalla principal resumen de hoy numeros del inicio cifras de inicio cajas de inicio numeros del inicio resumen del dia al entrar",
+    "avisos": "avisos campana notificaciones campanita",
     "avisos-celular": "avisos en el celular notificaciones push telefono",
-    "escaner": "escaner escanear qr camara lector marcar ingreso pasar carnet",
-    "registro-manual": "registro manual a mano sin carnet sin escaner marcar manualmente",
-    "movimientos": "movimientos salidas retornos permiso salida anticipada retiro",
-    "pendientes-salida": "pendientes de salida no marcaron salida",
-    "cierre-dia": "cierre del dia cerrar el dia cerrar asistencia",
-    "cierre-mensual": "cierre mensual cerrar el mes",
-    "corregir-asistencia": "corregir asistencia cambiar marca error editar asistencia",
-    "justificaciones": "justificaciones justificar falta justificada justificante",
-    "suspensiones": "suspensiones suspender suspendidos suspension",
-    "casos-revision": "casos en revision lecturas dudosas escaner dudas",
-    "alertas": "alertas de asistencia riesgo rachas patrones seguimiento",
-    "reporte-mensual": "reporte mensual excel del mes registro auxiliar letras",
-    "estadisticas": "estadisticas porcentajes graficos comparar aulas grados",
-    "actividad": "actividad quien hizo que historial de acciones del personal",
-    "auditoria": "auditoria registro de cambios quien cambio",
-    "estudiantes": "estudiantes alumnos lista registrar estudiante matricula nuevo alumno",
-    "estudiantes-sin-aula": "estudiantes sin aula sin seccion",
-    "ficha-estudiante": "ficha del estudiante datos del alumno calendario del estudiante",
-    "importar-nominas": "importar nomina siagie pdf cargar alumnos subir lista",
-    "carnets": "carnets qr imprimir credencial fotocheck",
-    "solicitudes-apoderados": "solicitudes apoderados padres vincular aprobar familia",
-    "personal": "personal cuentas docentes invitar usuario auxiliares",
-    "asignacion-docente": "asignacion docente tutor tutoria cursos aulas del docente",
+    "escaner": "escaner escanear qr camara lector marcar ingreso pasar carnet camara no abre no lee el qr lectura en azul sin conexion fuera de horario suspension activa al escanear registrar salida con el qr modo ingreso salida lector usb se fue el internet en el escaner lecturas en espera",
+    "registro-manual": "registro manual a mano sin carnet sin escaner marcar manualmente olvido el carnet marcar sin qr buscar por nombre marcar ingreso a mano marcar salida sin qr",
+    "movimientos": "movimientos salidas retornos permiso salida anticipada retiro se retira temprano se fue antes salio al medico regreso volvio permiso de salida",
+    "pendientes-salida": "pendientes de salida no marcaron salida no registraron su salida",
+    "cierre-dia": "cierre del dia cerrar el dia cerrar asistencia deshacer el cierre olvide cerrar el dia cierre pendiente les pone falta boton cerrar el dia reabrir",
+    "cierre-mensual": "cierre mensual cerrar el mes dias abiertos no me deja cerrar el mes reabrir el mes mes cerrado",
+    "corregir-asistencia": "corregir asistencia cambiar marca error editar asistencia cambiar tardanza a puntual cambiar la hora de ingreso anular un ingreso me equivoque de alumno motivo de la correccion corregir la asistencia de un dia pasado pide motivo",
+    "justificaciones": "justificaciones justificar falta justificada justificante varios dias de golpe rango de fechas los padres justifican anular justificacion constancia certificado los padres pueden justificar",
+    "suspensiones": "suspensiones suspender suspendidos suspension levantar suspension excepcion de suspension asistencia durante la suspension suspendieron a un alumno dias donde registro la suspension",
+    "casos-revision": "casos en revision lecturas dudosas escaner dudas manda a revision lecturas raras",
+    "alertas": "alertas de asistencia riesgo rachas patrones seguimiento cada cuanto se calculan revisar alerta descartar alerta nivel alto",
+    "reporte-mensual": "reporte mensual excel del mes registro auxiliar letras excel del mes preliminar borrador plantilla de los auxiliares imprimir el reporte que significa la J la U la F la T igual a la plantilla de los auxiliares",
+    "relacion-diaria": "relacion diaria lista del dia presenciales presentes asistencia del dia lista de hoy con horas de ingreso para direccion imprimir la lista del dia horas de ingreso para direccion",
+    "estadisticas": "estadisticas porcentajes graficos comparar aulas grados asistencia de un periodo porcentaje de asistencia por aula",
+    "actividad": "actividad quien hizo que historial de acciones del personal cuanto registro cada auxiliar que hizo cada uno",
+    "auditoria": "auditoria registro de cambios quien cambio buscar lo que se hizo ayer",
+    "estudiantes": "estudiantes alumnos lista registrar estudiante matricula nuevo alumno dar de baja retiro del colegio traslado cambiar de aula cambiar de seccion registrar un alumno nuevo",
+    "estudiantes-sin-aula": "estudiantes sin aula sin seccion sale sin aula asignar aula un alumno me sale sin aula",
+    "ficha-estudiante": "ficha del estudiante datos del alumno calendario del estudiante que hay en la ficha calendario de asistencia del alumno corregir el grado datos del alumno",
+    "importar-nominas": "importar nomina siagie pdf cargar alumnos subir lista error al subir el pdf cargar un aula entera de golpe nomina del siagie",
+    "carnets": "carnets qr imprimir credencial fotocheck perdio su carnet reimprimir carnet tamaño de impresion pdf de los carnets activar carnet tamaño de los carnets",
+    "solicitudes-apoderados": "solicitudes apoderados padres vincular aprobar familia aprobar al papa vincular a la mama rechazar solicitud autorizacion escrita rechazar una solicitud de apoderado aceptar a la mama",
+    "personal": "personal cuentas docentes invitar usuario auxiliares invitar a un nuevo auxiliar crear cuenta desactivar cuenta roles del sistema agregar el rol de tutor invitar a un docente invitar a un profesor nuevo docente cuenta para un docente invitacion",
+    "asignacion-docente": "asignacion docente tutor tutoria cursos aulas del docente el profe no ve su aula",
     "ficha-personal": "mi cuenta mis datos perfil",
-    "incidencias": "incidencias reportar problema reporte de docente",
-    "calendario": "calendario feriados dias no laborables vacaciones dias sin clases",
-    "horarios": "horario hora de entrada tolerancia hora de salida",
+    "incidencias": "incidencias reportar problema reporte de docente avisar a los auxiliares un alumno se escapo de clase",
+    "calendario": "calendario feriados dias no laborables vacaciones dias sin clases dia feriado marcar feriado dia no laborable aniversario no hay clases vacaciones de medio año",
+    "horarios": "horario hora de entrada tolerancia hora de salida excepcion de horario jornada corta cambiar la hora de entrada entran mas tarde por un desfile solo ese dia por que les pone tardanza",
     "bloqueos": "bloqueos bloquear dias",
-    "anios-aulas": "año escolar años aulas secciones crear aula",
+    "anios-aulas": "año escolar años aulas secciones crear aula crear las aulas agregar una seccion nueva",
     "institucion": "institucion colegio datos del colegio logo",
-    "configuracion": "configuracion ajustes",
-    "tareas-automaticas": "tareas automaticas cierre automatico procesos",
-    "asistente": "asistente ia chat preguntas inteligencia artificial",
+    "configuracion": "configuracion ajustes dias de conservacion de los datos",
+    "tareas-automaticas": "tareas automaticas cierre automatico procesos el dia se cierra solo a que hora se cierra",
+    "asistente": "asistente ia chat preguntas inteligencia artificial guarda lo que escribo mis preguntas",
     "mi-familia": "mi familia hijos",
     "asistencia-hijo": "asistencia de mi hijo",
     "registro-familia": "registro de familia crear cuenta padre",
 }
+
+_ABREVIATURAS = (
+    (re.compile(r"\b(?:xq|pq|porq|porke|xk)\b"), "por que"),
+    (re.compile(r"\b(?:q|k|ke)\b"), "que"),
+)
+
+
+def normalizar_consulta(frase: str) -> str:
+    """Minúsculas, sin tildes y con «q», «xq» escritos completos."""
+    texto = normalizar(frase).lstrip("¿¡ ")
+    for patron, completo in _ABREVIATURAS:
+        texto = patron.sub(completo, texto)
+    return texto
+
+
+# Un problema o una duda de uso («no me deja…», «me sale…», «se puede…», «en qué parte…»).
+_PROBLEMA = re.compile(
+    r"\b(?:no me deja|me sale|le sale|me dice|me da error|da error|no lee|no abre|no funciona"
+    r"|no carga|que hago|que pasa|se puede|en que parte|en donde|donde (?:veo"
+    r"|descargo|anoto|hago|registro|esta|encuentro|cambio|pongo|reviso)|que boton|cada cuanto"
+    r"|que diferencia|cual es la diferencia"
+    r"|por que (?:me|el|la|al|a|les|le|los|las|lo|sale|se|no|un|una|hay)|por que\s*\??$"
+    r"|como (?:lo |la |le |los |las )?(?:pongo|registro|hago|cambio|marco|anoto|cargo|rechazo"
+    r"|acepto|apruebo|doy|quito|agrego|vinculo|desvinculo|recupero|reinicio|bajo|subo|lleno"
+    r"|reviso|envio|mando|imprimo|descargo|anulo|creo|activo|desactivo)"
+    r"|que significa|que significan|que son|que es|que hay en|para que)\b"
+)
+# Preguntas de datos: aunque digan «se puede…», piden cifras o listas.
+_PIDE_DATOS = re.compile(r"\b(?:cuantos|cuantas|quienes|que alumnos|que estudiantes)\b")
 
 # «¿Para qué sirve…?», «¿cómo uso…?»: preguntas sobre el sistema, no sobre los datos.
 EXPLICAR = re.compile(
@@ -80,6 +110,9 @@ _RELLENO = re.compile(
     r"|lo|por|favor|paso)\b"
 )
 MINIMO = 0.18
+# Si ya se sabe que es una pregunta de ayuda, basta un parecido menor: se elige la pantalla más
+# parecida antes que responder algo genérico (medido con 181 frases de ayuda: 130 → 147 bien).
+MINIMO_AYUDA = 0.08
 # Sin «para qué sirve…», solo si se parece mucho («relación de presenciales»): las frases ajenas
 # al colegio quedan por debajo (0,26 la más alta con las de prueba).
 MINIMO_SIN_PREGUNTA = 0.3
@@ -122,7 +155,8 @@ class Buscador:
             # El título y los sinónimos pesan más que la descripción.
             texto = normalizar(
                 f"{c.titulo} {c.titulo} {c.titulo} {SINONIMOS.get(c.id, '')} "
-                f"{SINONIMOS.get(c.id, '')} {c.id.replace('-', ' ')} {c.para_que}"
+                f"{SINONIMOS.get(c.id, '')} {c.id.replace('-', ' ')} {c.para_que} "
+                + " ".join(c.pasos)
             )
             documentos.append(_rasgos(texto))
         aparece: Counter[str] = Counter()
@@ -138,7 +172,7 @@ class Buscador:
         return {r: v / norma for r, v in valores.items()}
 
     def buscar(self, frase: str, minimo: float = MINIMO) -> Capitulo | None:
-        consulta = _RELLENO.sub(" ", normalizar(frase))
+        consulta = _RELLENO.sub(" ", normalizar_consulta(frase))
         vector = self._vector(_rasgos(consulta))
         if not vector:
             return None
@@ -172,4 +206,7 @@ def buscador() -> Buscador:
 
 
 def es_pregunta_sobre_el_sistema(frase: str) -> bool:
-    return bool(EXPLICAR.match(normalizar(frase).lstrip("¿¡ ")))
+    texto = normalizar_consulta(frase)
+    if EXPLICAR.match(texto):
+        return True
+    return bool(_PROBLEMA.search(texto)) and not _PIDE_DATOS.search(texto)

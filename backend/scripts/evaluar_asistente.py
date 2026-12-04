@@ -14,8 +14,10 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from app.modules.assistant.intenciones import Interpretacion
+from app.modules.assistant.ayuda import MINIMO_AYUDA, MINIMO_SIN_PREGUNTA, buscador
+from app.modules.assistant.intenciones import Intencion, Interpretacion
 from app.modules.assistant.interprete_local import InterpreteLocal
+from app.modules.assistant.servicio import CAPITULOS
 
 CARPETA = Path(__file__).resolve().parents[1] / "tests" / "assistant"
 TODAS = ["frases_prueba.json", "frases_variantes.json", "frases_seguimiento.json"]
@@ -24,7 +26,7 @@ TODAS = ["frases_prueba.json", "frases_variantes.json", "frases_seguimiento.json
 def evaluar(
     interprete: InterpreteLocal, frases: list[dict[str, Any]], nombre: str
 ) -> tuple[int, int]:
-    intencion_ok = completo_ok = 0
+    intencion_ok = completo_ok = capitulos_ok = con_capitulo = 0
     fallos: list[str] = []
     inicio = time.monotonic()
     for caso in frases:
@@ -36,6 +38,17 @@ def evaluar(
         if resultado is None:
             fallos.append(f"  NO VALIDA · {caso['frase']!r}")
             continue
+        if "capitulo" in caso:
+            # Las de ayuda: además, ¿explica la pantalla correcta? (como servicio._ayuda)
+            capitulo = _capitulo(caso["frase"], resultado)
+            if capitulo in caso["capitulo"]:
+                capitulos_ok += 1
+            else:
+                fallos.append(
+                    f"  PANTALLA · {caso['frase']!r} → {capitulo}"
+                    f" (esperada {'/'.join(caso['capitulo'])})"
+                )
+            con_capitulo += 1
         if resultado.intencion.value not in caso["acepta"]:
             fallos.append(
                 f"  INTENCIÓN · {caso['frase']!r} → {resultado.intencion.value}"
@@ -46,7 +59,7 @@ def evaluar(
         obtenidos = resultado.model_dump(mode="json")
         distintos = {
             clave: (esperado, obtenidos.get(clave))
-            for clave, esperado in caso["parametros"].items()
+            for clave, esperado in caso.get("parametros", {}).items()
             if obtenidos.get(clave) != esperado
         }
         if distintos:
@@ -60,9 +73,24 @@ def evaluar(
         f" · completo {completo_ok}/{total} ({100 * completo_ok / total:.0f} %)"
         f" · {ms:.1f} ms por frase"
     )
+    if con_capitulo:
+        print(f"   pantalla correcta en las de ayuda: {capitulos_ok}/{con_capitulo}")
     for fallo in fallos:
         print(fallo)
     return intencion_ok, completo_ok
+
+
+def _capitulo(frase: str, resultado: Interpretacion) -> str | None:
+    """La pantalla que explicaría el asistente, con las mismas reglas que servicio.py."""
+    if resultado.intencion is Intencion.AYUDA:
+        encontrado = buscador().buscar(frase, MINIMO_AYUDA)
+        if encontrado is None and resultado.tema in CAPITULOS:
+            return CAPITULOS[resultado.tema][0]
+        return encontrado.id if encontrado else None
+    if resultado.intencion is Intencion.NO_ENTENDIDA:
+        encontrado = buscador().buscar(frase, MINIMO_SIN_PREGUNTA)
+        return encontrado.id if encontrado else None
+    return None
 
 
 def main() -> None:

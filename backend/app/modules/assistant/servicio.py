@@ -25,6 +25,7 @@ from pydantic import BaseModel
 from app.core.errors import ApiError
 from app.modules.alerts.schemas import Bandeja
 from app.modules.assistant.ayuda import (
+    MINIMO_AYUDA,
     MINIMO_SIN_PREGUNTA,
     buscador,
     es_pregunta_sobre_el_sistema,
@@ -376,6 +377,14 @@ class Asistente:
             logger.warning("Asistente sin servicio: %s", error)
             texto = SIN_CUPO if error.cupo_agotado else SIN_SERVICIO
             return Respuesta(tipo="sin_servicio", texto=texto)
+        if (
+            (interpretacion is None or interpretacion.intencion is Intencion.NO_ENTENDIDA)
+            and not filtrada.menciona_estudiante
+            and es_pregunta_sobre_el_sistema(filtrada.texto)
+            and buscador().buscar(filtrada.texto, MINIMO_AYUDA) is not None
+        ):
+            # Una duda de uso que el modelo no entendió («¿por qué me pide motivo al corregir?»).
+            interpretacion = Interpretacion(intencion=Intencion.AYUDA)
         if interpretacion is None or interpretacion.intencion is Intencion.NO_ENTENDIDA:
             # Antes de «no entendí»: si nombra una pantalla («relación de presenciales»).
             pantalla = buscador().buscar(filtrada.texto, MINIMO_SIN_PREGUNTA)
@@ -603,7 +612,7 @@ def _ayuda(
     interpretacion: Interpretacion, roles: frozenset[str] = frozenset(), texto: str = ""
 ) -> Respuesta:
     # «¿Para qué sirve…?», «¿cómo uso…?»: la pantalla y sus pasos, tal como los dice la ayuda.
-    buscado = buscador().buscar(texto) if texto else None
+    buscado = buscador().buscar(texto, MINIMO_AYUDA) if texto else None
     if buscado is None and interpretacion.tema in CAPITULOS:
         identificador_tema = CAPITULOS[interpretacion.tema][0]
         buscado = next((c for c in buscador().capitulos if c.id == identificador_tema), None)
