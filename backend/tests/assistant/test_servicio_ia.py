@@ -13,7 +13,9 @@ from tests.assistant.test_servicio import (
     A4B,
     A5A,
     ANA,
+    JUAN,
     LUIS,
+    ROSA,
     ConsultasFalsas,
     _alerta,
     preguntar,
@@ -276,3 +278,18 @@ def test_las_palabras_propias_deciden_patron_o_riesgo() -> None:
     }
     for (frase, prevista), esperada in casos.items():
         assert _patron_o_riesgo(frase, prevista) == esperada, frase
+
+
+async def test_un_estudiante_nombrado_con_homonimos_pide_elegir() -> None:
+    """«¿Por qué tiene riesgo alto García?» con dos García: se elige, no se da la lista general
+    (pasó en la demo integrada, 04-12-2026)."""
+    for intencion in ("riesgo", "patrones"):
+        r, _, consultas = await preguntar(
+            "por que tiene riesgo alto Garcia", {"intencion": intencion}, ConsultasIA()
+        )
+        assert {c.id for c in r.candidatos} == {JUAN.id, ROSA.id}, intencion
+        assert consultas.llamadas == [], intencion
+    r, _, consultas = await preguntar(
+        "riesgo de Ana Quispe", {"intencion": "riesgo"}, ConsultasIA()
+    )
+    assert consultas.llamadas == [("riesgo_estudiante", ANA.id)]

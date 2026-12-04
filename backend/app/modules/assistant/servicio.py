@@ -510,15 +510,18 @@ class Asistente:
             return _ayuda(interpretacion, contexto.roles, filtrada.texto)
 
         elegido: UUID | None = None
-        if intencion in (Intencion.ALERTAS, Intencion.PATRONES, Intencion.RIESGO):
+        if intencion is Intencion.ALERTAS:
             # Las alertas de un estudiante si hay uno elegido o nombrado; si no, todas.
             elegido = estudiante_id or (
                 filtrada.candidatos[0] if len(filtrada.candidatos) == 1 else None
             )
         # «¿Qué mes faltó más?» es de un estudiante si hay uno elegido o nombrado; si no, general.
-        sobre_uno = intencion in (Intencion.FALTAS_POR_MES, Intencion.COMPARAR_PERIODOS) and (
-            estudiante_id is not None or filtrada.menciona_estudiante
-        )
+        sobre_uno = intencion in (
+            Intencion.FALTAS_POR_MES,
+            Intencion.COMPARAR_PERIODOS,
+            Intencion.PATRONES,
+            Intencion.RIESGO,
+        ) and (estudiante_id is not None or filtrada.menciona_estudiante)
         if intencion in SOBRE_UN_ESTUDIANTE or sobre_uno:
             elegido, pedir = _estudiante(intencion, filtrada, contexto, estudiante_id)
             if pedir is not None:

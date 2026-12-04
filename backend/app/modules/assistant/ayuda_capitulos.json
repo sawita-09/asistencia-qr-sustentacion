@@ -393,7 +393,7 @@
    "/asistencia/riesgo"
   ],
   "familia": false,
-  "para_que": "Cada noche el sistema estima, para cada estudiante con al menos 40 días evaluables, la probabilidad de que acumule 3 o más faltas sin justificar en sus próximos 20 días, a partir de su asistencia reciente y de la de su aula. La lista ordena a los estudiantes por esa probabilidad para decidir a quién mirar primero. Es una estimación: no es un diagnóstico ni una sanción, no cambia la asistencia y la familia no la ve. Siempre decide una persona. > Modelo entrenado con datos simulados. Esta versión muestra el método con una población > inventada; con los datos reales de la institución se puede volver a entrenar y mejorar.",
+  "para_que": "Cada noche el sistema estima, para cada estudiante con al menos 40 días evaluables, la probabilidad de que acumule 3 o más faltas sin justificar en sus próximos 20 días, a partir de su asistencia reciente y de la de su aula. La lista ordena a los estudiantes por esa probabilidad para decidir a quién mirar primero. Es una estimación: no es un diagnóstico ni una sanción, no cambia la asistencia y la familia no la ve. Siempre decide una persona. Modelo entrenado con datos simulados. Esta versión muestra el método con una población inventada; con los datos reales de la institución se puede volver a entrenar y mejorar.",
   "quien": "Administrador y auxiliar ven a todos; el tutor, solo a los estudiantes de sus aulas de tutoría. El docente de curso y la familia no la ven.",
   "pasos": [
    "Abre Riesgo estimado en el menú. La lista muestra el riesgo alto, medio o bajo y la probabilidad en porcentaje, de mayor a menor. Por defecto trae solo alto y medio; la casilla Mostrar también el riesgo bajo trae a todos los evaluados, y Aula filtra una sección.",

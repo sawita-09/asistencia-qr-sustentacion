@@ -33,6 +33,7 @@ _ROLES = {
 def _limpiar(texto: str) -> str:
     """Sin Markdown: negritas, enlaces y saltos de línea dentro de un párrafo."""
     texto = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", texto)
+    texto = re.sub(r"(?m)^\s*>\s?", "", texto)  # citas («> Modelo entrenado…»)
     texto = texto.replace("**", "").replace("`", "")
     return re.sub(r"\s+", " ", texto).strip()
 
