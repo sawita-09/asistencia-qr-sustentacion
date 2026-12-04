@@ -50,6 +50,46 @@ Verificación al 02-12:
 frases completas, rebasar sobre `main` y actualizar la Base (la versión que toque y la
 migración `20261207100000`).
 
+## Modelo propio (04-12-2026, rama `fase-17/asistente-modelo-propio`)
+
+La responsable retomó el asistente para probar, sin tocar `main`, si un **modelo entrenado por el
+proyecto** reemplaza a la IA externa. Rama nueva desde `fase-17/asistente-b1-prueba`, en una
+carpeta aparte (`git worktree`); no se fusiona ni se sube.
+
+- **Reglas** (`extraer.py`): fecha simbólica, aula, grado, indicador y tema de ayuda. El
+  modelo ya no toca las fechas.
+- **Clasificador** (`clasificador.py`): regresión logística multiclase sobre TF-IDF de
+  fragmentos de 2 a 5 letras, palabras y pares de palabras; 30 intenciones. Se entrena en la
+  PC con scikit-learn (`scripts/entrenar_asistente.py`) y el servidor aplica los coeficientes
+  exportados (`clasificador_modelo.json`, 4,9 MB) en Python puro; la diferencia con
+  scikit-learn es < 1e-5.
+- **Datos de entrenamiento:** 12 000 frases **ficticias** de `scripts/generar_frases_asistente.py`
+  (plantillas, sinónimos, aulas en muchas formas, errores de tipeo, estudiante implícito con la
+  ficha abierta). Ninguna frase de `tests/assistant` se usa para entrenar.
+- **`InterpreteLocal`** cumple el contrato de `InterpreteWorkersAI`: el servicio no cambia.
+  `ASISTENTE_INTERPRETE=local` (por defecto) o `workers_ai`.
+
+**Medición** (`scripts/evaluar_asistente.py`; Mistral con `probar_modelos_asistente.py`):
+
+| Conjunto | Modelo propio | Mistral Small 3.1 |
+|---|---|---|
+| 150 frases de prueba (intención / completa) | 149 / 149 | 150 / 147 |
+| Examen independiente, 172 frases, **primer intento** (intención / completa*) | 166 / 163 | 167 / 162 (5 fechas inventadas) |
+| Tiempo por pregunta | 0,2 ms | 1,2 s |
+| Cupo | sin límite | ~217 preguntas al día |
+
+\* Sin contar los parámetros que la intención no usa (por ejemplo, el aula en «incidencias»),
+igual para los dos. Las 150 frases de prueba ya no son un examen independiente: el modelo se
+ajustó mirando sus fallas (y las instrucciones de Mistral también). El examen
+(`frases_examen.json`) lo escribió aparte un agente sin ver las plantillas; después del primer
+intento solo se corrigieron dos reglas generales («buenas tardes» no es tardanza; «en todo el
+colegio» no es «todo el año»). **Falta un examen con frases de la responsable y del personal.**
+
+Verificado: ruff, formato, mypy, **524 pytest** (+77); tres mutaciones (fecha leída con el aula,
+pregunta nueva tomada como continuación, ficha abierta ignorada) detectadas. Playwright no se
+corrió: `e2e/asistente.spec.ts` suponía que sin clave de Cloudflare solo hay botones; con el
+intérprete local por defecto, ahora responde.
+
 ## Qué se hizo
 
 | Bloque | Contenido |
