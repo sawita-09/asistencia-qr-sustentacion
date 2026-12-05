@@ -78,9 +78,11 @@ def _mostrar(estudiante: _Nombre) -> str:
 
 
 class NombresEnMemoria:
-    """Los nombres de todos los estudiantes, guardados unos minutos (cambian poco)."""
+    """Los nombres de todos los estudiantes. Por defecto se leen en CADA pregunta: con una copia
+    de minutos, un estudiante recién matriculado no se tapaba y su nombre quedaba en la frase
+    guardada 90 días (lo detectó la e2e del 05-12-2026). `segundos` > 0 solo para pruebas."""
 
-    def __init__(self, segundos: float = 300) -> None:
+    def __init__(self, segundos: float = 0) -> None:
         self._segundos = segundos
         self._guardado: tuple[float, list[_Nombre]] | None = None
 

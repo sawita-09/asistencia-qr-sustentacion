@@ -52,7 +52,7 @@ test('el auxiliar abre la ventanita del asistente y recibe una respuesta del mod
   await ventana.getByRole('button', { name: 'Preguntar', exact: true }).click()
 
   const conversacion = ventana.getByRole('region', { name: 'Conversación con el asistente' })
-  await expect(conversacion.getByRole('button', { name: 'Me sirvió' })).toBeVisible()
+  await expect(conversacion.getByRole('button', { name: 'Me sirvió', exact: true })).toBeVisible()
   await expect(conversacion.getByText(/El asistente no está disponible/)).toHaveCount(0)
 })
 
@@ -69,7 +69,7 @@ test('desde la ficha, «Preguntar al asistente» abre la ventanita con el estudi
   // La conversación sigue al cambiar de pantalla y se borra al cerrar sesión.
   await ventana.getByLabel('Tu pregunta').fill('vino hoy?')
   await ventana.getByRole('button', { name: 'Preguntar', exact: true }).click()
-  await expect(ventana.getByRole('button', { name: 'Me sirvió' })).toBeVisible()
+  await expect(ventana.getByRole('button', { name: 'Me sirvió', exact: true })).toBeVisible()
   await page.goto('/estudiantes')
   await page.getByRole('button', { name: 'Abrir el asistente' }).click()
   await expect(page.getByRole('dialog', { name: 'Asistente' }).getByText('vino hoy?')).toBeVisible()
