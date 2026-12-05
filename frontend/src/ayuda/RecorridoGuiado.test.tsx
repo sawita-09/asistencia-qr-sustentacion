@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, test, vi } from 'vitest'
 
+import { ContextoAsistente, type ValorAsistente } from '../features/asistente/usoAsistente'
 import { RecorridoGuiado } from './RecorridoGuiado'
 import type { PasoRecorrido } from './recorridos'
 
@@ -121,5 +122,22 @@ describe('RecorridoGuiado (RF-AYU-03)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
     expect(alNecesitarMenu).toHaveBeenLastCalledWith(false, undefined)
     expect(screen.getByRole('dialog', { name: 'Recorrido guiado' })).toHaveTextContent('Tercero')
+  })
+
+  test('se dibuja directo en la página y cierra el asistente (05-12-2026)', () => {
+    // Dentro de la barra de arriba (con su propia capa) el menú lateral lo tapaba.
+    const cerrar = vi.fn()
+    const asistente = { abierto: true, cerrar } as unknown as ValorAsistente
+    render(
+      <header style={{ position: 'sticky', zIndex: 30 }} data-testid="barra">
+        <ContextoAsistente.Provider value={asistente}>
+          <RecorridoGuiado pasos={PASOS} alTerminar={vi.fn()} alCerrar={vi.fn()} />
+        </ContextoAsistente.Provider>
+      </header>,
+    )
+    const capa = screen.getByRole('dialog', { name: 'Recorrido guiado' }).parentElement!
+    expect(capa.parentElement).toBe(document.body)
+    expect(screen.getByTestId('barra')).not.toContainElement(capa)
+    expect(cerrar).toHaveBeenCalledTimes(1)
   })
 })

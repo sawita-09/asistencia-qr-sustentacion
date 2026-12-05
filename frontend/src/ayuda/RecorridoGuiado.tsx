@@ -1,7 +1,9 @@
 import { X } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { Boton } from '../components/Boton'
+import { useAsistenteOpcional } from '../features/asistente/usoAsistente'
 import { posicionDeCaja, seVeEntero, type Rectangulo, type Tamano } from './posicionRecorrido'
 import type { PasoRecorrido } from './recorridos'
 
@@ -42,6 +44,12 @@ export function RecorridoGuiado({ pasos, alTerminar, alCerrar, alNecesitarMenu }
   const ultimo = indice === pasos.length - 1
   // Solo se avisa al marco cuando cambia lo que se señala del menú (abrirlo, otra entrada, cerrarlo).
   const senalado = useRef<string | null>(null)
+  // La ventanita del asistente taparía lo que se señala: se cierra al empezar (05-12-2026).
+  const asistente = useAsistenteOpcional()
+  const cerrarAsistente = asistente?.abierto ? asistente.cerrar : null
+  useEffect(() => {
+    cerrarAsistente?.()
+  }, [cerrarAsistente])
 
   // Abre el menú si el paso lo necesita y marca el elemento señalado.
   useLayoutEffect(() => {
@@ -156,7 +164,9 @@ export function RecorridoGuiado({ pasos, alTerminar, alCerrar, alNecesitarMenu }
     transform: 'translate(-50%, -50%)',
   }
 
-  return (
+  // Directo en <body>: dentro de la barra de arriba (que tiene su propia capa) el menú lateral
+  // quedaba encima y tapaba la cajita (prueba de la responsable, 05-12-2026).
+  return createPortal(
     <div className="fixed inset-0 z-[60]" data-recorrido="">
       {/* Capa oscura con un «agujero» sobre el elemento (sombra enorme alrededor del marco). */}
       <div
@@ -208,6 +218,7 @@ export function RecorridoGuiado({ pasos, alTerminar, alCerrar, alNecesitarMenu }
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
