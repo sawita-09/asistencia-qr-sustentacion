@@ -751,6 +751,11 @@ PLANTILLAS: dict[str, list[str]] = {
         "(esta|estan) cerrad(a|o|as|os) (el aula|el dia|la asistencia)? (de|del)? {aula}",
         "(que|cuales) aulas (no estan cerradas|faltan cerrar|no cerraron|siguen abiertas) {dia}",
         "(ya )?(cerraron|cerro) (el dia|la asistencia) (de|en)? {aula}",
+        # Prueba de la responsable (05-12-2026): «¿se ha realizado el cierre de los reportes?».
+        "(ya )?se (ha|a)? (realizado|realizar|hecho|hizo|realizo) el cierre (del dia|de hoy|de las aulas|de los reportes|de la asistencia)?",
+        "(ya )?(hicieron|realizaron|hiciste) el cierre (del dia|de hoy|de ayer)?",
+        "(ya )?(esta|estan) (hecho|realizado|listo) el cierre (del dia|de hoy|de ayer)?",
+        "(se|ya se) (cerraron|cerro) (los reportes|el reporte|las aulas) (de hoy|de ayer)?",
         "(que )?dias (me faltan|faltan|tengo que) (cerrar|corregir)",
     ],
     "casos_revision": [
@@ -773,6 +778,10 @@ PLANTILLAS: dict[str, list[str]] = {
         "(apoderados|padres) por aprobar",
         "quien pidio vincularse",
         "solicitudes de los papas",
+        "(algun|alguna|algún) (padre|madre|apoderado|papa|mama|familia|familiar) (cancelo|retiro|anulo|quito) su (vinculo|solicitud|vinculacion)",
+        "(hay|hubo) (vinculos|solicitudes) (revocados|revocadas|cancelados|canceladas|retiradas|retirados)",
+        "(algun|alguna) (padre|apoderado|familia) (a|ha) (mandado|enviado|hecho) (una )?solicitud",
+        "(cuantos|que) (vinculos|apoderados) (se revocaron|revocaron|se cancelaron)",
     ],
     "incidencias": [
         "(incidencias|reportes) (pendientes|nuevas|abiertas)",
