@@ -164,6 +164,31 @@ describe('IncidenciasPage', () => {
     expect(await screen.findByText('Asumiste la incidencia.')).toBeInTheDocument()
   })
 
+  test('se filtran por aula y «Quitar filtros» las vuelve a mostrar (bloque B, 05-12-2026)', async () => {
+    vi.spyOn(servicioIncidencias, 'listar').mockResolvedValue({
+      vista: 'RECIBIDAS',
+      incidencias: [
+        INCIDENCIA,
+        {
+          ...INCIDENCIA,
+          id: 'inc-2',
+          aula: { id: 'a-2', nombre: '2.º B' },
+          estudiantes: [
+            { estudiante_id: 'e-2', codigo: 'EST-000002', apellidos: 'Rojas', nombres: 'Luis' },
+          ],
+        },
+      ],
+    })
+    renderizarAutenticado(<IncidenciasPage />, como(['AUXILIAR']))
+    expect(await screen.findAllByRole('listitem')).toHaveLength(2)
+    await userEvent.selectOptions(screen.getByLabelText('Aula'), '2.º B')
+    expect(screen.getAllByRole('listitem')).toHaveLength(1)
+    expect(screen.getByRole('listitem')).toHaveTextContent('Rojas')
+    expect(screen.getByText('Mostrando 1 de 2 incidencias.')).toBeVisible()
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar filtros' }))
+    expect(screen.getAllByRole('listitem')).toHaveLength(2)
+  })
+
   test('quien es administrador y docente elige entre todas y sus reportes', async () => {
     const listar = vi
       .spyOn(servicioIncidencias, 'listar')

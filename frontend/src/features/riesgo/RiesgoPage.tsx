@@ -3,11 +3,14 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 
 import { Aviso } from '../../components/Aviso'
+import { BarraFiltros } from '../../components/BarraFiltros'
 import { Cargando } from '../../components/Cargando'
 import { EncabezadoPagina } from '../../components/EncabezadoPagina'
 import { Insignia } from '../../components/Insignia'
 import { Selector } from '../../components/Selector'
 import { useConsulta } from '../../hooks/useConsulta'
+import { coincideTexto } from '../../lib/buscar'
+import { plural } from '../../lib/plural'
 import { servicioRiesgo } from '../../services/riesgo'
 import { ETIQUETA_NIVEL_RIESGO, type Prediccion } from '../../types/riesgo'
 import { useAulas } from '../estudiantes/useAulas'
@@ -36,6 +39,11 @@ export function RiesgoPage() {
     servicioRiesgo.listar({ incluir_bajo: incluirBajo, aula_id: aulaId || undefined }, senal),
   )
   const datos = lista.datos
+  const [buscar, setBuscar] = useState('')
+  const filas = (datos?.filas ?? []).filter((p) =>
+    coincideTexto(buscar, p.estudiante.apellidos, p.estudiante.nombres, p.estudiante.codigo),
+  )
+  const hayFiltros = Boolean(buscar || aulaId || incluirBajo)
   const metricas = datos?.modelo ? resumenMetricas(datos.modelo) : null
 
   return (
@@ -85,13 +93,17 @@ export function RiesgoPage() {
               </p>
             ) : null}
           </section>
-          <div className="flex flex-wrap items-end gap-3">
-            <Selector
-              etiqueta="Aula"
-              value={aulaId}
-              onChange={(e) => setAulaId(e.target.value)}
-              className="min-w-[10rem]"
-            >
+          <BarraFiltros
+            buscar={{ valor: buscar, alCambiar: setBuscar }}
+            hayFiltros={hayFiltros}
+            alQuitar={() => {
+              setBuscar('')
+              setAulaId('')
+              setIncluirBajo(false)
+            }}
+            resumen={`${filas.length === datos.filas.length ? '' : `Mostrando ${filas.length} de `}${plural(datos.filas.length, 'estudiante', 'estudiantes')}${incluirBajo ? '' : ' en riesgo alto o medio'}.`}
+          >
+            <Selector etiqueta="Aula" value={aulaId} onChange={(e) => setAulaId(e.target.value)}>
               <option value="">Todas las aulas</option>
               {aulas.map((a) => (
                 <option key={a.id} value={a.id}>
@@ -99,20 +111,23 @@ export function RiesgoPage() {
                 </option>
               ))}
             </Selector>
-            <label className="flex items-center gap-2 pb-2 text-sm text-texto">
+            <label className="flex min-h-11 items-center gap-2 self-end text-sm text-texto">
               <input
                 type="checkbox"
+                className="size-5"
                 checked={incluirBajo}
                 onChange={(e) => setIncluirBajo(e.target.checked)}
               />
               Mostrar también el riesgo bajo
             </label>
-          </div>
+          </BarraFiltros>
           {datos.filas.length === 0 ? (
             <p className="text-sm text-texto-suave">Nadie en riesgo alto ni medio.</p>
+          ) : filas.length === 0 ? (
+            <p className="text-sm text-texto-suave">Nadie coincide con la búsqueda.</p>
           ) : (
             <ul className="flex flex-col gap-3" aria-label="Estudiantes por riesgo">
-              {datos.filas.map((p) => (
+              {filas.map((p) => (
                 <FilaRiesgo key={p.estudiante.id} prediccion={p} />
               ))}
             </ul>

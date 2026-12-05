@@ -3,11 +3,14 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 
 import { Aviso } from '../../components/Aviso'
+import { BarraFiltros } from '../../components/BarraFiltros'
 import { Boton } from '../../components/Boton'
 import { Campo } from '../../components/Campo'
 import { Cargando } from '../../components/Cargando'
 import { Selector } from '../../components/Selector'
 import { useConsulta } from '../../hooks/useConsulta'
+import { coincideTexto } from '../../lib/buscar'
+import { plural } from '../../lib/plural'
 import { servicioCorrecciones } from '../../services/correcciones'
 import type { EstudianteResumen } from '../../types/estudiantes'
 import { DialogoElegirEstudiante } from '../estudiantes/DialogoElegirEstudiante'
@@ -29,7 +32,13 @@ export function SuspendidosPage() {
   const [aula, setAula] = useState('')
   const aulas = [...new Set(todas.map((s) => s.estudiante.aula).filter((a): a is string => !!a))]
   aulas.sort((a, b) => a.localeCompare(b, 'es'))
-  const filas = aula ? todas.filter((s) => s.estudiante.aula === aula) : todas
+  const [buscar, setBuscar] = useState('')
+  const filas = todas.filter(
+    (s) =>
+      (!aula || s.estudiante.aula === aula) &&
+      coincideTexto(buscar, s.estudiante.apellidos, s.estudiante.nombres, s.estudiante.codigo),
+  )
+  const hayFiltros = Boolean(aula || buscar || fecha !== hoyIso())
   const [eligiendo, setEligiendo] = useState(false)
   const [suspendiendo, setSuspendiendo] = useState<EstudianteResumen | null>(null)
   const [mensaje, setMensaje] = useState<{ texto: string; caso: boolean } | null>(null)
@@ -91,7 +100,20 @@ export function SuspendidosPage() {
           }}
         />
       ) : null}
-      <div className="grid gap-3 rounded-lg border border-borde bg-superficie p-4 sm:grid-cols-2">
+      <BarraFiltros
+        buscar={{ valor: buscar, alCambiar: setBuscar }}
+        hayFiltros={hayFiltros}
+        alQuitar={() => {
+          setBuscar('')
+          setAula('')
+          setFecha(hoyIso())
+        }}
+        resumen={
+          lista.datos
+            ? `${filas.length === todas.length ? '' : `Mostrando ${filas.length} de `}${plural(todas.length, 'estudiante suspendido', 'estudiantes suspendidos')} el ${fechaLegible(fecha)}.`
+            : null
+        }
+      >
         <Campo
           etiqueta="Fecha"
           type="date"
@@ -110,14 +132,16 @@ export function SuspendidosPage() {
             </option>
           ))}
         </Selector>
-      </div>
+      </BarraFiltros>
       {lista.error ? <Aviso tipo="error">{lista.error}</Aviso> : null}
       {lista.cargando && !lista.datos ? <Cargando texto="Cargando…" /> : null}
       {lista.datos && filas.length === 0 ? (
         <p className="rounded-lg border border-borde bg-superficie p-4 text-sm text-texto-suave">
-          {aula
-            ? `Nadie de ${aula} está suspendido el ${fechaLegible(fecha)}.`
-            : `Nadie está suspendido el ${fechaLegible(fecha)}.`}
+          {buscar
+            ? 'Nadie coincide con la búsqueda.'
+            : aula
+              ? `Nadie de ${aula} está suspendido el ${fechaLegible(fecha)}.`
+              : `Nadie está suspendido el ${fechaLegible(fecha)}.`}
         </p>
       ) : null}
       {filas.length > 0 ? (

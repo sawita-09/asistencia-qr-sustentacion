@@ -5,15 +5,14 @@ import {
   MessageSquareWarning,
   Plus,
   School,
-  Search,
 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
 import { tieneAlgunRol, useCuenta } from '../../auth/contexto'
 import { Aviso } from '../../components/Aviso'
+import { BarraFiltros } from '../../components/BarraFiltros'
 import { Boton } from '../../components/Boton'
-import { Campo } from '../../components/Campo'
 import { Cargando } from '../../components/Cargando'
 import { EncabezadoPagina, TituloSeccion } from '../../components/EncabezadoPagina'
 import { FiltroPorEstado } from '../../components/FiltroPorEstado'
@@ -68,7 +67,15 @@ export function IncidenciasPage() {
     { refrescarCadaMs: REFRESCO_AUTOMATICO_MS },
   )
   const [buscar, setBuscar] = useState('')
-  const incidencias = (lista.datos?.incidencias ?? []).filter((i) => coincide(i, buscar))
+  const [aula, setAula] = useState('')
+  const cargadas = lista.datos?.incidencias ?? []
+  const aulas = [
+    ...new Set(cargadas.map((i) => i.aula.nombre).filter((n): n is string => Boolean(n))),
+  ].sort((a, b) => a.localeCompare(b, 'es'))
+  const incidencias = cargadas.filter(
+    (i) => (!aula || i.aula.nombre === aula) && coincide(i, buscar),
+  )
+  const hayFiltros = Boolean(estado || aula || buscar || vista !== (vistas[0] ?? 'PROPIAS'))
 
   function creada(resultado: ResultadoIncidencia) {
     const avisos = resultado.advertencias.map((a) => a.mensaje).join(' ')
@@ -98,47 +105,63 @@ export function IncidenciasPage() {
       />
       <Aviso tipo="info">No cambian la asistencia ni se envían a las familias.</Aviso>
 
-      <section
-        aria-label="Filtros"
-        className="flex flex-col gap-4 rounded-xl border border-borde bg-superficie p-4 lg:flex-row lg:items-end lg:justify-between"
+      <BarraFiltros
+        buscar={{
+          valor: buscar,
+          alCambiar: setBuscar,
+          etiqueta: 'Buscar incidencia',
+          placeholder: 'Estudiante o descripción',
+        }}
+        hayFiltros={hayFiltros}
+        alQuitar={() => {
+          setBuscar('')
+          setAula('')
+          setEstado('')
+          setVista(vistas[0] ?? 'PROPIAS')
+        }}
+        resumen={
+          lista.datos
+            ? `${incidencias.length === cargadas.length ? '' : `Mostrando ${incidencias.length} de `}${plural(cargadas.length, 'incidencia', 'incidencias')}.`
+            : null
+        }
       >
-        <FiltroPorEstado
-          etiqueta="Estado"
-          opciones={[
-            { valor: '', texto: 'Todos' },
-            ...(Object.keys(ETIQUETA_ESTADO_INCIDENCIA) as EstadoIncidencia[]).map((e) => ({
-              valor: e,
-              texto: ETIQUETA_ESTADO_INCIDENCIA[e],
-            })),
-          ]}
-          valor={estado}
-          alCambiar={(valor) => setEstado(valor as EstadoIncidencia | '')}
-        />
-        <div className="flex flex-col gap-3 sm:flex-row lg:w-auto">
-          {vistas.length > 1 ? (
-            <Selector
-              etiqueta="Ver"
-              value={vista}
-              onChange={(e) => setVista(e.target.value as VistaIncidencias)}
-              className="sm:w-44"
-            >
-              {vistas.map((v) => (
-                <option key={v} value={v}>
-                  {ETIQUETA_VISTA[v]}
-                </option>
-              ))}
-            </Selector>
-          ) : null}
-          <Campo
-            etiqueta="Buscar incidencia"
-            icono={Search}
-            placeholder="Estudiante o descripción"
-            value={buscar}
-            onChange={(e) => setBuscar(e.target.value)}
-            className="sm:w-64"
+        {/* Antes no se podía filtrar por aula (bloque B, 05-12-2026). */}
+        <Selector etiqueta="Aula" value={aula} onChange={(e) => setAula(e.target.value)}>
+          <option value="">Todas las aulas</option>
+          {aulas.map((a) => (
+            <option key={a} value={a}>
+              {a}
+            </option>
+          ))}
+        </Selector>
+        {vistas.length > 1 ? (
+          <Selector
+            etiqueta="Ver"
+            value={vista}
+            onChange={(e) => setVista(e.target.value as VistaIncidencias)}
+          >
+            {vistas.map((v) => (
+              <option key={v} value={v}>
+                {ETIQUETA_VISTA[v]}
+              </option>
+            ))}
+          </Selector>
+        ) : null}
+        <div className="sm:col-span-2 lg:col-span-4">
+          <FiltroPorEstado
+            etiqueta="Estado"
+            opciones={[
+              { valor: '', texto: 'Todos' },
+              ...(Object.keys(ETIQUETA_ESTADO_INCIDENCIA) as EstadoIncidencia[]).map((e) => ({
+                valor: e,
+                texto: ETIQUETA_ESTADO_INCIDENCIA[e],
+              })),
+            ]}
+            valor={estado}
+            alCambiar={(valor) => setEstado(valor as EstadoIncidencia | '')}
           />
         </div>
-      </section>
+      </BarraFiltros>
 
       {mensaje ? <Aviso tipo={mensaje.tipo}>{mensaje.texto}</Aviso> : null}
       {lista.error ? <Aviso tipo="error">{lista.error}</Aviso> : null}

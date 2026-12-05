@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router'
 
 import { tieneAlgunRol, useCuenta } from '../../auth/contexto'
 import { Aviso } from '../../components/Aviso'
+import { BarraFiltros } from '../../components/BarraFiltros'
 import { Boton } from '../../components/Boton'
 import { Cargando } from '../../components/Cargando'
 import { EncabezadoPagina, TituloSeccion } from '../../components/EncabezadoPagina'
@@ -189,9 +190,18 @@ export function AlertasPage() {
         {calculo.datos ? <ComoSeCalcula configuracion={calculo.datos.configuracion} /> : null}
       </section>
 
-      <section
-        aria-label="Filtros"
-        className="grid gap-3 rounded-xl border border-borde bg-superficie p-4 sm:grid-cols-2 lg:grid-cols-4"
+      {/* Sin buscador: la bandeja viene por páginas y buscar solo en la visible engañaría. */}
+      <BarraFiltros
+        hayFiltros={estado !== 'ABIERTA' || Boolean(tipo || nivel || aulaId)}
+        alQuitar={() =>
+          filtrar(() => {
+            setEstado('ABIERTA')
+            setTipo('')
+            setNivel('')
+            setAulaId('')
+          })
+        }
+        resumen={bandeja.datos ? `${plural(total, 'alerta', 'alertas')} con estos filtros.` : null}
       >
         <Selector
           etiqueta="Estado"
@@ -239,7 +249,7 @@ export function AlertasPage() {
             </option>
           ))}
         </Selector>
-      </section>
+      </BarraFiltros>
       {estudianteId ? (
         <p className="text-sm text-texto-suave">
           Solo las alertas de un estudiante.{' '}

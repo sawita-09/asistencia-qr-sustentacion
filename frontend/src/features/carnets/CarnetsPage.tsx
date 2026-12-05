@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { tieneAlgunRol, useCuenta } from '../../auth/contexto'
 import { Aviso } from '../../components/Aviso'
+import { BarraFiltros } from '../../components/BarraFiltros'
 import { Boton } from '../../components/Boton'
 import { Cargando } from '../../components/Cargando'
 import { EstadoComandoAviso } from '../../components/EstadoComandoAviso'
@@ -10,6 +11,7 @@ import { Insignia } from '../../components/Insignia'
 import { Selector } from '../../components/Selector'
 import { useComando } from '../../hooks/useComando'
 import { useConsulta } from '../../hooks/useConsulta'
+import { coincideTexto } from '../../lib/buscar'
 import { guardarArchivo } from '../../lib/archivos'
 import { plural } from '../../lib/plural'
 import { servicioCarnets, type DatosEmision } from '../../services/carnets'
@@ -60,6 +62,10 @@ export function CarnetsPage() {
     aulaEfectiva ? servicioCarnets.listar(aulaEfectiva, senal) : Promise.resolve(null),
   )
   const filas = listado.datos?.aula_id === aulaEfectiva ? listado.datos.filas : []
+  const [buscar, setBuscar] = useState('')
+  // La búsqueda solo achica la tabla: lo ya marcado sigue marcado (05-12-2026).
+  const visibles = filas.filter((f) => coincideTexto(buscar, f.apellidos, f.nombres, f.codigo))
+  const nombreAula = aulas.find((a) => a.id === aulaEfectiva)?.nombre ?? ''
   const seleccionadas = filas.filter((f) => seleccion.includes(f.estudiante_id))
   const sinCarnet = seleccionadas.filter((f) => !f.credencial)
   const conCarnet = seleccionadas.filter((f) => f.credencial)
@@ -143,7 +149,16 @@ export function CarnetsPage() {
       {aviso ? <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso> : null}
       {anios.error ? <Aviso tipo="error">{anios.error}</Aviso> : null}
 
-      <div className="grid gap-3 rounded-lg border border-borde bg-superficie p-4 sm:grid-cols-2">
+      <BarraFiltros
+        buscar={{ valor: buscar, alCambiar: setBuscar }}
+        hayFiltros={Boolean(buscar)}
+        alQuitar={() => setBuscar('')}
+        resumen={
+          filas.length
+            ? `${visibles.length === filas.length ? '' : `Mostrando ${visibles.length} de `}${plural(filas.length, 'estudiante', 'estudiantes')} de ${nombreAula}.`
+            : null
+        }
+      >
         <SelectorAnio anios={anios.anios} elegido={anios.elegido} alElegir={anios.elegir} />
         <Selector
           etiqueta="Aula"
@@ -151,6 +166,7 @@ export function CarnetsPage() {
           onChange={(e) => {
             setAulaId(e.target.value)
             setSeleccion([])
+            setBuscar('')
           }}
           ayuda={esTutor ? 'Solo tus aulas de tutoría vigentes.' : undefined}
         >
@@ -161,7 +177,7 @@ export function CarnetsPage() {
             </option>
           ))}
         </Selector>
-      </div>
+      </BarraFiltros>
 
       {listado.error ? (
         <Aviso tipo="error">{listado.error}</Aviso>
@@ -171,15 +187,19 @@ export function CarnetsPage() {
         <p className="rounded-lg border border-dashed border-borde bg-superficie p-8 text-center text-sm text-texto-suave">
           {aulaEfectiva ? 'El aula no tiene estudiantes hoy.' : 'Elige un aula.'}
         </p>
+      ) : visibles.length === 0 ? (
+        <p className="rounded-lg border border-dashed border-borde bg-superficie p-8 text-center text-sm text-texto-suave">
+          Nadie coincide con la búsqueda.
+        </p>
       ) : (
         <TablaCarnets
-          filas={filas}
+          filas={visibles}
           seleccion={seleccion}
           alAlternar={alternar}
           alSeleccionarSinCarnet={() =>
-            setSeleccion(filas.filter((f) => !f.credencial).map((f) => f.estudiante_id))
+            setSeleccion(visibles.filter((f) => !f.credencial).map((f) => f.estudiante_id))
           }
-          alSeleccionarTodos={() => setSeleccion(filas.map((f) => f.estudiante_id))}
+          alSeleccionarTodos={() => setSeleccion(visibles.map((f) => f.estudiante_id))}
           alLimpiar={() => setSeleccion([])}
         />
       )}

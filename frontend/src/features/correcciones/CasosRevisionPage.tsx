@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 
 import { Aviso } from '../../components/Aviso'
+import { BarraFiltros } from '../../components/BarraFiltros'
 import { Boton } from '../../components/Boton'
 import { Cargando } from '../../components/Cargando'
 import { Insignia } from '../../components/Insignia'
@@ -71,7 +72,15 @@ export function CasosRevisionPage() {
         </p>
       </div>
 
-      <div className="grid gap-4 rounded-lg border border-borde bg-superficie p-4 sm:grid-cols-2">
+      <BarraFiltros
+        hayFiltros={estado !== 'ABIERTO' || Boolean(tipo)}
+        alQuitar={() => {
+          setEstado('ABIERTO')
+          setTipo('')
+          setPagina(0)
+        }}
+        resumen={bandeja.datos ? `${plural(total, 'caso', 'casos')} con estos filtros.` : null}
+      >
         <Selector
           etiqueta="Estado"
           value={estado}
@@ -100,7 +109,7 @@ export function CasosRevisionPage() {
             </option>
           ))}
         </Selector>
-      </div>
+      </BarraFiltros>
 
       {mensaje ? <Aviso tipo="exito">{mensaje}</Aviso> : null}
       {bandeja.error ? <Aviso tipo="error">{bandeja.error}</Aviso> : null}

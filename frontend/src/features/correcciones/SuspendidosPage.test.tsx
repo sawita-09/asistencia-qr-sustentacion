@@ -87,5 +87,36 @@ describe('SuspendidosPage (N-180)', () => {
 
     expect(screen.getByRole('row', { name: /Quispe, Ana/ })).toBeInTheDocument()
     expect(screen.queryByRole('row', { name: /Rojas, Juan/ })).toBeNull()
+    expect(
+      screen.getByText('Mostrando 1 de 2 estudiantes suspendidos', { exact: false }),
+    ).toBeVisible()
+
+    // «Quitar filtros» vuelve a mostrar a todos (bloque B, 05-12-2026).
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar filtros' }))
+    expect(screen.getByRole('row', { name: /Rojas, Juan/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Quitar filtros' })).toBeNull()
+  })
+
+  test('busca por apellido sin importar tildes ni mayúsculas', async () => {
+    vi.mocked(servicioCorrecciones.suspensionesVigentes).mockResolvedValue({
+      fecha: hoy,
+      total: 2,
+      filas: [
+        FILA,
+        {
+          ...FILA,
+          id: 'sus-2',
+          estudiante_id: 'e-2',
+          estudiante: { ...FILA.estudiante, id: 'e-2', apellidos: 'Gálvez', nombres: 'Ian' },
+        },
+      ],
+    })
+    renderizarAutenticado(<SuspendidosPage />)
+    await screen.findByRole('row', { name: /Gálvez, Ian/ })
+    fireEvent.change(screen.getByLabelText('Buscar estudiante'), { target: { value: 'GALVEZ' } })
+    expect(screen.getByRole('row', { name: /Gálvez, Ian/ })).toBeInTheDocument()
+    expect(screen.queryByRole('row', { name: /Quispe, Ana/ })).toBeNull()
+    fireEvent.change(screen.getByLabelText('Buscar estudiante'), { target: { value: 'nadie' } })
+    expect(screen.getByText('Nadie coincide con la búsqueda.')).toBeVisible()
   })
 })

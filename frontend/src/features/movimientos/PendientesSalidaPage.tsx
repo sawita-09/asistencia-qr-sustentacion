@@ -2,12 +2,15 @@ import { ClockAlert } from 'lucide-react'
 import { useState } from 'react'
 
 import { Aviso } from '../../components/Aviso'
+import { BarraFiltros } from '../../components/BarraFiltros'
 import { Boton } from '../../components/Boton'
 import { Campo } from '../../components/Campo'
 import { Cargando } from '../../components/Cargando'
 import { Insignia } from '../../components/Insignia'
 import { Selector } from '../../components/Selector'
 import { useConsulta } from '../../hooks/useConsulta'
+import { coincideTexto } from '../../lib/buscar'
+import { plural } from '../../lib/plural'
 import { servicioAsistencia } from '../../services/asistencia'
 import { servicioMovimientos } from '../../services/movimientos'
 import type { CategoriaPendiente, FilaPendiente } from '../../types/movimientos'
@@ -65,7 +68,10 @@ export function PendientesSalidaPage() {
   const pendientes = useConsulta(`pendientes-salida:${JSON.stringify(filtros)}`, (senal) =>
     fecha ? servicioMovimientos.pendientes(filtros, senal) : Promise.resolve(null),
   )
-  const filas = pendientes.datos?.filas ?? []
+  const todas = pendientes.datos?.filas ?? []
+  const [buscar, setBuscar] = useState('')
+  const filas = todas.filter((f) => coincideTexto(buscar, f.apellidos, f.nombres, f.codigo))
+  const hayFiltros = Boolean(buscar || grado || aulaId || fecha !== hoyIso())
   const grados = [...new Set(aulas.map((a) => a.grado))].sort()
 
   function completar(texto: string) {
@@ -91,7 +97,21 @@ export function PendientesSalidaPage() {
         </p>
       </div>
 
-      <section className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie p-4 sm:flex-row sm:items-end">
+      <BarraFiltros
+        buscar={{ valor: buscar, alCambiar: setBuscar }}
+        hayFiltros={hayFiltros}
+        alQuitar={() => {
+          setBuscar('')
+          setGrado('')
+          setAulaId('')
+          setFecha(hoyIso())
+        }}
+        resumen={
+          pendientes.datos
+            ? `${filas.length === todas.length ? '' : `Mostrando ${filas.length} de `}${plural(todas.length, 'pendiente', 'pendientes')} el ${fechaLegible(fecha)}.`
+            : null
+        }
+      >
         <Campo
           etiqueta="Fecha"
           type="date"
@@ -102,7 +122,6 @@ export function PendientesSalidaPage() {
             setFecha(e.target.value)
             setMensaje(null)
           }}
-          className="sm:w-48"
         />
         <Selector
           etiqueta="Grado"
@@ -111,7 +130,6 @@ export function PendientesSalidaPage() {
             setGrado(e.target.value)
             setAulaId('')
           }}
-          className="sm:w-40"
         >
           <option value="">Toda la secundaria</option>
           {grados.map((g) => (
@@ -120,12 +138,7 @@ export function PendientesSalidaPage() {
             </option>
           ))}
         </Selector>
-        <Selector
-          etiqueta="Aula"
-          value={aulaId}
-          onChange={(e) => setAulaId(e.target.value)}
-          className="sm:w-40"
-        >
+        <Selector etiqueta="Aula" value={aulaId} onChange={(e) => setAulaId(e.target.value)}>
           <option value="">Todas</option>
           {aulas
             .filter((a) => !grado || String(a.grado) === grado)
@@ -135,13 +148,18 @@ export function PendientesSalidaPage() {
               </option>
             ))}
         </Selector>
-      </section>
+      </BarraFiltros>
 
       {mensaje ? <Aviso tipo="exito">{mensaje}</Aviso> : null}
       {pendientes.error ? <Aviso tipo="error">{pendientes.error}</Aviso> : null}
       {pendientes.cargando && !pendientes.datos ? <Cargando texto="Cargando pendientes…" /> : null}
-      {pendientes.datos && filas.length === 0 ? (
+      {pendientes.datos && todas.length === 0 ? (
         <Aviso tipo="exito">No hay pendientes de salida el {fechaLegible(fecha)}.</Aviso>
+      ) : null}
+      {todas.length > 0 && filas.length === 0 ? (
+        <p className="rounded-lg border border-borde bg-superficie p-4 text-sm text-texto-suave">
+          Nadie coincide con la búsqueda.
+        </p>
       ) : null}
 
       {CATEGORIAS.filter((c) => filas.some((f) => f.categoria === c.clave)).map((c) => (
