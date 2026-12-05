@@ -236,9 +236,95 @@ def corregir_fechas(texto: str) -> str:
     return re.sub(r"[a-zñ]+", lambda m: corregir(m.group(0)), texto)
 
 
+_MES_PALABRA = r"(" + "|".join(list(MESES) + list(_MES_ABREV)) + r")"
+# Una fecha dentro de un rango: «03-05», «3/5», «3 de mayo», «3 mayo» o solo «3» (toma el mes
+# de la otra punta: «del 3 al 9 de noviembre»).
+_PUNTA = (
+    r"(?:el\s+|dia\s+|el\s+dia\s+)?"
+    r"(?:([0-3]?\d)\s*[/\-]\s*(1[0-2]|0?[1-9])(?:\s*[/\-]\s*\d{2,4})?"
+    r"|([0-3]?\d)\s+(?:de\s+|d\s+|del\s+)?" + _MES_PALABRA + r"\b"
+    r"|([0-3]?\d)\b(?!\s*(?:[/\-:%]|[a-h]\b|ro\b|do\b|er\b|to\b|grado|ano)))"
+)
+_RANGO_FECHAS = re.compile(
+    r"\b(?:desde|del|de|entre)\s+" + _PUNTA + r"\s*(?:hasta|al|a|y)\s+" + _PUNTA
+)
+_HASTA_HOY = r"\s*(?:hasta|al|a)\s+(?:el dia de |la fecha de )?(?:hoy|ahora|ahorita|la fecha)\b"
+# «desde el 1 de octubre hasta hoy», «desde octubre hasta ahora».
+_DESDE_HASTA_HOY = re.compile(
+    r"\b(?:desde|del|de)\s+(?:"
+    + _PUNTA
+    + r"|(?:el\s+mes\s+de\s+|inicios?\s+de\s+)?"
+    + _MES_PALABRA
+    + r")"
+    + _HASTA_HOY
+)
+# «de mayo a noviembre», «desde marzo hasta octubre», «entre septiembre y noviembre». Sin «y»
+# salvo con «entre»: «octubre y noviembre» suele ser una comparación de dos meses.
+_RANGO_MESES = re.compile(
+    r"\b(?:(?:desde|de|del)\s+(?:el\s+mes\s+de\s+|inicios?\s+de\s+)?"
+    + _MES_PALABRA
+    + r"\s+(?:hasta|al|a)\s+(?:el\s+mes\s+de\s+|fin(?:es)?\s+de\s+)?"
+    + _MES_PALABRA
+    + r"|entre\s+"
+    + _MES_PALABRA
+    + r"\s+y\s+"
+    + _MES_PALABRA
+    + r")\b"
+)
+
+
+def _punta(grupos: tuple[str | None, ...]) -> tuple[int, int | None] | None:
+    """(día, mes o None) de una punta del rango."""
+    d1, m1, d2, m2, d3 = grupos
+    if d1 and m1:
+        return int(d1), int(m1)
+    if d2 and m2:
+        return int(d2), _mes_de(m2)
+    if d3:
+        return int(d3), None
+    return None
+
+
+def rango(texto: str) -> str | None:
+    """«desde el 03-05 hasta el 09-11» → «rango:3-5:9-11»; «de mayo a noviembre» →
+    «rango:1-5:u-11» (u = último día del mes). None si la frase no da un rango."""
+    hasta_hoy = _DESDE_HASTA_HOY.search(texto)
+    if hasta_hoy:
+        grupos = hasta_hoy.groups()
+        punta = _punta(grupos[:5])
+        if punta is not None and punta[1] is not None and 1 <= punta[0] <= 31:
+            return f"rango:{punta[0]}-{punta[1]}:h"
+        if grupos[5] and (mes := _mes_de(grupos[5])):
+            return f"rango:1-{mes}:h"
+    meses = _RANGO_MESES.search(texto)
+    if meses:
+        nombres = [g for g in meses.groups() if g]
+        inicio, fin = _mes_de(nombres[0]), _mes_de(nombres[1])
+        if inicio and fin:
+            return f"rango:1-{inicio}:u-{fin}"
+    coincide = _RANGO_FECHAS.search(texto)
+    if not coincide:
+        return None
+    grupos = coincide.groups()
+    desde, hasta = _punta(grupos[:5]), _punta(grupos[5:])
+    if desde is None or hasta is None:
+        return None
+    (dia_desde, mes_desde), (dia_hasta, mes_hasta) = desde, hasta
+    if mes_desde is None and mes_hasta is None:
+        return None  # «del 3 al 9» sin mes: no se adivina
+    mes_desde = mes_desde or mes_hasta
+    mes_hasta = mes_hasta or mes_desde
+    if not (1 <= dia_desde <= 31 and 1 <= dia_hasta <= 31):
+        return None
+    return f"rango:{dia_desde}-{mes_desde}:{dia_hasta}-{mes_hasta}"
+
+
 def cuando(texto: str) -> str | None:
     """El periodo simbólico que entiende fechas.resolver(): nunca una fecha calculada aquí."""
     t = corregir_fechas(texto)
+    entre = rango(t)
+    if entre is not None:
+        return entre
     coincide = _FECHA_NUMERICA.search(t)
     if coincide and not re.search(r"\d\s*:\s*\d", coincide.group(0)):
         dia, mes = int(coincide.group(1)), int(coincide.group(2))

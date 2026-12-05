@@ -175,3 +175,26 @@ def test_dekgadi_galvez_junto_a_un_apellido_reconocido() -> None:
     assert (
         filtrar("cuantas faltas tiene Galvez", indice).texto == "cuantas faltas tiene [ESTUDIANTE]"
     )
+
+
+@pytest.mark.parametrize(
+    ("frase", "cuando"),
+    [
+        ("quisiera ver la estadistica de 1grado desde el 03-05 hasta el 09-11", "rango:3-5:9-11"),
+        ("faltas de 3A del 3 al 9 de noviembre", "rango:3-11:9-11"),
+        ("del 3/11 al 20/11", "rango:3-11:20-11"),
+        ("asistencia del 15 de marzo al 2 de abril", "rango:15-3:2-4"),
+        ("entre el 2 y el 10 de octubre", "rango:2-10:10-10"),
+        ("estadisticas de mayo a noviembre", "rango:1-5:u-11"),
+        ("entre septiembre y noviembre", "rango:1-9:u-11"),
+        ("desde el 1 de octubre hasta hoy", "rango:1-10:h"),
+        ("desde octubre hasta ahora", "rango:1-10:h"),
+        # No son rangos de fechas.
+        ("compara octubre y noviembre", "mes:10"),
+        ("de 5 a 6 de la tarde", None),
+        ("cuantos faltaron de 3 a 5", None),
+        ("de primero a quinto en noviembre", "mes:11"),
+    ],
+)
+def test_rango_de_fechas(frase: str, cuando: str | None) -> None:
+    assert _p(frase).cuando == cuando

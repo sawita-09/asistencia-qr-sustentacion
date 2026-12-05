@@ -95,3 +95,30 @@ def test_anteayer_son_dos_dias_antes() -> None:
     periodo = resolver("anteayer", date(2026, 12, 4))
     assert (periodo.desde, periodo.hasta) == (date(2026, 12, 2), date(2026, 12, 2))
     assert periodo.texto.startswith("anteayer")
+
+
+# Rangos «desde… hasta…» (prueba de la responsable, 05-12-2026).
+@pytest.mark.parametrize(
+    ("cuando", "desde", "hasta", "texto"),
+    [
+        (
+            "rango:3-5:9-11",
+            date(2026, 5, 3),
+            date(2026, 11, 9),
+            "del domingo 3 de mayo al lunes 9 de noviembre",
+        ),
+        ("rango:1-5:u-11", date(2026, 5, 1), date(2026, 11, 30), "de mayo a noviembre de 2026"),
+        ("rango:1-10:h", date(2026, 10, 1), HOY, "del jueves 1 de octubre hasta hoy"),
+        # Termina después de hoy: se corta en hoy.
+        ("rango:20-11:20-12", date(2026, 11, 20), HOY, "del viernes 20 de noviembre hasta hoy"),
+    ],
+)
+def test_rango_de_fechas(cuando: str, desde: date, hasta: date, texto: str) -> None:
+    periodo = resolver(cuando, HOY)
+    assert (periodo.desde, periodo.hasta, periodo.texto) == (desde, hasta, texto)
+
+
+@pytest.mark.parametrize("cuando", ["rango:9-11:3-5", "rango:31-11:3-12"])
+def test_un_rango_al_reves_o_con_un_dia_que_no_existe(cuando: str) -> None:
+    with pytest.raises(FechaInvalidaError):
+        resolver(cuando, HOY)

@@ -94,6 +94,8 @@ def resolver(
         ultimo = hoy.replace(day=1) - timedelta(days=1)
         return _mes(ultimo.year, ultimo.month, hoy)
     tipo, _, valor = (cuando or "").partition(":")
+    if tipo == "rango":
+        return _rango(valor, hoy, futuro)
     if tipo == "dia":
         objetivo = DIAS.index(valor)
         if futuro:
@@ -130,6 +132,37 @@ def resolver(
             raise FechaInvalidaError(f"El {dia_texto} de {MESES[mes - 1]} no existe.") from error
         return _dia(dia, "hoy, " if dia == hoy else "")
     raise FechaInvalidaError("No entendí la fecha.")
+
+
+def _rango(valor: str, hoy: date, futuro: bool) -> Periodo:
+    """«3-5:9-11» → del 3 de mayo al 9 de noviembre; «1-5:u-11» → de mayo a noviembre enteros.
+    Como en «mes:», un mes posterior a hoy es del año pasado (salvo el calendario)."""
+    puntas = []
+    for punta in valor.split(":"):
+        if punta == "h":  # «desde el 1 de octubre hasta hoy»
+            puntas.append(hoy)
+            continue
+        dia_texto, _, mes_texto = punta.partition("-")
+        mes = int(mes_texto)
+        anio = hoy.year if futuro or mes <= hoy.month else hoy.year - 1
+        numero = monthrange(anio, mes)[1] if dia_texto == "u" else int(dia_texto)
+        dia = date_valida(anio, mes, numero)
+        if dia is None:
+            raise FechaInvalidaError(f"El {dia_texto} de {MESES[mes - 1]} no existe.")
+        puntas.append(dia)
+    desde, hasta = puntas
+    if desde > hasta:
+        raise FechaInvalidaError(
+            f"El rango empieza el {fecha_larga(desde)}, después de terminar"
+            f" el {fecha_larga(hasta)}."
+        )
+    if not futuro and hasta >= hoy >= desde:
+        return Periodo(desde, hoy, f"del {fecha_larga(desde)} hasta hoy")
+    if valor.startswith("1-") and "u-" in valor:  # meses enteros: «de mayo a noviembre»
+        return Periodo(
+            desde, hasta, f"de {MESES[desde.month - 1]} a {MESES[hasta.month - 1]} de {hasta.year}"
+        )
+    return Periodo(desde, hasta, f"del {fecha_larga(desde)} al {fecha_larga(hasta)}")
 
 
 def _mes(anio: int, mes: int, hoy: date) -> Periodo:

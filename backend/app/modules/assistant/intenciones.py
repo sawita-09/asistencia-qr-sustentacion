@@ -90,7 +90,9 @@ _CUANDO = re.compile(
     r"^(hoy|ayer|anteayer|manana|esta_semana|semana_pasada|este_mes|mes_pasado|este_anio"
     r"|dia:(lunes|martes|miercoles|jueves|viernes|sabado|domingo)"
     r"|mes:(1[0-2]|[1-9])"
-    r"|fecha:([1-9]|[12][0-9]|3[01])(-(1[0-2]|[1-9]))?)$"
+    r"|fecha:([1-9]|[12][0-9]|3[01])(-(1[0-2]|[1-9]))?"
+    # Un rango «desde… hasta…»: rango:3-5:9-11 (la «u» es el último día del mes; «h», hoy).
+    r"|rango:([1-9]|[12][0-9]|3[01])-(1[0-2]|[1-9]):(h|([1-9]|[12][0-9]|3[01]|u)-(1[0-2]|[1-9])))$"
 )
 # «5A», «5 a», «5to A», «5.º A», «5° a», «quinto A», «5-'A'» → "5A".
 _AULA = re.compile(r"^([1-5])[^A-Z0-9]*(?:RO|DO|ER|TO|VO|NO)?[^A-Z0-9]*([A-Z])$")
