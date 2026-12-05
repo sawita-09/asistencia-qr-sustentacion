@@ -95,7 +95,7 @@ export function RelacionDiariaPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-5">
+    <div className="mx-auto flex max-w-pagina flex-col gap-5">
       <EncabezadoPagina
         Icono={ListChecks}
         titulo="Relación diaria"

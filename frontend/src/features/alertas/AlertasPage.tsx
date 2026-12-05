@@ -115,7 +115,7 @@ export function AlertasPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-5">
+    <div className="mx-auto flex max-w-pagina flex-col gap-5">
       <EncabezadoPagina
         Icono={Siren}
         titulo="Alertas de asistencia"

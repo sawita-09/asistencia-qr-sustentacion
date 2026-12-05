@@ -6,6 +6,11 @@
  * ajustando: los componentes usan solo estos nombres (bg-primario, etc.).
  */
 @theme {
+  /* Ancho máximo de las pantallas de listas, tablas y paneles (max-w-pagina). Antes 72 rem:
+     en una pantalla ancha quedaba mucho blanco a los lados (05-12-2026). Los formularios y
+     las pantallas de lectura siguen más angostos: las líneas largas cuestan más de leer. */
+  --container-pagina: 96rem;
+
   --color-fondo: #f4f5f9;
   --color-superficie: #ffffff;
   --color-borde: #dfe2ea;

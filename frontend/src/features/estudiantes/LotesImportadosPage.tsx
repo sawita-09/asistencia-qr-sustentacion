@@ -38,7 +38,7 @@ export function LotesImportadosPage() {
   const hasta = datos ? datos.desplazamiento + datos.filas.length : 0
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-5">
+    <div className="mx-auto flex max-w-pagina flex-col gap-5">
       <Link
         to="/estudiantes/importar"
         className="inline-flex items-center gap-1 text-sm text-primario hover:underline"

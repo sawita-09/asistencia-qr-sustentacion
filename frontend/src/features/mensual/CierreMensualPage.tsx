@@ -99,7 +99,7 @@ export function CierreMensualPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-5">
+    <div className="mx-auto flex max-w-pagina flex-col gap-5">
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-semibold text-texto">
           <CalendarCheck2 className="size-6" aria-hidden="true" />
