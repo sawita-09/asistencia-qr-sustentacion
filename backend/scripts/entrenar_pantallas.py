@@ -36,8 +36,6 @@ def textos_de_entrenamiento() -> tuple[list[str], list[str]]:
     textos: list[str] = []
     etiquetas: list[str] = []
     for capitulo in json.loads(ARCHIVO.read_text(encoding="utf-8")):
-        if capitulo["roles"] == []:
-            continue  # solo familia
         propios = [
             capitulo["titulo"],
             capitulo["para_que"],

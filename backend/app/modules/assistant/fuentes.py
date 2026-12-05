@@ -448,12 +448,15 @@ class ConsultasSupabase:
         return None if resultado is None else PaginaEstudiantes.model_validate(resultado)
 
     async def auditoria(self, desde: date, hasta: date) -> PaginaAuditoria | None:
-        """Cambios registrados en el periodo (admin y auxiliar; la base decide el alcance)."""
+        """Cambios de asistencia y justificaciones registrados en el periodo (admin y auxiliar;
+        la base decide el alcance). Solo esos temas: los cierres del día llenarían las 100 filas
+        (en la demostración hay cientos) y las correcciones no aparecerían."""
         resultado = await self._si_puede(
             "auditoria_consultar",
             {
                 "p_desde": _iso(desde),
                 "p_hasta": _iso(hasta),
+                "p_temas": ["asistencia", "justificacion"],
                 "p_limite": 100,
                 "p_desplazamiento": 0,
             },

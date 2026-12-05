@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -435,3 +436,92 @@ async def test_dos_preguntas_se_responden_las_dos() -> None:
         "cuantos faltaron hoy y quienes llegaron tarde", contexto(), ConsultasFalsas()
     )
     assert any(linea.startswith("Además: ") for linea in r.lineas)
+
+
+# Prueba de la responsable (05-12-2026), con la cuenta de administradora.
+@pytest.mark.parametrize(
+    ("frase", "capitulo"),
+    [
+        ("como puedo añadir a mi hijo?", "mi-familia"),
+        ("Como puedo agregar a mi hijo?", "mi-familia"),
+        ("como puedo vincularme con un estudiante?", "mi-familia"),
+        ("como veo la asistencia de mi hijo?", "asistencia-hijo"),
+    ],
+)
+def test_las_preguntas_de_madre_o_padre_van_a_mi_familia(frase: str, capitulo: str) -> None:
+    from app.modules.assistant.ayuda import pantalla_probable
+
+    encontrado, _ = pantalla_probable(frase)
+    assert encontrado is not None and encontrado.id == capitulo
+
+
+async def test_el_personal_agrega_a_su_hijo_desde_mi_familia() -> None:
+    r, consultas = await _responder("como puedo añadir a mi hijo?", {"intencion": "ayuda"})
+    assert r.texto.startswith("«Mi familia»: ")
+    assert "está en tu menú, en «Mi familia»" in r.texto
+    assert any("Agregar estudiante" in linea for linea in r.lineas)
+    assert [a.ruta for a in r.atajos] == [
+        "/mi-familia",
+        "/apoderados/solicitudes",
+        "/ayuda/familias/mi-familia",
+    ]
+    assert consultas.llamadas == []
+
+
+async def test_la_cuenta_de_familia_la_crea_la_familia() -> None:
+    from app.modules.assistant.servicio import _explicar_pantalla
+
+    registro = next(c for c in buscador().capitulos if c.id == "registro-familia")
+    r = _explicar_pantalla(registro, frozenset({"AUXILIAR"}))
+    assert "Lo hace la familia desde su celular" in r.texto
+    assert [a.ruta for a in r.atajos] == [
+        "/apoderados/solicitudes",
+        "/ayuda/familias/registro-familia",
+    ]
+    # «Asistencia de mi hijo» no está en la guía pública: sin «Leer en la ayuda».
+    hijo = next(c for c in buscador().capitulos if c.id == "asistencia-hijo")
+    assert [a.ruta for a in _explicar_pantalla(hijo, frozenset({"ADMIN"})).atajos] == [
+        "/mi-familia"
+    ]
+
+
+async def test_ultima_conexion_de_los_auxiliares() -> None:
+    r, _ = await _responder(
+        "cuando fue la ultima conexion de el persona auxiliar", {"intencion": "personal"}
+    )
+    assert r.texto == "Personal con cuenta activa: 1 auxiliar."
+    assert r.lineas == ["Mendoza Ríos, Jorge (auxiliar): todavía no activa su cuenta"]
+    # Sin preguntar por el ingreso, la lista de siempre.
+    r, _ = await _responder("quienes son los docentes", {"intencion": "personal"})
+    assert r.lineas == ["Ramírez Vega, Rosa (docente)"]
+
+
+async def test_el_ultimo_ingreso_se_dice_en_hora_de_lima() -> None:
+    r, _ = await _responder(
+        "cuando entro por ultima vez la profesora Ramirez", {"intencion": "personal"}
+    )
+    # 13:05 UTC son las 08:05 en Lima.
+    assert r.texto == "Ramírez Vega, Rosa (docente): último ingreso el 30/11/2026 a las 08:05."
+
+
+async def test_que_auxiliar_hizo_un_cambio_ultimamente() -> None:
+    r, consultas = await _responder(
+        "que auxiliar hizo un cambio ultimamente", {"intencion": "quien_cambio"}
+    )
+    assert r.texto == "Cambios en la asistencia en los últimos 7 días: 1 cambio."
+    assert r.lineas == [
+        "27/11 09:10: Jorge Mendoza Ríos corrigió la asistencia"
+        " — motivo: Llegó con permiso de la dirección"
+    ]
+    assert ("auditoria", date(2026, 11, 24), date(2026, 12, 1)) in consultas.llamadas
+    # Sin decir el rol, los cambios de todos.
+    r, _ = await _responder("quien hizo cambios esta semana", {"intencion": "quien_cambio"})
+    assert r.texto.endswith("2 cambios.")
+    assert r.lineas[0].startswith("27/11 10:00: Otra Persona corrigió la asistencia")
+
+
+async def test_un_docente_no_hizo_cambios() -> None:
+    r, _ = await _responder("algun docente cambio algo esta semana", {"intencion": "quien_cambio"})
+    assert r.texto == (
+        "En los últimos 7 días, ningún docente corrigió, justificó ni anuló asistencias."
+    )

@@ -28,6 +28,7 @@ from app.core.errors import ApiError
 from app.modules.access.schemas import Personal
 from app.modules.alerts.schemas import Alerta, Bandeja
 from app.modules.assistant.ayuda import (
+    FAMILIA_PUBLICOS,
     LETRAS,
     MINIMO,
     MINIMO_AYUDA,
@@ -522,7 +523,13 @@ class Asistente:
             Intencion.PATRONES,
             Intencion.RIESGO,
         ) and (estudiante_id is not None or filtrada.menciona_estudiante)
-        if intencion in SOBRE_UN_ESTUDIANTE or sobre_uno:
+        # «¿Qué auxiliar hizo un cambio últimamente?»: sin estudiante, los cambios de todos.
+        cambios_de_todos = (
+            intencion is Intencion.QUIEN_CAMBIO
+            and estudiante_id is None
+            and not filtrada.menciona_estudiante
+        )
+        if (intencion in SOBRE_UN_ESTUDIANTE and not cambios_de_todos) or sobre_uno:
             elegido, pedir = _estudiante(intencion, filtrada, contexto, estudiante_id)
             if pedir is not None:
                 return pedir
@@ -754,6 +761,8 @@ def _ayuda(
 
 def _explicar_pantalla(capitulo: CapituloAyuda, roles: frozenset[str]) -> Respuesta:
     """Para qué sirve, los pasos y botones para abrirla o recorrerla (si el rol la usa)."""
+    if capitulo.de_familia:
+        return _explicar_de_familia(capitulo, roles)
     if not capitulo.lo_usa(roles):
         return Respuesta(
             tipo="respuesta",
@@ -774,6 +783,33 @@ def _explicar_pantalla(capitulo: CapituloAyuda, roles: frozenset[str]) -> Respue
         tipo="respuesta",
         intencion=Intencion.AYUDA,
         texto=f"«{capitulo.titulo}»: {capitulo.para_que}"
+        + (" Paso a paso:" if capitulo.pasos else ""),
+        lineas=[f"{n}. {paso}" for n, paso in enumerate(capitulo.pasos, start=1)],
+        atajos=atajos,
+    )
+
+
+def _explicar_de_familia(capitulo: CapituloAyuda, roles: frozenset[str]) -> Respuesta:
+    """«¿Cómo agrego a mi hijo?», «¿cómo se registra un padre?» (prueba de la responsable,
+    05-12-2026). El personal que también es apoderado usa «Mi familia» desde su menú; la cuenta
+    de familia la crean las madres y los padres, y el colegio aprueba la solicitud."""
+    atajos: list[Atajo] = []
+    if capitulo.lo_usa(roles):
+        aviso = " Si también eres madre, padre o apoderado, está en tu menú, en «Mi familia»."
+        atajos.append(Atajo(texto="Abrir «Mi familia»", ruta="/mi-familia"))
+    else:
+        aviso = " Lo hace la familia desde su celular; el colegio revisa la solicitud."
+    if roles & {"ADMIN", "AUXILIAR", "DOCENTE"} and capitulo.id in (
+        "registro-familia",
+        "mi-familia",
+    ):
+        atajos.append(Atajo(texto="Ver solicitudes de apoderados", ruta="/apoderados/solicitudes"))
+    if capitulo.id in FAMILIA_PUBLICOS:
+        atajos.append(Atajo(texto="Leer en la ayuda", ruta=f"/ayuda/familias/{capitulo.id}"))
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.AYUDA,
+        texto=f"«{capitulo.titulo}»: {capitulo.para_que}{aviso}"
         + (" Paso a paso:" if capitulo.pasos else ""),
         lineas=[f"{n}. {paso}" for n, paso in enumerate(capitulo.pasos, start=1)],
         atajos=atajos,
@@ -929,6 +965,8 @@ async def _consultar(
         return await _sin_apoderado(texto, aula, grado, consultas, propias)
     if intencion is Intencion.QUIEN_CAMBIO and estudiante_id is not None:
         return await _quien_cambio(estudiante_id, interpretacion, periodo, contexto, consultas)
+    if intencion is Intencion.QUIEN_CAMBIO:
+        return await _cambios_recientes(interpretacion, periodo, contexto, consultas, texto)
     if intencion is Intencion.COMPARAR_PERIODOS:
         return await _comparar(
             interpretacion, texto, aula, grado, estudiante_id, contexto, consultas, propias
@@ -1007,7 +1045,7 @@ async def _consultar(
         mes = await consultas.estudiante_mes(estudiante_id, pedido.replace(day=1))
         if intencion is Intencion.ESTUDIANTE_MES:
             return _mes_estudiante(mes, interpretacion.indicador, periodo, anual)
-        return _dia_estudiante(mes, periodo.desde, contexto.hoy, corrige)
+        return _dia_estudiante(mes, periodo.desde, contexto.hoy, corrige, texto)
     if intencion is Intencion.ESTUDIANTE_FICHA and estudiante_id is not None:
         nombre = contexto.nombres.get(estudiante_id, "el estudiante")
         if _PREGUNTA_AULA.search(normalizar_texto(texto)) and " — " in nombre:
@@ -2005,7 +2043,12 @@ def _mes_estudiante(
     )
 
 
-def _dia_estudiante(mes: MesEstudiante, fecha: date, hoy: date, corrige: bool) -> Respuesta:
+_PIDE_SALIDA = re.compile(r"\b(?:sali\w*|se fue|se retir\w*|se marcho)\b")
+
+
+def _dia_estudiante(
+    mes: MesEstudiante, fecha: date, hoy: date, corrige: bool, pregunta: str = ""
+) -> Respuesta:
     nombre = f"{mes.estudiante.apellidos}, {mes.estudiante.nombres}"
     cuando = f"hoy, {fecha_larga(fecha)}" if fecha == hoy else fecha_larga(fecha)
     dia = next((d for d in mes.dias if d.fecha == fecha), None)
@@ -2027,6 +2070,14 @@ def _dia_estudiante(mes: MesEstudiante, fecha: date, hoy: date, corrige: bool) -
         partes.append(_cuantas(len(fuera), "salida") + " durante el día")
     if dia.estado == "SIN_REGISTRO" and fecha == hoy:
         partes = ["todavía no marca su ingreso"]
+    if _PIDE_SALIDA.search(normalizar_texto(pregunta)) and not dia.hora_salida:
+        # «¿A qué hora salió?»: se dice por qué no hay hora (prueba de la responsable, 05-12).
+        if dia.estado in ("FALTA", "JUSTIFICADA"):
+            partes.append("no vino, así que no tiene salida")
+        elif dia.hora_ingreso and fecha == hoy:
+            partes.append("todavía no marca su salida")
+        elif dia.hora_ingreso:
+            partes.append("no tiene salida registrada")
     if corrige and dia.estado in ("FALTA", "TARDANZA", "SIN_REGISTRO"):
         atajos.insert(
             0,
@@ -2461,18 +2512,11 @@ def _personal_lista(personas: "list[Personal]", original: str) -> Respuesta:
     nombradas = _personas_nombradas(original, ((p.id, p.nombres, p.apellidos) for p in activas))
     atajos = [Atajo(texto="Abrir «Personal»", ruta="/personal")]
     if nombradas and len(nombradas) <= 3:
-        lineas = []
-        for persona in (p for p in activas if p.id in nombradas):
-            roles = ", ".join(_ROL_ES.get(r, r) for r in persona.roles)
-            if persona.activacion_pendiente:
-                estado = "todavía no activa su cuenta"
-            elif persona.ultimo_ingreso:
-                estado = (
-                    f"último ingreso el {persona.ultimo_ingreso.strftime('%d/%m/%Y a las %H:%M')}"
-                )
-            else:
-                estado = "aún no ingresa"
-            lineas.append(f"{persona.apellidos}, {persona.nombres} ({roles}): {estado}")
+        lineas = [
+            f"{persona.apellidos}, {persona.nombres} "
+            f"({', '.join(_ROL_ES.get(r, r) for r in persona.roles)}): {_ingreso(persona)}"
+            for persona in (p for p in activas if p.id in nombradas)
+        ]
         return Respuesta(
             tipo="respuesta",
             intencion=Intencion.PERSONAL,
@@ -2499,16 +2543,35 @@ def _personal_lista(personas: "list[Personal]", original: str) -> Respuesta:
     elegidas = [p for p in activas if rol is None or rol in p.roles]
     nombre_rol = {"ADMIN": "administrador", "AUXILIAR": "auxiliar", "DOCENTE": "docente"}
     cuantas = _cuantas(len(elegidas), nombre_rol[rol] if rol else "persona")
+    # «¿Cuándo fue la última conexión del auxiliar?» (prueba de la responsable, 05-12-2026).
+    con_ingreso = bool(_PIDE_INGRESO.search(texto_normal))
     return Respuesta(
         tipo="respuesta",
         intencion=Intencion.PERSONAL,
         texto=f"Personal con cuenta activa: {cuantas}.",
         lineas=[
             f"{p.apellidos}, {p.nombres} ({', '.join(_ROL_ES.get(r, r) for r in p.roles)})"
+            + (f": {_ingreso(p)}" if con_ingreso else "")
             for p in elegidas[:30]
         ],
         atajos=atajos,
     )
+
+
+_PIDE_INGRESO = re.compile(
+    r"\b(?:ultim[oa]s? (?:vez|ingreso|ingresos|conexion|conexiones|acceso|sesion)"
+    r"|(?:cuando|a que hora) (?:entro|entraron|ingreso|ingresaron|se conecto|se conectaron)"
+    r"|se conect\w*|conectad\w*|ingreso hoy|entro hoy)"
+)
+
+
+def _ingreso(persona: "Personal") -> str:
+    if persona.activacion_pendiente:
+        return "todavía no activa su cuenta"
+    if persona.ultimo_ingreso:
+        momento = persona.ultimo_ingreso.astimezone(ZONA_LIMA)
+        return f"último ingreso el {momento.strftime('%d/%m/%Y a las %H:%M')}"
+    return "aún no ingresa"
 
 
 def _actividad(actividad: "Actividad", periodo: Periodo, original: str) -> Respuesta:
@@ -2748,6 +2811,65 @@ async def _quien_cambio(
         texto=texto,
         lineas=lineas,
         atajos=[Atajo(texto="Abrir la auditoría", ruta="/reportes/auditoria")],
+    )
+
+
+async def _cambios_recientes(
+    interpretacion: Interpretacion,
+    periodo: Periodo,
+    contexto: Contexto,
+    consultas: Consultas,
+    original: str,
+) -> Respuesta:
+    """«¿Qué auxiliar hizo un cambio últimamente?», «¿quién corrigió asistencias esta semana?»:
+    las correcciones, justificaciones y anulaciones de todos, según la auditoría (prueba de la
+    responsable, 05-12-2026). El auxiliar solo ve las suyas: lo decide la base."""
+    if interpretacion.cuando is None:
+        periodo = Periodo(contexto.hoy - timedelta(days=7), contexto.hoy, "en los últimos 7 días")
+    pagina = await consultas.auditoria(periodo.desde, min(periodo.hasta, contexto.hoy))
+    atajos = [Atajo(texto="Abrir la auditoría", ruta="/reportes/auditoria")]
+    if pagina is None:
+        return Respuesta(
+            tipo="respuesta",
+            intencion=Intencion.QUIEN_CAMBIO,
+            texto="Eso lo ve el administrador en la auditoría.",
+        )
+    filas = [
+        f for f in pagina.filas if f.accion in _ACCIONES_ASISTENCIA and f.tipo_actor == "USUARIO"
+    ]
+    texto_normal = normalizar_texto(original)
+    rol = next((r for patron, r in _PIDE_ROL if patron.search(texto_normal)), None)
+    quienes = "nadie"
+    if rol is not None:
+        personas = await consultas.personal_lista()
+        if personas is not None:
+            del_rol = {p.id for p in personas if rol in p.roles}
+            filas = [f for f in filas if f.actor_id in del_rol]
+            quienes = {"ADMIN": "ningún administrador", "AUXILIAR": "ningún auxiliar"}.get(
+                rol, "ningún docente"
+            )
+    if not filas:
+        texto = f"{periodo.texto.capitalize()}, {quienes} corrigió, justificó ni anuló asistencias."
+        return Respuesta(
+            tipo="respuesta", intencion=Intencion.QUIEN_CAMBIO, texto=texto, atajos=atajos
+        )
+    filas.sort(key=lambda f: f.ocurrido_en, reverse=True)
+    texto = f"Cambios en la asistencia {periodo.texto}: {_cuantas(len(filas), 'cambio')}." + (
+        " Los más recientes:" if len(filas) > 10 else ""
+    )
+    lineas = [
+        f"{f.ocurrido_en.astimezone(ZONA_LIMA).strftime('%d/%m %H:%M')}: {f.actor or 'alguien'} "
+        f"{_ACCIONES_ASISTENCIA[f.accion]}"
+        + (f" de {f.objeto}" if f.objeto else "")
+        + (f" — motivo: {f.motivo}" if f.motivo else "")
+        for f in filas[:10]
+    ]
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.QUIEN_CAMBIO,
+        texto=texto,
+        lineas=lineas,
+        atajos=atajos,
     )
 
 

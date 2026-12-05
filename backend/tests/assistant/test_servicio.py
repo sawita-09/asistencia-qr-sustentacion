@@ -581,6 +581,7 @@ class ConsultasFalsas:
                         "id": 1,
                         "ocurrido_en": "2026-11-27T14:10:00Z",
                         "tipo_actor": "USUARIO",
+                        "actor_id": str(UUID(int=6)),
                         "actor": "Jorge Mendoza Ríos",
                         "accion": "asistencia.regularizar",
                         "entidad": "regularizacion",
@@ -1351,3 +1352,29 @@ async def test_cuanto_personal_hay_solo_lo_ve_el_administrador() -> None:
     falsas.sin_personal = True
     r, _, _ = await preguntar("cuantos auxiliares hay?", {"intencion": "personal"}, falsas)
     assert r.tipo == "sin_permiso"
+
+
+# Prueba de la responsable (05-12-2026): «¿a qué hora salió… ayer?» y faltó.
+async def test_a_que_hora_salio_si_falto() -> None:
+    r, _, _ = await preguntar(
+        "a que hora salio Ana Quispe el 26 de noviembre",
+        {"intencion": "estudiante_dia", "cuando": "fecha:26-11"},
+    )
+    assert r.texto == (
+        "Quispe Rojas, Ana Lucía, jueves 26 de noviembre: falta, no vino, así que no tiene salida."
+    )
+
+
+async def test_a_que_hora_salio_hoy_sin_salida_todavia() -> None:
+    r, _, _ = await preguntar(
+        "a que hora salio Ana Quispe hoy", {"intencion": "estudiante_dia", "cuando": "hoy"}
+    )
+    assert r.texto == (
+        "Quispe Rojas, Ana Lucía, hoy, martes 1 de diciembre: puntual, llegó a las 07:31,"
+        " todavía no marca su salida."
+    )
+    # Sin preguntar por la salida, no se agrega nada.
+    r, _, _ = await preguntar(
+        "como le fue a Ana Quispe hoy", {"intencion": "estudiante_dia", "cuando": "hoy"}
+    )
+    assert r.texto.endswith("puntual, llegó a las 07:31.")

@@ -494,5 +494,86 @@
   "parametros": {
    "cuando": "mes:10"
   }
+ },
+ {
+  "frase": "como puedo añadir a mi hijo?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {},
+  "capitulo": [
+   "mi-familia"
+  ]
+ },
+ {
+  "frase": "Como puedo agregar a mi hijo?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {},
+  "capitulo": [
+   "mi-familia"
+  ]
+ },
+ {
+  "frase": "como puedo vincularme con un estudiante?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {},
+  "capitulo": [
+   "mi-familia"
+  ]
+ },
+ {
+  "frase": "como veo la asistencia de mi hijo?",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {},
+  "capitulo": [
+   "asistencia-hijo",
+   "mi-familia"
+  ]
+ },
+ {
+  "frase": "quisiera ver la estadistica de 1grado desde el 03-05 hasta el 09-11",
+  "acepta": [
+   "estadisticas"
+  ],
+  "parametros": {
+   "cuando": "rango:3-5:9-11",
+   "grado": 1
+  }
+ },
+ {
+  "frase": "que auxiliar hizo un cambio ultimamente",
+  "acepta": [
+   "quien_cambio"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "alguna docente puso una insicencia?",
+  "acepta": [
+   "incidencias"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "cuando fue la ultima conexion de el persona auxiliar",
+  "acepta": [
+   "personal"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "a que hora salio el estudiante [ESTUDIANTE] ayer?",
+  "acepta": [
+   "estudiante_dia"
+  ],
+  "parametros": {
+   "cuando": "ayer"
+  }
  }
 ]

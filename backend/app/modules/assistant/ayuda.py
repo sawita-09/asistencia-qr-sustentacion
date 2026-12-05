@@ -24,6 +24,12 @@ if TYPE_CHECKING:
 
 ARCHIVO = Path(__file__).with_name("ayuda_capitulos.json")
 
+# Capítulos de familia que el personal también usa: «Mi familia» está en su menú (N-117).
+FAMILIA_DEL_PERSONAL = frozenset({"mi-familia", "asistencia-hijo", "avisos-celular"})
+# Los de familia que se leen sin perfil de apoderado, en la guía pública /ayuda/familias
+# (frontend/src/ayuda/indice.ts, «publico»).
+FAMILIA_PUBLICOS = frozenset({"registro-familia", "mi-familia", "avisos-celular"})
+
 # Cómo llama el personal a cada pantalla, además de su título.
 SINONIMOS: dict[str, str] = {
     "acceso": "ingresar entrar contraseña clave olvide mi contraseña recuperar cuenta login credenciales incorrectas no puedo entrar no me deja ingresar sesion cerrada ingresar con mi correo",
@@ -65,9 +71,9 @@ SINONIMOS: dict[str, str] = {
     "configuracion": "configuracion ajustes dias de conservacion de los datos configuracion del sistema",
     "tareas-automaticas": "tareas automaticas cierre automatico procesos el dia se cierra solo a que hora se cierra el cierre automatico no se hizo se cierra solito",
     "asistente": "asistente ia chat preguntas inteligencia artificial guarda lo que escribo mis preguntas",
-    "mi-familia": "mi familia hijos",
-    "asistencia-hijo": "asistencia de mi hijo",
-    "registro-familia": "registro de familia crear cuenta padre",
+    "mi-familia": "mi familia mis hijos agregar a mi hijo añadir a mi hija vincularme con un estudiante vincular a mi hijo soy apoderado mi hijo estudia aqui agregar estudiante a mi cuenta solicitud de vinculacion retirar mi solicitud mis datos de apoderado",
+    "asistencia-hijo": "asistencia de mi hijo asistencia de mi hija calendario de mi hijo faltas de mi hijo como va mi hijo ver la asistencia de mi hijo si mi hija llego",
+    "registro-familia": "registro de familia crear cuenta de padre como se registra un padre como se registra la mama cuenta para los papas crear cuenta nueva registrarse los apoderados se registran cuenta de apoderado",
 }
 
 _ABREVIATURAS = (
@@ -138,7 +144,15 @@ class Capitulo:
     recorrido: bool
     preguntas: tuple[str, ...] = ()
 
+    @property
+    def de_familia(self) -> bool:
+        return self.roles == ()
+
     def lo_usa(self, roles: frozenset[str]) -> bool:
+        if self.de_familia:
+            # «Mi familia» está en el menú de todo el personal: quien también es madre, padre o
+            # apoderado agrega ahí a su hijo (N-117). Crear una cuenta de familia, en cambio, no.
+            return self.id in FAMILIA_DEL_PERSONAL
         return self.roles is None or bool(set(self.roles) & roles)
 
     @property
@@ -213,7 +227,6 @@ def buscador() -> Buscador:
                 preguntas=tuple(c.get("preguntas", ())),
             )
             for c in crudos
-            if c["roles"] != []  # los de solo familia no se ofrecen al personal
         ]
     )
 
