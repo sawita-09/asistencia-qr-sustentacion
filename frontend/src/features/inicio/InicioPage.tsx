@@ -41,7 +41,9 @@ import { anioPorDefecto } from '../organizacion/useAnioElegido'
 import { useMatriculados } from '../estudiantes/useMatriculados'
 import { ETIQUETA_ALCANCE } from '../../types/correcciones'
 import { resumenFechas } from '../correcciones/reglas'
+import { AulasDeHoy } from './AulasDeHoy'
 import { CalendarioResumen } from './CalendarioResumen'
+import { useAulas } from '../estudiantes/useAulas'
 import { COLUMNAS, repartir, type Tarjeta } from './repartir'
 import { alMarcarAvisos } from '../avisos/leidos'
 
@@ -101,6 +103,7 @@ export function InicioPage() {
   const matriculados = useMatriculados(anio?.id ?? null)
   // La docente: su aula de tutoría y las aulas donde solo dicta (05-12-2026).
   const misAulas = useMisAulas()
+  const aulas = useAulas(anio?.id ?? null)
   const idsTutoria = misAulas?.tutoria.map((a) => a.id).join(',') ?? ''
   const enTutoria = useConsulta(`inicio:tutoria:${anio?.id ?? ''}:${idsTutoria}`, async (senal) =>
     anio && misAulas && misAulas.tutoria.length
@@ -177,6 +180,15 @@ export function InicioPage() {
   )
 
   const sinDato = (error: string | null) => (error ? '—' : null)
+  // Cuántos llegaron hoy en cada aula (los que tienen ingreso, puntual o tarde).
+  const llegaronPorAula = asistencia.datos
+    ? new Map(
+        asistencia.datos.aulas.map((a) => [
+          a.aula_id,
+          a.puntuales + a.tardanzas + a.tardanzas_justificadas,
+        ]),
+      )
+    : undefined
   const porcentaje = asistencia.datos?.total.porcentaje
   const conteoHoy = asistencia.datos?.total
   // W4: antes del primer registro el porcentaje es nulo; que hoy sea un día de clases lo dice el
@@ -408,6 +420,8 @@ export function InicioPage() {
           </div>
         ))}
       </section>
+
+      <AulasDeHoy aulas={aulas} llegaron={llegaronPorAula} misAulas={misAulas} />
 
       <AccesosRapidos
         accesos={operaAsistencia ? ACCESOS_AUXILIAR : accesosDocente(misAulas?.tutoria[0] ?? null)}

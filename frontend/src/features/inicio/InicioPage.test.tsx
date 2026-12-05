@@ -11,7 +11,13 @@ import { servicioReportes } from '../../services/reportes'
 import type { Personal } from '../../types/acceso'
 import type { Estadisticas } from '../../types/reportes'
 import { avisarAvisosLeidos } from '../avisos/leidos'
-import { ADMIN, ANIO_2026, asignacion, renderizarAutenticado } from '../organizacion/pruebas'
+import {
+  ADMIN,
+  ANIO_2026,
+  AULA_1A,
+  asignacion,
+  renderizarAutenticado,
+} from '../organizacion/pruebas'
 import { InicioPage } from './InicioPage'
 
 const POR_GRADO = [10, 20, 30, 40, 50]
@@ -390,5 +396,45 @@ describe('InicioPage', () => {
     }))
     renderizarAutenticado(<InicioPage />)
     expect(await screen.findByText('Año escolar 2026 · 1.º 55 · 2.º 55 · 3.º 27')).toBeVisible()
+  })
+
+  test('«Asistencia de hoy por aula»: un botón por aula que abre su relación del día', async () => {
+    const AULA_2B = { ...AULA_1A, id: 'aula-2b', nombre: '2.º B', grado: 2, seccion: 'B' }
+    vi.spyOn(servicioOrganizacion, 'listarAulas').mockResolvedValue([AULA_1A, AULA_2B])
+    vi.mocked(servicioReportes.estadisticas).mockResolvedValue({
+      ...ESTADISTICAS,
+      aulas: [
+        { ...ESTADISTICAS.total, puntuales: 20, tardanzas: 3, aula_id: AULA_1A.id, aula: '1.º A' },
+      ],
+    })
+    renderizarAutenticado(<InicioPage />)
+    const seccion = await screen.findByRole('region', { name: 'Asistencia de hoy por aula' })
+    const primera = await within(seccion).findByRole('link', { name: /1\.º A\s*23 llegaron/ })
+    expect(primera).toHaveAttribute('href', `/asistencia/relacion?aula=${AULA_1A.id}`)
+    expect(within(seccion).getByText('2.º grado')).toBeVisible()
+    expect(within(seccion).getByRole('link', { name: /2\.º B/ })).toHaveAttribute(
+      'href',
+      '/asistencia/relacion?aula=aula-2b',
+    )
+  })
+
+  test('la docente ve solo sus aulas, con cuál es su tutoría', async () => {
+    const AULA_2B = { ...AULA_1A, id: 'aula-2b', nombre: '2.º B', grado: 2, seccion: 'B' }
+    vi.spyOn(servicioOrganizacion, 'listarAulas').mockResolvedValue([
+      AULA_1A,
+      AULA_2B,
+      { ...AULA_1A, id: 'aula-3a', nombre: '3.º A', grado: 3, seccion: 'A' },
+    ])
+    const tutoria = asignacion('1.º A', 'TUTORIA')
+    const curso = asignacion('2.º B', 'CURSO')
+    vi.mocked(servicioOrganizacion.misAsignacionesDocentes).mockResolvedValue([
+      { ...tutoria, aula: { ...tutoria.aula, id: AULA_1A.id } },
+      { ...curso, aula: { ...curso.aula, id: 'aula-2b' } },
+    ])
+    renderizarAutenticado(<InicioPage />, { ...ADMIN, roles: ['DOCENTE'] })
+    const seccion = await screen.findByRole('region', { name: 'Asistencia de hoy por aula' })
+    expect(await within(seccion).findByRole('link', { name: /1\.º A\s*tu tutoría/ })).toBeVisible()
+    expect(within(seccion).getByRole('link', { name: /2\.º B\s*solo hoy/ })).toBeVisible()
+    await vi.waitFor(() => expect(within(seccion).queryByText(/3\.º A/)).toBeNull())
   })
 })
