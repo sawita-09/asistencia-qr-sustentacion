@@ -21,6 +21,7 @@ import { Insignia } from '../../components/Insignia'
 import { Selector } from '../../components/Selector'
 import { TarjetaDato } from '../../components/TarjetaDato'
 import { useConsulta } from '../../hooks/useConsulta'
+import { marcaAula, useMisAulas } from '../../hooks/useMisAulas'
 import { useMisTutorias } from '../../hooks/useMisTutorias'
 import { plural } from '../../lib/plural'
 import { servicioEstudiantes } from '../../services/estudiantes'
@@ -57,6 +58,7 @@ function opcionesApoderado(resumen: ResumenApoderados | null | undefined): Opcio
  * (N-218). El servidor decide qué se devuelve: la interfaz solo se adapta.
  */
 export function EstudiantesPage() {
+  const misAulas = useMisAulas()
   const cuenta = useCuenta()
   const gestiona = tieneAlgunRol(cuenta.roles, ['ADMIN', 'AUXILIAR'])
   // N-218: mismo ámbito que las solicitudes (N-210). `null` = sin límite de aula.
@@ -275,6 +277,7 @@ export function EstudiantesPage() {
               .map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.nombre}
+                  {marcaAula(a.id, misAulas)}
                 </option>
               ))}
           </Selector>

@@ -12,6 +12,7 @@ import { EncabezadoPagina } from '../../components/EncabezadoPagina'
 import { FiltroPorEstado } from '../../components/FiltroPorEstado'
 import { Insignia } from '../../components/Insignia'
 import { Selector } from '../../components/Selector'
+import { marcaAula, useMisAulas } from '../../hooks/useMisAulas'
 import { useConsulta } from '../../hooks/useConsulta'
 import { guardarArchivo } from '../../lib/archivos'
 import { plural } from '../../lib/plural'
@@ -42,6 +43,7 @@ const TONO: Record<string, 'exito' | 'aviso' | 'peligro' | 'neutro'> = {
  * Se filtra por estado en pantalla (W17: ver solo faltas, tardanzas…) sin descargar el Excel.
  */
 export function RelacionDiariaPage() {
+  const misAulas = useMisAulas()
   const cuenta = useCuenta()
   const gestiona = tieneAlgunRol(cuenta.roles, ['ADMIN', 'AUXILIAR'])
   const anios = useAnioElegido()
@@ -138,6 +140,7 @@ export function RelacionDiariaPage() {
           {aulas.map((a) => (
             <option key={a.id} value={`a:${a.id}`}>
               Aula {a.nombre}
+              {marcaAula(a.id, misAulas)}
             </option>
           ))}
         </Selector>

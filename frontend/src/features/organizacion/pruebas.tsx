@@ -1,3 +1,4 @@
+import type { AsignacionDocente } from '../../types/organizacion'
 /* Ayudantes compartidos por las pruebas de la organización escolar (datos ficticios). */
 import { render } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
@@ -99,4 +100,23 @@ export function renderizarAutenticado(
       <MemoryRouter initialEntries={[ruta]}>{elemento}</MemoryRouter>
     </ContextoSesion.Provider>,
   )
+}
+
+/** Una asignación docente de prueba (aula «1.º A» → id «a-1.º A»). */
+export function asignacion(
+  aula: string,
+  tipo: AsignacionDocente['tipo'],
+  vigente = true,
+): AsignacionDocente {
+  return {
+    id: `${aula}-${tipo}`,
+    cuenta: { id: 'd-1', nombres: 'Rosa', apellidos: 'Vargas', correo: null },
+    aula: { id: `a-${aula}`, anio_id: 'anio-1', anio: 2026, nombre: aula, estado: 'ACTIVA' },
+    tipo,
+    inicio: '2026-03-01',
+    fin: '2026-12-18',
+    vigente,
+    motivo_termino: null,
+    creada_en: '2026-03-01T12:00:00Z',
+  } as AsignacionDocente
 }

@@ -11,7 +11,7 @@ import { servicioReportes } from '../../services/reportes'
 import type { Personal } from '../../types/acceso'
 import type { Estadisticas } from '../../types/reportes'
 import { avisarAvisosLeidos } from '../avisos/leidos'
-import { ADMIN, ANIO_2026, renderizarAutenticado } from '../organizacion/pruebas'
+import { ADMIN, ANIO_2026, asignacion, renderizarAutenticado } from '../organizacion/pruebas'
 import { InicioPage } from './InicioPage'
 
 const POR_GRADO = [10, 20, 30, 40, 50]
@@ -69,6 +69,7 @@ describe('InicioPage', () => {
       filas: [persona('a', ['DOCENTE']), persona('b', ['DOCENTE']), persona('c', ['AUXILIAR'])],
     })
     vi.spyOn(servicioReportes, 'estadisticas').mockResolvedValue(ESTADISTICAS)
+    vi.spyOn(servicioOrganizacion, 'misAsignacionesDocentes').mockResolvedValue([])
     vi.spyOn(servicioMensual, 'avisos').mockResolvedValue({ no_leidos: 0, avisos: [] })
     vi.spyOn(servicioCorrecciones, 'suspensionesVigentes').mockResolvedValue({
       fecha: '2026-10-21',
@@ -229,9 +230,8 @@ describe('InicioPage', () => {
   test('el docente no consulta personal ni estadísticas y ve solo sus estudiantes', async () => {
     renderizarAutenticado(<InicioPage />, { ...ADMIN, roles: ['DOCENTE'] })
 
-    expect(
-      await screen.findByRole('link', { name: /Estudiantes de tus aulas\s*150/ }),
-    ).toBeVisible()
+    // Sin asignaciones: lo dice en vez de sumar estudiantes que no son suyos (05-12-2026).
+    expect(await screen.findByText('Este año no tienes un aula de tutoría.')).toBeVisible()
     expect(await screen.findByRole('heading', { name: 'Octubre 2026' })).toBeInTheDocument()
     expect(screen.queryByText('Docentes registrados')).toBeNull()
     expect(screen.queryByText('Asistencia de hoy')).toBeNull()
@@ -332,5 +332,63 @@ describe('InicioPage', () => {
     expect(screen.queryByText(/Últimas justificaciones/)).toBeNull()
     expect(servicioCorrecciones.suspensionesVigentes).not.toHaveBeenCalled()
     expect(screen.queryByText(/Alertas de asistencia/)).toBeNull()
+  })
+
+  test('la docente ve su tutoría y las aulas donde solo dicta (05-12-2026)', async () => {
+    vi.mocked(servicioOrganizacion.misAsignacionesDocentes).mockResolvedValue([
+      asignacion('1.º A', 'TUTORIA'),
+      asignacion('1.º A', 'CURSO'),
+      asignacion('2.º B', 'CURSO'),
+    ])
+    vi.mocked(servicioEstudiantes.buscar).mockImplementation(async (filtros) => ({
+      total: filtros.aula_id ? 28 : (POR_GRADO[(filtros.grado ?? 1) - 1] ?? 0),
+      limite: 1,
+      desplazamiento: 0,
+      fecha: '2026-10-21',
+      filas: [],
+    }))
+    renderizarAutenticado(<InicioPage />, { ...ADMIN, roles: ['DOCENTE'] })
+
+    const tutoria = await screen.findByRole('link', {
+      name: /Mi tutoría\s*1\.º A\s*28 estudiantes/,
+    })
+    expect(tutoria).toHaveAttribute('href', '/estudiantes?aula=a-1.º A')
+    expect(screen.getByRole('link', { name: /Aulas donde dictas\s*2\.º B/ })).toHaveAttribute(
+      'href',
+      '/asistencia/relacion?aula=a-2.º B',
+    )
+    expect(screen.getByText('Solo ves la asistencia de hoy, en «Relación diaria»')).toBeVisible()
+    // El acceso rápido «Estudiantes» pasa a «Mi tutoría».
+    const accesos = screen.getByRole('region', { name: 'Accesos rápidos' })
+    expect(within(accesos).getByRole('link', { name: /Mi tutoría/ })).toHaveAttribute(
+      'href',
+      '/estudiantes?aula=a-1.º A',
+    )
+    expect(screen.queryByText('Estudiantes de tus aulas')).toBeNull()
+  })
+
+  test('sin tutoría lo dice, y el acceso sigue siendo «Estudiantes»', async () => {
+    vi.mocked(servicioOrganizacion.misAsignacionesDocentes).mockResolvedValue([
+      asignacion('2.º B', 'CURSO'),
+    ])
+    renderizarAutenticado(<InicioPage />, { ...ADMIN, roles: ['DOCENTE'] })
+    expect(await screen.findByText('Este año no tienes un aula de tutoría.')).toBeVisible()
+    const accesos = screen.getByRole('region', { name: 'Accesos rápidos' })
+    expect(within(accesos).getByRole('link', { name: /Estudiantes/ })).toHaveAttribute(
+      'href',
+      '/estudiantes',
+    )
+  })
+
+  test('el detalle de matriculados no muestra los grados sin estudiantes (05-12-2026)', async () => {
+    vi.mocked(servicioEstudiantes.buscar).mockImplementation(async (filtros) => ({
+      total: [55, 55, 27, 0, 0][(filtros.grado ?? 1) - 1] ?? 0,
+      limite: 1,
+      desplazamiento: 0,
+      fecha: '2026-10-21',
+      filas: [],
+    }))
+    renderizarAutenticado(<InicioPage />)
+    expect(await screen.findByText('Año escolar 2026 · 1.º 55 · 2.º 55 · 3.º 27')).toBeVisible()
   })
 })

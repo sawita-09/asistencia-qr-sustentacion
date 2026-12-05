@@ -7,7 +7,13 @@ import { servicioAsistencia } from '../../services/asistencia'
 import { servicioOrganizacion } from '../../services/organizacion'
 import type { CuentaActual } from '../../types/acceso'
 import type { RelacionDiaria } from '../../types/asistencia'
-import { ADMIN, ANIO_2026, AULA_1A, renderizarAutenticado } from '../organizacion/pruebas'
+import {
+  ADMIN,
+  ANIO_2026,
+  AULA_1A,
+  asignacion,
+  renderizarAutenticado,
+} from '../organizacion/pruebas'
 import { RelacionDiariaPage } from './RelacionDiariaPage'
 
 const RELACION: RelacionDiaria = {
@@ -55,6 +61,28 @@ describe('RelacionDiariaPage: corregir desde la fila (N-178)', () => {
     renderizarAutenticado(<RelacionDiariaPage />, docente)
     await screen.findByRole('row', { name: /Quispe, Ana/ })
     expect(screen.queryByRole('link', { name: /Corregir/ })).toBeNull()
+  })
+
+  test('la docente ve cuál es su aula de tutoría y cuál solo de hoy (05-12-2026)', async () => {
+    vi.spyOn(servicioOrganizacion, 'listarAulas').mockResolvedValue([
+      AULA_1A,
+      { ...AULA_1A, id: 'aula-2b', nombre: '2.º B', grado: 2, seccion: 'B' },
+    ])
+    vi.spyOn(servicioOrganizacion, 'misAsignacionesDocentes').mockResolvedValue([
+      {
+        ...asignacion('1.º A', 'TUTORIA'),
+        aula: { ...asignacion('1.º A', 'TUTORIA').aula, id: AULA_1A.id },
+      },
+      {
+        ...asignacion('2.º B', 'CURSO'),
+        aula: { ...asignacion('2.º B', 'CURSO').aula, id: 'aula-2b' },
+      },
+    ])
+    renderizarAutenticado(<RelacionDiariaPage />, { ...ADMIN, roles: ['DOCENTE'] })
+    expect(
+      await screen.findByRole('option', { name: 'Aula 1.º A · tu tutoría' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Aula 2.º B · solo hoy' })).toBeInTheDocument()
   })
 })
 

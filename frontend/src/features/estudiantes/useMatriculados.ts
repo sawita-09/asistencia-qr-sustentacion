@@ -21,8 +21,13 @@ export function useMatriculados(anioId: string | null) {
   return {
     porGrado,
     total: porGrado ? porGrado.reduce((a, b) => a + b, 0) : null,
-    /** «1.º 120 · 2.º 118 · …» */
-    detalle: porGrado ? porGrado.map((n, i) => `${i + 1}.º ${n}`).join(' · ') : null,
+    /** «1.º 120 · 2.º 118 · …», sin los grados vacíos («4.º 0 · 5.º 0» confundía, 05-12-2026). */
+    detalle: porGrado
+      ? porGrado
+          .map((n, i) => (n > 0 ? `${i + 1}.º ${n}` : null))
+          .filter(Boolean)
+          .join(' · ')
+      : null,
     error: consulta.error,
   }
 }

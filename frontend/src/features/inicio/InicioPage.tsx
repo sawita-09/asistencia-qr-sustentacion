@@ -13,6 +13,7 @@ import {
   ListChecks,
   MessageSquareWarning,
   ScanLine,
+  Presentation,
   Siren,
   UserCheck,
   Users,
@@ -24,6 +25,8 @@ import { tieneAlgunRol, useCuenta } from '../../auth/contexto'
 import { TarjetaDato } from '../../components/TarjetaDato'
 import { plural } from '../../lib/plural'
 import { REFRESCO_AUTOMATICO_MS, useConsulta } from '../../hooks/useConsulta'
+import { useMisAulas } from '../../hooks/useMisAulas'
+import { servicioEstudiantes } from '../../services/estudiantes'
 import { servicioAlertas } from '../../services/alertas'
 import { servicioCorrecciones } from '../../services/correcciones'
 import { servicioMensual } from '../../services/mensual'
@@ -96,6 +99,20 @@ export function InicioPage() {
   const anio = anioPorDefecto(anios.datos ?? [])
 
   const matriculados = useMatriculados(anio?.id ?? null)
+  // La docente: su aula de tutoría y las aulas donde solo dicta (05-12-2026).
+  const misAulas = useMisAulas()
+  const idsTutoria = misAulas?.tutoria.map((a) => a.id).join(',') ?? ''
+  const enTutoria = useConsulta(`inicio:tutoria:${anio?.id ?? ''}:${idsTutoria}`, async (senal) =>
+    anio && misAulas && misAulas.tutoria.length
+      ? (
+          await Promise.all(
+            misAulas.tutoria.map((a) =>
+              servicioEstudiantes.buscar({ anio_id: anio.id, aula_id: a.id, limite: 1 }, senal),
+            ),
+          )
+        ).reduce((suma, r) => suma + r.total, 0)
+      : null,
+  )
 
   const personal = useConsulta(`inicio:personal:${esAdmin}`, (senal) =>
     esAdmin ? personalActivo(senal) : Promise.resolve(null),
@@ -207,6 +224,53 @@ export function InicioPage() {
       ),
     },
   ]
+  if (!operaAsistencia && misAulas) {
+    // En vez de «Estudiantes de tus aulas»: qué aula es su tutoría y dónde solo dicta.
+    const { tutoria, curso } = misAulas
+    tarjetas.splice(
+      0,
+      1,
+      {
+        clave: 'tutoria',
+        nodo: (
+          <TarjetaDato
+            titulo="Mi tutoría"
+            Icono={Users}
+            destacada
+            ruta={tutoria.length ? `/estudiantes?aula=${tutoria[0]!.id}` : undefined}
+            valor={tutoria.length ? tutoria.map((a) => a.nombre).join(' y ') : 'Ninguna'}
+            detalle={
+              tutoria.length
+                ? `${enTutoria.datos !== null && enTutoria.datos !== undefined ? `${plural(enTutoria.datos, 'estudiante', 'estudiantes')} · ` : ''}Ves su asistencia de todo el año, su calendario y sus alertas`
+                : 'Este año no tienes un aula de tutoría.'
+            }
+          />
+        ),
+      },
+      {
+        clave: 'curso',
+        nodo: (
+          <TarjetaDato
+            titulo="Aulas donde dictas"
+            Icono={Presentation}
+            ruta={
+              curso.length === 1
+                ? `/asistencia/relacion?aula=${curso[0]!.id}`
+                : curso.length
+                  ? '/asistencia/relacion'
+                  : undefined
+            }
+            valor={curso.length ? curso.map((a) => a.nombre).join(', ') : 'Ninguna'}
+            detalle={
+              curso.length
+                ? 'Solo ves la asistencia de hoy, en «Relación diaria»'
+                : 'No tienes aulas solo de curso este año.'
+            }
+          />
+        ),
+      },
+    )
+  }
   if (esAdmin) {
     tarjetas.push(
       {
@@ -345,7 +409,9 @@ export function InicioPage() {
         ))}
       </section>
 
-      <AccesosRapidos accesos={operaAsistencia ? ACCESOS_AUXILIAR : ACCESOS_DOCENTE} />
+      <AccesosRapidos
+        accesos={operaAsistencia ? ACCESOS_AUXILIAR : accesosDocente(misAulas?.tutoria[0] ?? null)}
+      />
 
       {/* Calendario en 2/3 y avisos en 1/3: los mismos bordes que las tarjetas de arriba. */}
       <div className="grid gap-4 lg:grid-cols-3 lg:[&>*:first-child]:col-span-2">
@@ -516,6 +582,21 @@ const ACCESOS_DOCENTE: readonly Acceso[] = [
   },
   { ruta: '/estudiantes', titulo: 'Estudiantes', detalle: 'Fichas de tus aulas', Icono: Backpack },
 ]
+
+/** Con tutoría, «Estudiantes» pasa a «Mi tutoría»: abre la lista ya filtrada por su aula. */
+function accesosDocente(tutoria: { id: string; nombre: string } | null): readonly Acceso[] {
+  if (!tutoria) return ACCESOS_DOCENTE
+  return ACCESOS_DOCENTE.map((a) =>
+    a.ruta === '/estudiantes'
+      ? {
+          ...a,
+          ruta: `/estudiantes?aula=${tutoria.id}`,
+          titulo: 'Mi tutoría',
+          detalle: `Las fichas de tus estudiantes de ${tutoria.nombre}`,
+        }
+      : a,
+  )
+}
 
 /** Accesos rápidos de la maqueta de la usuaria (10-11-2026): lo que más se usa cada día. */
 function AccesosRapidos({ accesos }: { accesos: readonly Acceso[] }) {
