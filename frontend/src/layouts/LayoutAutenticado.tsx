@@ -146,7 +146,8 @@ export function LayoutAutenticado() {
 
   return (
     <ProveedorAsistente>
-      <div className="min-h-screen bg-fondo md:flex">
+      {/* Con el asistente acoplado a la derecha (pantalla ancha), la página se corre su ancho. */}
+      <div className="min-h-screen bg-fondo md:flex 2xl:has-[[data-asistente=acoplado]]:pr-96">
         {menuAbierto ? (
           <button
             type="button"
