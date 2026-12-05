@@ -442,6 +442,8 @@ PLANTILLAS: dict[str, list[str]] = {
     "estudiante_mes": [
         "cuantas (faltas|tardanzas|inasistencias|justificaciones) (tiene|tuvo|lleva|acumula) {est} {periodo}",
         "(faltas|tardanzas|inasistencias) de {est} {periodo}",
+        # «quiero saber las faltas de X» se leía como no permitida (05-12-2026).
+        "(quiero|quisiera|necesito|me gustaria) (saber|ver|conocer) (las faltas|las tardanzas|la asistencia|las inasistencias|el porcentaje de asistencia) de {est} {periodo}",
         "cuantas veces (falto|llego tarde|ha faltado) {est} {periodo}",
         "(porcentaje|%) de asistencia de {est} {periodo}",
         "como va {est} (en asistencia|con sus faltas)? {periodo}",
