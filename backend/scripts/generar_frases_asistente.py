@@ -560,6 +560,10 @@ PLANTILLAS: dict[str, list[str]] = {
         "{persona} (ya activo su cuenta|ingreso hoy|tiene cuenta)",
         "(ultimo ingreso|ultima vez que entro) de {persona}",
         "que (roles|rol) tiene {persona}",
+        "(cuando|a que hora) fue (la|el) (ultima|ultimo) (conexion|ingreso|acceso|vez que entro) (de|del) (los|el|la)? (auxiliar|auxiliares|personal|docentes|profes|administrador|persona auxiliar)",
+        "(ultima|ultimo) (conexion|ingreso|acceso) (de|del) (los|el)? (auxiliar|auxiliares|personal|docentes|profesores)",
+        "(cuando|a que hora) (entro|se conecto|ingreso) (el|la|los)? (auxiliar|auxiliares|administrador|docentes) (por ultima vez)?",
+        "(el|la) (auxiliar|docente|profe) (se conecto|entro|ingreso) (hoy|ayer|esta semana)?",
     ],
     "permanencias": [
         "(quienes|que alumnos|que estudiantes) (tienen|tienen una) permanencia {dia} {lugar}",
@@ -615,6 +619,14 @@ PLANTILLAS: dict[str, list[str]] = {
         "(historial|cambios) de (la asistencia|los registros) de {est} {periodo}",
         "(alguien|quien) (cambio|corrigio) algo de {est} {dia}",
         "quien justifico a {est} {dia}",
+        # Sin estudiante: los cambios de todos (prueba de la responsable, 05-12-2026).
+        "(que|cual|algun) (auxiliar|docente|profe|administrador) (hizo|ha hecho|a hecho) (un|algun|algunos)? cambios? (ultimamente|hoy|esta semana|ayer|recien)?",
+        "(quien|quienes|alguien) (hizo|ha hecho|hicieron) (cambios|correcciones|algun cambio) (en la asistencia|en los registros)? (ultimamente|hoy|esta semana|ayer)?",
+        "(quien|quienes) (corrigio|corrigieron|modifico|modificaron|anulo|anularon) (asistencias|registros|ingresos|faltas) (ultimamente|esta semana|hoy|ayer)?",
+        "(ultimos|ultimas) (cambios|correcciones|modificaciones|justificaciones) (en la asistencia|de asistencia|del personal|de los auxiliares)?",
+        "(que|cuales) (cambios|correcciones) (se hicieron|hubo|hicieron) (en la asistencia|en los registros)? (ultimamente|esta semana|hoy|ayer)?",
+        "(alguien|algun auxiliar) (toco|movio|cambio|corrigio) (la asistencia|algo|los registros) (ultimamente|hoy|esta semana)?",
+        "quien (justifico|registro justificaciones) (esta semana|hoy|ultimamente|ayer)",
     ],
     "comparar_periodos": [
         "(faltaron|hubo) mas (faltas |tardanzas )?(este mes|esta semana|hoy) que (el mes anterior|el mes pasado|la semana pasada|ayer) {lugar}",
@@ -774,6 +786,11 @@ PLANTILLAS: dict[str, list[str]] = {
         "(incidencias|reportes) (pendientes|en atencion|resueltas|abiertas)? (de|del) {aula}",
         "(hay|tenemos) incidencias (pendientes|sin atender)? (de|en|del) {aula}",
         "(que|cuales) incidencias (estan|siguen) (pendientes|en atencion|sin resolver)",
+        "(algun|alguna|algún) (docente|profe|profesora|profesor|maestra|tutor|tutora) (puso|reporto|mando|registro|subio|envio|hizo) (una|alguna)? (incidencia|reporte)",
+        "(hay|hubo) (alguna|algun)? (incidencia|reporte de un docente|reporte de un profe) (hoy|esta semana|ayer|nueva)?",
+        "(los|las) (profes|docentes|profesoras|tutores) (reportaron|mandaron|pusieron) (algo|incidencias|alguna incidencia)",
+        "(me|nos) (mandaron|llego|llegaron) (alguna|algun|una)? (incidencia|incidencias|reporte)",
+        "(tengo|tenemos) (incidencias|reportes) (por atender|sin atender|pendientes)",
     ],
     "sin_aula": [
         "" + AL + " sin (aula|seccion|salon) (asignada|asignado)?",
@@ -1165,7 +1182,12 @@ def expandir(plantilla: str, r: random.Random) -> str:
         anterior = texto
         texto = re.sub(r"\{dianum\}", lambda _m: str(r.randint(1, 30)), texto)
         texto = re.sub(r"\{(\w+)\}", lambda m: HUECOS[m.group(1)](r), texto)
-        texto = re.sub(r"\(([^()]*)\)\?", lambda m: m.group(1) if r.random() < 0.5 else "", texto)
+        # «(a|b)?»: una de las alternativas o nada (antes copiaba «a|b» tal cual).
+        texto = re.sub(
+            r"\(([^()]*)\)\?",
+            lambda m: r.choice(m.group(1).split("|")) if r.random() < 0.5 else "",
+            texto,
+        )
         texto = re.sub(r"\(([^()]*)\)", lambda m: r.choice(m.group(1).split("|")), texto)
         if texto == anterior:
             break
