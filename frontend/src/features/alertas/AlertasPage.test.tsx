@@ -149,4 +149,26 @@ describe('AlertasPage', () => {
       expect.objectContaining({ estudiante_id: 'e-1', estado: 'TODAS' }),
     )
   })
+
+  test('el asistente abre la bandeja filtrada por tipo; un tipo desconocido no filtra', async () => {
+    renderizarAutenticado(
+      <AlertasPage />,
+      { ...ADMIN, roles: ['AUXILIAR'] },
+      '/asistencia/alertas?tipo=RACHA_FALTAS',
+    )
+    await screen.findByText(/Faltó 4 de sus últimos 10 días/)
+    expect(vi.mocked(servicioAlertas.listar).mock.calls[0]![0]).toEqual(
+      expect.objectContaining({ tipo: 'RACHA_FALTAS' }),
+    )
+    vi.mocked(servicioAlertas.listar).mockClear()
+    renderizarAutenticado(
+      <AlertasPage />,
+      { ...ADMIN, roles: ['AUXILIAR'] },
+      '/asistencia/alertas?tipo=INVENTADO',
+    )
+    await vi.waitFor(() => expect(servicioAlertas.listar).toHaveBeenCalled())
+    expect(vi.mocked(servicioAlertas.listar).mock.calls[0]![0]).toEqual(
+      expect.objectContaining({ tipo: undefined }),
+    )
+  })
 })

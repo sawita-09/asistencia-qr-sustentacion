@@ -62,7 +62,11 @@ export function AlertasPage() {
   const [estado, setEstado] = useState<EstadoAlerta | 'TODAS'>(
     ESTADOS.find((e) => e === estadoInicial) ?? 'ABIERTA',
   )
-  const [tipo, setTipo] = useState<TipoAlerta | ''>('')
+  // `?tipo=RACHA_FALTAS`: el asistente abre la bandeja ya filtrada (05-12-2026).
+  const tipoInicial = parametros.get('tipo')
+  const [tipo, setTipo] = useState<TipoAlerta | ''>(
+    (Object.keys(ETIQUETA_TIPO_ALERTA) as TipoAlerta[]).find((t) => t === tipoInicial) ?? '',
+  )
   const [nivel, setNivel] = useState<NivelAlerta | ''>('')
   const [aulaId, setAulaId] = useState('')
   const [pagina, setPagina] = useState(0)
