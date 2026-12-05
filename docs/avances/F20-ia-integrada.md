@@ -64,3 +64,14 @@ Medición con todos los bancos: intención 1357/1379 (antes 1347/1370), completa
 mismo total (4 frases mejoran y 4 empeoran). pytest 716, ruff, mypy; 7 de 7 mutaciones
 detectadas; comprobado en la demo con administrador, auxiliar y docente. Batería SQL y Playwright
 no se corrieron (no hay cambios de SQL ni de interfaz).
+
+### Segunda prueba (05-12-2026, tarde)
+
+Commits `d344ff1` y `5c5986c`. Incidencias con quién la reportó y quién la atiende (y por aula, que
+nunca encontraba nada: el aula llega como objeto); «¿qué auxiliar hizo un cambio?» con el resumen
+por persona; con la ficha abierta, «de secundaria» ya no es sobre ese estudiante; porcentaje de
+faltas, ausencias o tardanzas; «¿qué días no habrá clases?» de hoy al fin del año y «feriados en
+diciembre» con el mes entero; justificaciones «activas» de hoy en adelante y «para el lunes» = el
+próximo; «¿algún padre canceló su vínculo?» con revocadas y retiradas; «más de 4 faltas
+seguidas» con las alertas de racha abiertas (solo rachas actuales). Bancos 1379/1401, usuaria
+89/89; exámenes reservados, mismo total. pytest 731; 12/12 mutaciones; probado en la demo.
