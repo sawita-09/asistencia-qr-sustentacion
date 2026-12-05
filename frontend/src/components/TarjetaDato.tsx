@@ -19,7 +19,7 @@ export function TarjetaDato({ titulo, valor, detalle, Icono, ruta, destacada = f
   const colores = destacada
     ? 'border-primario bg-primario text-sobre-primario'
     : 'border-borde bg-superficie text-texto'
-  const suave = destacada ? 'text-sobre-primario/80' : 'text-texto-suave'
+  const suave = destacada ? 'text-sobre-primario/90' : 'text-texto-suave'
   const contenido = (
     <>
       <div className="flex items-start justify-between gap-3">
@@ -42,7 +42,7 @@ export function TarjetaDato({ titulo, valor, detalle, Icono, ruta, destacada = f
           valor
         )}
       </p>
-      {detalle ? <p className={`mt-1 text-xs ${suave}`}>{detalle}</p> : null}
+      {detalle ? <p className={`mt-1 text-sm ${suave}`}>{detalle}</p> : null}
     </>
   )
   const base = `flex flex-col rounded-xl border p-4 ${colores}`

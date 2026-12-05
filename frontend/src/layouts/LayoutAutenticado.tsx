@@ -3,6 +3,7 @@ import { ChevronDown, ChevronsLeft, ChevronsRight, IdCard, LogOut, Menu, X } fro
 import { useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 
+import { TamanoLetra } from '../components/TamanoLetra'
 import { AsistenteFlotante } from '../features/asistente/AsistenteFlotante'
 import { ProveedorAsistente } from '../features/asistente/ContextoAsistente'
 
@@ -309,6 +310,7 @@ export function LayoutAutenticado() {
             </Link>
 
             <div className="ml-auto flex items-center gap-3">
+              <TamanoLetra />
               <BotonAyuda base="/ayuda" />
               {sinConexion ? null : <PanelAvisos />}
 

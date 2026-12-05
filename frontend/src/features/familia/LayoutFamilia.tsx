@@ -5,6 +5,7 @@ import { Outlet, useNavigate } from 'react-router'
 import { plazoSesionLegible } from '../../auth/actividad'
 import { useCuenta, useSesion } from '../../auth/contexto'
 import { BotonAyuda } from '../../ayuda/BotonAyuda'
+import { TamanoLetra } from '../../components/TamanoLetra'
 import { RecorridosDeCuenta } from '../../ayuda/RecorridosDeCuenta'
 import { Escudo } from '../../components/Escudo'
 
@@ -34,7 +35,8 @@ export function LayoutFamilia() {
             {cuenta.nombres} {cuenta.apellidos} · Apoderado
           </p>
         </div>
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-3">
+          <TamanoLetra />
           <BotonAyuda base="/familia/ayuda" />
         </div>
         <button

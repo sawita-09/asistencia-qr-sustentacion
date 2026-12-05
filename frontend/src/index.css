@@ -15,7 +15,9 @@
   --color-superficie: #ffffff;
   --color-borde: #dfe2ea;
   --color-texto: #1b1f3b;
-  --color-texto-suave: #5a6075;
+  /* Contraste 7,8:1 con blanco (nivel AAA): antes #5a6075, 6,2:1, costaba a las personas
+     mayores (bloque B de diseño, 05-12-2026). */
+  --color-texto-suave: #4b5168;
 
   /* Azul del escudo (contraste 12:1 con blanco). */
   --color-primario: #232a7d;
