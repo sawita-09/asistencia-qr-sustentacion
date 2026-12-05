@@ -39,3 +39,28 @@ Los demás bancos quedan igual que en la rama del asistente: usuaria 58/58, prue
 
 pytest 683, Vitest 684, ruff, mypy, ESLint, Prettier, tipos; 4 de 4 mutaciones detectadas en
 el código nuevo. Batería SQL aislada completa: **2466 pgTAP en 90 archivos**, lint y concurrencia, en verde (04-12-2026, 18:00).
+
+## Prueba de la responsable (05-12-2026)
+
+Nueve frases con la cuenta de administradora en la demostración; todas corregidas (commits
+`be656f3`, `e14a47a`, `8d3b565`):
+
+| Frase | Antes | Ahora |
+|---|---|---|
+| «¿Cómo puedo añadir / agregar a mi hijo?», «¿cómo me vinculo con un estudiante?» | Ingresar, Personal o Ficha | «Mi familia» (todo el personal la tiene en el menú, N-117) |
+| «¿Cómo veo la asistencia de mi hijo?» | Estadísticas | «Asistencia de mi hijo» |
+| «Estadística de 1grado desde el 03-05 hasta el 09-11» | solo el 3 de mayo | del 3 de mayo al 9 de noviembre (rangos nuevos) |
+| «¿Qué auxiliar hizo un cambio últimamente?» | explicaba Actividad | cambios de asistencia de los últimos 7 días, con quién y cuándo |
+| «¿Alguna docente puso una insicencia?» | explicaba Incidencias | cuántas hay pendientes y en atención |
+| «¿Cuándo fue la última conexión del auxiliar?» | lista sin fecha | último ingreso de cada uno, en hora de Lima |
+| «¿A qué hora salió X ayer?» (faltó) | «falta» | «falta, no vino, así que no tiene salida» |
+
+Arreglos de paso: el generador copiaba «a|b» literal en 495 frases de entrenamiento; la auditoría
+del asistente traía las 100 filas más recientes de todo (en la demo, cierres del día) y no las
+correcciones; el último ingreso del personal se mostraba en UTC.
+
+Medición con todos los bancos: intención 1357/1379 (antes 1347/1370), completa 1334/1379 (antes
+1325/1370); las 9 frases salían bien **antes** de sumarlas al entrenamiento. Exámenes reservados:
+mismo total (4 frases mejoran y 4 empeoran). pytest 716, ruff, mypy; 7 de 7 mutaciones
+detectadas; comprobado en la demo con administrador, auxiliar y docente. Batería SQL y Playwright
+no se corrieron (no hay cambios de SQL ni de interfaz).
