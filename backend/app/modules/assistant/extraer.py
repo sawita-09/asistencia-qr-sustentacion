@@ -363,6 +363,7 @@ def cuando(texto: str) -> str | None:
             return f"mes:{de_palabra}"
     if re.search(
         r"\b(?:este ano|este año|todo el ano|todo el año|en el ano|en el año|del ano|del año"
+        r"|durante el ano|durante el año|del presente ano|del presente año"
         r"|hasta ahora|hasta hoy|lo que va del|en total|ano escolar|año escolar"
         r"|anual)\b",
         t,

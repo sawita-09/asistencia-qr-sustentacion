@@ -545,7 +545,13 @@ class ConsultasFalsas:
 
     async def incidencias_lista(self) -> list[dict[str, Any]]:
         self.llamadas.append(("incidencias_lista",))
-        base = {"curso": None, "autor": "Rosa Ramírez Vega", "responsable": None, "estudiantes": 1}
+        base = {
+            "curso": None,
+            "autor": "Rosa Ramírez Vega",
+            "autor_id": str(UUID(int=5)),
+            "responsable": None,
+            "estudiantes": 1,
+        }
         return [
             {
                 **base,
@@ -563,6 +569,8 @@ class ConsultasFalsas:
                 "estado": "EN_ATENCION",
                 "aula": "5.º A",
                 "autor": "Carlos Soto",
+                "autor_id": str(UUID(int=9)),
+                "nombres": ["Mamani Flores, Luis"],
                 "responsable": "Jorge Mendoza Ríos",
             },
         ]
@@ -1183,7 +1191,7 @@ async def test_incidencias_pendientes() -> None:
         "30/11 — 4.º B, Matemática: pendiente; la reportó Rosa Ramírez Vega (2 estudiantes)",
         "28/11 — 5.º A: pendiente; la reportó Rosa Ramírez Vega (1 estudiante)",
         "27/11 — 5.º A: en atención; la reportó Carlos Soto; la atiende Jorge Mendoza Ríos"
-        " (1 estudiante)",
+        " — Mamani Flores, Luis",
         "Resueltas: 7. Canceladas: 0.",
     ]
     assert r.atajos[0].ruta == "/incidencias"
@@ -1527,3 +1535,34 @@ async def test_a_que_hora_salio_hoy_sin_salida_todavia() -> None:
         "como le fue a Ana Quispe hoy", {"intencion": "estudiante_dia", "cuando": "hoy"}
     )
     assert r.texto.endswith("puntual, llegó a las 07:31.")
+
+
+# Tercera prueba de la responsable (05-12-2026).
+async def test_a_que_estudiante_reporto_una_docente() -> None:
+    r, _, _ = await preguntar("a que estudiante reporto Carlos Soto?", {"intencion": "incidencias"})
+    assert r.texto == "Carlos Soto reportó 1 incidencia:"
+    assert r.lineas == [
+        "27/11 — 5.º A: en atención; la atiende Jorge Mendoza Ríos — Mamani Flores, Luis"
+    ]
+    # Sin nombrar a nadie del personal, el resumen de siempre.
+    r, _, _ = await preguntar("hay incidencias?", {"intencion": "incidencias"})
+    assert r.texto.startswith("Incidencias dirigidas a ti:")
+
+
+async def test_algun_estudiante_necesita_corregir_su_asistencia() -> None:
+    r, _, consultas = await preguntar(
+        "algun estudiante necesita corregir su asistencia?", {"intencion": "casos_revision"}
+    )
+    assert ("casos",) in consultas.llamadas
+    assert r.texto.startswith("Lo que el sistema dejó para revisar son los casos en revisión")
+    assert [a.ruta for a in r.atajos] == ["/asistencia/casos", "/asistencia/correccion"]
+
+
+async def test_porcentaje_sin_decir_cuando_es_del_anio() -> None:
+    r, _, consultas = await preguntar(
+        "Porcentaje de ausencias de secundaria",
+        {"intencion": "estadisticas", "indicador": "faltas"},
+    )
+    llamada = next(c for c in consultas.llamadas if c[0] == "estadisticas")
+    assert llamada[1:3] == (date(2026, 1, 1), HOY)
+    assert "en lo que va del año" in r.texto

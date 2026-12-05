@@ -419,7 +419,7 @@ class ConsultasSupabase:
 
     async def incidencias_lista(self) -> list[dict[str, Any]]:
         """Las incidencias que ve la persona: fecha, estado, aula, curso, quién la reportó,
-        quién la atiende y cuántos estudiantes (sin la observación ni sus nombres). El aula y
+        quién la atiende y a qué estudiantes (sin la observación). El aula y
         las personas llegan como objetos: se toma el nombre (antes se comparaba el objeto
         con el nombre del aula y «incidencias de 1.º A» nunca encontraba nada)."""
         resultado = await self._rpc("incidencias_listar", {})
@@ -434,8 +434,15 @@ class ConsultasSupabase:
                 "aula": nombre(i.get("aula")),
                 "curso": i.get("curso"),
                 "autor": nombre(i.get("autor")),
+                "autor_id": (i.get("autor") or {}).get("id"),
                 "responsable": nombre(i.get("responsable")),
                 "estudiantes": len(i.get("estudiantes") or []),
+                # Los mismos nombres que ve en «Incidencias» quien pregunta.
+                "nombres": [
+                    f"{e.get('apellidos')}, {e.get('nombres')}"
+                    for e in i.get("estudiantes") or []
+                    if e.get("apellidos")
+                ],
             }
             for i in resultado.get("incidencias", [])
         ]

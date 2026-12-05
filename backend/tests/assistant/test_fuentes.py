@@ -32,7 +32,14 @@ async def test_la_lista_de_incidencias_toma_los_nombres_de_los_objetos() -> None
                         "curso": "Comunicación",
                         "autor": {"id": "p1", "nombre": "Rosa María Vargas Díaz"},
                         "responsable": None,
-                        "estudiantes": [{"estudiante_id": "e1"}, {"estudiante_id": "e2"}],
+                        "estudiantes": [
+                            {
+                                "estudiante_id": "e1",
+                                "apellidos": "Palacios Gonzales",
+                                "nombres": "Sebastián",
+                            },
+                            {"estudiante_id": "e2"},
+                        ],
                         "observacion": "no se copia",
                     }
                 ],
@@ -47,8 +54,10 @@ async def test_la_lista_de_incidencias_toma_los_nombres_de_los_objetos() -> None
             "aula": "1.º A",
             "curso": "Comunicación",
             "autor": "Rosa María Vargas Díaz",
+            "autor_id": "p1",
             "responsable": None,
             "estudiantes": 2,
+            "nombres": ["Palacios Gonzales, Sebastián"],
         }
     ]
 

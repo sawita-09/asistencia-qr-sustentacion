@@ -157,6 +157,11 @@ class InterpreteLocal:
             if propia is not None and propia is not intencion:
                 intencion = propia
                 datos["intencion"] = intencion.value
+            propia = _por_reglas(reglas, intencion, hallados.cuando)
+            if propia is not None and propia is not intencion:
+                intencion = propia
+                datos["intencion"] = intencion.value
+                datos["tema"] = hallados.tema if intencion is Intencion.AYUDA else None
         # «¿Qué aula/salón falta más?» compara aulas, no personas.
         if intencion in (
             Intencion.RANKING_FALTAS,
@@ -247,6 +252,42 @@ def _patron_o_riesgo(reglas: str, intencion: Intencion) -> Intencion | None:
         return Intencion.RIESGO
     if _PATRON.search(reglas) and intencion is not Intencion.ALERTAS:
         return Intencion.PATRONES
+    return None
+
+
+# Segunda prueba de la responsable (05-12-2026, tarde):
+# «quiero registrar manualmente a Delgado» es cómo se hace (y dónde), no sus datos;
+_HACER_ALGO = re.compile(
+    r"^(?:y )?(?:quiero|quisiera|necesito|deseo|voy a|tengo que|debo|me toca|hay que)\s+"
+    r"(?:registrar|marcar|anotar|justificar|corregir|suspender|poner|ingresar|hacer|cambiar)\b"
+)
+# «¿a qué estudiante reportó Rosa María?» es una incidencia, aunque nombre a una persona;
+_INCIDENCIA = re.compile(
+    r"\breport(?:o|aron|ado|ada|ados|adas)\b|\bincid\w*|\binsid\w*|\binsic\w*|\bindicen\w*"
+)
+# «¿algún estudiante necesita corregir su asistencia?» son los casos en revisión (pero «¿qué
+# hago con los casos…?» o «¿cómo sé…?» son dudas de uso).
+_NECESITA_CORRECCION = re.compile(
+    r"\b(?:algun\w*|hay|quien\w*|cual\w*|que (?:alumn|estudiant)\w*)\b.*\b(?:necesit\w*"
+    r"|requier\w*|tien\w* que|pendient\w*|deb\w*)\b.*\b(?:correg\w*|corrij\w*|correcci\w*)"
+)
+_DUDA_DE_USO = re.compile(r"^(?:y )?(?:como|que hago|q hago|para que|donde|por que)\b")
+
+
+def _por_reglas(reglas: str, intencion: Intencion, cuando: str | None) -> Intencion | None:
+    """Lo que las palabras deciden mejor que el modelo. None si la frase no decide."""
+    if _HACER_ALGO.match(reglas) and cuando is None:
+        # Con un día («quiero justificar la falta del jueves de Ana») es mejor la respuesta con
+        # los datos de ese día y el botón para justificarlo.
+        return Intencion.AYUDA
+    if intencion is not Intencion.AYUDA and _INCIDENCIA.search(reglas):
+        return Intencion.INCIDENCIAS
+    if (
+        "[estudiante]" not in reglas
+        and not _DUDA_DE_USO.match(reglas)
+        and _NECESITA_CORRECCION.search(reglas)
+    ):
+        return Intencion.CASOS_REVISION
     return None
 
 

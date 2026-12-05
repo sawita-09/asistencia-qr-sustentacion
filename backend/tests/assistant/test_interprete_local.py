@@ -273,3 +273,53 @@ def test_la_regla_del_estudiante_nombrado(
     resultado = interprete.interpretar_sincrono(frase)
     assert resultado is not None
     assert (resultado.intencion, resultado.cuando) == (esperada, cuando)
+
+
+# Tercera prueba de la responsable (05-12-2026): reglas que deciden mejor que el modelo.
+@pytest.mark.parametrize(
+    ("frase", "intencion"),
+    [
+        ("a que estudiante reporto [ESTUDIANTE]?", "incidencias"),
+        ("que alumnos reportaron los profes esta semana", "incidencias"),
+        ("quiero registrar manualmente a [ESTUDIANTE]", "ayuda"),
+        ("necesito justificar a [ESTUDIANTE]", "ayuda"),
+        ("algun estudiante necesita corregir su asistencia?", "casos_revision"),
+        # No cambian:
+        ("como reporto una incidencia?", "ayuda"),
+        ("quiero ver la ficha de [ESTUDIANTE]", "estudiante_ficha"),
+        ("reporte mensual de 3A", "reporte_mensual"),
+    ],
+)
+def test_reglas_de_la_tercera_prueba(
+    interprete: InterpreteLocal, frase: str, intencion: str
+) -> None:
+    resultado = interprete.interpretar_sincrono(frase, None, False)
+    assert resultado is not None and resultado.intencion.value == intencion
+
+
+def test_las_reglas_corrigen_al_modelo_aunque_se_equivoque() -> None:
+    from app.modules.assistant.interprete_local import _por_reglas
+
+    # El modelo vio «a qué estudiante… [nombre]» y pensó en la ficha: es una incidencia.
+    assert (
+        _por_reglas("a que estudiante reporto [estudiante]?", Intencion.ESTUDIANTE_FICHA, None)
+        is Intencion.INCIDENCIAS
+    )
+    # La pregunta de cómo se reporta sigue siendo ayuda.
+    assert _por_reglas("como se reporta una incidencia", Intencion.AYUDA, None) is None
+    assert (
+        _por_reglas("algun alumno necesita correccion?", Intencion.ESTUDIANTE_DIA, None)
+        is Intencion.CASOS_REVISION
+    )
+    # «¿Cómo sé si algún alumno necesita corrección?» es una duda de uso.
+    assert _por_reglas("como se si algun alumno necesita correccion", Intencion.AYUDA, None) is None
+    # Con un día, la respuesta con los datos (y el botón para justificarlo) es mejor.
+    assert _por_reglas("quiero justificar a [estudiante]", Intencion.ESTUDIANTE_MES, None) is (
+        Intencion.AYUDA
+    )
+    assert (
+        _por_reglas(
+            "quiero justificar a [estudiante] el lunes", Intencion.ESTUDIANTE_DIA, "dia:lunes"
+        )
+        is None
+    )

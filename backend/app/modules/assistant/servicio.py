@@ -1204,7 +1204,8 @@ async def _consultar(
         fuera, pendientes = await consultas.salidas(fecha, aula.id if aula else None, grado)
         return _salidas(fuera, pendientes, fecha, contexto.hoy, aula, grado, propias)
     if intencion is Intencion.CASOS_REVISION:
-        return _casos(await consultas.casos())
+        para_corregir = _CORREGIR.search(normalizar_texto(texto)) is not None
+        return _casos(await consultas.casos(), para_corregir)
     if intencion is Intencion.CIERRES_PENDIENTES:
         fecha = periodo.desde if periodo.un_dia else contexto.hoy
         relacion = await consultas.relacion(fecha, aula.id if aula else None, grado)
@@ -1218,7 +1219,9 @@ async def _consultar(
     if intencion is Intencion.SOLICITUDES_FAMILIA:
         return _solicitudes(await consultas.solicitudes(), texto)
     if intencion is Intencion.INCIDENCIAS:
-        return _incidencias(await consultas.incidencias(), await consultas.incidencias_lista())
+        return _incidencias(
+            await consultas.incidencias(), await consultas.incidencias_lista(), texto
+        )
     if intencion is Intencion.PERSONAL:
         return _personal(await consultas.personal())
     if intencion is Intencion.MIS_AULAS:
@@ -1874,8 +1877,29 @@ _VISTA_INCIDENCIAS = {
 
 
 def _incidencias(
-    conteo: ConteoIncidencias, lista: "list[dict[str, Any]] | None" = None
+    conteo: ConteoIncidencias, lista: "list[dict[str, Any]] | None" = None, pregunta: str = ""
 ) -> Respuesta:
+    if lista and pregunta:
+        # «¿A qué estudiante reportó Rosa María?»: las de esa persona, en cualquier estado.
+        autores = {
+            str(i["autor_id"]): str(i.get("autor") or "") for i in lista if i.get("autor_id")
+        }
+        nombradas = {
+            str(cuenta)
+            for cuenta in _personas_nombradas(
+                pregunta, ((UUID(c), nombre, "") for c, nombre in autores.items())
+            )
+        }
+        if nombradas and len(nombradas) <= 2:
+            suyas = [i for i in lista if str(i.get("autor_id")) in nombradas]
+            quien = " y ".join(autores[c] for c in sorted(nombradas))
+            return Respuesta(
+                tipo="respuesta",
+                intencion=Intencion.INCIDENCIAS,
+                texto=f"{quien} reportó {_cuantas(len(suyas), 'incidencia')}:",
+                lineas=[_linea_incidencia({**i, "autor": None}) for i in suyas[:15]],
+                atajos=[Atajo(texto="Abrir «Incidencias»", ruta="/incidencias")],
+            )
     abiertas = [
         _linea_incidencia(i) for i in lista or [] if i.get("estado") in ("PENDIENTE", "EN_ATENCION")
     ]
@@ -1921,7 +1945,10 @@ def _linea_incidencia(incidencia: "dict[str, Any]") -> str:
         linea += f"; la reportó {incidencia['autor']}"
     if incidencia.get("responsable"):
         linea += f"; la atiende {incidencia['responsable']}"
-    if estudiantes:
+    nombres = list(incidencia.get("nombres") or [])
+    if nombres and len(nombres) <= 3:
+        linea += f" — {'; '.join(nombres)}"
+    elif estudiantes:
         linea += f" ({_cuantas(estudiantes, 'estudiante')})"
     return linea
 
@@ -2161,6 +2188,11 @@ async def _estadisticas(
     pregunta: str = "",
 ) -> Respuesta:
     alcance: Alcance = "AULA" if aula else "GRADO" if grado else "SECUNDARIA"
+    if interpretacion.cuando is None and _PIDE_PORCENTAJE.search(normalizar_texto(pregunta)):
+        # «Porcentaje de ausencias de secundaria», sin decir cuándo: el de hoy no tiene días
+        # cerrados; se responde el del año (tercera prueba de la responsable, 05-12-2026).
+        hoy = periodo.desde
+        periodo = Periodo(date(hoy.year, 1, 1), hoy, "en lo que va del año")
     datos = await consultas.estadisticas(
         periodo.desde, periodo.hasta, alcance, aula.id if aula else None, grado
     )
@@ -2504,12 +2536,23 @@ def _salidas(
     )
 
 
-def _casos(bandeja: BandejaCasos) -> Respuesta:
-    """«¿Hay casos en revisión?»: los abiertos, con su tipo."""
+_CORREGIR = re.compile(r"\b(?:correg\w*|corrij\w*|correcci\w*)")
+
+
+def _casos(bandeja: BandejaCasos, para_corregir: bool = False) -> Respuesta:
+    """«¿Hay casos en revisión?»: los abiertos, con su tipo. «¿Algún estudiante necesita
+    corregir su asistencia?»: lo mismo, dicho así, y el atajo para corregir un día."""
     if not bandeja.abiertos:
         texto = "No hay casos en revisión abiertos."
     else:
         texto = f"{_cuantas(bandeja.abiertos, 'caso')} en revisión por resolver."
+    if para_corregir:
+        texto = (
+            "Lo que el sistema dejó para revisar son los casos en revisión: "
+            + texto[0].lower()
+            + texto[1:]
+            + " Si sabes de un día mal registrado, se corrige en «Corregir asistencia»."
+        )
     lineas = []
     for caso in bandeja.filas:
         estudiante = caso.estudiante or {}
@@ -2527,7 +2570,12 @@ def _casos(bandeja: BandejaCasos) -> Respuesta:
         intencion=Intencion.CASOS_REVISION,
         texto=texto,
         lineas=lineas,
-        atajos=[Atajo(texto="Abrir «Casos en revisión»", ruta="/asistencia/casos")],
+        atajos=[Atajo(texto="Abrir «Casos en revisión»", ruta="/asistencia/casos")]
+        + (
+            [Atajo(texto="Abrir «Corregir asistencia»", ruta="/asistencia/correccion")]
+            if para_corregir
+            else []
+        ),
     )
 
 
@@ -3143,7 +3191,9 @@ async def _rachas(
         intencion=Intencion.ALERTAS,
         texto=texto,
         lineas=lineas,
-        atajos=[Atajo(texto="Ver alertas de asistencia", ruta="/alertas")],
+        atajos=[
+            Atajo(texto="Ver las alertas de racha", ruta="/asistencia/alertas?tipo=RACHA_FALTAS")
+        ],
     )
 
 

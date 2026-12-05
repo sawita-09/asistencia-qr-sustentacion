@@ -753,5 +753,72 @@
    "personal"
   ],
   "parametros": {}
+ },
+ {
+  "frase": "a que estudiante reporto [ESTUDIANTE]?",
+  "acepta": [
+   "incidencias"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "a que estudiante reporto incidencia la docente Rosa [ESTUDIANTE]?",
+  "acepta": [
+   "incidencias"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "Porcentaje de faltas / ausencias de secundaria",
+  "acepta": [
+   "estadisticas"
+  ],
+  "parametros": {
+   "indicador": "faltas"
+  }
+ },
+ {
+  "frase": "Porcentaje de ausencias de secundaria durante el año",
+  "acepta": [
+   "estadisticas"
+  ],
+  "parametros": {
+   "cuando": "este_anio",
+   "indicador": "faltas"
+  }
+ },
+ {
+  "frase": "¿Justificaciones para el lunes?",
+  "acepta": [
+   "justificaciones"
+  ],
+  "parametros": {
+   "cuando": "dia:lunes"
+  }
+ },
+ {
+  "frase": "se ha realizado el cierre de los reportes?",
+  "acepta": [
+   "cierres_pendientes",
+   "meses_abiertos"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "quiero registrar manualmente a [ESTUDIANTE]",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {},
+  "capitulo": [
+   "registro-manual"
+  ]
+ },
+ {
+  "frase": "algun estudiante necesita corregir su asistencia?",
+  "acepta": [
+   "casos_revision"
+  ],
+  "parametros": {}
  }
 ]
