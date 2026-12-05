@@ -108,7 +108,8 @@ def resolver(
         # El año escolar va de marzo a diciembre: un mes posterior a hoy es del año pasado,
         # salvo que se pregunte por el futuro (calendario).
         anio = hoy.year if futuro or mes <= hoy.month else hoy.year - 1
-        return _mes(anio, mes, hoy)
+        # Para el calendario, el mes entero: «¿qué feriados hay en diciembre?» (05-12-2026).
+        return _mes(anio, mes, hoy - timedelta(days=hoy.day) if futuro else hoy)
     if tipo == "fecha":
         dia_texto, _, mes_texto = valor.partition("-")
         numero = int(dia_texto)

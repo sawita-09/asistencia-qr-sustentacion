@@ -290,6 +290,20 @@ class ConsultasSupabase:
         )
         return Bandeja.model_validate(resultado)
 
+    async def rachas(self, aula_id: UUID | None) -> Bandeja:
+        """Las alertas abiertas de racha de faltas (F14): quién lleva días seguidos faltando."""
+        resultado = await self._rpc(
+            "alertas_listar",
+            {
+                "p_estado": "ABIERTA",
+                "p_tipo": "RACHA_FALTAS",
+                "p_aula_id": _iso(aula_id),
+                "p_limite": 50,
+                "p_desplazamiento": 0,
+            },
+        )
+        return Bandeja.model_validate(resultado)
+
     async def patrones(
         self, estudiante_id: UUID | None, aula_id: UUID | None, tipos: tuple[str, ...]
     ) -> dict[str, Bandeja]:
@@ -404,10 +418,25 @@ class ConsultasSupabase:
         return None if resultado is None else dict(resultado)
 
     async def incidencias_lista(self) -> list[dict[str, Any]]:
-        """Las incidencias que ve la persona (sin leer observaciones ni nombres)."""
+        """Las incidencias que ve la persona: fecha, estado, aula, curso, quién la reportó,
+        quién la atiende y cuántos estudiantes (sin la observación ni sus nombres). El aula y
+        las personas llegan como objetos: se toma el nombre (antes se comparaba el objeto
+        con el nombre del aula y «incidencias de 1.º A» nunca encontraba nada)."""
         resultado = await self._rpc("incidencias_listar", {})
+
+        def nombre(valor: Any) -> Any:
+            return valor.get("nombre") if isinstance(valor, dict) else valor
+
         return [
-            {k: i.get(k) for k in ("fecha", "estado", "aula", "curso", "estudiantes")}
+            {
+                "fecha": i.get("fecha"),
+                "estado": i.get("estado"),
+                "aula": nombre(i.get("aula")),
+                "curso": i.get("curso"),
+                "autor": nombre(i.get("autor")),
+                "responsable": nombre(i.get("responsable")),
+                "estudiantes": len(i.get("estudiantes") or []),
+            }
             for i in resultado.get("incidencias", [])
         ]
 

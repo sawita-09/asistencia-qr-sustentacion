@@ -575,5 +575,183 @@
   "parametros": {
    "cuando": "ayer"
   }
+ },
+ {
+  "frase": "quiero ver la ficha de [ESTUDIANTE]",
+  "acepta": [
+   "estudiante_ficha"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "quiero saber el porcentaje de asistencia de secundaria del año completo.",
+  "acepta": [
+   "estadisticas"
+  ],
+  "parametros": {
+   "cuando": "este_anio",
+   "indicador": "asistencia"
+  }
+ },
+ {
+  "frase": "quiero saber el porcentaje de faltas de secundaria del año completo.",
+  "acepta": [
+   "estadisticas"
+  ],
+  "parametros": {
+   "cuando": "este_anio",
+   "indicador": "faltas"
+  }
+ },
+ {
+  "frase": "quiero saber el porcentaje de ausencias de secundaria del año completo.",
+  "acepta": [
+   "estadisticas"
+  ],
+  "parametros": {
+   "cuando": "este_anio",
+   "indicador": "faltas"
+  }
+ },
+ {
+  "frase": "el Lunes abra clases?",
+  "acepta": [
+   "calendario"
+  ],
+  "parametros": {
+   "cuando": "dia:lunes"
+  }
+ },
+ {
+  "frase": "cuando el proximo feriado?",
+  "acepta": [
+   "calendario"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "que dias no abra clases?",
+  "acepta": [
+   "calendario"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "que dias ademas de los fin de semanas no abra clases?",
+  "acepta": [
+   "calendario"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "que dias estan en feriado ?",
+  "acepta": [
+   "calendario"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "que feriados hay en diciembre?",
+  "acepta": [
+   "calendario"
+  ],
+  "parametros": {
+   "cuando": "mes:12"
+  }
+ },
+ {
+  "frase": "cuantas justificaciones hay activas?",
+  "acepta": [
+   "justificaciones"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "que justificaciones vigentes hay?",
+  "acepta": [
+   "justificaciones"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "se ha realizar el cierre de los reportes?",
+  "acepta": [
+   "cierres_pendientes",
+   "meses_abiertos"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "algun padre cancelo su vinculo ?",
+  "acepta": [
+   "solicitudes_familia"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "algun padre a mandado solicitud?",
+  "acepta": [
+   "solicitudes_familia"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "quiero hacer una jkustificacion",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {},
+  "capitulo": [
+   "justificaciones"
+  ]
+ },
+ {
+  "frase": "quiero hacer una suspencion",
+  "acepta": [
+   "ayuda"
+  ],
+  "parametros": {},
+  "capitulo": [
+   "suspensiones"
+  ]
+ },
+ {
+  "frase": "que estudiantes estan suspendidos",
+  "acepta": [
+   "suspensiones"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "que estudiante tiene mas de 4 faltas consecurivas?",
+  "acepta": [
+   "ranking_faltas",
+   "faltas_quienes",
+   "alertas"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "que estudaintes tiene mas de 4 faltas seguidas?",
+  "acepta": [
+   "ranking_faltas",
+   "faltas_quienes",
+   "alertas"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "hay algun estudiante que falten en grupo?",
+  "acepta": [
+   "patrones"
+  ],
+  "parametros": {}
+ },
+ {
+  "frase": "¿Cuándo fue la última conexión del auxiliar?",
+  "acepta": [
+   "personal"
+  ],
+  "parametros": {}
  }
 ]

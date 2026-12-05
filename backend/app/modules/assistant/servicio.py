@@ -14,7 +14,8 @@ import logging
 import re
 import time
 from calendar import monthrange
-from collections.abc import Iterable
+from collections import Counter
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Any, Literal, Protocol
@@ -168,6 +169,8 @@ class Consultas(Protocol):
     async def patrones(
         self, estudiante_id: UUID | None, aula_id: UUID | None, tipos: tuple[str, ...]
     ) -> dict[str, Bandeja]: ...
+
+    async def rachas(self, aula_id: UUID | None) -> Bandeja: ...
 
     async def alerta_detalle(self, alerta_id: UUID) -> "Alerta | None": ...
 
@@ -444,6 +447,10 @@ class Asistente:
         anterior: Interpretacion | None = None,
     ) -> Respuesta:
         filtrada = filtrar(frase, contexto.indice, contexto.visibles)
+        if estudiante_id is not None and _pregunta_general(filtrada):
+            # Con la ficha de Ian abierta, «el porcentaje de asistencia de secundaria» es de la
+            # secundaria, no de Ian (prueba de la responsable, 05-12-2026).
+            estudiante_id = None
         # El texto de una alerta pegado se explica aquí, sin el modelo (explicar.py).
         if (explicacion := explicar_alerta(filtrada.texto, contexto.hoy)) is not None:
             return _respuesta_explicacion(explicacion, contexto)
@@ -542,7 +549,11 @@ class Asistente:
                 periodo = resolver(
                     interpretacion.cuando,
                     contexto.hoy,
-                    futuro=intencion in (Intencion.CALENDARIO, Intencion.HORARIO),
+                    futuro=intencion in (Intencion.CALENDARIO, Intencion.HORARIO)
+                    or (
+                        intencion in _PUEDEN_SER_FUTURO
+                        and _HACIA_ADELANTE.search(filtrada.texto) is not None
+                    ),
                     dia_semana=_dia_semana_nombrado(filtrada.texto),
                 )
         except FechaInvalidaError as error:
@@ -631,6 +642,37 @@ def _sobre_el_elegido(interpretacion: Interpretacion, texto: str) -> Interpretac
             "indicador": interpretacion.indicador,
         }
     )
+
+
+# «¿Hay justificaciones para el lunes?» es el próximo lunes, no el pasado (05-12-2026).
+_PUEDEN_SER_FUTURO = frozenset(
+    {Intencion.JUSTIFICACIONES, Intencion.SUSPENSIONES, Intencion.PERMANENCIAS}
+)
+_HACIA_ADELANTE = re.compile(
+    r"\b(?:para (?:el|la|este|esta|mañana|manana|pasado)|proxim[oa]|que viene|siguiente)\b",
+    re.IGNORECASE,
+)
+# Lo que dice que la pregunta es de todos, aunque haya un estudiante elegido.
+_DE_TODA_LA_SECUNDARIA = re.compile(
+    r"\b(?:secundaria|colegio|institucion|todo el colegio|todas las aulas|todos los (?:alumnos"
+    r"|estudiantes|grados|salones)|cada aula|cada grado|por aula|por grado|por salon)\b"
+)
+# Lo que dice que sigue siendo sobre el elegido: «su porcentaje», «el alumno».
+_DEL_ELEGIDO = re.compile(
+    r"\b(?:su|sus|el (?:alumno|estudiante)|la (?:alumna|estudiante)|este (?:alumno|estudiante)"
+    r"|esta (?:alumna|estudiante)|[eé]l|ella)\b"
+)
+
+
+def _pregunta_general(filtrada: FraseFiltrada) -> bool:
+    """Si la frase habla de la secundaria, un aula o un grado y no del estudiante elegido."""
+    if filtrada.menciona_estudiante:
+        return False
+    normal = normalizar(filtrada.texto)
+    if _DEL_ELEGIDO.search(normal):
+        return False
+    aula, grado = aula_y_grado(normal)
+    return bool(_DE_TODA_LA_SECUNDARIA.search(normal) or aula or grado)
 
 
 _SEMANA_PASADA = re.compile(r"\bsemana (pasada|anterior)\b")
@@ -947,7 +989,7 @@ async def _consultar(
             return _del_dia(intencion, relacion, fecha, contexto.hoy, aula, grado, corrige, propias)
         if intencion is Intencion.FALTAS_CUANTAS:
             return await _estadisticas(
-                intencion, interpretacion, periodo, aula, grado, consultas, propias
+                intencion, interpretacion, periodo, aula, grado, consultas, propias, texto
             )
         return Respuesta(
             tipo="respuesta",
@@ -967,6 +1009,8 @@ async def _consultar(
         return await _quien_cambio(estudiante_id, interpretacion, periodo, contexto, consultas)
     if intencion is Intencion.QUIEN_CAMBIO:
         return await _cambios_recientes(interpretacion, periodo, contexto, consultas, texto)
+    if intencion in _CON_RACHA and estudiante_id is None and _RACHA.search(normalizar_texto(texto)):
+        return await _rachas(texto, aula, grado, consultas)
     if intencion is Intencion.COMPARAR_PERIODOS:
         return await _comparar(
             interpretacion, texto, aula, grado, estudiante_id, contexto, consultas, propias
@@ -1014,10 +1058,16 @@ async def _consultar(
         )
     if intencion is Intencion.ESTADISTICAS:
         return await _estadisticas(
-            intencion, interpretacion, periodo, aula, grado, consultas, propias
+            intencion, interpretacion, periodo, aula, grado, consultas, propias, texto
         )
     if intencion is Intencion.JUSTIFICACIONES:
         donde = _alcance_texto(aula, grado, propias)
+        pide_vigentes = interpretacion.cuando is None and bool(
+            _VIGENTES.search(normalizar_texto(texto))
+        )
+        if pide_vigentes:
+            # «¿Cuántas justificaciones hay activas?»: las que cubren hoy o días que vienen.
+            periodo = Periodo(contexto.hoy, contexto.hoy + timedelta(days=90), "de hoy en adelante")
         pagina = await consultas.justificaciones(
             periodo.desde, periodo.hasta, aula.id if aula else None
         )
@@ -1027,13 +1077,31 @@ async def _consultar(
             + f" — {', '.join(f'{d.day}/{d.month}' for d in j.fechas)}"
             for j in pagina.filas
         ]
-        cuantas = "una justificación" if pagina.total == 1 else f"{pagina.total} justificaciones"
+        cuantas = (
+            "una justificación vigente"
+            if pagina.total == 1
+            else f"{pagina.total} justificaciones vigentes"
+        )
+        texto_respuesta = (
+            f"{donde}, {periodo.texto}: {cuantas}."
+            if pagina.total
+            else f"{donde}, {periodo.texto}: no hay justificaciones."
+        )
+        if pide_vigentes and not pagina.total:
+            # Para que «no hay» no parezca que no se registra nada: las que ya pasaron.
+            antes = await consultas.justificaciones(
+                contexto.hoy - timedelta(days=30),
+                contexto.hoy - timedelta(days=1),
+                aula.id if aula else None,
+            )
+            texto_respuesta += (
+                f" En los últimos 30 días hubo {_cuantas(antes.total, 'justificación')}"
+                " (ya pasaron)."
+            )
         return Respuesta(
             tipo="respuesta",
             intencion=intencion,
-            texto=f"{_alcance_texto(aula, grado, propias)}, {periodo.texto}: {cuantas} vigentes."
-            if pagina.total
-            else f"{donde}, {periodo.texto}: no hay justificaciones.",
+            texto=texto_respuesta,
             lineas=_recortar(lineas, pagina.total),
             atajos=[Atajo(texto="Ver justificaciones", ruta="/asistencia/justificaciones")],
         )
@@ -1109,6 +1177,13 @@ async def _consultar(
         return _meses_abiertos(await consultas.meses_abiertos(), interpretacion, aula)
     if intencion is Intencion.INCIDENCIAS and aula is not None:
         return _incidencias_detalle(await consultas.incidencias_lista(), aula, texto)
+    if (
+        intencion is Intencion.CALENDARIO
+        and interpretacion.cuando in (None, "hoy")
+        and _LISTA_SIN_CLASES.search(normalizar_texto(texto))
+    ):
+        # Sin periodo: de hoy en adelante. Con periodo («en diciembre»), el calendario de abajo.
+        return await _dias_sin_clases(contexto, consultas)
     if intencion is Intencion.CALENDARIO and _CUANTOS_DIAS.search(normalizar_texto(texto)):
         return await _dias_de_clase(periodo, contexto, consultas)
     if intencion is Intencion.CALENDARIO and _PROXIMO_FERIADO.search(normalizar_texto(texto)):
@@ -1141,9 +1216,9 @@ async def _consultar(
             await consultas.horario(elegida.id, fecha), fecha, contexto.hoy, aula, corrige
         )
     if intencion is Intencion.SOLICITUDES_FAMILIA:
-        return _solicitudes(await consultas.solicitudes())
+        return _solicitudes(await consultas.solicitudes(), texto)
     if intencion is Intencion.INCIDENCIAS:
-        return _incidencias(await consultas.incidencias())
+        return _incidencias(await consultas.incidencias(), await consultas.incidencias_lista())
     if intencion is Intencion.PERSONAL:
         return _personal(await consultas.personal())
     if intencion is Intencion.MIS_AULAS:
@@ -1734,14 +1809,23 @@ def _plural(palabra: str) -> str:
         return palabra + "s"
     if palabra.endswith("z"):
         return palabra[:-1] + "ces"
+    # La tilde de la última sílaba se pierde: «justificación» → «justificaciones».
+    sin_tilde = {"á": "a", "é": "e", "í": "i", "ó": "o", "ú": "u"}
+    if len(palabra) > 2 and palabra[-2] in sin_tilde and palabra[-1] in "ns":
+        palabra = palabra[:-2] + sin_tilde[palabra[-2]] + palabra[-1]
     return palabra + "es"
 
 
-def _solicitudes(conteo: ConteoSolicitudes) -> Respuesta:
+# «¿Algún padre canceló su vínculo?» (prueba de la responsable, 05-12-2026).
+_PIDE_BAJAS = re.compile(r"\b(?:cancel\w*|retir\w*|revoc\w*|desvincul\w*|quit\w*|anul\w*)")
+
+
+def _solicitudes(conteo: ConteoSolicitudes, pregunta: str = "") -> Respuesta:
     partes = [_cuantas(conteo.aprobados, "aprobada"), _cuantas(conteo.rechazados, "rechazada")]
-    if conteo.revocados:
-        partes.append(_cuantas(conteo.revocados, "revocada"))
-    if conteo.retirados:
+    bajas = bool(_PIDE_BAJAS.search(normalizar_texto(pregunta)))
+    if conteo.revocados or bajas:
+        partes.append(_cuantas(conteo.revocados, "revocada") + " por el colegio")
+    if conteo.retirados or bajas:
         partes.append(_cuantas(conteo.retirados, "retirada") + " por la familia")
     pendientes = (
         "no hay solicitudes pendientes"
@@ -1789,7 +1873,12 @@ _VISTA_INCIDENCIAS = {
 }
 
 
-def _incidencias(conteo: ConteoIncidencias) -> Respuesta:
+def _incidencias(
+    conteo: ConteoIncidencias, lista: "list[dict[str, Any]] | None" = None
+) -> Respuesta:
+    abiertas = [
+        _linea_incidencia(i) for i in lista or [] if i.get("estado") in ("PENDIENTE", "EN_ATENCION")
+    ]
     cuales = _VISTA_INCIDENCIAS.get(conteo.vista, "Incidencias")
     if conteo.pendientes == 0 and conteo.en_atencion == 0:
         texto = f"{cuales}: no hay pendientes ni en atención."
@@ -1809,9 +1898,32 @@ def _incidencias(conteo: ConteoIncidencias) -> Respuesta:
         tipo="respuesta",
         intencion=Intencion.INCIDENCIAS,
         texto=texto,
-        lineas=[f"Resueltas: {conteo.resueltas}. Canceladas: {conteo.canceladas}."],
+        # Quién la reportó, de qué aula y quién la atiende (pedido de la responsable, 05-12-2026).
+        lineas=[
+            *abiertas[:10],
+            f"Resueltas: {conteo.resueltas}. Canceladas: {conteo.canceladas}.",
+        ],
         atajos=[Atajo(texto="Abrir «Incidencias»", ruta="/incidencias")],
     )
+
+
+def _linea_incidencia(incidencia: "dict[str, Any]") -> str:
+    """«04/12 — 1.º A, Comunicación: pendiente; la reportó Rosa Vargas (1 estudiante)»."""
+    fecha = str(incidencia.get("fecha") or "")
+    estudiantes = int(incidencia.get("estudiantes") or 0)
+    estado = str(incidencia.get("estado"))
+    linea = (
+        f"{fecha[8:10]}/{fecha[5:7]} — {incidencia.get('aula') or 'sin aula'}"
+        + (f", {incidencia.get('curso')}" if incidencia.get("curso") else "")
+        + f": {_NOMBRE_ESTADO_INCIDENCIA.get(estado, estado)}"
+    )
+    if incidencia.get("autor"):
+        linea += f"; la reportó {incidencia['autor']}"
+    if incidencia.get("responsable"):
+        linea += f"; la atiende {incidencia['responsable']}"
+    if estudiantes:
+        linea += f" ({_cuantas(estudiantes, 'estudiante')})"
+    return linea
 
 
 def _recortar(lineas: list[str], total: int | None = None) -> list[str]:
@@ -1962,6 +2074,82 @@ def _resumen(conteo: Conteo) -> str:
     )
 
 
+_VIGENTES = re.compile(r"\b(?:activ[oa]s?|vigentes?|en curso|que siguen|corriendo)\b")
+_PIDE_PORCENTAJE = re.compile(r"\b(?:porcentaje|porciento|por ciento|tasa|proporcion)\b|%")
+
+
+# «¿Qué porcentaje de faltas…?» (prueba de la responsable, 05-12-2026): respondía el de
+# asistencia. Faltas = sin justificar y justificadas; tardanzas = con y sin justificación.
+def _faltas_todas(c: Conteo) -> int:
+    return c.faltas + c.justificadas
+
+
+def _solo_justificadas(c: Conteo) -> int:
+    return c.justificadas
+
+
+def _tardanzas_todas(c: Conteo) -> int:
+    return c.tardanzas + c.tardanzas_justificadas
+
+
+_PORCENTAJE_DE: dict[Indicador, tuple[str, Callable[[Conteo], int]]] = {
+    Indicador.FALTAS: ("faltas", _faltas_todas),
+    Indicador.JUSTIFICADAS: ("faltas justificadas", _solo_justificadas),
+    Indicador.TARDANZAS: ("tardanzas", _tardanzas_todas),
+}
+
+
+def _registros(conteo: Conteo) -> int:
+    """Los registros de días ya evaluados (sin los pendientes)."""
+    return (
+        conteo.puntuales
+        + conteo.tardanzas
+        + conteo.tardanzas_justificadas
+        + conteo.faltas
+        + conteo.justificadas
+    )
+
+
+def _por_ciento(parte: int, total: int) -> str:
+    return f"{100 * parte / total:.1f}".replace(".", ",") + " %"
+
+
+def _porcentaje(
+    intencion: Intencion,
+    datos: "Estadisticas",
+    indicador: Indicador,
+    periodo: Periodo,
+    donde: str,
+    aula: AulaVisible | None,
+    grado: int | None,
+) -> Respuesta:
+    nombre, cuenta = _PORCENTAJE_DE[indicador]
+    total = _registros(datos.total)
+    atajos = [Atajo(texto="Ver estadísticas", ruta=_ruta_estadisticas(periodo, aula, grado))]
+    if total == 0:
+        return Respuesta(
+            tipo="respuesta",
+            intencion=intencion,
+            texto=f"{donde}, {periodo.texto}: todavía no hay días cerrados para calcularlo.",
+            atajos=atajos,
+        )
+    parte = cuenta(datos.total)
+    texto = (
+        f"{donde}, {periodo.texto}: {_por_ciento(parte, total)} de {nombre}"
+        f" ({parte} de {total} registros de asistencia)."
+    )
+    if indicador is Indicador.FALTAS:
+        texto += f" Sin justificar: {_por_ciento(datos.total.faltas, total)}."
+    lineas = []
+    if aula is None:
+        aulas = [a for a in datos.aulas if _registros(a)]
+        aulas.sort(key=lambda a: cuenta(a) / _registros(a), reverse=True)
+        lineas = [f"{a.aula}: {_por_ciento(cuenta(a), _registros(a))}" for a in aulas[:10]]
+    return Respuesta(
+        tipo="respuesta", intencion=intencion, texto=texto, lineas=lineas, atajos=atajos
+    )
+
+
 async def _estadisticas(
     intencion: Intencion,
     interpretacion: Interpretacion,
@@ -1970,6 +2158,7 @@ async def _estadisticas(
     grado: int | None,
     consultas: Consultas,
     propias: bool = False,
+    pregunta: str = "",
 ) -> Respuesta:
     alcance: Alcance = "AULA" if aula else "GRADO" if grado else "SECUNDARIA"
     datos = await consultas.estadisticas(
@@ -1984,6 +2173,8 @@ async def _estadisticas(
             atajos=[Atajo(texto="Ver estadísticas", ruta=_ruta_estadisticas(periodo, aula, grado))],
         )
     indicador = interpretacion.indicador or Indicador.FALTAS
+    if indicador in _PORCENTAJE_DE and _PIDE_PORCENTAJE.search(normalizar_texto(pregunta)):
+        return _porcentaje(intencion, datos, indicador, periodo, donde, aula, grado)
     lineas: list[str] = []
     if alcance != "AULA" and intencion is Intencion.ESTADISTICAS:
         # «¿Qué aula faltó más?»: las aulas ordenadas por el indicador (la asistencia, de menor
@@ -2854,8 +3045,12 @@ async def _cambios_recientes(
             tipo="respuesta", intencion=Intencion.QUIEN_CAMBIO, texto=texto, atajos=atajos
         )
     filas.sort(key=lambda f: f.ocurrido_en, reverse=True)
-    texto = f"Cambios en la asistencia {periodo.texto}: {_cuantas(len(filas), 'cambio')}." + (
-        " Los más recientes:" if len(filas) > 10 else ""
+    # «¿Qué auxiliar…?»: primero quién, con cuántos cambios cada uno.
+    por_persona = Counter(f.actor or "alguien" for f in filas)
+    quien = "; ".join(f"{n}, {_cuantas(c, 'cambio')}" for n, c in por_persona.most_common(5))
+    texto = (
+        f"Cambios en la asistencia {periodo.texto}: {_cuantas(len(filas), 'cambio')}"
+        f" ({quien})." + (" Los más recientes:" if len(filas) > 10 else "")
     )
     lineas = [
         f"{f.ocurrido_en.astimezone(ZONA_LIMA).strftime('%d/%m %H:%M')}: {f.actor or 'alguien'} "
@@ -2870,6 +3065,85 @@ async def _cambios_recientes(
         texto=texto,
         lineas=lineas,
         atajos=atajos,
+    )
+
+
+# ------------------------------------------------------------------ faltas seguidas
+# «¿Qué estudiante tiene más de 4 faltas consecutivas?» (prueba de la responsable, 05-12-2026:
+# daba el ranking del año). Las rachas son las alertas abiertas de RACHA_FALTAS (F14): cuántos
+# días evaluables seguidos lleva faltando sin justificar.
+_RACHA = re.compile(
+    r"\b(?:seguid[oa]s|consec\w*|corrid[oa]s|de corrido|sin parar|rachas?|al hilo"
+    r"|sin venir)\b"
+)
+_CON_RACHA = frozenset(
+    {
+        Intencion.RANKING_FALTAS,
+        Intencion.FALTAS_QUIENES,
+        Intencion.FALTAS_CUANTAS,
+        Intencion.ESTADISTICAS,
+        Intencion.ALERTAS,
+        Intencion.ESTUDIANTE_ULTIMA,
+        Intencion.PATRONES,
+        Intencion.RIESGO,
+    }
+)
+_MINIMO_RACHA = re.compile(
+    r"\b(?:(mas de|mayor a|mayor de|superior a)|(al menos|minimo|por lo menos|desde))?\s*"
+    r"(\d{1,2})\s*(o mas)?\s*(?:faltas|dias|inasistencias|veces)\b"
+)
+_LLEVA = re.compile(r"\bLleva (\d+)")
+
+
+def _minimo_racha(pregunta: str) -> int:
+    """«más de 4» → 5; «4 o más», «al menos 4» o «4 faltas seguidas» → 4; sin número, 1."""
+    coincide = _MINIMO_RACHA.search(normalizar_texto(pregunta))
+    if coincide is None:
+        return 1
+    numero = int(coincide.group(3))
+    return numero + 1 if coincide.group(1) else numero
+
+
+async def _rachas(
+    pregunta: str, aula: AulaVisible | None, grado: int | None, consultas: Consultas
+) -> Respuesta:
+    bandeja = await consultas.rachas(aula.id if aula else None)
+    minimo = _minimo_racha(pregunta)
+    filas = []
+    for alerta in bandeja.filas:
+        if alerta.estudiante is None:
+            continue
+        if grado is not None and not alerta.aula.nombre.startswith(f"{grado}.º"):
+            continue
+        coincide = _LLEVA.search(alerta.explicacion)
+        dias = int(coincide.group(1)) if coincide else 0
+        if dias >= minimo:
+            filas.append((dias, alerta))
+    filas.sort(key=lambda par: par[0], reverse=True)
+    donde = aula.nombre if aula else f"{grado}.º grado" if grado else "En la secundaria"
+    cuantos = f" de {minimo} o más días" if minimo > 1 else ""
+    if filas:
+        texto = (
+            f"{donde}: {_cuantas(len(filas), 'estudiante')} con una racha actual{cuantos} de"
+            " faltas seguidas sin justificar."
+        )
+    else:
+        texto = f"{donde}: nadie lleva ahora una racha{cuantos} de faltas seguidas sin justificar."
+    lineas = [
+        f"{a.estudiante.apellidos}, {a.estudiante.nombres} — {a.aula.nombre}: "  # type: ignore[union-attr]
+        f"{_cuantas(dias, 'día')} seguidos ({a.desde:%d/%m} a {a.hasta:%d/%m})"
+        for dias, a in filas[:15]
+    ]
+    lineas.append(
+        "Son las rachas que siguen abiertas (alertas de racha, desde 3 días); las ya terminadas"
+        " se ven en el calendario de cada ficha."
+    )
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.ALERTAS,
+        texto=texto,
+        lineas=lineas,
+        atajos=[Atajo(texto="Ver alertas de asistencia", ruta="/alertas")],
     )
 
 
@@ -3092,13 +3366,7 @@ def _incidencias_detalle(
         if filas
         else f"No hay incidencias{(' ' + que + 's') if que else ''}{donde}."
     )
-    lineas = [
-        f"{str(i.get('fecha') or '')[8:10]}/{str(i.get('fecha') or '')[5:7]} — "
-        f"{i.get('aula') or 'sin aula'}"
-        + (f", {i.get('curso')}" if i.get("curso") else "")
-        + f": {_NOMBRE_ESTADO_INCIDENCIA.get(str(i.get('estado')), str(i.get('estado')))}"
-        for i in filas[:15]
-    ]
+    lineas = [_linea_incidencia(i) for i in filas[:15]]
     return Respuesta(
         tipo="respuesta",
         intencion=Intencion.INCIDENCIAS,
@@ -3130,6 +3398,53 @@ async def _dias_de_clase(periodo: Periodo, contexto: Contexto, consultas: Consul
         tipo="respuesta",
         intencion=Intencion.CALENDARIO,
         texto=texto + ".",
+        atajos=[_PANTALLA_CALENDARIO],
+    )
+
+
+# «¿Qué días no habrá clases?», «¿qué feriados hay en diciembre?» (prueba de la responsable,
+# 05-12-2026: respondía solo por hoy).
+_LISTA_SIN_CLASES = re.compile(
+    r"\b(?:que|cuales|cuantos) dias\b.*\b(?:no (?:hay|habra|abra|hubo|habran|tendremos|tenemos"
+    r"|tienen|van a tener) clases?|son feriados?|estan en feriado|de feriado|feriados?|libres"
+    r"|sin clases?|no laborables?)\b"
+    r"|\b(?:que|cuales|cuantos|hay) (?:son (?:los )?)?(?:feriados|dias feriados|dias libres"
+    r"|dias sin clases|dias no laborables)\b"
+    r"|\b(?:lista|calendario) de (?:feriados|dias sin clases)\b"
+)
+
+
+async def _dias_sin_clases(contexto: Contexto, consultas: Consultas) -> Respuesta:
+    """De hoy al fin del año escolar (hasta 120 días): los días de lunes a viernes sin clases o
+    con cambios, como el calendario de un periodo."""
+    lineas: list[str] = []
+    desde, fin = contexto.hoy, contexto.hoy + timedelta(days=120)
+    terminado = False
+    while desde <= fin and not terminado:  # la consulta acepta hasta 31 días
+        hasta = min(desde + timedelta(days=30), fin)
+        calendario = await consultas.calendario(desde, hasta)
+        for dia in calendario.dias:
+            if any(e.origen == "FUERA_DEL_ANIO" for e in dia.excepciones):
+                lineas.append(f"Desde el {fecha_larga(dia.fecha)}: terminó el año escolar.")
+                terminado = True
+                break
+            if dia.fecha.weekday() >= 5 or not dia.excepciones:
+                continue
+            for linea in _excepciones_del_dia(dia, calendario.aulas):
+                lineas.append(
+                    f"{fecha_larga(dia.fecha).capitalize()}: {linea[0].lower()}{linea[1:]}"
+                )
+        desde = hasta + timedelta(days=1)
+    texto = (
+        "De hoy en adelante, días de lunes a viernes sin clases o con cambios:"
+        if lineas
+        else "De hoy en adelante no hay feriados ni cambios en los próximos cuatro meses."
+    )
+    return Respuesta(
+        tipo="respuesta",
+        intencion=Intencion.CALENDARIO,
+        texto=texto,
+        lineas=_recortar(lineas),
         atajos=[_PANTALLA_CALENDARIO],
     )
 

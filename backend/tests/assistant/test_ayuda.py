@@ -292,6 +292,8 @@ def test_plurales_del_espanol() -> None:
     assert _cuantas(2, "administrador") == "2 administradores"
     assert _cuantas(4, "falta justificada") == "4 faltas justificadas"
     assert _cuantas(1, "docente") == "1 docente"
+    assert _cuantas(26, "justificación") == "26 justificaciones"
+    assert _cuantas(2, "sesión") == "2 sesiones"
 
 
 # Las 5 preguntas pedidas por la responsable (04-12-2026, noche).
@@ -392,7 +394,9 @@ async def test_incidencias_pendientes_de_un_aula() -> None:
         "incidencias pendientes de 4B", {"intencion": "incidencias", "aula": "4B"}
     )
     assert r.texto == "1 incidencia pendiente de 4.º B."
-    assert r.lineas == ["30/11 — 4.º B, Matemática: pendiente"]
+    assert r.lineas == [
+        "30/11 — 4.º B, Matemática: pendiente; la reportó Rosa Ramírez Vega (2 estudiantes)"
+    ]
 
 
 async def test_suspendidos_de_un_aula() -> None:
@@ -508,7 +512,9 @@ async def test_que_auxiliar_hizo_un_cambio_ultimamente() -> None:
     r, consultas = await _responder(
         "que auxiliar hizo un cambio ultimamente", {"intencion": "quien_cambio"}
     )
-    assert r.texto == "Cambios en la asistencia en los últimos 7 días: 1 cambio."
+    assert r.texto == (
+        "Cambios en la asistencia en los últimos 7 días: 1 cambio (Jorge Mendoza Ríos, 1 cambio)."
+    )
     assert r.lineas == [
         "27/11 09:10: Jorge Mendoza Ríos corrigió la asistencia"
         " — motivo: Llegó con permiso de la dirección"
@@ -516,7 +522,7 @@ async def test_que_auxiliar_hizo_un_cambio_ultimamente() -> None:
     assert ("auditoria", date(2026, 11, 24), date(2026, 12, 1)) in consultas.llamadas
     # Sin decir el rol, los cambios de todos.
     r, _ = await _responder("quien hizo cambios esta semana", {"intencion": "quien_cambio"})
-    assert r.texto.endswith("2 cambios.")
+    assert r.texto.endswith("2 cambios (Otra Persona, 1 cambio; Jorge Mendoza Ríos, 1 cambio).")
     assert r.lineas[0].startswith("27/11 10:00: Otra Persona corrigió la asistencia")
 
 

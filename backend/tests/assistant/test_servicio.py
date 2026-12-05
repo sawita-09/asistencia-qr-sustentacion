@@ -545,29 +545,48 @@ class ConsultasFalsas:
 
     async def incidencias_lista(self) -> list[dict[str, Any]]:
         self.llamadas.append(("incidencias_lista",))
+        base = {"curso": None, "autor": "Rosa Ramírez Vega", "responsable": None, "estudiantes": 1}
         return [
             {
+                **base,
                 "fecha": "2026-11-30",
                 "estado": "PENDIENTE",
                 "aula": "4.º B",
                 "curso": "Matemática",
-                "estudiantes": [],
+                "estudiantes": 2,
             },
+            {**base, "fecha": "2026-11-29", "estado": "RESUELTA", "aula": "4.º B"},
+            {**base, "fecha": "2026-11-28", "estado": "PENDIENTE", "aula": "5.º A"},
             {
-                "fecha": "2026-11-29",
-                "estado": "RESUELTA",
-                "aula": "4.º B",
-                "curso": None,
-                "estudiantes": [],
-            },
-            {
-                "fecha": "2026-11-28",
-                "estado": "PENDIENTE",
+                **base,
+                "fecha": "2026-11-27",
+                "estado": "EN_ATENCION",
                 "aula": "5.º A",
-                "curso": None,
-                "estudiantes": [],
+                "autor": "Carlos Soto",
+                "responsable": "Jorge Mendoza Ríos",
             },
         ]
+
+    async def rachas(self, aula_id: UUID | None) -> Bandeja:
+        self.llamadas.append(("rachas", aula_id))
+        siete = {
+            **_alerta(LUIS, A4B, "RACHA_FALTAS", "ALTA"),
+            "id": str(UUID(int=801)),
+            "desde": "2026-11-20",
+            "explicacion": "Lleva 7 días evaluables seguidos con falta sin justificar.",
+        }
+        filas = [_alerta(ANA, A5A, "RACHA_FALTAS", "ALTA"), siete]
+        if aula_id is not None:
+            filas = [f for f in filas if f["aula"]["id"] == str(aula_id)]
+        return Bandeja.model_validate(
+            {
+                "total": len(filas),
+                "abiertas": len(filas),
+                "limite": 50,
+                "desplazamiento": 0,
+                "filas": filas,
+            }
+        )
 
     async def auditoria(self, desde: date, hasta: date) -> PaginaAuditoria | None:
         self.llamadas.append(("auditoria", desde, hasta))
@@ -1155,11 +1174,141 @@ async def test_incidencias_pendientes() -> None:
     r, _, consultas = await preguntar(
         "hay alguna incidencia pendiente?", {"intencion": "incidencias"}
     )
-    assert consultas.llamadas == [("incidencias",)]
+    assert consultas.llamadas == [("incidencias",), ("incidencias_lista",)]
     assert r.texto == (
         "Incidencias dirigidas a ti: 2 pendientes (nadie las asumió todavía) y 1 en atención."
     )
+    # Quién la reportó y quién la atiende (pedido de la responsable, 05-12-2026).
+    assert r.lineas == [
+        "30/11 — 4.º B, Matemática: pendiente; la reportó Rosa Ramírez Vega (2 estudiantes)",
+        "28/11 — 5.º A: pendiente; la reportó Rosa Ramírez Vega (1 estudiante)",
+        "27/11 — 5.º A: en atención; la reportó Carlos Soto; la atiende Jorge Mendoza Ríos"
+        " (1 estudiante)",
+        "Resueltas: 7. Canceladas: 0.",
+    ]
     assert r.atajos[0].ruta == "/incidencias"
+
+
+async def test_incidencias_de_un_aula_con_quien_la_reporto() -> None:
+    # El aula llegaba como objeto y nunca coincidía con el nombre (05-12-2026).
+    r, _, _ = await preguntar("incidencias de 5A", {"intencion": "incidencias", "aula": "5A"})
+    assert r.texto == "2 incidencias de 5.º A."
+    assert r.lineas[0] == "28/11 — 5.º A: pendiente; la reportó Rosa Ramírez Vega (1 estudiante)"
+
+
+@pytest.mark.parametrize(
+    ("frase", "minimo", "cuantos"),
+    [
+        ("que estudiante tiene mas de 4 faltas consecurivas?", 5, 1),
+        ("que estudaintes tiene 3 o mas faltas seguidas?", 3, 2),
+        ("quienes faltan varios dias seguidos", 1, 2),
+    ],
+)
+async def test_faltas_seguidas_son_las_rachas_abiertas(
+    frase: str, minimo: int, cuantos: int
+) -> None:
+    r, _, consultas = await preguntar(frase, {"intencion": "ranking_faltas"})
+    assert ("rachas", None) in consultas.llamadas
+    assert r.lineas[0].startswith("Mamani Flores, Luis — 4.º B: 7 días seguidos (20/11 a 01/12)")
+    assert len(r.lineas) == cuantos + 1  # más la nota de qué son las rachas
+    assert ("de 5 o más días" in r.texto) == (minimo == 5)
+
+
+async def test_nadie_con_una_racha_tan_larga() -> None:
+    r, _, _ = await preguntar(
+        "quien tiene mas de 10 faltas seguidas", {"intencion": "ranking_faltas"}
+    )
+    assert r.texto == (
+        "En la secundaria: nadie lleva ahora una racha de 11 o más días de faltas seguidas sin"
+        " justificar."
+    )
+
+
+async def test_porcentaje_de_faltas_de_la_secundaria() -> None:
+    r, _, _ = await preguntar(
+        "quiero saber el porcentaje de faltas de secundaria del año completo",
+        {"intencion": "estadisticas", "cuando": "este_anio", "indicador": "faltas"},
+    )
+    assert "% de faltas (" in r.texto
+    assert "Sin justificar:" in r.texto
+    assert r.lineas and all(" %" in linea for linea in r.lineas)
+
+
+async def test_con_la_ficha_abierta_la_secundaria_es_de_todos() -> None:
+    # Con la ficha de Ana abierta, «de secundaria» no es sobre Ana (05-12-2026).
+    r, modelo, consultas = await preguntar(
+        "porcentaje de asistencia de secundaria del año completo",
+        {"intencion": "estadisticas", "cuando": "este_anio", "indicador": "asistencia"},
+        estudiante_id=ANA.id,
+    )
+    assert modelo.con_estudiante == [False]  # el modelo no la ve como pregunta sobre Ana
+    assert r.intencion is not None and r.intencion.value == "estadisticas"
+    assert not any(c[0] == "estudiante_mes" for c in consultas.llamadas)
+    _, modelo, _ = await preguntar(
+        "faltas de 5A este mes", {"intencion": "faltas_cuantas"}, estudiante_id=ANA.id
+    )
+    assert modelo.con_estudiante == [False]
+    # «su porcentaje» sigue siendo de Ana.
+    r, modelo, _ = await preguntar(
+        "su porcentaje de asistencia del año",
+        {"intencion": "estudiante_mes", "cuando": "este_anio", "indicador": "asistencia"},
+        estudiante_id=ANA.id,
+    )
+    assert r.texto.startswith("Quispe Rojas, Ana Lucía")
+    assert modelo.con_estudiante == [True]
+
+
+async def test_justificaciones_activas_son_de_hoy_en_adelante() -> None:
+    r, _, consultas = await preguntar(
+        "cuantas justificaciones hay activas?", {"intencion": "justificaciones"}
+    )
+    llamada = next(c for c in consultas.llamadas if c[0] == "justificaciones")
+    assert llamada[1:3] == (HOY, HOY + timedelta(days=90))
+    assert "de hoy en adelante" in r.texto
+    # Si no hay, cuántas hubo los últimos 30 días (las del falso: 0).
+    assert r.texto.endswith("En los últimos 30 días hubo 0 justificaciones (ya pasaron).")
+
+
+async def test_justificaciones_para_el_lunes_es_el_proximo() -> None:
+    _, _, consultas = await preguntar(
+        "hay justificaciones para el lunes?",
+        {"intencion": "justificaciones", "cuando": "dia:lunes"},
+    )
+    llamada = next(c for c in consultas.llamadas if c[0] == "justificaciones")
+    assert llamada[1] == date(2026, 12, 7)  # hoy es martes 1: el lunes que viene
+
+
+async def test_que_dias_no_habra_clases() -> None:
+    r, _, consultas = await preguntar("que dias no abra clases?", {"intencion": "calendario"})
+    assert r.texto.startswith("De hoy en adelante, días de lunes a viernes sin clases")
+    assert any("Martes 8 de diciembre: sin clases en todas las aulas" in x for x in r.lineas)
+    # Por tramos de hasta 31 días (lo que acepta la consulta).
+    tramos = [c for c in consultas.llamadas if c[0] == "calendario"]
+    assert all((c[2] - c[1]).days <= 30 for c in tramos) and len(tramos) >= 4
+
+
+async def test_feriados_de_un_mes_es_el_mes_entero() -> None:
+    _, _, consultas = await preguntar(
+        "que feriados hay en diciembre?", {"intencion": "calendario", "cuando": "mes:12"}
+    )
+    llamada = next(c for c in consultas.llamadas if c[0] == "calendario")
+    assert llamada[1:] == (date(2026, 12, 1), date(2026, 12, 31))
+
+
+async def test_algun_padre_cancelo_su_vinculo() -> None:
+    r, _, _ = await preguntar(
+        "algun padre cancelo su vinculo?", {"intencion": "solicitudes_familia"}
+    )
+    assert "0 revocadas por el colegio" in r.texto
+    assert "1 retirada por la familia" in r.texto
+    # Sin bajas, se dice igual que no hubo (y sin preguntarlo, no se menciona).
+    from app.modules.assistant.servicio import ConteoSolicitudes, _solicitudes
+
+    sin_bajas = ConteoSolicitudes(aprobados=1)
+    assert _solicitudes(sin_bajas, "algun padre retiro su solicitud?").texto.endswith(
+        "0 revocadas por el colegio, 0 retiradas por la familia."
+    )
+    assert "retirada" not in _solicitudes(sin_bajas, "cuantas solicitudes hay").texto
 
 
 async def test_los_dias_fuera_del_anio_van_en_una_sola_linea() -> None:
