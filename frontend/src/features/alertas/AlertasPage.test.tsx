@@ -4,7 +4,13 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { servicioAlertas } from '../../services/alertas'
 import { servicioOrganizacion } from '../../services/organizacion'
-import { ADMIN, ANIO_2026, AULA_1A, renderizarAutenticado } from '../organizacion/pruebas'
+import {
+  ADMIN,
+  ANIO_2026,
+  AULA_1A,
+  asignacion,
+  renderizarAutenticado,
+} from '../organizacion/pruebas'
 import { AlertasPage } from './AlertasPage'
 import { ALERTA, ESTADO } from './pruebas'
 
@@ -170,5 +176,21 @@ describe('AlertasPage', () => {
     expect(vi.mocked(servicioAlertas.listar).mock.calls[0]![0]).toEqual(
       expect.objectContaining({ tipo: undefined }),
     )
+  })
+
+  test('la tutora solo elige entre sus aulas de tutoría (05-12-2026)', async () => {
+    vi.mocked(servicioOrganizacion.listarAulas).mockResolvedValue([
+      AULA_1A,
+      { ...AULA_1A, id: 'aula-2b', nombre: '2.º B', grado: 2, seccion: 'B' },
+    ])
+    const tutoria = asignacion('1.º A', 'TUTORIA')
+    const curso = asignacion('2.º B', 'CURSO')
+    vi.spyOn(servicioOrganizacion, 'misAsignacionesDocentes').mockResolvedValue([
+      { ...tutoria, aula: { ...tutoria.aula, id: AULA_1A.id } },
+      { ...curso, aula: { ...curso.aula, id: 'aula-2b' } },
+    ])
+    renderizarAutenticado(<AlertasPage />, { ...ADMIN, roles: ['DOCENTE'] })
+    expect(await screen.findByRole('option', { name: AULA_1A.nombre })).toBeInTheDocument()
+    await vi.waitFor(() => expect(screen.queryByRole('option', { name: '2.º B' })).toBeNull())
   })
 })

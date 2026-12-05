@@ -39,7 +39,7 @@ export function SolicitudesApoderadosPage() {
   const [aulaId, setAulaId] = useState('')
   const [pagina, setPagina] = useState(0)
   const anios = useAnioElegido()
-  const aulas = useAulas(anios.elegido?.id ?? null)
+  const aulas = useAulas(anios.elegido?.id ?? null, { soloTutoria: true })
   const filtros = {
     estado,
     buscar: buscar.trim() || undefined,

@@ -257,11 +257,14 @@ export function EstudiantesPage() {
             }}
           >
             <option value="">Todos</option>
-            {[1, 2, 3, 4, 5].map((g) => (
-              <option key={g} value={g}>
-                {g}.º grado
-              </option>
-            ))}
+            {/* La docente, solo los grados de sus aulas (05-12-2026). */}
+            {[1, 2, 3, 4, 5]
+              .filter((g) => !misAulas || aulas.some((a) => a.grado === g))
+              .map((g) => (
+                <option key={g} value={g}>
+                  {g}.º grado
+                </option>
+              ))}
           </Selector>
           <Selector
             etiqueta="Sección / aula"

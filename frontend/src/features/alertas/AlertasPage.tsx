@@ -73,7 +73,7 @@ export function AlertasPage() {
   const [accion, setAccion] = useState<Accion | null>(null)
   const [mensaje, setMensaje] = useState<string | null>(null)
   const anios = useAnioElegido()
-  const aulas = useAulas(anios.elegido?.id ?? null)
+  const aulas = useAulas(anios.elegido?.id ?? null, { soloTutoria: true })
 
   const filtros: FiltrosAlertas = {
     estado,

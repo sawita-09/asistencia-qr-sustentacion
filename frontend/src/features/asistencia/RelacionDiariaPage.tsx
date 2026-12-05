@@ -131,12 +131,15 @@ export function RelacionDiariaPage() {
           value={filtro}
           onChange={(e) => setFiltro(e.target.value)}
         >
-          <option value="">Toda la secundaria</option>
-          {[1, 2, 3, 4, 5].map((g) => (
-            <option key={g} value={`g:${g}`}>
-              {g}.º grado
-            </option>
-          ))}
+          {/* La docente solo tiene sus aulas: sin grados enteros (05-12-2026). */}
+          <option value="">{misAulas ? 'Todas mis aulas' : 'Toda la secundaria'}</option>
+          {misAulas
+            ? null
+            : [1, 2, 3, 4, 5].map((g) => (
+                <option key={g} value={`g:${g}`}>
+                  {g}.º grado
+                </option>
+              ))}
           {aulas.map((a) => (
             <option key={a.id} value={`a:${a.id}`}>
               Aula {a.nombre}

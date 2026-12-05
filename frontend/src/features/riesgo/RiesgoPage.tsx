@@ -31,7 +31,7 @@ export function RiesgoPage() {
   const [incluirBajo, setIncluirBajo] = useState(false)
   const [aulaId, setAulaId] = useState('')
   const anios = useAnioElegido()
-  const aulas = useAulas(anios.elegido?.id ?? null)
+  const aulas = useAulas(anios.elegido?.id ?? null, { soloTutoria: true })
   const lista = useConsulta(`riesgo:${incluirBajo}:${aulaId}`, (senal) =>
     servicioRiesgo.listar({ incluir_bajo: incluirBajo, aula_id: aulaId || undefined }, senal),
   )

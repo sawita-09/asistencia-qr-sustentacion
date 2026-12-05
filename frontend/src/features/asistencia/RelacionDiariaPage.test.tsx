@@ -67,6 +67,7 @@ describe('RelacionDiariaPage: corregir desde la fila (N-178)', () => {
     vi.spyOn(servicioOrganizacion, 'listarAulas').mockResolvedValue([
       AULA_1A,
       { ...AULA_1A, id: 'aula-2b', nombre: '2.º B', grado: 2, seccion: 'B' },
+      { ...AULA_1A, id: 'aula-3a', nombre: '3.º A', grado: 3, seccion: 'A' },
     ])
     vi.spyOn(servicioOrganizacion, 'misAsignacionesDocentes').mockResolvedValue([
       {
@@ -83,6 +84,10 @@ describe('RelacionDiariaPage: corregir desde la fila (N-178)', () => {
       await screen.findByRole('option', { name: 'Aula 1.º A · tu tutoría' }),
     ).toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'Aula 2.º B · solo hoy' })).toBeInTheDocument()
+    // Solo sus aulas: ni las de otros ni grados enteros (05-12-2026).
+    expect(screen.queryByRole('option', { name: /3\.º A/ })).toBeNull()
+    expect(screen.queryByRole('option', { name: /grado/ })).toBeNull()
+    expect(screen.getByRole('option', { name: 'Todas mis aulas' })).toBeInTheDocument()
   })
 })
 
