@@ -1,12 +1,14 @@
 import { apiComo, expect, hoyLima, ingresar, nuevoOperationId, ruta, test } from './apoyo'
 
 /**
- * Asistente de consultas (F17, Base §6.17). En la pila e2e (y en la CI) no hay clave de
- * Cloudflare: el asistente responde «no está disponible» con botones (RF-ASE-08). Aun así se
- * recorre toda la cadena real: contexto con la sesión, nombres con la clave secreta del backend,
- * registro de uso y la pantalla. El modelo se prueba aparte (backend/scripts).
+ * Asistente de consultas (F17, Base §6.17, N-242). Usa el modelo propio, el mismo que en
+ * producción (sin servicios externos): se recorre la cadena real con la sesión de cada rol,
+ * los nombres tapados, la frase guardada y la pantalla «Asistente IA» del administrador.
+ * Los aciertos del modelo se miden aparte (backend/scripts/evaluar_asistente.py).
  */
-const APELLIDOS = `Asistente E2E ${Date.now()}`
+// Sin cifras: una frase con 8 cifras seguidas se registra sin el texto (RF-ASE-13).
+const MARCA = String(Date.now()).replace(/\d/g, (d) => 'bcdfghjklm'[Number(d)]!)
+const APELLIDOS = `Asistente Prueba ${MARCA}`
 let estudianteId = ''
 
 test.beforeAll(async () => {
@@ -37,7 +39,7 @@ test.beforeAll(async () => {
   await auxiliar.dispose()
 })
 
-test('el auxiliar abre la ventanita del asistente y, sin servicio de IA, recibe botones', async ({
+test('el auxiliar abre la ventanita del asistente y recibe una respuesta del modelo propio', async ({
   page,
 }) => {
   await ingresar(page, 'auxiliar')
@@ -47,11 +49,11 @@ test('el auxiliar abre la ventanita del asistente y, sin servicio de IA, recibe 
   await expect(ventana.getByText(/No escribas DNI/)).toBeVisible()
 
   await ventana.getByLabel('Tu pregunta').fill(`Se encuentra Teodora ${APELLIDOS} en el colegio?`)
-  await ventana.getByRole('button', { name: 'Preguntar' }).click()
+  await ventana.getByRole('button', { name: 'Preguntar', exact: true }).click()
 
   const conversacion = ventana.getByRole('region', { name: 'Conversación con el asistente' })
-  await expect(conversacion.getByText(/El asistente no está disponible/)).toBeVisible()
-  await expect(conversacion.getByRole('button', { name: '¿Cuántos faltaron hoy?' })).toBeVisible()
+  await expect(conversacion.getByRole('button', { name: 'Me sirvió' })).toBeVisible()
+  await expect(conversacion.getByText(/El asistente no está disponible/)).toHaveCount(0)
 })
 
 test('desde la ficha, «Preguntar al asistente» abre la ventanita con el estudiante; la conversación sigue al cambiar de pantalla', async ({
@@ -66,8 +68,8 @@ test('desde la ficha, «Preguntar al asistente» abre la ventanita con el estudi
   await expect(ventana.getByText(`${APELLIDOS}, Teodora`)).toBeVisible()
   // La conversación sigue al cambiar de pantalla y se borra al cerrar sesión.
   await ventana.getByLabel('Tu pregunta').fill('vino hoy?')
-  await ventana.getByRole('button', { name: 'Preguntar' }).click()
-  await expect(ventana.getByText(/El asistente no está disponible/)).toBeVisible()
+  await ventana.getByRole('button', { name: 'Preguntar', exact: true }).click()
+  await expect(ventana.getByRole('button', { name: 'Me sirvió' })).toBeVisible()
   await page.goto('/estudiantes')
   await page.getByRole('button', { name: 'Abrir el asistente' }).click()
   await expect(page.getByRole('dialog', { name: 'Asistente' }).getByText('vino hoy?')).toBeVisible()
@@ -80,10 +82,29 @@ test('el docente usa el asistente con su sesión; el backend solo da lo suyo', a
   })
   expect(respuesta.ok(), await respuesta.text()).toBeTruthy()
   const cuerpo = (await respuesta.json()) as { tipo: string; uso_id: string | null }
-  expect(cuerpo.tipo).toBe('sin_servicio')
-  // El uso quedó registrado (sin la frase): la base lo aceptó con la sesión del docente.
+  expect(cuerpo.tipo).toBe('respuesta')
+  // El uso quedó registrado: la base lo aceptó con la sesión del docente.
   expect(cuerpo.uso_id).toBeTruthy()
   const frecuentes = (await (await docente.get(ruta('/asistente/frecuentes'))).json()) as string[]
   expect(frecuentes.length).toBe(5)
   await docente.dispose()
+})
+
+test('el administrador ve en «Asistente IA» la frase guardada con el nombre del estudiante tapado', async ({
+  page,
+}) => {
+  const auxiliar = await apiComo('auxiliar')
+  const respuesta = await auxiliar.post(ruta('/asistente/preguntar'), {
+    data: { frase: `cuantas faltas tiene Teodora ${APELLIDOS} este mes` },
+  })
+  expect(respuesta.ok(), await respuesta.text()).toBeTruthy()
+  await auxiliar.dispose()
+
+  await ingresar(page, 'admin')
+  await page.goto('/reportes/asistente-ia')
+  const preguntas = page.getByRole('region', { name: 'Preguntas registradas' })
+  await expect(
+    preguntas.getByText(/cuantas faltas tiene \[ESTUDIANTE\] este mes/).first(),
+  ).toBeVisible()
+  await expect(preguntas.getByText(MARCA)).toHaveCount(0)
 })
