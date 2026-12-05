@@ -75,3 +75,14 @@ diciembre» con el mes entero; justificaciones «activas» de hoy en adelante y 
 próximo; «¿algún padre canceló su vínculo?» con revocadas y retiradas; «más de 4 faltas
 seguidas» con las alertas de racha abiertas (solo rachas actuales). Bancos 1379/1401, usuaria
 89/89; exámenes reservados, mismo total. pytest 731; 12/12 mutaciones; probado en la demo.
+
+### Tercera prueba (05-12-2026, tarde)
+
+Commits `3ead426`, `df22430` y `9f41714`. El botón de las rachas llevaba a `/alertas` (no existe →
+Inicio): ahora a `/asistencia/alertas?tipo=RACHA_FALTAS` (la bandeja acepta `?tipo=`) y una prueba
+compara las 34 rutas del asistente con `App.tsx`. «¿A qué estudiante reportó Rosa María?» (tomaba
+«María» por una estudiante) responde las incidencias de esa persona con los estudiantes; porcentaje
+sin periodo = el año; «quiero registrar manualmente a X» explica la pantalla; «¿algún estudiante
+necesita corregir su asistencia?» = casos en revisión. Usuaria 97/97, bancos 1388/1409 sin
+empeorar ninguna; pytest 743, Vitest 685 (una de cinco corridas tuvo un fallo intermitente que no
+se guardó; las otras cuatro, en verde), lint, tipos y build; 8/8 mutaciones.
