@@ -93,11 +93,14 @@ def _dia_habil_siguiente(d: date) -> date:
     return d
 
 
-def calendario_demo(fecha: date) -> Calendario:
-    """El calendario de la semilla de demostración (misma regla que tenía semilla_demo.sql)."""
+def calendario_demo(fecha: date, fin_anio: date | None = None) -> Calendario:
+    """El calendario de la semilla de demostración (misma regla que tenía semilla_demo.sql).
+
+    fin_anio: último día del año escolar si no es el 18-12 (la demostración en la nube para la
+    sustentación del 21-12 alarga el año para que ese día sea lectivo)."""
     anio = fecha.year
     inicio = date(anio, 3, 16)
-    fin = date(anio, 12, 18)
+    fin = fin_anio or date(anio, 12, 18)
     # Una demo temprana en el año: que haya al menos dos meses y medio de historia.
     if fecha < inicio + timedelta(days=75):
         inicio = max(date(anio, 1, 5), fecha - timedelta(days=75))
@@ -757,6 +760,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     d.add_argument("--semilla", type=int, default=SEMILLA_DEMO)
     d.add_argument("--verdad", type=Path, default=None, help="además, la verdad en JSON")
+    d.add_argument("--fin-anio", type=date.fromisoformat, default=None, help="fin del año escolar")
     c = sub.add_parser("csv", help="población al azar en CSV (entrenamiento de F19)")
     c.add_argument("--fecha", type=date.fromisoformat, default=date(2026, 12, 7))
     c.add_argument("--semilla", type=int, default=SEMILLA_DEMO + 1)
@@ -766,7 +770,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     if args.orden == "demo":
-        cal = calendario_demo(args.fecha or _hoy_lima())
+        cal = calendario_demo(args.fecha or _hoy_lima(), args.fin_anio)
         sim = simular(poblacion_demo(args.semilla), cal, args.semilla)
         sys.stdout.write(sql_demo(sim))
         if args.verdad:
