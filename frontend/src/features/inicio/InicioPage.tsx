@@ -39,6 +39,7 @@ import { useMatriculados } from '../estudiantes/useMatriculados'
 import { ETIQUETA_ALCANCE } from '../../types/correcciones'
 import { resumenFechas } from '../correcciones/reglas'
 import { CalendarioResumen } from './CalendarioResumen'
+import { COLUMNAS, repartir, type Tarjeta } from './repartir'
 import { alMarcarAvisos } from '../avisos/leidos'
 
 const ZONA = 'America/Lima'
@@ -179,28 +180,10 @@ export function InicioPage() {
     : 0
   const sinRegistrarHoy = Math.max(0, (matriculados.total ?? 0) - registradosHoy)
 
-  return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold text-texto" data-ayuda="pantalla:inicio:saludo">
-            {saludo(ahora)}, {cuenta.nombres}
-          </h1>
-          <p className="mt-1 text-sm text-texto-suave">
-            Esto es lo que registra hoy el sistema de asistencia de la I. E. «Alfonso Ugarte».
-          </p>
-        </div>
-        <p className="inline-flex items-center gap-2 self-start rounded-lg border border-borde bg-superficie px-3 py-2 text-sm font-medium text-texto">
-          <CalendarDays className="size-4 text-primario" aria-hidden="true" />
-          {fechaDeHoy(ahora)}
-        </p>
-      </div>
-
-      <section
-        aria-label="Resumen"
-        data-ayuda="pantalla:inicio:resumen"
-        className={`grid gap-4 sm:grid-cols-2 ${esAdmin ? 'lg:grid-cols-5' : 'lg:grid-cols-3'}`}
-      >
+  const tarjetas: Tarjeta[] = [
+    {
+      clave: 'matriculados',
+      nodo: (
         <TarjetaDato
           titulo={operaAsistencia ? 'Estudiantes matriculados' : 'Estudiantes de tus aulas'}
           Icono={Users}
@@ -221,25 +204,42 @@ export function InicioPage() {
                 : undefined
           }
         />
-        {esAdmin ? (
-          <>
-            <TarjetaDato
-              titulo="Docentes registrados"
-              Icono={GraduationCap}
-              ruta="/personal?rol=DOCENTE&estado=ACTIVA"
-              valor={contar('DOCENTE') ?? sinDato(personal.error)}
-              detalle="Cuentas activas con rol docente"
-            />
-            <TarjetaDato
-              titulo="Auxiliares registrados"
-              Icono={UserCheck}
-              ruta="/personal?rol=AUXILIAR&estado=ACTIVA"
-              valor={contar('AUXILIAR') ?? sinDato(personal.error)}
-              detalle="Cuentas activas con rol auxiliar"
-            />
-          </>
-        ) : null}
-        {operaAsistencia ? (
+      ),
+    },
+  ]
+  if (esAdmin) {
+    tarjetas.push(
+      {
+        clave: 'docentes',
+        nodo: (
+          <TarjetaDato
+            titulo="Docentes registrados"
+            Icono={GraduationCap}
+            ruta="/personal?rol=DOCENTE&estado=ACTIVA"
+            valor={contar('DOCENTE') ?? sinDato(personal.error)}
+            detalle="Cuentas activas con rol docente"
+          />
+        ),
+      },
+      {
+        clave: 'auxiliares',
+        nodo: (
+          <TarjetaDato
+            titulo="Auxiliares registrados"
+            Icono={UserCheck}
+            ruta="/personal?rol=AUXILIAR&estado=ACTIVA"
+            valor={contar('AUXILIAR') ?? sinDato(personal.error)}
+            detalle="Cuentas activas con rol auxiliar"
+          />
+        ),
+      },
+    )
+  }
+  if (operaAsistencia) {
+    tarjetas.push(
+      {
+        clave: 'asistencia',
+        nodo: (
           <TarjetaDato
             titulo="Asistencia de hoy"
             Icono={ChartColumn}
@@ -265,8 +265,11 @@ export function InicioPage() {
                 : undefined
             }
           />
-        ) : null}
-        {operaAsistencia ? (
+        ),
+      },
+      {
+        clave: 'suspendidos',
+        nodo: (
           <div data-ayuda="pantalla:inicio:revisar" className="grid">
             <TarjetaDato
               titulo="Suspendidos hoy"
@@ -278,37 +281,74 @@ export function InicioPage() {
               detalle="Suspensiones que rigen hoy"
             />
           </div>
-        ) : null}
-      </section>
+        ),
+      },
+    )
+    if (casos.datos && casos.datos.abiertos > 0) {
+      tarjetas.push({
+        clave: 'casos',
+        nodo: (
+          <TarjetaDato
+            titulo="Casos por revisar"
+            Icono={Inbox}
+            ruta="/asistencia/casos"
+            valor={cifra(casos.datos.abiertos)}
+            detalle="Situaciones que el sistema no corrige solo"
+          />
+        ),
+      })
+    }
+    if (alertas.datos && alertas.datos.abiertas > 0) {
+      tarjetas.push({
+        clave: 'alertas',
+        nodo: (
+          <TarjetaDato
+            titulo="Alertas de asistencia"
+            Icono={Siren}
+            ruta="/asistencia/alertas"
+            valor={cifra(alertas.datos.abiertas)}
+            detalle="Patrones de faltas o tardanzas que conviene revisar"
+          />
+        ),
+      })
+    }
+  }
 
-      {operaAsistencia &&
-      ((casos.datos && casos.datos.abiertos > 0) ||
-        (alertas.datos && alertas.datos.abiertas > 0)) ? (
-        <section aria-label="Para revisar hoy" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {casos.datos && casos.datos.abiertos > 0 ? (
-            <TarjetaDato
-              titulo="Casos por revisar"
-              Icono={Inbox}
-              ruta="/asistencia/casos"
-              valor={cifra(casos.datos.abiertos)}
-              detalle="Situaciones que el sistema no corrige solo"
-            />
-          ) : null}
-          {alertas.datos && alertas.datos.abiertas > 0 ? (
-            <TarjetaDato
-              titulo="Alertas de asistencia"
-              Icono={Siren}
-              ruta="/asistencia/alertas"
-              valor={cifra(alertas.datos.abiertas)}
-              detalle="Patrones de faltas o tardanzas que conviene revisar"
-            />
-          ) : null}
-        </section>
-      ) : null}
+  return (
+    <div className="mx-auto flex max-w-pagina flex-col gap-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold text-texto" data-ayuda="pantalla:inicio:saludo">
+            {saludo(ahora)}, {cuenta.nombres}
+          </h1>
+          <p className="mt-1 text-sm text-texto-suave">
+            Esto es lo que registra hoy el sistema de asistencia de la I. E. «Alfonso Ugarte».
+          </p>
+        </div>
+        <p className="inline-flex items-center gap-2 self-start rounded-lg border border-borde bg-superficie px-3 py-2 text-sm font-medium text-texto">
+          <CalendarDays className="size-4 text-primario" aria-hidden="true" />
+          {fechaDeHoy(ahora)}
+        </p>
+      </div>
+
+      {/* Una sola grilla para todas las tarjetas (antes «Alertas» iba aparte, en 4 columnas, y
+          quedaba sola y más ancha que las demás; prueba de la responsable, 05-12-2026). */}
+      <section
+        aria-label="Resumen"
+        data-ayuda="pantalla:inicio:resumen"
+        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12"
+      >
+        {repartir(tarjetas).map(({ clave, nodo, columnas }) => (
+          <div key={clave} className={`grid ${COLUMNAS[columnas]}`}>
+            {nodo}
+          </div>
+        ))}
+      </section>
 
       <AccesosRapidos accesos={operaAsistencia ? ACCESOS_AUXILIAR : ACCESOS_DOCENTE} />
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+      {/* Calendario en 2/3 y avisos en 1/3: los mismos bordes que las tarjetas de arriba. */}
+      <div className="grid gap-4 lg:grid-cols-3 lg:[&>*:first-child]:col-span-2">
         {anio && calendario.datos ? (
           <CalendarioResumen
             anio={anio}
@@ -484,12 +524,12 @@ function AccesosRapidos({ accesos }: { accesos: readonly Acceso[] }) {
       <h2 id="titulo-accesos" className="text-base font-semibold text-texto">
         Accesos rápidos
       </h2>
-      <ul className="grid gap-3 sm:grid-cols-3">
+      <ul className="grid gap-4 sm:grid-cols-3">
         {accesos.map(({ ruta, titulo, detalle, Icono }) => (
-          <li key={ruta}>
+          <li key={ruta} className="grid">
             <Link
               to={ruta}
-              className="flex items-center gap-3 rounded-xl border border-borde bg-superficie p-4 hover:border-primario hover:bg-primario-suave/40"
+              className="flex h-full items-center gap-3 rounded-xl border border-borde bg-superficie p-4 hover:border-primario hover:bg-primario-suave/40"
             >
               <span
                 aria-hidden="true"
