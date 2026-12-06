@@ -58,7 +58,9 @@ export function CalendarioResumen({ anio, excepciones, ruta }: Props) {
     <section
       data-ayuda="pantalla:inicio:calendario"
       aria-labelledby="titulo-calendario-resumen"
-      className="flex flex-col gap-3 rounded-xl border border-borde bg-superficie p-4"
+      // h-full + días que crecen (flex-1, auto-rows-fr): ocupa el alto de la columna de avisos de
+      // al lado sin dejar un hueco abajo (prueba de la responsable, 05-12-2026).
+      className="flex h-full flex-col gap-3 rounded-xl border border-borde bg-superficie p-4"
     >
       <div className="flex items-center justify-between gap-2">
         <h2 id="titulo-calendario-resumen" className="text-base font-semibold text-texto">
@@ -81,12 +83,14 @@ export function CalendarioResumen({ anio, excepciones, ruta }: Props) {
             {d}
           </span>
         ))}
+      </div>
+      <div className="grid flex-1 auto-rows-fr grid-cols-7 gap-1 text-center" aria-hidden="true">
         {semanas.flat().map((d, i) =>
           d ? (
             <span
               key={d.fecha}
               title={ETIQUETA_ESTADO_DIA[d.estado]}
-              className={`flex aspect-square max-h-12 items-center sm:aspect-auto sm:h-12 justify-center rounded text-sm font-medium ${
+              className={`flex aspect-square max-h-12 items-center justify-center rounded text-sm font-medium sm:aspect-auto sm:h-auto sm:max-h-24 sm:min-h-12 ${
                 CLASE_ESTADO_DIA[d.estado]
               } ${d.fecha === hoy ? 'ring-2 ring-primario ring-offset-1' : ''}`}
             >

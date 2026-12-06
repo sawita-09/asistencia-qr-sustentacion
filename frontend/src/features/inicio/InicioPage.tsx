@@ -427,10 +427,9 @@ export function InicioPage() {
         accesos={operaAsistencia ? ACCESOS_AUXILIAR : accesosDocente(misAulas?.tutoria[0] ?? null)}
       />
 
-      {/* Calendario en 2/3 y avisos en 1/3: los mismos bordes que las tarjetas de arriba. Cada
-          uno de su alto (items-start): antes el calendario se estiraba hasta el alto de los
-          avisos y quedaba vacío abajo (05-12-2026). */}
-      <div className="grid items-start gap-4 lg:grid-cols-3 lg:[&>*:first-child]:col-span-2">
+      {/* Calendario en 2/3 y avisos en 1/3: los mismos bordes que las tarjetas de arriba. El
+          calendario toma el alto de la fila y sus días crecen para llenarlo (CalendarioResumen). */}
+      <div className="grid gap-4 lg:grid-cols-3 lg:[&>*:first-child]:col-span-2">
         {anio && calendario.datos ? (
           <CalendarioResumen
             anio={anio}
