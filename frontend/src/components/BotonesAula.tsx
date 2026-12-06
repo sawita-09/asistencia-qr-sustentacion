@@ -52,23 +52,36 @@ export function BotonesAula({
       <p aria-hidden="true" className="text-sm font-medium text-texto">
         Aula
       </p>
-      {sinTodas ? null : (
-        <div className="flex flex-wrap gap-2">
-          {boton('', misAulas ? 'Todas mis aulas' : 'Toda la secundaria')}
-        </div>
-      )}
-      {grados.map((grado) => (
-        <div key={grado} className="flex flex-wrap items-center gap-2">
-          <span className="w-8 shrink-0 text-sm font-semibold text-texto-suave" aria-hidden="true">
-            {grado}.º
-          </span>
-          {misAulas || !conGrados ? null : boton(`g:${grado}`, `Todo ${grado}.º`)}
-          {aulas
-            .filter((a) => a.grado === grado)
-            .sort((x, y) => x.nombre.localeCompare(y.nombre, 'es'))
-            .map((a) => boton(`a:${a.id}`, `${a.nombre}${marcaAula(a.id, misAulas)}`))}
-        </div>
-      ))}
+      {/* En el celular, un grado por fila; desde sm, los grados uno al lado del otro separados
+          por una línea (pedido de la responsable, 06-12-2026: en la PC quedaba una columna
+          angosta y mucho blanco). */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4 sm:gap-y-3">
+        {sinTodas ? null : (
+          <div className="flex flex-wrap gap-2">
+            {boton('', misAulas ? 'Todas mis aulas' : 'Toda la secundaria')}
+          </div>
+        )}
+        {grados.map((grado, i) => (
+          <div
+            key={grado}
+            className={`flex flex-wrap items-center gap-2 ${
+              i > 0 || !sinTodas ? 'sm:border-l sm:border-borde sm:pl-4' : ''
+            }`}
+          >
+            <span
+              className="w-8 shrink-0 text-sm font-semibold text-texto-suave sm:w-auto"
+              aria-hidden="true"
+            >
+              {grado}.º
+            </span>
+            {misAulas || !conGrados ? null : boton(`g:${grado}`, `Todo ${grado}.º`)}
+            {aulas
+              .filter((a) => a.grado === grado)
+              .sort((x, y) => x.nombre.localeCompare(y.nombre, 'es'))
+              .map((a) => boton(`a:${a.id}`, `${a.nombre}${marcaAula(a.id, misAulas)}`))}
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

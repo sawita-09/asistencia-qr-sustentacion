@@ -144,27 +144,33 @@ export function RegistroManualPage() {
         className="flex flex-col gap-4 rounded-lg border border-borde bg-superficie p-4"
         data-ayuda="pantalla:registro-manual:filtros"
       >
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div
-            role="radiogroup"
-            aria-label="Qué registras"
-            data-ayuda="pantalla:registro-manual:que"
-            className="inline-flex rounded-lg border border-borde p-1"
-          >
-            {(['INGRESO', 'SALIDA'] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                role="radio"
-                aria-checked={modo === m}
-                onClick={() => setModo(m)}
-                className={`min-h-11 rounded-md px-4 text-sm font-medium ${
-                  modo === m ? 'bg-primario text-sobre-primario' : 'text-texto hover:bg-fondo'
-                }`}
-              >
-                {m === 'INGRESO' ? 'Ingreso' : 'Salida'}
-              </button>
-            ))}
+        {/* Tres filas (06-12-2026): qué y cuándo · aula · buscar y mostrar. */}
+        <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:gap-8">
+          <div className="flex flex-col gap-1.5">
+            <p aria-hidden="true" className="text-sm font-medium text-texto">
+              Qué registras
+            </p>
+            <div
+              role="radiogroup"
+              aria-label="Qué registras"
+              data-ayuda="pantalla:registro-manual:que"
+              className="inline-flex self-start rounded-lg border border-borde p-1"
+            >
+              {(['INGRESO', 'SALIDA'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  role="radio"
+                  aria-checked={modo === m}
+                  onClick={() => setModo(m)}
+                  className={`min-h-11 rounded-md px-4 text-sm font-medium ${
+                    modo === m ? 'bg-primario text-sobre-primario' : 'text-texto hover:bg-fondo'
+                  }`}
+                >
+                  {m === 'INGRESO' ? 'Ingreso' : 'Salida'}
+                </button>
+              ))}
+            </div>
           </div>
           <Campo
             etiqueta="Fecha"
@@ -173,7 +179,7 @@ export function RegistroManualPage() {
             max={hoyIso()}
             value={fecha}
             onChange={(e) => setFecha(e.target.value)}
-            className="sm:w-48"
+            className="sm:w-64"
           />
         </div>
         <BotonesAula
@@ -185,7 +191,7 @@ export function RegistroManualPage() {
             setAulaId(elegido.aulaId)
           }}
         />
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:gap-8">
           <Campo
             etiqueta="Buscar"
             type="search"
@@ -193,30 +199,36 @@ export function RegistroManualPage() {
             placeholder="Nombre, N.º de carnet o documento"
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
+            className="lg:w-96"
           />
-        </div>
-        <div
-          role="radiogroup"
-          aria-label="Mostrar"
-          data-ayuda="pantalla:registro-manual:mostrar"
-          className="flex flex-wrap gap-2"
-        >
-          {(['PENDIENTES', 'REGISTRADOS', 'TODOS'] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              role="radio"
-              aria-checked={mostrar === m}
-              onClick={() => setMostrar(m)}
-              className={`min-h-11 rounded-full border px-4 text-sm ${
-                mostrar === m
-                  ? 'border-primario bg-primario-suave font-medium text-primario'
-                  : 'border-borde text-texto hover:bg-fondo'
-              }`}
+          <div className="flex flex-col gap-1.5">
+            <p aria-hidden="true" className="text-sm font-medium text-texto">
+              Mostrar
+            </p>
+            <div
+              role="radiogroup"
+              aria-label="Mostrar"
+              data-ayuda="pantalla:registro-manual:mostrar"
+              className="flex flex-wrap gap-2"
             >
-              {ETIQUETA_MOSTRAR[modo][m]}
-            </button>
-          ))}
+              {(['PENDIENTES', 'REGISTRADOS', 'TODOS'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  role="radio"
+                  aria-checked={mostrar === m}
+                  onClick={() => setMostrar(m)}
+                  className={`min-h-11 rounded-full border px-4 text-sm ${
+                    mostrar === m
+                      ? 'border-primario bg-primario-suave font-medium text-primario'
+                      : 'border-borde text-texto hover:bg-fondo'
+                  }`}
+                >
+                  {ETIQUETA_MOSTRAR[modo][m]}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
