@@ -295,7 +295,9 @@ export function menuPara(
       if (!esSubmenu(entrada)) return ve(entrada) ? [entrada] : []
       const elementos = entrada.elementos.filter(ve)
       if (elementos.length === 0) return []
-      if (elementos.length === 1) return elementos
+      // Quien solo es docente tiene pocas opciones: sueltas, sin grupos que haya que adivinar
+      // y abrir (bloque B de diseño, 05-12-2026). Administrador y auxiliar, en grupos.
+      if (elementos.length === 1 || !gestiona) return elementos
       return [{ ...entrada, elementos }]
     }),
   })).filter((seccion) => seccion.entradas.length > 0)

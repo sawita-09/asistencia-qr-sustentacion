@@ -334,7 +334,9 @@ export function LayoutAutenticado() {
             </div>
           </header>
 
-          <main className="min-w-0 flex-1 p-4 md:p-8">
+          {/* pb-24: el botón redondo del asistente no tapa la última fila ni la última columna al
+              llegar al final (05-12-2026). */}
+          <main className="min-w-0 flex-1 p-4 pb-24 md:p-8 md:pb-24">
             {sinConexion ? (
               <div className="mb-4">
                 <Aviso tipo="aviso">
@@ -349,7 +351,7 @@ export function LayoutAutenticado() {
           <RecorridosDeCuenta cuenta={cuenta} rutaInicio="/" alNecesitarMenu={alNecesitarMenu} />
 
           {/* Pie común: siempre al fondo, aunque el contenido sea corto. */}
-          <footer className="flex flex-col gap-1 border-t border-borde px-4 py-3 text-xs text-texto-suave sm:flex-row sm:items-center sm:justify-between md:px-8">
+          <footer className="flex flex-col gap-1 border-t border-borde px-4 py-3 pr-24 text-xs text-texto-suave sm:flex-row sm:items-center sm:justify-between md:px-8 md:pr-24">
             <p>I. E. N.º 88021 «Alfonso Ugarte» · Asistencia QR</p>
             <p>
               Por seguridad, la sesión se cierra tras{' '}

@@ -219,7 +219,7 @@ describe('LayoutAutenticado', () => {
     expect(contador).not.toHaveBeenCalled()
   })
 
-  test('el docente solo ve lo suyo: un grupo de una sola pantalla va como enlace directo', () => {
+  test('el docente solo ve lo suyo, todo suelto: sin grupos que abrir (05-12-2026)', () => {
     como(['DOCENTE'])
 
     // Estadísticas: el tutor ve las de sus tutorías (Base §5).
@@ -234,8 +234,10 @@ describe('LayoutAutenticado', () => {
       'Mi familia',
       'Ayuda',
     ])
-    expect(submenus()).toEqual(['Comunidad educativa'])
+    expect(menu().queryAllByRole('button', { expanded: false })).toEqual([])
+    expect(menu().queryAllByRole('button', { expanded: true })).toEqual([])
     expect(menu().getByRole('link', { name: 'Relación diaria' })).toBeVisible()
+    expect(menu().getByRole('link', { name: 'Carnets QR' })).toBeVisible()
     expect(screen.queryByText('Organización escolar')).toBeNull()
     expect(screen.queryByText('Configuración')).toBeNull()
   })
