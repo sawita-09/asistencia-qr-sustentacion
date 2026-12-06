@@ -38,7 +38,7 @@
    "Arriba, el saludo y la fecha escolar de hoy. Si hoy no hay clases, lo dice.",
    "Resumen: estudiantes matriculados (o «de tus aulas» si eres docente), docentes y auxiliares registrados, la asistencia de hoy (ingresos registrados frente a los que faltan) y Suspendidos hoy. Toca una caja para abrir su lista.",
    "Para revisar hoy (solo si hay algo): Casos por revisar y Alertas de asistencia (patrones de faltas o tardanzas que conviene revisar).",
-   "Accesos rápidos: lo que más se usa cada día (Escáner, Registro manual y Movimientos; el docente ve Relación diaria, Incidencias y Estudiantes).",
+   "Accesos rápidos: lo que más se usa cada día (Escáner, Registro manual y Salidas y regresos; el docente ve Asistencia del día, Incidencias y Estudiantes).",
    "El calendario del mes marca los días lectivos, feriados y vacaciones; Ver calendario abre la configuración completa.",
    "Al lado, Últimos avisos (por ejemplo, aulas con cierre pendiente o un mes cerrado) y Últimas justificaciones, con Ver todos y Ver todas."
   ],
@@ -129,7 +129,7 @@
  },
  {
   "id": "movimientos",
-  "titulo": "Movimientos",
+  "titulo": "Salidas y regresos",
   "roles": [
    "ADMIN",
    "AUXILIAR"
@@ -153,7 +153,7 @@
  },
  {
   "id": "pendientes-salida",
-  "titulo": "Pendientes de salida",
+  "titulo": "Sin salida registrada",
   "roles": [
    "ADMIN",
    "AUXILIAR"
@@ -176,7 +176,7 @@
  },
  {
   "id": "cierre-dia",
-  "titulo": "Cierre del día",
+  "titulo": "Cerrar el día",
   "roles": [
    "ADMIN",
    "AUXILIAR"
@@ -201,7 +201,7 @@
  },
  {
   "id": "cierre-mensual",
-  "titulo": "Cierre mensual",
+  "titulo": "Cerrar el mes",
   "roles": [
    "ADMIN",
    "AUXILIAR"
@@ -241,8 +241,8 @@
    "Al entrar ves la lista del día: elige la Fecha y el Aula o grado. Arriba, los botones de Estado filtran la lista; empieza en Por revisar (falta, tardanza, sin ingreso o pendiente), con cuántos hay de cada uno.",
    "En la fila del estudiante toca Corregir para ver y corregir su día, o Justificar si tiene falta o tardanza (abre el registro de la justificación con esa fecha). Si ya sabes su nombre o ID, escríbelo en Estudiante. También llegas desde la ficha del estudiante y desde Corregir en la relación diaria. Volver a la lista regresa a la lista del día.",
    "Revisa Registros del día (ingresos, salidas y movimientos), la clasificación vigente y las Justificaciones que cubren la fecha.",
-   "Elige la acción: - Regularizar: fija la clasificación (Puntual, Tardanza, Falta, Justificada o Tardanza justificada) con fundamento. J y U exigen una justificación ya registrada para esa fecha. - Confirmar presencia sin hora: el estudiante estuvo, pero no se sabe a qué hora llegó; queda pendiente de decidir puntual o tardanza (hay que regularizarlo antes del cierre mensual). - Anular el ingreso: si se registró por error, con motivo.",
-   "En Regularizaciones queda el historial de correcciones del día."
+   "Elige la acción: - Corregir el día: fija la clasificación (Puntual, Tardanza, Falta, Justificada o Tardanza justificada) con fundamento. J y U exigen una justificación ya registrada para esa fecha. - Confirmar presencia sin hora: el estudiante estuvo, pero no se sabe a qué hora llegó; queda pendiente de decidir puntual o tardanza (hay que corregirlo antes del cierre mensual). - Anular el ingreso: si se registró por error, con motivo.",
+   "En Correcciones de este día queda el historial de correcciones del día."
   ],
   "preguntas": [
    "¿Se puede corregir un mes cerrado?",
@@ -268,7 +268,7 @@
    "Al entrar ves la lista de justificaciones (vigentes primero), con filtros por estado, fechas y Aula. La registrada más recientemente va primero.",
    "Toca Registrar justificación, elige el Aula y toca al estudiante (o escribe su nombre o ID). También se justifica desde Corregir asistencia (botón Justificar en quien tiene falta o tardanza), desde su ficha y desde el registro manual.",
    "Indica Desde y Hasta (una o varias fechas), el alcance (falta, tardanza o ambas) y la Referencia (n.º de oficio, constancia o certificado).",
-   "Guarda: las F y T de esas fechas cambian al instante, sea cual sea su origen (cierre diario, manual o regularización).",
+   "Guarda: las F y T de esas fechas cambian al instante, sea cual sea su origen (cierre diario, manual o corrección).",
    "Para deshacerla, abre la ficha del estudiante (su nombre en la lista) y toca Anular con motivo: revierte el efecto."
   ],
   "preguntas": [
@@ -304,7 +304,7 @@
  },
  {
   "id": "casos-revision",
-  "titulo": "Casos en revisión",
+  "titulo": "Registros por revisar",
   "roles": [
    "ADMIN",
    "AUXILIAR"
@@ -317,7 +317,7 @@
   "quien": "Administrador y auxiliar. El número junto al menú y la caja Casos por revisar de Inicio muestran cuántos hay abiertos.",
   "pasos": [
    "Filtra por Estado (Abiertos, Resueltos, Descartados) y por Tipo.",
-   "Abre un caso y lee la explicación. Si hace falta, corrige primero la asistencia (por ejemplo, en Corregir asistencia o en Movimientos).",
+   "Abre un caso y lee la explicación. Si hace falta, corrige primero la asistencia (por ejemplo, en Corregir asistencia o en Salidas y regresos).",
    "Toca Cerrar caso, elige si queda resuelto o descartado y escribe el motivo.",
    "Los casos de un estudiante también se ven y se cierran desde su ficha."
   ],
@@ -410,7 +410,7 @@
  },
  {
   "id": "relacion-diaria",
-  "titulo": "Relación diaria",
+  "titulo": "Asistencia del día",
   "roles": [
    "ADMIN",
    "AUXILIAR",
@@ -550,7 +550,7 @@
    "Buscar por apellidos, nombres, ID de estudiante o documento. Los homónimos aparecen como personas distintas: fíjate en el ID.",
    "Toca Ver ficha (o la fila) para abrir al estudiante.",
    "Registrar estudiante: alta individual (apellidos, nombres, documento, fecha de nacimiento, aula y fecha efectiva de incorporación), con los mismos controles que la importación.",
-   "Importar nómina: carga toda un aula desde el PDF de SIAGIE. Pendientes de aula avisa cuántos están sin aula.",
+   "Importar nómina: carga toda un aula desde el PDF de SIAGIE. Sin aula asignada avisa cuántos están sin aula.",
    "Apoderado: para saber a qué familias les falta registrarse, elige la Sección / aula y mira los botones Con apoderado, Sin apoderado y Con solicitud pendiente: cada uno trae su número. Toca uno para ver solo a esos estudiantes; Todos quita el filtro. Lo ven el administrador, el auxiliar y la tutora o el tutor en su aula de tutoría."
   ],
   "preguntas": [
@@ -579,7 +579,7 @@
    "Aulas asignadas: Cambiar de aula (desde una fecha; la anterior termina el día antes), Traslado o retiro (con fecha efectiva y causa) o Incorporar si no tiene aula. Durante el año solo se cambia de sección dentro del mismo grado (de 5.º A a 5.º B). Si el grado se registró por error, el administrador marca «Corregir un grado registrado por error» y explica el error en el motivo.",
    "Asistencia del periodo, con Corregir asistencia para un día concreto.",
    "Calendario de asistencia: el mes con la letra de cada día (P puntual, T tardanza, F falta, J justificada). Toca un día para ver la hora de llegada, la salida y los movimientos; cambia de mes con las flechas. Sin abrir el reporte mensual.",
-   "Apoderados: los vínculos aprobados, con WhatsApp (abre un mensaje con texto inicial editable) y Revocar; los pendientes se revisan desde Solicitudes.",
+   "Apoderados: los vínculos aprobados, con WhatsApp (abre un mensaje con texto inicial editable) y Quitar acceso; los pendientes se revisan desde Solicitudes.",
    "Suspensiones, Justificaciones, Casos y Alertas de asistencia del estudiante, con sus acciones (registrar, anular, levantar o autorizar una excepción, cerrar caso, marcar una alerta revisada o descartarla)."
   ],
   "preguntas": [
@@ -686,7 +686,7 @@
    "Abre una solicitud: verás al Solicitante (nombre, documento, celular, correo, parentesco), al Estudiante y su aula actual, Antecedentes y otras solicitudes y los Otros apoderados del estudiante.",
    "Si no reconoces al solicitante, llama a su celular registrado o pide que se acerque al colegio. Si aparece Posible duplicado, otra cuenta con el mismo documento ya pidió a ese estudiante (suele ser la misma persona con dos correos): abre Ver la otra solicitud, aprueba la de la cuenta que confirmó su correo y rechaza la otra.",
    "Aprobar: indica ¿Cómo confirmaste que es el apoderado?. Si quien pide no es la madre, el padre ni el tutor legal (abuela o abuelo, tía o tío, hermana o hermano mayor, otro), pídele antes la autorización escrita de uno de ellos, guárdala en el colegio y marca la casilla Tengo la autorización escrita…: sin ella no se puede aprobar. Rechazar: con un motivo interno (el solicitante solo ve que fue rechazada).",
-   "Un vínculo aprobado se puede Revocar después (aquí o en la ficha del estudiante).",
+   "Un vínculo aprobado se puede Quitar el acceso después (aquí o en la ficha del estudiante).",
    "Corregir datos del apoderado: si el apoderado pide corregir sus nombres, apellidos o su documento, compruébalo con su documento y corrígelo aquí con un Motivo (queda en la auditoría con el dato anterior). El celular y el correo los cambia él desde Mis datos. No puedes corregir los tuyos; los de alguien del personal los corrige el administrador."
   ],
   "preguntas": [
@@ -770,7 +770,7 @@
  },
  {
   "id": "asignacion-docente",
-  "titulo": "Asignación docente",
+  "titulo": "Docentes y sus aulas",
   "roles": [
    "ADMIN"
   ],
@@ -806,11 +806,11 @@
   "quien": "Administrador y auxiliar. Institución y Años y aulas: solo el administrador. El cuadro Quién modifica qué lo recuerda en pantalla.",
   "pasos": [
    "Institución: nombre, código modular, DRE, UGEL, gestión, nivel, turno y ubicación.",
-   "Personal (en Comunidad educativa): invitar a auxiliares, docentes y otros administradores.",
+   "Personal (en Estudiantes y personal): invitar a auxiliares, docentes y otros administradores.",
    "Años y aulas: crear el año escolar, sus aulas por grado y sección, y activarlo.",
    "Calendario escolar: feriados, vacaciones y días sin clases.",
    "Horarios: apertura, entrada, tolerancia, límite del QR y salida.",
-   "Asignación docente (en Comunidad educativa).",
+   "Docentes y sus aulas (en Estudiantes y personal).",
    "Estudiantes → Importar nómina de cada aula y revisar los lotes.",
    "Carnets QR: generar, imprimir y entregar.",
    "Tareas automáticas: activarlas cuando el personal ya registre con normalidad.",

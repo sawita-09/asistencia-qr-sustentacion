@@ -293,7 +293,7 @@ CAPITULOS: dict[TemaAyuda, tuple[str, str]] = {
     TemaAyuda.CODIGOS: ("reporte-mensual", "Reporte mensual (qué significa cada letra)"),
     TemaAyuda.CARNETS: ("carnets", "Carnets"),
     TemaAyuda.APODERADOS: ("solicitudes-apoderados", "Solicitudes de apoderados"),
-    TemaAyuda.CIERRE: ("cierre-dia", "Cierre del día"),
+    TemaAyuda.CIERRE: ("cierre-dia", "Cerrar el día"),
     TemaAyuda.IMPORTAR: ("importar-nominas", "Importar nóminas"),
     TemaAyuda.ALERTAS: ("alertas", "Alertas de asistencia"),
     TemaAyuda.INCIDENCIAS: ("incidencias", "Incidencias"),
@@ -322,9 +322,9 @@ PANTALLAS_DE_AYUDA: dict[TemaAyuda, tuple[str, str, frozenset[str]]] = {
 # Intenciones que, por ahora, se responden llevando a su pantalla (los datos llegan en F17-B2).
 PANTALLAS: dict[Intencion, tuple[str, str]] = {
     Intencion.ALERTAS: ("Alertas de asistencia", "/asistencia/alertas"),
-    Intencion.SALIDAS_FUERA: ("Movimientos", "/asistencia/movimientos"),
-    Intencion.CIERRES_PENDIENTES: ("Cierre del día", "/asistencia/cierre"),
-    Intencion.CASOS_REVISION: ("Casos en revisión", "/asistencia/casos"),
+    Intencion.SALIDAS_FUERA: ("Salidas y regresos", "/asistencia/movimientos"),
+    Intencion.CIERRES_PENDIENTES: ("Cerrar el día", "/asistencia/cierre"),
+    Intencion.CASOS_REVISION: ("Registros por revisar", "/asistencia/casos"),
     Intencion.SOLICITUDES_FAMILIA: ("Solicitudes de apoderados", "/apoderados/solicitudes"),
     Intencion.INCIDENCIAS: ("Incidencias", "/incidencias"),
     Intencion.SIN_AULA: ("Estudiantes sin aula", "/estudiantes/sin-aula"),
@@ -2423,7 +2423,7 @@ def _cierres_del_dia(
     dia = "hoy, " + fecha_larga(fecha) if fecha == hoy else fecha_larga(fecha)
     lectivas = [a for a in relacion.aulas if a.lectivo and (aula is None or a.aula_id == aula.id)]
     abiertas = [a for a in lectivas if not a.cerrada]
-    atajos = [Atajo(texto="Abrir «Cierre del día»", ruta="/asistencia/cierre")] if corrige else []
+    atajos = [Atajo(texto="Abrir «Cerrar el día»", ruta="/asistencia/cierre")] if corrige else []
     if not lectivas:
         texto = f"{dia.capitalize()} no hubo clases: no hay nada que cerrar."
     elif aula is not None:
@@ -2530,8 +2530,8 @@ def _salidas(
         texto=texto,
         lineas=_recortar(lineas, len(fuera.filas) + len(sin_salida)),
         atajos=[
-            Atajo(texto="Abrir «Movimientos»", ruta="/asistencia/movimientos"),
-            Atajo(texto="Abrir «Pendientes de salida»", ruta="/asistencia/pendientes-salida"),
+            Atajo(texto="Abrir «Salidas y regresos»", ruta="/asistencia/movimientos"),
+            Atajo(texto="Abrir «Sin salida registrada»", ruta="/asistencia/pendientes-salida"),
         ],
     )
 
@@ -2570,7 +2570,7 @@ def _casos(bandeja: BandejaCasos, para_corregir: bool = False) -> Respuesta:
         intencion=Intencion.CASOS_REVISION,
         texto=texto,
         lineas=lineas,
-        atajos=[Atajo(texto="Abrir «Casos en revisión»", ruta="/asistencia/casos")]
+        atajos=[Atajo(texto="Abrir «Registros por revisar»", ruta="/asistencia/casos")]
         + (
             [Atajo(texto="Abrir «Corregir asistencia»", ruta="/asistencia/correccion")]
             if para_corregir
@@ -2588,7 +2588,7 @@ _DEL_PERSONAL = frozenset(
         Intencion.ACTIVIDAD_PERSONAL,
     }
 )
-_SOLO_ADMIN = "Eso lo ve el administrador, en «Personal» y «Asignación docente»."
+_SOLO_ADMIN = "Eso lo ve el administrador, en «Personal» y «Docentes y sus aulas»."
 _ROL_ES = {"ADMIN": "administrador", "AUXILIAR": "auxiliar", "DOCENTE": "docente"}
 _PIDE_ROL = (
     (re.compile(r"\bauxiliar"), "AUXILIAR"),
@@ -2649,7 +2649,7 @@ async def _del_personal(
             return Respuesta(
                 tipo="respuesta",
                 intencion=intencion,
-                texto="Eso lo ven el administrador y el auxiliar, en «Actividad».",
+                texto="Eso lo ven el administrador y el auxiliar, en «Actividad del personal».",
             )
         return _actividad(actividad, periodo, original)
     if intencion is Intencion.PERSONAL and re.search(
@@ -2707,7 +2707,7 @@ def _docentes_de_aula(
         intencion=Intencion.DOCENTES_AULA,
         texto=texto,
         lineas=lineas,
-        atajos=[Atajo(texto="Abrir «Asignación docente»", ruta="/organizacion/docentes")],
+        atajos=[Atajo(texto="Abrir «Docentes y sus aulas»", ruta="/organizacion/docentes")],
     )
 
 
@@ -2722,7 +2722,7 @@ def _aulas_de_docente(asignaciones: list[AsignacionDocente], original: str) -> R
             tipo="respuesta",
             intencion=Intencion.AULAS_DOCENTE,
             texto="¿De qué docente? Escribe su apellido (por ejemplo, «aulas del profe Ramírez»).",
-            atajos=[Atajo(texto="Abrir «Asignación docente»", ruta="/organizacion/docentes")],
+            atajos=[Atajo(texto="Abrir «Docentes y sus aulas»", ruta="/organizacion/docentes")],
         )
     lineas = []
     for cuenta_id in nombradas:
@@ -2740,7 +2740,7 @@ def _aulas_de_docente(asignaciones: list[AsignacionDocente], original: str) -> R
         intencion=Intencion.AULAS_DOCENTE,
         texto="Aulas asignadas este año:" if len(lineas) > 1 else lineas[0] + ".",
         lineas=lineas if len(lineas) > 1 else [],
-        atajos=[Atajo(texto="Abrir «Asignación docente»", ruta="/organizacion/docentes")],
+        atajos=[Atajo(texto="Abrir «Docentes y sus aulas»", ruta="/organizacion/docentes")],
     )
 
 
@@ -2838,7 +2838,7 @@ def _actividad(actividad: "Actividad", periodo: Periodo, original: str) -> Respu
         intencion=Intencion.ACTIVIDAD_PERSONAL,
         texto=texto,
         lineas=lineas,
-        atajos=[Atajo(texto="Abrir «Actividad»", ruta="/reportes/actividad")],
+        atajos=[Atajo(texto="Abrir «Actividad del personal»", ruta="/reportes/actividad")],
     )
 
 
@@ -3294,7 +3294,9 @@ def _permanencias(
         return Respuesta(
             tipo="respuesta",
             intencion=Intencion.PERMANENCIAS,
-            texto="Las permanencias las ven el administrador y el auxiliar, en «Movimientos».",
+            texto=(
+                "Las permanencias las ven el administrador y el auxiliar, en «Salidas y regresos»."
+            ),
         )
     dia = "hoy" if fecha == contexto.hoy else f"el {fecha_larga(fecha)}"
     lineas = []
@@ -3321,7 +3323,7 @@ def _permanencias(
         intencion=Intencion.PERMANENCIAS,
         texto=texto,
         lineas=_recortar(lineas),
-        atajos=[Atajo(texto="Abrir «Movimientos»", ruta="/asistencia/movimientos")],
+        atajos=[Atajo(texto="Abrir «Salidas y regresos»", ruta="/asistencia/movimientos")],
     )
 
 
@@ -3329,7 +3331,7 @@ def _meses_abiertos(
     meses: "list[dict[str, Any]] | None", interpretacion: Interpretacion, aula: AulaVisible | None
 ) -> Respuesta:
     """«¿Qué meses faltan cerrar?», «¿está cerrado octubre en 3A?»."""
-    atajos = [Atajo(texto="Abrir «Cierre mensual»", ruta="/asistencia/cierre-mensual")]
+    atajos = [Atajo(texto="Abrir «Cerrar el mes»", ruta="/asistencia/cierre-mensual")]
     if meses is None:
         return Respuesta(
             tipo="respuesta",

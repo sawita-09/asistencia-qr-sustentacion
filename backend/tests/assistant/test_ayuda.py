@@ -88,8 +88,10 @@ async def test_si_no_entiende_pero_nombra_una_pantalla_la_explica() -> None:
     r, _ = await _responder(
         "cual es la relacion diaria de presenciales", {"intencion": "no_entendida"}
     )
-    assert r.texto.startswith("«Relación diaria»: ")
-    assert [a.texto for a in r.atajos] == ["Abrir «Relación diaria»", "Leer en la ayuda"]
+    # Con el nombre viejo («relación diaria») encuentra la pantalla y la nombra como hoy
+    # (nombres más simples, 05-12-2026).
+    assert r.texto.startswith("«Asistencia del día»: ")
+    assert [a.texto for a in r.atajos] == ["Abrir «Asistencia del día»", "Leer en la ayuda"]
 
 
 async def test_lo_ajeno_sigue_sin_entenderse() -> None:
