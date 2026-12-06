@@ -75,7 +75,10 @@ test.describe('Escáner sin conexión (F12b-1)', () => {
 
     // La relación diaria de 2.º A marca el ingreso como leído sin conexión.
     await page.goto('/asistencia/relacion')
-    await page.getByLabel('Aula o grado').selectOption({ label: 'Aula 2.º A' })
+    await page
+      .getByRole('group', { name: 'Aula', exact: true })
+      .getByRole('button', { name: '2.º A', exact: true })
+      .click()
     await expect(page.getByRole('row', { name: /Sinred Prueba, Sofía/ })).toContainText(
       'QR, sin conexión',
     )

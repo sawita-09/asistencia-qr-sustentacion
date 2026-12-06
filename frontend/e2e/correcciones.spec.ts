@@ -23,7 +23,10 @@ test.describe('Justificaciones (RF-JUS-01, RF-JUS-02)', () => {
     await expect(page.getByRole('row', { name: /Cruz Prueba, Mía/ })).toBeVisible()
 
     await page.goto('/asistencia/relacion')
-    await page.getByLabel('Aula o grado').selectOption({ label: 'Aula 1.º A' })
+    await page
+      .getByRole('group', { name: 'Aula', exact: true })
+      .getByRole('button', { name: '1.º A', exact: true })
+      .click()
     await expect(page.getByRole('row', { name: /Cruz Prueba/ })).toContainText('Falta justificada')
 
     // Anular, en la ficha: desde la fila de la lista.
@@ -40,7 +43,10 @@ test.describe('Justificaciones (RF-JUS-01, RF-JUS-02)', () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Anular justificación' }).click()
     await expect(page.getByText('Justificación anulada.')).toBeVisible()
     await page.goto('/asistencia/relacion')
-    await page.getByLabel('Aula o grado').selectOption({ label: 'Aula 1.º A' })
+    await page
+      .getByRole('group', { name: 'Aula', exact: true })
+      .getByRole('button', { name: '1.º A', exact: true })
+      .click()
     const fila = page.getByRole('row', { name: /Cruz Prueba/ })
     await expect(fila).toContainText('Falta')
     await expect(fila).not.toContainText('justificada')

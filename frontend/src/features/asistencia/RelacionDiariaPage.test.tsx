@@ -80,14 +80,25 @@ describe('RelacionDiariaPage: corregir desde la fila (N-178)', () => {
       },
     ])
     renderizarAutenticado(<RelacionDiariaPage />, { ...ADMIN, roles: ['DOCENTE'] })
-    expect(
-      await screen.findByRole('option', { name: 'Aula 1.º A · tu tutoría' }),
-    ).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: 'Aula 2.º B · solo hoy' })).toBeInTheDocument()
-    // Solo sus aulas: ni las de otros ni grados enteros (05-12-2026).
-    expect(screen.queryByRole('option', { name: /3\.º A/ })).toBeNull()
-    expect(screen.queryByRole('option', { name: /grado/ })).toBeNull()
-    expect(screen.getByRole('option', { name: 'Todas mis aulas' })).toBeInTheDocument()
+    // Botones en vez de una lista (05-12-2026): solo sus aulas, sin grados enteros.
+    const aula = screen.getByRole('group', { name: 'Aula' })
+    expect(await within(aula).findByRole('button', { name: '1.º A · tu tutoría' })).toBeVisible()
+    expect(within(aula).getByRole('button', { name: '2.º B · solo hoy' })).toBeVisible()
+    expect(within(aula).getByRole('button', { name: 'Todas mis aulas' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(within(aula).queryByRole('button', { name: /3\.º A/ })).toBeNull()
+    expect(within(aula).queryByRole('button', { name: /^Todo / })).toBeNull()
+    // Tocar un aula la elige y pide la relación de esa aula.
+    await userEvent.click(within(aula).getByRole('button', { name: '2.º B · solo hoy' }))
+    expect(within(aula).getByRole('button', { name: '2.º B · solo hoy' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(vi.mocked(servicioAsistencia.relacion).mock.lastCall![0]).toEqual(
+      expect.objectContaining({ aula_id: 'aula-2b' }),
+    )
   })
 })
 

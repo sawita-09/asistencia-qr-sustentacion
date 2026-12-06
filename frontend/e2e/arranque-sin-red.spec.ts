@@ -93,7 +93,10 @@ test.describe('Arranque sin red (F12b-2)', () => {
     await expect(page.getByText(AVISO_SIN_CONEXION)).toHaveCount(0)
     await expect(cola).toHaveCount(0)
     await page.goto('/asistencia/relacion')
-    await page.getByLabel('Aula o grado').selectOption({ label: 'Aula 2.º A' })
+    await page
+      .getByRole('group', { name: 'Aula', exact: true })
+      .getByRole('button', { name: '2.º A', exact: true })
+      .click()
     await expect(page.getByRole('row', { name: /Sinred Prueba, Lucía/ })).toContainText(
       'QR, sin conexión',
     )

@@ -105,7 +105,10 @@ test.describe('Asistencia del día (RF-ASI-01 a RF-ASI-12)', () => {
     await expect(vista.getByRole('checkbox', { name: /^1\.º A:/ })).toBeDisabled()
 
     await page.goto('/asistencia/relacion')
-    await page.getByLabel('Aula o grado').selectOption({ label: 'Aula 1.º A' })
+    await page
+      .getByRole('group', { name: 'Aula', exact: true })
+      .getByRole('button', { name: '1.º A', exact: true })
+      .click()
     const tabla = page.getByRole('table')
     await expect(tabla.getByRole('row', { name: /Cruz Prueba/ })).toContainText('Falta')
     await expect(tabla.getByRole('row', { name: /Benites Prueba/ })).toContainText('Puntual')

@@ -6,13 +6,13 @@ import { Link } from 'react-router'
 import { tieneAlgunRol, useCuenta } from '../../auth/contexto'
 import { Aviso } from '../../components/Aviso'
 import { Boton } from '../../components/Boton'
+import { BotonesAula } from '../../components/BotonesAula'
 import { Campo } from '../../components/Campo'
 import { Cargando } from '../../components/Cargando'
 import { EncabezadoPagina } from '../../components/EncabezadoPagina'
 import { FiltroPorEstado } from '../../components/FiltroPorEstado'
 import { Insignia } from '../../components/Insignia'
-import { Selector } from '../../components/Selector'
-import { marcaAula, useMisAulas } from '../../hooks/useMisAulas'
+import { useMisAulas } from '../../hooks/useMisAulas'
 import { useConsulta } from '../../hooks/useConsulta'
 import { guardarArchivo } from '../../lib/archivos'
 import { plural } from '../../lib/plural'
@@ -115,7 +115,7 @@ export function RelacionDiariaPage() {
         }
       />
 
-      <div className="grid gap-3 rounded-xl border border-borde bg-superficie p-4 sm:grid-cols-2">
+      <div className="flex flex-col gap-4 rounded-xl border border-borde bg-superficie p-4">
         <Campo
           etiqueta="Fecha"
           type="date"
@@ -125,28 +125,10 @@ export function RelacionDiariaPage() {
           value={fecha}
           onChange={(e) => setFecha(e.target.value)}
           ayuda={gestiona ? undefined : 'Como docente solo puedes ver hoy.'}
+          className="sm:max-w-sm"
         />
-        <Selector
-          etiqueta="Aula o grado"
-          value={filtro}
-          onChange={(e) => setFiltro(e.target.value)}
-        >
-          {/* La docente solo tiene sus aulas: sin grados enteros (05-12-2026). */}
-          <option value="">{misAulas ? 'Todas mis aulas' : 'Toda la secundaria'}</option>
-          {misAulas
-            ? null
-            : [1, 2, 3, 4, 5].map((g) => (
-                <option key={g} value={`g:${g}`}>
-                  {g}.º grado
-                </option>
-              ))}
-          {aulas.map((a) => (
-            <option key={a.id} value={`a:${a.id}`}>
-              Aula {a.nombre}
-              {marcaAula(a.id, misAulas)}
-            </option>
-          ))}
-        </Selector>
+        {/* Botones en vez de una lista desplegable (05-12-2026). */}
+        <BotonesAula aulas={aulas} valor={filtro} alCambiar={setFiltro} misAulas={misAulas} />
       </div>
 
       {errorDescarga ? <Aviso tipo="error">{errorDescarga}</Aviso> : null}

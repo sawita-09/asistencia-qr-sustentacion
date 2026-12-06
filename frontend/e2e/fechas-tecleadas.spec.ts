@@ -11,7 +11,10 @@ test.describe('Fechas tecleadas (W20)', () => {
   }) => {
     await ingresar(page, 'auxiliar')
     await page.goto('/asistencia/relacion')
-    await page.getByLabel('Aula o grado').selectOption({ label: 'Aula 1.º A' })
+    await page
+      .getByRole('group', { name: 'Aula', exact: true })
+      .getByRole('button', { name: '1.º A', exact: true })
+      .click()
     await expect(page.getByRole('row', { name: /Aguilar Prueba/ })).toBeVisible()
 
     const consultadas: string[] = []

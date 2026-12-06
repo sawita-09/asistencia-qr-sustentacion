@@ -11,7 +11,10 @@ test.describe('Operación diaria: Excel y escáner (F13e-1)', () => {
   }) => {
     await ingresar(page, 'auxiliar')
     await page.goto('/asistencia/relacion')
-    await page.getByLabel('Aula o grado').selectOption({ label: 'Aula 1.º A' })
+    await page
+      .getByRole('group', { name: 'Aula', exact: true })
+      .getByRole('button', { name: '1.º A', exact: true })
+      .click()
     await expect(page.getByRole('row', { name: /Aguilar Prueba/ })).toBeVisible()
     await expect(page.getByRole('button', { name: /CSV/ })).toHaveCount(0)
     const descarga = page.waitForEvent('download')

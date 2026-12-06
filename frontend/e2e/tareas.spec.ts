@@ -162,7 +162,10 @@ test.describe('Tareas automáticas (F10d)', () => {
 
       // Relación diaria: F del cierre automático y la salida automática distinguida.
       await page.goto('/asistencia/relacion')
-      await page.getByLabel('Aula o grado').selectOption({ label: `Aula ${AULA}` })
+      await page
+        .getByRole('group', { name: 'Aula', exact: true })
+        .getByRole('button', { name: AULA, exact: true })
+        .click()
       const tabla = page.getByRole('table')
       await expect(
         tabla.getByRole('row', { name: new RegExp(completo(alumnos.ausente)) }),

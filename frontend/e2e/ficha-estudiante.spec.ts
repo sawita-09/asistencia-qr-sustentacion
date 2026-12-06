@@ -85,7 +85,10 @@ test.describe.serial('Ficha del estudiante (F13c)', () => {
   test('desde la relación diaria, «Corregir» abre ese día de ese estudiante', async ({ page }) => {
     await ingresar(page, 'auxiliar')
     await page.goto('/asistencia/relacion')
-    await page.getByLabel('Aula o grado').selectOption({ label: 'Aula 2.º A' })
+    await page
+      .getByRole('group', { name: 'Aula', exact: true })
+      .getByRole('button', { name: '2.º A', exact: true })
+      .click()
     await page.getByRole('link', { name: `Corregir: ${APELLIDOS}, Sara` }).click()
     await expect(page).toHaveURL(
       new RegExp(`/asistencia/correccion\\?estudiante=${estudianteId}&fecha=${hoyLima()}`),
