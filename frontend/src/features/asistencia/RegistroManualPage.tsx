@@ -144,8 +144,9 @@ export function RegistroManualPage() {
         className="flex flex-col gap-4 rounded-lg border border-borde bg-superficie p-4"
         data-ayuda="pantalla:registro-manual:filtros"
       >
-        {/* Tres filas (06-12-2026): qué y cuándo · aula · buscar y mostrar. */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:gap-8">
+        {/* Qué, cuándo y qué mostrar en tres columnas que llenan el recuadro; abajo el aula y
+            el buscador a todo el ancho (pedido de la responsable, 06-12-2026: quedaba blanco). */}
+        <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:gap-6">
           <div className="flex flex-col gap-1.5">
             <p aria-hidden="true" className="text-sm font-medium text-texto">
               Qué registras
@@ -154,7 +155,7 @@ export function RegistroManualPage() {
               role="radiogroup"
               aria-label="Qué registras"
               data-ayuda="pantalla:registro-manual:que"
-              className="inline-flex self-start rounded-lg border border-borde p-1"
+              className="flex rounded-lg border border-borde p-1"
             >
               {(['INGRESO', 'SALIDA'] as const).map((m) => (
                 <button
@@ -163,7 +164,7 @@ export function RegistroManualPage() {
                   role="radio"
                   aria-checked={modo === m}
                   onClick={() => setModo(m)}
-                  className={`min-h-11 rounded-md px-4 text-sm font-medium ${
+                  className={`min-h-11 flex-1 rounded-md px-4 text-sm font-medium ${
                     modo === m ? 'bg-primario text-sobre-primario' : 'text-texto hover:bg-fondo'
                   }`}
                 >
@@ -179,27 +180,6 @@ export function RegistroManualPage() {
             max={hoyIso()}
             value={fecha}
             onChange={(e) => setFecha(e.target.value)}
-            className="sm:w-64"
-          />
-        </div>
-        <BotonesAula
-          aulas={aulas}
-          valor={valorAula(grado, aulaId)}
-          alCambiar={(valor) => {
-            const elegido = leerValorAula(valor)
-            setGrado(elegido.grado)
-            setAulaId(elegido.aulaId)
-          }}
-        />
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:gap-8">
-          <Campo
-            etiqueta="Buscar"
-            type="search"
-            icono={Search}
-            placeholder="Nombre, N.º de carnet o documento"
-            value={texto}
-            onChange={(e) => setTexto(e.target.value)}
-            className="lg:w-96"
           />
           <div className="flex flex-col gap-1.5">
             <p aria-hidden="true" className="text-sm font-medium text-texto">
@@ -209,7 +189,7 @@ export function RegistroManualPage() {
               role="radiogroup"
               aria-label="Mostrar"
               data-ayuda="pantalla:registro-manual:mostrar"
-              className="flex flex-wrap gap-2"
+              className="flex gap-2"
             >
               {(['PENDIENTES', 'REGISTRADOS', 'TODOS'] as const).map((m) => (
                 <button
@@ -218,7 +198,7 @@ export function RegistroManualPage() {
                   role="radio"
                   aria-checked={mostrar === m}
                   onClick={() => setMostrar(m)}
-                  className={`min-h-11 rounded-full border px-4 text-sm ${
+                  className={`min-h-11 flex-1 rounded-full border px-4 text-sm whitespace-nowrap ${
                     mostrar === m
                       ? 'border-primario bg-primario-suave font-medium text-primario'
                       : 'border-borde text-texto hover:bg-fondo'
@@ -230,6 +210,23 @@ export function RegistroManualPage() {
             </div>
           </div>
         </div>
+        <BotonesAula
+          aulas={aulas}
+          valor={valorAula(grado, aulaId)}
+          alCambiar={(valor) => {
+            const elegido = leerValorAula(valor)
+            setGrado(elegido.grado)
+            setAulaId(elegido.aulaId)
+          }}
+        />
+        <Campo
+          etiqueta="Buscar"
+          type="search"
+          icono={Search}
+          placeholder="Nombre, N.º de carnet o documento"
+          value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+        />
       </section>
 
       {justificada ? <Aviso tipo="exito">{justificada}</Aviso> : null}
