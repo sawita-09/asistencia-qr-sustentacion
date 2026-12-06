@@ -88,7 +88,7 @@ test.describe('Ingreso manual dentro del horario (F16a)', () => {
       'El ingreso manual de hoy se registra de 00:00 a 23:59',
     )
 
-    await page.getByLabel('Aula').selectOption({ label: AULA })
+    await page.getByLabel('Aula', { exact: true }).selectOption({ label: AULA })
     const lista = page.getByRole('region', { name: AULA })
     await lista.getByRole('button', { name: `Puntual: ${ESTUDIANTE}` }).click()
     await expect(lista.getByRole('alert')).toContainText(

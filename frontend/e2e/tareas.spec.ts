@@ -177,7 +177,7 @@ test.describe('Tareas automáticas (F10d)', () => {
       // Pendientes de salida: se confirma con la hora real (N-78).
       await page.goto('/asistencia/pendientes-salida')
       await page.getByLabel('Grado').selectOption({ label: '4.º' })
-      await page.getByLabel('Aula').selectOption({ label: AULA })
+      await page.getByLabel('Aula', { exact: true }).selectOption({ label: AULA })
       const fila = page
         .getByRole('region', { name: /^Salida automática sin confirmar/ })
         .getByRole('listitem')

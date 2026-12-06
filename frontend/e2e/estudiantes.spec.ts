@@ -12,7 +12,7 @@ test.describe('Estudiantes (RF-EST-02, RF-EST-06, RF-IMP-01 a 11)', () => {
     await dialogo.getByLabel('Nombres').fill('Nuevo')
     await dialogo.getByLabel('Número de documento').fill('01234560')
     await dialogo.getByLabel('Fecha de nacimiento').fill('2012-06-01')
-    await dialogo.getByLabel('Aula').selectOption({ label: '1.º A' })
+    await dialogo.getByLabel('Aula', { exact: true }).selectOption({ label: '1.º A' })
     await dialogo.getByRole('button', { name: 'Registrar' }).click()
     await expect(
       page.getByText(/Se registró a Nuevo Zapata Prueba con el ID EST-\d{6}\./),
@@ -28,7 +28,7 @@ test.describe('Estudiantes (RF-EST-02, RF-EST-06, RF-IMP-01 a 11)', () => {
     await dialogo.getByLabel('Nombres').fill('Homónimo')
     await dialogo.getByLabel('Número de documento').fill('01234560')
     await dialogo.getByLabel('Fecha de nacimiento').fill('2012-06-02')
-    await dialogo.getByLabel('Aula').selectOption({ label: '1.º B' })
+    await dialogo.getByLabel('Aula', { exact: true }).selectOption({ label: '1.º B' })
     await dialogo.getByRole('button', { name: 'Registrar' }).click()
     await expect(dialogo.getByText(/Ese documento ya pertenece al estudiante EST-/)).toBeVisible()
   })
@@ -40,7 +40,7 @@ test.describe('Estudiantes (RF-EST-02, RF-EST-06, RF-IMP-01 a 11)', () => {
     test.skip(!pdf, 'la pila de punta a punta no generó la nómina sintética')
     await ingresar(page, 'admin')
     await page.goto('/estudiantes/importar')
-    await page.getByLabel('Aula').selectOption({ label: '1.º B' })
+    await page.getByLabel('Aula', { exact: true }).selectOption({ label: '1.º B' })
     await page.getByLabel('Archivo PDF').setInputFiles(pdf!)
     await page.getByRole('button', { name: 'Leer nómina' }).click()
     const vista = page.getByRole('region', { name: 'Vista previa de la nómina' })
@@ -60,7 +60,7 @@ test.describe('Estudiantes (RF-EST-02, RF-EST-06, RF-IMP-01 a 11)', () => {
 
     // Repetir la misma nómina ya no tiene filas válidas.
     await page.getByRole('button', { name: 'Importar otra nómina' }).click()
-    await page.getByLabel('Aula').selectOption({ label: '1.º B' })
+    await page.getByLabel('Aula', { exact: true }).selectOption({ label: '1.º B' })
     await page.getByLabel('Archivo PDF').setInputFiles(pdf!)
     await page.getByRole('button', { name: 'Leer nómina' }).click()
     await expect(vista.getByText('Duplicada: 3')).toBeVisible()

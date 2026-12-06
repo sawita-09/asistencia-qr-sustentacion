@@ -50,9 +50,9 @@ test('una solicitud nueva avisa en la campana, abre desde ahí y la bandeja filt
   const cajas = page.getByRole('group', { name: 'Solicitudes por estado' })
   await expect(cajas.getByRole('button', { name: /Pendientes/ })).toContainText(/[1-9]/)
   const lista = page.getByRole('list', { name: 'Solicitudes' })
-  await page.getByLabel('Aula').selectOption({ label: '1.º A' })
+  await page.getByLabel('Aula', { exact: true }).selectOption({ label: '1.º A' })
   await expect(lista.getByRole('listitem').filter({ hasText: apellidos })).toHaveCount(0)
-  await page.getByLabel('Aula').selectOption({ label: '1.º B' })
+  await page.getByLabel('Aula', { exact: true }).selectOption({ label: '1.º B' })
   await expect(lista.getByRole('listitem').filter({ hasText: apellidos })).toHaveCount(1)
 
   // N-218: en Estudiantes, el aula dice cuántos tienen una solicitud pendiente y los filtra.

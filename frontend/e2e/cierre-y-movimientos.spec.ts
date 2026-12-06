@@ -37,7 +37,7 @@ test.describe('Cierre con casillas y Movimientos reorganizado (F13e-2)', () => {
   }) => {
     await ingresar(page, 'auxiliar')
     await page.goto('/asistencia/movimientos')
-    await expect(page.getByLabel('Estudiante')).toBeFocused()
+    await expect(page.getByLabel('Estudiante', { exact: true })).toBeFocused()
     await expect(page.getByRole('tab', { name: /^Fuera ahora/ })).toHaveAttribute(
       'aria-selected',
       'true',

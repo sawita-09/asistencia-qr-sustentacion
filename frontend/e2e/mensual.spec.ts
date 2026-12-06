@@ -35,7 +35,7 @@ test.describe('Cierre mensual y reporte (RF-MES-01 a 05, RF-REP-01 a 03)', () =>
 
     await page.goto('/reportes/mensual')
     await page.getByLabel('Mes').selectOption({ label: nombreMes(mes!) })
-    await page.getByLabel('Aula').selectOption({ label: '1.º A' })
+    await page.getByLabel('Aula', { exact: true }).selectOption({ label: '1.º A' })
     await expect(page.getByText('Definitivo · versión 1')).toBeVisible()
     const tabla = page.getByRole('table', { name: 'Asistencia de 1.º A' })
     await expect(tabla.getByRole('row', { name: /AGUILAR PRUEBA/ })).toContainText('T')
@@ -48,7 +48,7 @@ test.describe('Cierre mensual y reporte (RF-MES-01 a 05, RF-REP-01 a 03)', () =>
     // la fila conserva su falta.
     await page.goto('/asistencia/manual')
     await page.getByLabel('Fecha').fill(primerDiaLectivo(mes!))
-    await page.getByLabel('Aula').selectOption({ label: '1.º A' })
+    await page.getByLabel('Aula', { exact: true }).selectOption({ label: '1.º A' })
     await page.getByRole('button', { name: 'Puntual: Cruz Prueba, Mía' }).click()
     await expect(page.getByRole('alert').filter({ hasText: 'ya está cerrado' })).toBeVisible()
     await expect(page.getByText(/Cruz Prueba, Mía.*Falta/)).toBeVisible()
@@ -62,7 +62,7 @@ test.describe('Cierre mensual y reporte (RF-MES-01 a 05, RF-REP-01 a 03)', () =>
     await page.goto('/asistencia/cierre-mensual')
     await page.getByLabel('Mes').selectOption({ label: nombreMes(mes!) })
     await page.getByLabel('Alcance').selectOption({ label: 'Un aula' })
-    await page.getByLabel('Aula').selectOption({ label: '1.º A' })
+    await page.getByLabel('Aula', { exact: true }).selectOption({ label: '1.º A' })
     // Espera a que la vista previa muestre solo el aula elegida (antes, el alcance anterior).
     const vista = page.getByRole('region', { name: 'Vista previa del cierre mensual' })
     await expect(vista.getByRole('listitem')).toHaveCount(1)
@@ -81,7 +81,7 @@ test.describe('Cierre mensual y reporte (RF-MES-01 a 05, RF-REP-01 a 03)', () =>
 
     await page.goto('/reportes/mensual')
     await page.getByLabel('Mes').selectOption({ label: nombreMes(mes!) })
-    await page.getByLabel('Aula').selectOption({ label: '1.º A' })
+    await page.getByLabel('Aula', { exact: true }).selectOption({ label: '1.º A' })
     await expect(page.getByText('PRELIMINAR', { exact: true })).toBeVisible()
     const descarga = page.waitForEvent('download')
     await page.getByRole('button', { name: 'Descargar Excel (preliminar)' }).click()

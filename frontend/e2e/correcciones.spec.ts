@@ -9,7 +9,7 @@ test.describe('Justificaciones (RF-JUS-01, RF-JUS-02)', () => {
     await page.goto('/asistencia/justificaciones')
     await page.getByRole('button', { name: 'Registrar justificación' }).click()
     const eleccion = page.getByRole('dialog', { name: '¿A quién justificas?' })
-    await eleccion.getByLabel('Aula').selectOption({ label: '1.º A' })
+    await eleccion.getByLabel('Aula', { exact: true }).selectOption({ label: '1.º A' })
     await eleccion.getByRole('button', { name: /Cruz Prueba, Mía/ }).click()
     const dialogo = page.getByRole('dialog', { name: 'Registrar justificación' })
     await dialogo.getByLabel('Falta', { exact: true }).check()

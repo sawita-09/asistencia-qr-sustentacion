@@ -62,7 +62,7 @@ test('personal: Inicio, Escáner, Registro manual, Movimientos, Cierre, Estudian
   await capturar(page, 'registro-manual')
 
   await page.goto('/asistencia/movimientos')
-  await page.getByLabel('Estudiante').fill('Aguilar')
+  await page.getByLabel('Estudiante', { exact: true }).fill('Aguilar')
   await page.getByRole('button', { name: /Aguilar Prueba/ }).click()
   await expect(page.getByRole('region', { name: 'Estado de hoy' })).toBeVisible()
   await capturar(page, 'movimientos')
@@ -95,7 +95,7 @@ test('administrador: vista previa de una nómina importada', async ({ page }) =>
   test.skip(!pdf, 'la pila no generó la nómina sintética')
   await ingresar(page, 'admin')
   await page.goto('/estudiantes/importar')
-  await page.getByLabel('Aula').selectOption({ label: '1.º B' })
+  await page.getByLabel('Aula', { exact: true }).selectOption({ label: '1.º B' })
   await page.getByLabel('Archivo PDF').setInputFiles(pdf!)
   await page.getByRole('button', { name: 'Leer nómina' }).click()
   await expect(

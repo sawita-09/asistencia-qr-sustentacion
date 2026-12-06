@@ -17,7 +17,7 @@ test.describe('Estudiantes sin aula (RF-EST-10) y preparación del año (RF-EST-
 
     await fila.getByRole('button', { name: 'Incorporar a Huamán Prueba, Teo' }).click()
     const dialogo = page.getByRole('dialog')
-    await dialogo.getByLabel('Aula').selectOption({ label: '2.º A' })
+    await dialogo.getByLabel('Aula', { exact: true }).selectOption({ label: '2.º A' })
     await dialogo.getByLabel('Fecha efectiva').fill(hoyLima())
     await dialogo.getByRole('button', { name: 'Incorporar' }).click()
 

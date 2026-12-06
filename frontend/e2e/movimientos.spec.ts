@@ -59,7 +59,7 @@ async function registrarConIngreso(alumno: Alumno) {
 
 /** Elige al estudiante por su DNI en «Registrar un movimiento». */
 async function elegir(page: Page, alumno: Alumno) {
-  await page.getByLabel('Estudiante').fill(alumno.dni)
+  await page.getByLabel('Estudiante', { exact: true }).fill(alumno.dni)
   await page.getByRole('button', { name: new RegExp(`${APELLIDO}, ${alumno.nombre}`) }).click()
   await expect(
     page.getByText(`${APELLIDO}, ${alumno.nombre}`, { exact: false }).first(),

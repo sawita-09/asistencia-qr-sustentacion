@@ -22,7 +22,7 @@ test.describe('Auditoría legible (F13b)', () => {
 
     await page.goto('/reportes/auditoria')
     await page.getByLabel('Tema').selectOption({ label: 'Personal y sesiones' })
-    const persona = page.getByLabel('Persona')
+    const persona = page.getByLabel('Persona', { exact: true })
     const opcionAdmin = persona.getByRole('option', { name: /Directora/ })
     await persona.selectOption({ label: (await opcionAdmin.textContent()) ?? '' })
 
@@ -46,7 +46,7 @@ test.describe('Auditoría legible (F13b)', () => {
     await ingresar(page, 'auxiliar')
     await page.goto('/reportes/auditoria')
     await expect(page.getByText(/Ves solo lo que tú registraste/)).toBeVisible()
-    await expect(page.getByLabel('Persona')).toHaveCount(0)
+    await expect(page.getByLabel('Persona', { exact: true })).toHaveCount(0)
     await expect(
       page.getByRole('listitem', { name: /^Auxiliar .* inició sesión/ }).first(),
     ).toBeVisible()

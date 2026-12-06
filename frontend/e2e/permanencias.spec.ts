@@ -150,7 +150,7 @@ test.describe('Permanencias y pendientes de salida (F10c)', () => {
     await page.getByRole('tab', { name: 'Permanencias' }).click()
     await page.getByRole('button', { name: 'Nueva permanencia' }).click()
     const dialogo = page.getByRole('dialog', { name: 'Nueva permanencia autorizada' })
-    await dialogo.getByLabel('Aula').selectOption({ label: AULA })
+    await dialogo.getByLabel('Aula', { exact: true }).selectOption({ label: AULA })
     await dialogo.getByLabel(completo(alumnos.uno)).check()
     await dialogo.getByLabel(completo(alumnos.dos)).check()
     await dialogo.getByLabel('Hora límite').fill('23:59')
@@ -173,7 +173,7 @@ test.describe('Permanencias y pendientes de salida (F10c)', () => {
     // Registro manual, modo Salida: con permanencia no pide motivo (N-65)…
     await page.goto('/asistencia/manual')
     await page.getByRole('radio', { name: 'Salida' }).click()
-    await page.getByLabel('Aula').selectOption({ label: AULA })
+    await page.getByLabel('Aula', { exact: true }).selectOption({ label: AULA })
     await page.getByRole('button', { name: `Salida: ${completo(alumnos.uno)}` }).click()
     await expect(
       page.getByRole('button', { name: `Salida: ${completo(alumnos.uno)}` }),
@@ -220,7 +220,7 @@ test.describe('Permanencias y pendientes de salida (F10c)', () => {
     await ingresar(page, 'auxiliar')
     await page.goto('/asistencia/pendientes-salida')
     await page.getByLabel('Grado').selectOption({ label: '5.º' })
-    await page.getByLabel('Aula').selectOption({ label: AULA })
+    await page.getByLabel('Aula', { exact: true }).selectOption({ label: AULA })
     const vencidas = page.getByRole('region', { name: /^Permanencia vencida/ })
     const fila = vencidas.getByRole('listitem').filter({ hasText: completo(alumnos.vence) })
     await expect(fila).toContainText('Taller de robótica (Prof. Vega)')
@@ -251,7 +251,7 @@ test.describe('Permanencias y pendientes de salida (F10c)', () => {
     await page.goto('/asistencia/pendientes-salida')
     await page.getByLabel('Fecha').fill(ayer)
     await page.getByLabel('Grado').selectOption({ label: '5.º' })
-    await page.getByLabel('Aula').selectOption({ label: AULA })
+    await page.getByLabel('Aula', { exact: true }).selectOption({ label: AULA })
     const fila = page
       .getByRole('region', { name: /^Sin salida/ })
       .getByRole('listitem')
