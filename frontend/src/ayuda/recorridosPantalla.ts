@@ -21,7 +21,7 @@ export const RECORRIDOS_PANTALLA: Record<string, readonly PasoRecorrido[]> = {
     paso(
       'pantalla:inicio:resumen',
       'Resumen',
-      'Estudiantes matriculados, personal registrado y la asistencia de hoy: cuántos ingresaron frente a cuántos faltan por registrar.',
+      'Las cifras más importantes de hoy, según tu cargo. Toca una tarjeta para abrir su lista.',
     ),
     {
       ...paso(

@@ -171,7 +171,7 @@ export function RecorridoGuiado({ pasos, alTerminar, alCerrar, alNecesitarMenu }
       {/* Capa oscura con un «agujero» sobre el elemento (sombra enorme alrededor del marco). */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed rounded-lg ring-2 ring-acento-amarillo transition-all duration-200 motion-reduce:transition-none"
+        className="pointer-events-none fixed rounded-lg ring-4 ring-acento-amarillo transition-all duration-200 motion-reduce:transition-none"
         style={
           marco
             ? { ...marco, boxShadow: '0 0 0 100vmax rgba(26, 31, 60, 0.6)' }
@@ -185,12 +185,14 @@ export function RecorridoGuiado({ pasos, alTerminar, alCerrar, alNecesitarMenu }
         aria-label="Recorrido guiado"
         aria-describedby={idTitulo}
         tabIndex={-1}
-        className="fixed flex max-h-[calc(100dvh-1.5rem)] w-[min(22.5rem,calc(100vw-1.5rem))] flex-col gap-3 overflow-y-auto rounded-xl bg-superficie p-4 text-texto shadow-2xl outline-none"
+        className="fixed flex max-h-[calc(100dvh-1.5rem)] w-[min(22.5rem,calc(100vw-1.5rem))] flex-col gap-3 overflow-y-auto rounded-xl border-2 border-primario bg-superficie p-4 text-texto shadow-2xl outline-none"
         style={posicion}
       >
         <div className="flex items-start justify-between gap-3">
-          <p className="text-xs font-semibold tracking-wide text-texto-suave uppercase">
-            {indice + 1} de {pasos.length}
+          {/* Borde y contador en azul: la cajita no se confunde con la tarjeta blanca que señala
+              (prueba de la responsable, 05-12-2026). */}
+          <p className="rounded bg-primario px-2 py-0.5 text-xs font-semibold text-sobre-primario">
+            Paso {indice + 1} de {pasos.length}
           </p>
           <button
             type="button"
