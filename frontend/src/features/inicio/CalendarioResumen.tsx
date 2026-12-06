@@ -77,7 +77,7 @@ export function CalendarioResumen({ anio, excepciones, ruta }: Props) {
 
       <div className="grid grid-cols-7 gap-1 text-center" aria-hidden="true">
         {DIAS.map((d, i) => (
-          <span key={`${d}${i}`} className="py-0.5 text-[11px] font-medium text-texto-suave">
+          <span key={`${d}${i}`} className="py-0.5 text-xs font-semibold text-texto-suave">
             {d}
           </span>
         ))}
@@ -86,7 +86,7 @@ export function CalendarioResumen({ anio, excepciones, ruta }: Props) {
             <span
               key={d.fecha}
               title={ETIQUETA_ESTADO_DIA[d.estado]}
-              className={`flex aspect-square max-h-12 items-center sm:aspect-auto sm:h-10 justify-center rounded text-xs font-medium ${
+              className={`flex aspect-square max-h-12 items-center sm:aspect-auto sm:h-12 justify-center rounded text-sm font-medium ${
                 CLASE_ESTADO_DIA[d.estado]
               } ${d.fecha === hoy ? 'ring-2 ring-primario ring-offset-1' : ''}`}
             >
@@ -98,13 +98,13 @@ export function CalendarioResumen({ anio, excepciones, ruta }: Props) {
         )}
       </div>
 
-      <p className="text-xs text-texto-suave">
+      <p className="text-sm text-texto-suave">
         {plural(lectivos, 'día lectivo', 'días lectivos')} este mes para toda la institución.
       </p>
-      <ul className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-texto-suave">
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-texto-suave">
         {presentes.map((e) => (
           <li key={e} className="flex items-center gap-1">
-            <span className={`inline-block size-2.5 rounded-sm ${CLASE_ESTADO_DIA[e]}`} />
+            <span className={`inline-block size-3 rounded-sm ${CLASE_ESTADO_DIA[e]}`} />
             {ETIQUETA_ESTADO_DIA[e]}
           </li>
         ))}
