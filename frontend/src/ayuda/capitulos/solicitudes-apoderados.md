@@ -7,7 +7,7 @@ Pantalla de ejemplo con datos ficticios.
 ## Para qué sirve
 
 Las madres, padres y apoderados piden desde su cuenta **ver la asistencia** de un estudiante.
-Saber el ID no da acceso: alguien del colegio debe comprobar que es el apoderado real y
+Saber el N.º de carnet no da acceso: alguien del colegio debe comprobar que es el apoderado real y
 **aprobar** o **rechazar** cada solicitud. Orientación: responder en cinco días hábiles.
 
 ## Quién puede usarla

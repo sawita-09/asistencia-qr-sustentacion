@@ -16,7 +16,7 @@ Administrador y auxiliar.
 
 ## Paso a paso
 
-1. Arriba, **busca al estudiante** (nombre, ID o documento). Con **Fecha** puedes cargar lo
+1. Arriba, **busca al estudiante** (nombre, N.º de carnet o documento). Con **Fecha** puedes cargar lo
    anotado en papel de un día pasado; entonces la hora real es obligatoria.
 2. La tarjeta **Estado de hoy** muestra si está dentro, fuera o sin ingreso, desde qué hora, la
    **línea de tiempo** del día y **solo los botones que aplican**:

@@ -20,12 +20,12 @@ export function CamposEstudiante({
   return (
     <div className="flex flex-col gap-4">
       <Campo
-        etiqueta="DNI, carné de extranjería, código o ID del carnet"
+        etiqueta="DNI, carné de extranjería, código o N.º de carnet"
         value={datos.estudiante}
         onChange={(e) => poner({ estudiante: e.target.value })}
         maxLength={40}
         autoComplete="off"
-        ayuda="El ID está impreso en el carnet del estudiante, por ejemplo EST-000123."
+        ayuda="El N.º de carnet está impreso en el carnet del estudiante, por ejemplo EST-000123."
       />
       <div className="grid gap-4 sm:grid-cols-3">
         <Campo

@@ -190,7 +190,7 @@ export function RegistroManualPage() {
             etiqueta="Buscar"
             type="search"
             icono={Search}
-            placeholder="Nombre, ID o documento"
+            placeholder="Nombre, N.º de carnet o documento"
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
           />

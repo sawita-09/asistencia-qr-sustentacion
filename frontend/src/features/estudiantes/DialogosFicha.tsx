@@ -74,7 +74,7 @@ function FormularioDatos({
     <DialogoMotivo
       abierto
       titulo="Corregir datos"
-      descripcion={`${estudiante.codigo}: el ID no cambia. Se guardan los valores anterior y nuevo.`}
+      descripcion={`${estudiante.codigo}: el N.º de carnet no cambia. Se guardan los valores anterior y nuevo.`}
       textoBoton="Guardar corrección"
       validar={() =>
         !apellidos.trim() || !nombres.trim() || !nacimiento
@@ -405,7 +405,7 @@ function FormularioIncorporar({
       abierto
       requiereMotivo={false}
       titulo="Incorporar a un aula"
-      descripcion={`${nombre(estudiante)} conserva su ID ${estudiante.codigo}. No puede superponerse con otra aula asignada.`}
+      descripcion={`${nombre(estudiante)} conserva su N.º de carnet ${estudiante.codigo}. No puede superponerse con otra aula asignada.`}
       textoBoton="Incorporar"
       validar={() =>
         !aulaId ? 'Elige el aula.' : !fechaElegida ? 'Indica la fecha efectiva.' : null

@@ -88,7 +88,7 @@
    "Paso 1, elige el modo: Ingreso o Salida. Hasta que no eliges, no se registra nada. Un escaneo repetido nunca cambia el modo.",
    "Paso 2, con cámara: toca Encender cámara y acerca el carnet. Si el equipo tiene más de una, Cambiar cámara alterna entre trasera y frontal (se recuerda en ese equipo).",
    "Con lector USB: solo apunta al carnet; el código entra como si se escribiera y termina con Enter. No hace falta encender la cámara.",
-   "Cada lectura muestra unos segundos el resultado (nombre, ID, aula y clasificación) y pasa a Últimas lecturas, en el recuadro Lecturas (arriba dice cuántas van; Limpiar las quita de la pantalla, no del registro). No pide confirmar, para no frenar la fila.",
+   "Cada lectura muestra unos segundos el resultado (nombre, N.º de carnet, aula y clasificación) y pasa a Últimas lecturas, en el recuadro Lecturas (arriba dice cuántas van; Limpiar las quita de la pantalla, no del registro). No pide confirmar, para no frenar la fila.",
    "Arriba, el Horario general de hoy: apertura, entrada, puntual hasta (entrada más tolerancia), límite del QR y salida. Es el horario general; un aula con horario especial puede diferir."
   ],
   "preguntas": [
@@ -115,7 +115,7 @@
   "quien": "Administrador y auxiliar.",
   "pasos": [
    "Elige Qué registras: Ingreso o Salida. Con Fecha puedes cargar un día pasado del mes abierto (solo para lo anotado en papel). En el ingreso de hoy, arriba se ve la franja del día (de la apertura al fin de la salida).",
-   "Toca el botón del Aula (o Todo 1.º) o usa Buscar (nombre, ID o documento). Mostrar cambia entre quienes están sin ingreso (o sin salida) y todos.",
+   "Toca el botón del Aula (o Todo 1.º) o usa Buscar (nombre, N.º de carnet o documento). Mostrar cambia entre quienes están sin ingreso (o sin salida) y todos.",
    "Toca el botón de la fila del estudiante. En el ingreso eliges tú la clasificación: Puntual o Tardanza (no viene marcada). Indica la hora anotada si la conoces (solo para registros en papel) y, si quieres, un motivo (opcional).",
    "Si la ausencia tiene un documento que la justifica, usa Registrar una justificación… desde el mismo diálogo: te lleva a Justificaciones con el estudiante ya elegido."
   ],
@@ -141,7 +141,7 @@
   "para_que": "Todo lo que pasa entre el ingreso y la salida regular: salidas antes de hora (definitivas o temporales), retornos, reingresos excepcionales y permanencias después del horario. Ningún movimiento cambia la clasificación del ingreso: una tardanza sigue siendo tardanza.",
   "quien": "Administrador y auxiliar.",
   "pasos": [
-   "Arriba, busca al estudiante (nombre, ID o documento). Con Fecha puedes cargar lo anotado en papel de un día pasado; entonces la hora real es obligatoria.",
+   "Arriba, busca al estudiante (nombre, N.º de carnet o documento). Con Fecha puedes cargar lo anotado en papel de un día pasado; entonces la hora real es obligatoria.",
    "La tarjeta Estado de hoy muestra si está dentro, fuera o sin ingreso, desde qué hora, la línea de tiempo del día y solo los botones que aplican: - Salida anticipada: definitiva, con motivo y quién autoriza. - Salida temporal: con hora prevista de retorno; mientras está fuera no se permite otra salida. - Registrar retorno: cierra la salida temporal (si vuelve tarde, se avisa). - Convertir en definitiva: una salida temporal que ya no vuelve, con motivo. - Reingreso: excepcional, después de una salida definitiva; no crea un segundo ingreso. - Anular el último movimiento: si se registró por error, con motivo.",
    "Pestaña Fuera ahora (N): quiénes están fuera en este momento, con Registrar retorno o No volverá.",
    "Pestaña Permanencias: Nueva permanencia (individual o todo el aula) con el responsable de la actividad, quién autoriza y la hora límite. Quien está en una permanencia queda excluido de la salida automática; después se confirma su salida."
@@ -239,7 +239,7 @@
   "quien": "Administrador y auxiliar.",
   "pasos": [
    "Al entrar ves la lista del día: elige la Fecha y toca el botón del Aula (o Todo 1.º, Toda la secundaria). Arriba, los botones de Estado filtran la lista; empieza en Por revisar (falta, tardanza, sin ingreso o pendiente), con cuántos hay de cada uno.",
-   "En la fila del estudiante toca Corregir para ver y corregir su día, o Justificar si tiene falta o tardanza (abre el registro de la justificación con esa fecha). Si ya sabes su nombre o ID, escríbelo en Estudiante. También llegas desde la ficha del estudiante y desde Corregir en la relación diaria. Volver a la lista regresa a la lista del día.",
+   "En la fila del estudiante toca Corregir para ver y corregir su día, o Justificar si tiene falta o tardanza (abre el registro de la justificación con esa fecha). Si ya sabes su nombre o N.º de carnet, escríbelo en Estudiante. También llegas desde la ficha del estudiante y desde Corregir en la relación diaria. Volver a la lista regresa a la lista del día.",
    "Revisa Registros del día (ingresos, salidas y movimientos), la clasificación vigente y las Justificaciones que cubren la fecha.",
    "Elige la acción: - Corregir el día: fija la clasificación (Puntual, Tardanza, Falta, Justificada o Tardanza justificada) con fundamento. J y U exigen una justificación ya registrada para esa fecha. - Confirmar presencia sin hora: el estudiante estuvo, pero no se sabe a qué hora llegó; queda pendiente de decidir puntual o tardanza (hay que corregirlo antes del cierre mensual). - Anular el ingreso: si se registró por error, con motivo.",
    "En Correcciones de este día queda el historial de correcciones del día."
@@ -266,7 +266,7 @@
   "quien": "Administrador y auxiliar.",
   "pasos": [
    "Al entrar ves la lista de justificaciones (vigentes primero), con filtros por estado, fechas y Aula. La registrada más recientemente va primero.",
-   "Toca Registrar justificación, elige el Aula y toca al estudiante (o escribe su nombre o ID). También se justifica desde Corregir asistencia (botón Justificar en quien tiene falta o tardanza), desde su ficha y desde el registro manual.",
+   "Toca Registrar justificación, elige el Aula y toca al estudiante (o escribe su nombre o N.º de carnet). También se justifica desde Corregir asistencia (botón Justificar en quien tiene falta o tardanza), desde su ficha y desde el registro manual.",
    "Indica Desde y Hasta (una o varias fechas), el alcance (falta, tardanza o ambas) y la Referencia (n.º de oficio, constancia o certificado).",
    "Guarda: las F y T de esas fechas cambian al instante, sea cual sea su origen (cierre diario, manual o corrección).",
    "Para deshacerla, abre la ficha del estudiante (su nombre en la lista) y toca Anular con motivo: revierte el efecto."
@@ -293,7 +293,7 @@
   "quien": "Administrador y auxiliar. Levantar una suspensión o autorizar una excepción: solo el administrador.",
   "pasos": [
    "Al entrar ves a quiénes rige una suspensión en la fecha elegida (hoy, de inicio), con filtro por Aula. Es la misma lista de la caja Suspendidos hoy de Inicio.",
-   "Toca Registrar suspensión, elige el Aula y toca al estudiante (o escribe su nombre o ID); también se registra desde su ficha. Indica Desde, Hasta, el Motivo y la Referencia (n.º de resolución o acta).",
+   "Toca Registrar suspensión, elige el Aula y toca al estudiante (o escribe su nombre o N.º de carnet); también se registra desde su ficha. Indica Desde, Hasta, el Motivo y la Referencia (n.º de resolución o acta).",
    "Durante la suspensión, en los días exigibles sin ingreso: J si hay justificación válida; si no, F al cierre. La justificación no levanta la suspensión.",
    "Si termina antes, el administrador la levanta; si un día concreto debe asistir, autoriza una excepción. Las dos cosas se hacen en la ficha (su nombre en la lista)."
   ],
@@ -547,7 +547,7 @@
   "quien": "Administrador, auxiliar y docente (el docente ve solo sus aulas; la búsqueda por documento es solo para administrador y auxiliar).",
   "pasos": [
    "Elige el Año escolar y, si quieres, toca el botón del Aula (o Todo 1.º para el grado entero). Aula a la fecha muestra la asignación vigente en ese día.",
-   "Buscar por apellidos, nombres, ID de estudiante o documento. Los homónimos aparecen como personas distintas: fíjate en el ID.",
+   "Buscar por apellidos, nombres, N.º de carnet o documento. Los homónimos aparecen como personas distintas: fíjate en el N.º de carnet.",
    "Toca Ver ficha (o la fila) para abrir al estudiante.",
    "Registrar estudiante: alta individual (apellidos, nombres, documento, fecha de nacimiento, aula y fecha efectiva de incorporación), con los mismos controles que la importación.",
    "Importar nómina: carga toda un aula desde el PDF de SIAGIE. Sin aula asignada avisa cuántos están sin aula.",
@@ -574,7 +574,7 @@
   "para_que": "Reúne todo lo de un estudiante en un solo lugar: datos y documentos, aula vigente e historial de aulas, carnet, apoderados vinculados, asistencia del periodo con su calendario día por día, suspensiones, justificaciones y casos en revisión. Las acciones nacen aquí.",
   "quien": "Administrador, auxiliar y docente (el docente, solo sus aulas y sin acciones). El calendario de asistencia lo ven el administrador, el auxiliar y el tutor del aula; el docente de curso no.",
   "pasos": [
-   "Arriba, el nombre, el ID y el estado de suspensión si tiene una vigente.",
+   "Arriba, el nombre, el N.º de carnet y el estado de suspensión si tiene una vigente.",
    "Datos personales y Documentos: Corregir datos (nombres, fecha de nacimiento, con motivo) y Agregar documento (por ejemplo, el DNI cuando llega; el código anterior queda en el historial).",
    "Aulas asignadas: Cambiar de aula (desde una fecha; la anterior termina el día antes), Traslado o retiro (con fecha efectiva y causa) o Incorporar si no tiene aula. Durante el año solo se cambia de sección dentro del mismo grado (de 5.º A a 5.º B). Si el grado se registró por error, el administrador marca «Corregir un grado registrado por error» y explica el error en el motivo.",
    "Asistencia del periodo, con Corregir asistencia para un día concreto.",
@@ -651,7 +651,7 @@
    "/carnets"
   ],
   "familia": false,
-  "para_que": "Genera los carnets con QR para marcar el ingreso y la salida, y produce el PDF para imprimir (tarjetas horizontales de 86 × 54 mm, diez por hoja A4). Cada carnet lleva nombre, ID de estudiante, QR, logo y fecha de emisión; no lleva grado, DNI ni foto, y sirve de un año a otro.",
+  "para_que": "Genera los carnets con QR para marcar el ingreso y la salida, y produce el PDF para imprimir (tarjetas horizontales de 86 × 54 mm, diez por hoja A4). Cada carnet lleva nombre, N.º de carnet, QR, logo y fecha de emisión; no lleva grado, DNI ni foto, y sirve de un año a otro.",
   "quien": "Administrador, auxiliar y docente (el docente solo consulta).",
   "pasos": [
    "Elige el Aula. La lista muestra cada estudiante y si tiene carnet vigente.",
@@ -679,7 +679,7 @@
    "/apoderados/solicitudes/:id"
   ],
   "familia": false,
-  "para_que": "Las madres, padres y apoderados piden desde su cuenta ver la asistencia de un estudiante. Saber el ID no da acceso: alguien del colegio debe comprobar que es el apoderado real y aprobar o rechazar cada solicitud. Orientación: responder en cinco días hábiles.",
+  "para_que": "Las madres, padres y apoderados piden desde su cuenta ver la asistencia de un estudiante. Saber el N.º de carnet no da acceso: alguien del colegio debe comprobar que es el apoderado real y aprobar o rechazar cada solicitud. Orientación: responder en cinco días hábiles.",
   "quien": "Administrador y auxiliar, de todas las aulas. La tutora o el tutor, solo las de los estudiantes de su aula de tutoría: ella conoce a las familias y puede confirmar mejor quién es quién. Cada solicitud nueva avisa en la campana (a la tutora, solo las de su aula). Nadie aprueba su propia solicitud.",
   "pasos": [
    "Las cajas de arriba cuentan las solicitudes por estado; filtra por Estado, Aula o Buscar (apoderado, estudiante o ID).",
@@ -978,7 +978,7 @@
   "pasos": [
    "En Ingresar, toca Crear cuenta nueva.",
    "Completa tus datos: Nombres, Apellidos, Correo electrónico, Tu documento (tipo y Número) y Celular.",
-   "Completa los datos del estudiante: DNI, carné de extranjería, código o ID del carnet, Fecha de nacimiento, Grado, Sección y tu Parentesco (si es «otro», ¿Cuál?). Si no eres la madre, el padre ni el tutor legal, el colegio te pedirá la autorización escrita de uno de ellos antes de aprobar tu solicitud: entrégala en el colegio.",
+   "Completa los datos del estudiante: DNI, carné de extranjería, código o N.º de carnet, Fecha de nacimiento, Grado, Sección y tu Parentesco (si es «otro», ¿Cuál?). Si no eres la madre, el padre ni el tutor legal, el colegio te pedirá la autorización escrita de uno de ellos antes de aprobar tu solicitud: entrégala en el colegio.",
    "Acepta el aviso de privacidad, pasa la verificación «No soy un robot» y toca Crear cuenta.",
    "Revisa tu correo: ábrelo y crea tu contraseña (el enlace vence en un día). Entras a Mi familia con tu hijo o hija como solicitud pendiente. Si el correo no aparece, revisa «Spam» o «Correo no deseado» y que tu correo tenga espacio libre; si vuelves a registrarte, usa el mismo correo (con otro correo se crea una segunda solicitud).",
    "El colegio revisa la solicitud; puede tardar hasta cinco días hábiles. Mientras tanto no verás su asistencia. Si tienes más hijos, los agregas después desde Mi familia."

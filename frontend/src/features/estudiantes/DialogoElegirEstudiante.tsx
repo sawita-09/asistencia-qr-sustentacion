@@ -67,7 +67,7 @@ export function DialogoElegirEstudiante({
             ))}
           </Selector>
           <Campo
-            etiqueta="O busca por nombre o ID"
+            etiqueta="O busca por nombre o N.º de carnet"
             icono={Search}
             value={texto}
             onChange={(e) => setTexto(e.target.value)}

@@ -150,7 +150,7 @@ export function RelacionDiariaPage() {
               <Campo
                 etiqueta="Buscar"
                 icono={Search}
-                placeholder="Buscar por nombre, ID o documento"
+                placeholder="Buscar por nombre, N.º de carnet o documento"
                 value={buscar}
                 onChange={(e) => setBuscar(e.target.value)}
                 className="sm:max-w-sm"
@@ -202,7 +202,7 @@ export function RelacionDiariaPage() {
                   <thead className="bg-fondo text-left text-xs text-texto-suave uppercase">
                     <tr>
                       <th scope="col" className="px-3 py-3 font-medium">
-                        ID
+                        N.º de carnet
                       </th>
                       {gestiona ? (
                         <th scope="col" className="px-3 py-3 font-medium">

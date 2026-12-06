@@ -128,7 +128,7 @@ export function EstudiantesPage() {
           <h1 className="text-2xl font-semibold text-texto">Estudiantes</h1>
           <p className="mt-1 text-sm text-texto-suave">
             {gestiona
-              ? 'Cada estudiante tiene un ID propio que no cambia con el aula, el año ni el documento.'
+              ? 'Cada estudiante tiene un N.º de carnet propio que no cambia con el aula, el año ni el documento.'
               : 'Estudiantes de tus aulas asignadas.'}
           </p>
         </div>
@@ -191,7 +191,7 @@ export function EstudiantesPage() {
         <div className="flex flex-col gap-2">
           <Aviso tipo="exito">
             Se registró a {registrado.estudiante.nombres} {registrado.estudiante.apellidos} con el
-            ID {registrado.estudiante.codigo}.{' '}
+            N.º de carnet {registrado.estudiante.codigo}.{' '}
             <Link className="font-medium underline" to={`/estudiantes/${registrado.estudiante.id}`}>
               Ver ficha
             </Link>
@@ -227,7 +227,11 @@ export function EstudiantesPage() {
             etiqueta="Buscar"
             type="search"
             icono={Search}
-            placeholder={gestiona ? 'Nombre, apellido, ID o documento' : 'Nombre, apellido o ID'}
+            placeholder={
+              gestiona
+                ? 'Nombre, apellido, N.º de carnet o documento'
+                : 'Nombre, apellido o N.º de carnet'
+            }
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
             className="sm:col-span-2 lg:col-span-1"

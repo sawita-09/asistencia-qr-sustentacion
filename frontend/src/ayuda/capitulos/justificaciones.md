@@ -16,7 +16,7 @@ Administrador y auxiliar.
 1. Al entrar ves la **lista de justificaciones** (vigentes primero), con filtros por estado,
    fechas y **Aula**. La registrada más recientemente va primero.
 2. Toca **Registrar justificación**, elige el **Aula** y toca al estudiante (o escribe su nombre
-   o ID). También se justifica desde **Corregir asistencia** (botón **Justificar** en quien tiene
+   o N.º de carnet). También se justifica desde **Corregir asistencia** (botón **Justificar** en quien tiene
    falta o tardanza), desde su **ficha** y desde el **registro manual**.
 3. Indica **Desde** y **Hasta** (una o varias fechas), el
    **alcance** (**falta**, **tardanza** o **ambas**) y la **Referencia** (n.º de oficio,

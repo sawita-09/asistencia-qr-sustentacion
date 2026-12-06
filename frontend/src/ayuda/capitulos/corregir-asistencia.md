@@ -18,7 +18,7 @@ Administrador y auxiliar.
    ingreso o pendiente), con cuántos hay de cada uno.
 2. En la fila del estudiante toca **Corregir** para ver y corregir su día, o **Justificar** si
    tiene falta o tardanza (abre el registro de la justificación con esa fecha). Si ya sabes su
-   nombre o ID, escríbelo en **Estudiante**. También llegas desde la **ficha del estudiante** y
+   nombre o N.º de carnet, escríbelo en **Estudiante**. También llegas desde la **ficha del estudiante** y
    desde **Corregir** en la relación diaria. **Volver a la lista** regresa a la lista del día.
 3. Revisa **Registros del día** (ingresos, salidas y movimientos), la **clasificación vigente**
    y las **Justificaciones que cubren la fecha**.

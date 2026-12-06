@@ -138,7 +138,7 @@ export const RECORRIDOS: Record<RecorridoId, readonly PasoRecorrido[]> = {
       ancla: 'pantalla:mi-familia:agregar',
       titulo: 'Agregar estudiante',
       texto:
-        'Indica los datos de tu hijo o hija (documento o ID del carnet, fecha de nacimiento, grado y sección) y envía la solicitud. Puedes agregar a más de uno.',
+        'Indica los datos de tu hijo o hija (documento o N.º de carnet, fecha de nacimiento, grado y sección) y envía la solicitud. Puedes agregar a más de uno.',
     },
     {
       ancla: 'pantalla:mi-familia:titulo',

@@ -40,7 +40,7 @@ export function BarraFiltros({ buscar, children, hayFiltros, alQuitar, resumen }
             etiqueta={buscar.etiqueta ?? 'Buscar estudiante'}
             icono={Search}
             type="search"
-            placeholder={buscar.placeholder ?? 'Apellido, nombre o ID'}
+            placeholder={buscar.placeholder ?? 'Apellido, nombre o N.º de carnet'}
             value={buscar.valor}
             onChange={(e) => buscar.alCambiar(e.target.value)}
             ayuda={buscar.ayuda}

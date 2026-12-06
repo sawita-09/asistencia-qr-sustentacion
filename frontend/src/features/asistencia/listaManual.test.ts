@@ -60,7 +60,7 @@ describe('lista del registro manual', () => {
     expect(admiteRegistro({ ...conIngreso, permanencia: 'FUERA_TEMPORAL' }, 'SALIDA')).toBe(false)
   })
 
-  test('la búsqueda ignora tildes y mayúsculas y encuentra por ID o documento', () => {
+  test('la búsqueda ignora tildes y mayúsculas y encuentra por N.º de carnet o documento', () => {
     const filas = [
       fila({ apellidos: 'Gómez Díaz' }),
       fila({ estudiante_id: 'otro', codigo: 'EST-000099' }),

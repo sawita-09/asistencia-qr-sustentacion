@@ -138,7 +138,7 @@ export function SolicitudesApoderadosPage() {
             setBuscar(e.target.value)
             setPagina(0)
           }}
-          placeholder="Apoderado, estudiante o ID"
+          placeholder="Apoderado, estudiante o N.º de carnet"
           maxLength={100}
         />
         <div className="col-span-full">

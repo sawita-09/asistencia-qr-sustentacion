@@ -18,7 +18,7 @@ docente de curso no.
 
 ## Paso a paso
 
-1. Arriba, el nombre, el ID y el estado de **suspensión** si tiene una vigente.
+1. Arriba, el nombre, el N.º de carnet y el estado de **suspensión** si tiene una vigente.
 2. **Datos personales** y **Documentos**: **Corregir datos** (nombres, fecha de nacimiento, con
    motivo) y **Agregar documento** (por ejemplo, el DNI cuando llega; el código anterior queda
    en el historial).

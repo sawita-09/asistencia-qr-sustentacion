@@ -19,8 +19,8 @@ solo para administrador y auxiliar).
 
 1. Elige el **Año escolar** y, si quieres, toca el botón del **Aula** (o **Todo 1.º** para el
    grado entero). **Aula a la fecha** muestra la asignación vigente en ese día.
-2. **Buscar** por apellidos, nombres, ID de estudiante o documento. Los homónimos aparecen como
-   personas distintas: fíjate en el ID.
+2. **Buscar** por apellidos, nombres, N.º de carnet o documento. Los homónimos aparecen como
+   personas distintas: fíjate en el N.º de carnet.
 3. Toca **Ver ficha** (o la fila) para abrir al estudiante.
 4. **Registrar estudiante**: alta individual (apellidos, nombres, documento, fecha de
    nacimiento, aula y **fecha efectiva de incorporación**), con los mismos controles que la
@@ -34,7 +34,7 @@ solo para administrador y auxiliar).
 
 ## Qué significa cada dato
 
-- **ID de estudiante**: número del sistema, visible en el carnet; nunca se reutiliza.
+- **N.º de carnet**: número del sistema, visible en el carnet; nunca se reutiliza.
 - **Documento**: DNI, código de estudiante, CE o pasaporte vigente.
 - **Sin aula**: no tiene asignación vigente a la fecha elegida.
 - **Apoderados**: cuántos apoderados **aprobados** tiene hoy el estudiante. **Sin apoderado**

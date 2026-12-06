@@ -15,7 +15,7 @@ test.describe('Estudiantes (RF-EST-02, RF-EST-06, RF-IMP-01 a 11)', () => {
     await dialogo.getByLabel('Aula', { exact: true }).selectOption({ label: '1.º A' })
     await dialogo.getByRole('button', { name: 'Registrar' }).click()
     await expect(
-      page.getByText(/Se registró a Nuevo Zapata Prueba con el ID EST-\d{6}\./),
+      page.getByText(/Se registró a Nuevo Zapata Prueba con el N\.º de carnet EST-\d{6}\./),
     ).toBeVisible()
     await page.getByLabel('Buscar').fill('01234560')
     await expect(

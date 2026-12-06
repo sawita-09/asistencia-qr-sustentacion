@@ -427,7 +427,7 @@ describe('Resumen de Estudiantes', () => {
 })
 
 describe('Registrar estudiante', () => {
-  test('envía el documento como texto y muestra el ID y la advertencia de homónimos', async () => {
+  test('envía el documento como texto y muestra el N.º de carnet y la advertencia de homónimos', async () => {
     organizacion()
     vi.spyOn(servicioEstudiantes, 'buscar').mockResolvedValue({
       total: 0,
@@ -466,7 +466,7 @@ describe('Registrar estudiante', () => {
       aula_id: AULA_1A.id,
       fecha_nacimiento: '2012-05-01',
     })
-    expect(await screen.findByText(/con el ID EST-000001/)).toBeInTheDocument()
+    expect(await screen.findByText(/con el N\.º de carnet EST-000001/)).toBeInTheDocument()
     expect(
       screen.getByText('Ya hay estudiantes con los mismos apellidos y nombres.'),
     ).toBeInTheDocument()
@@ -619,7 +619,7 @@ describe('FichaEstudiantePage', () => {
     })
   })
 
-  test('el docente ve solo nombre, ID y aula', async () => {
+  test('el docente ve solo nombre, N.º de carnet y aula', async () => {
     organizacion()
     vi.spyOn(servicioEstudiantes, 'obtener').mockResolvedValue({
       ...FICHA,

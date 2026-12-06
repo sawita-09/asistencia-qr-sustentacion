@@ -115,8 +115,8 @@ export function CarnetsPage() {
             Carnets QR
           </h1>
           <p className="mt-1 text-sm text-texto-suave">
-            Tarjetas horizontales de 86 × 54 mm, diez por hoja A4. Cada carnet lleva nombre, ID de
-            estudiante y un código QR único; nunca el documento ni el aula.
+            Tarjetas horizontales de 86 × 54 mm, diez por hoja A4. Cada carnet lleva nombre, N.º de
+            carnet y un código QR único; nunca el documento ni el aula.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -285,7 +285,7 @@ function TablaCarnets({
                 Estudiante
               </th>
               <th scope="col" className="px-3 py-3 font-medium">
-                ID
+                N.º de carnet
               </th>
               <th scope="col" className="px-3 py-3 font-medium">
                 Carnet

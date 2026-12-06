@@ -37,7 +37,7 @@ export function BuscadorEstudiante({ elegido, alElegir, focoInicial = false }: P
         etiqueta="Estudiante"
         type="search"
         icono={Search}
-        placeholder="Apellidos, nombres, ID o documento"
+        placeholder="Apellidos, nombres, N.º de carnet o documento"
         autoFocus={focoInicial}
         value={texto}
         onChange={(e) => setTexto(e.target.value)}

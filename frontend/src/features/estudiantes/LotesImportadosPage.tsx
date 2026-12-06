@@ -201,7 +201,7 @@ function RevisionLote({ lote, alCompensar }: { lote: LoteImportacion; alCompensa
                 'día con la F del cierre quitada',
                 'días con la F del cierre quitada',
               )}
-              . Los estudiantes conservan su ID y quedan sin aula.
+              . Los estudiantes conservan su N.º de carnet y quedan sin aula.
             </Aviso>
           ) : null}
           {vista.compensacion ? (
@@ -296,7 +296,7 @@ function RevisionLote({ lote, alCompensar }: { lote: LoteImportacion; alCompensa
           abierto
           peligro
           titulo="Deshacer la importación"
-          descripcion={`Se ${vista.filas.length === 1 ? 'anulará' : 'anularán'} ${plural(vista.filas.length, 'asignación', 'asignaciones')} de ${lote.aula}. Los estudiantes conservan su ID y sus documentos y quedan sin aula: puedes volver a importar la nómina en el aula correcta. No se puede deshacer.`}
+          descripcion={`Se ${vista.filas.length === 1 ? 'anulará' : 'anularán'} ${plural(vista.filas.length, 'asignación', 'asignaciones')} de ${lote.aula}. Los estudiantes conservan su N.º de carnet y sus documentos y quedan sin aula: puedes volver a importar la nómina en el aula correcta. No se puede deshacer.`}
           textoBoton="Deshacer importación"
           ejecutar={(operationId, motivo) =>
             servicioImportaciones.compensar(operationId, lote.id, motivo)

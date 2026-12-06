@@ -116,7 +116,7 @@ def test_excel_por_hojas_en_el_orden_decidido(cliente: TestClient, supabase: Sup
     hoja = libro["Puntual"]
     assert "Relación diaria del 20/10/2026" in str(hoja.cell(1, 1).value)
     cabecera = [c.value for c in hoja[2]]
-    assert cabecera[:4] == ["ID", "Tipo doc.", "N.º documento", "Apellidos"]
+    assert cabecera[:4] == ["N.º de carnet", "Tipo doc.", "N.º documento", "Apellidos"]
     # Sin fórmulas: todo es texto (RNF-17).
     for fila_ in hoja.iter_rows(min_row=3):
         for celda in fila_:
@@ -134,4 +134,4 @@ def test_excel_sin_documento_para_el_docente(cliente: TestClient, supabase: Supa
     hoja = load_workbook(BytesIO(respuesta.content))["Puntual"]
     cabecera = [c.value for c in hoja[2]]
     assert "N.º documento" not in cabecera
-    assert cabecera[:2] == ["ID", "Apellidos"]
+    assert cabecera[:2] == ["N.º de carnet", "Apellidos"]

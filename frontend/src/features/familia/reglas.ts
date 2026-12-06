@@ -27,7 +27,7 @@ export function normalizarTelefono(valor: string): string {
 
 export function validarEstudiante(datos: DatosEstudiante): string | null {
   if (!datos.estudiante.trim())
-    return 'Indica el DNI, carné de extranjería, código o ID del carnet del estudiante.'
+    return 'Indica el DNI, carné de extranjería, código o N.º de carnet del estudiante.'
   if (!datos.fecha_nacimiento) return 'Indica la fecha de nacimiento del estudiante.'
   if (!datos.grado) return 'Elige el grado.'
   if (!/^[A-Za-z0-9]{1,3}$/.test(datos.seccion.trim())) return 'Indica la sección (por ejemplo, A).'

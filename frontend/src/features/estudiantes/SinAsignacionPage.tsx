@@ -101,7 +101,7 @@ export function SinAsignacionPage() {
           etiqueta="Buscar"
           type="search"
           icono={Search}
-          placeholder="Nombre, apellido, ID o documento"
+          placeholder="Nombre, apellido, N.º de carnet o documento"
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
           className="sm:col-span-2 lg:col-span-1"
@@ -217,7 +217,7 @@ export function SinAsignacionPage() {
             <thead className="bg-fondo text-left text-xs text-texto-suave uppercase">
               <tr>
                 <th scope="col" className="px-4 py-3 font-medium">
-                  ID
+                  N.º de carnet
                 </th>
                 <th scope="col" className="px-4 py-3 font-medium">
                   Apellidos y nombres

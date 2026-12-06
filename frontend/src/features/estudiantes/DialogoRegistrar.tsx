@@ -82,7 +82,7 @@ export function DialogoRegistrar({ abierto, anio, aulas, alCerrar, alRegistrar }
     <Dialogo
       abierto={abierto}
       titulo={`Registrar estudiante · ${anio.anio}`}
-      descripcion="El sistema le asigna un ID propio. Un documento ya registrado no se duplica."
+      descripcion="El sistema le asigna un N.º de carnet propio. Un documento ya registrado no se duplica."
       alCerrar={cerrar}
       bloqueado={comando.ocupado}
     >

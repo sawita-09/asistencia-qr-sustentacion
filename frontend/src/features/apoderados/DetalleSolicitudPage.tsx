@@ -27,7 +27,7 @@ const IDENTIFICADO_CON: Record<string, string> = {
   CE: 'carné de extranjería',
   CODIGO_ESTUDIANTE: 'código de estudiante',
   PASAPORTE: 'pasaporte',
-  ID_ESTUDIANTE: 'ID del carnet',
+  ID_ESTUDIANTE: 'N.º de carnet',
 }
 
 /** Datos para decidir una solicitud (N-126, N-127) y sus acciones (N-120, N-121, N-131). */

@@ -62,7 +62,7 @@ export const RECORRIDOS_PANTALLA: Record<string, readonly PasoRecorrido[]> = {
     paso(
       'pantalla:escaner:lecturas',
       'Resultado de cada lectura',
-      'Nombre, ID, aula y clasificación por unos segundos. «Duplicado» no crea otro registro. Sin red, la lectura queda «Pendiente de enviar» y se envía sola al volver.',
+      'Nombre, N.º de carnet, aula y clasificación por unos segundos. «Duplicado» no crea otro registro. Sin red, la lectura queda «Pendiente de enviar» y se envía sola al volver.',
     ),
   ],
   'registro-manual': [
@@ -74,7 +74,7 @@ export const RECORRIDOS_PANTALLA: Record<string, readonly PasoRecorrido[]> = {
     paso(
       'pantalla:registro-manual:filtros',
       'Filtros y búsqueda',
-      'Acota por grado o aula, o busca por nombre, ID o documento para llegar rápido al estudiante.',
+      'Acota por grado o aula, o busca por nombre, N.º de carnet o documento para llegar rápido al estudiante.',
     ),
     paso(
       'pantalla:registro-manual:mostrar',
@@ -91,7 +91,7 @@ export const RECORRIDOS_PANTALLA: Record<string, readonly PasoRecorrido[]> = {
     paso(
       'pantalla:movimientos:buscador',
       'Busca al estudiante',
-      'Por nombre, ID o documento. Con la fecha de al lado cargas lo anotado en papel de un día pasado; entonces la hora real es obligatoria.',
+      'Por nombre, N.º de carnet o documento. Con la fecha de al lado cargas lo anotado en papel de un día pasado; entonces la hora real es obligatoria.',
     ),
     paso(
       'pantalla:movimientos:estado',
@@ -140,12 +140,12 @@ export const RECORRIDOS_PANTALLA: Record<string, readonly PasoRecorrido[]> = {
     paso(
       'pantalla:estudiantes:filtros',
       'Año, aula y búsqueda',
-      'Elige el año y, si quieres, el grado y la sección; «Aula a la fecha» muestra la asignación vigente ese día. Busca por apellidos, nombres, ID o documento.',
+      'Elige el año y, si quieres, el grado y la sección; «Aula a la fecha» muestra la asignación vigente ese día. Busca por apellidos, nombres, N.º de carnet o documento.',
     ),
     paso(
       'pantalla:estudiantes:lista',
       'La lista',
-      'Toca «Ver ficha» o el nombre para abrir al estudiante: ahí están todas sus acciones. Los homónimos son personas distintas; fíjate en el ID.',
+      'Toca «Ver ficha» o el nombre para abrir al estudiante: ahí están todas sus acciones. Los homónimos son personas distintas; fíjate en el N.º de carnet.',
     ),
     paso(
       'pantalla:estudiantes:acciones',
@@ -157,7 +157,7 @@ export const RECORRIDOS_PANTALLA: Record<string, readonly PasoRecorrido[]> = {
     paso(
       'pantalla:ficha-estudiante:cabecera',
       'Cabecera y acciones',
-      'Nombre, ID y aula vigente; arriba a la derecha, «Corregir asistencia» (un día concreto) y «Corregir datos».',
+      'Nombre, N.º de carnet y aula vigente; arriba a la derecha, «Corregir asistencia» (un día concreto) y «Corregir datos».',
     ),
     paso(
       'pantalla:ficha-estudiante:apoderados',
@@ -201,7 +201,7 @@ export const RECORRIDOS_PANTALLA: Record<string, readonly PasoRecorrido[]> = {
     paso(
       'pantalla:solicitudes-apoderados:titulo',
       'Para qué sirve',
-      'Las familias piden ver la asistencia de un estudiante. Saber el ID no da acceso: alguien del colegio comprueba que es el apoderado y aprueba o rechaza.',
+      'Las familias piden ver la asistencia de un estudiante. Saber el N.º de carnet no da acceso: alguien del colegio comprueba que es el apoderado y aprueba o rechaza.',
     ),
     paso(
       'pantalla:solicitudes-apoderados:cajas',
@@ -211,7 +211,7 @@ export const RECORRIDOS_PANTALLA: Record<string, readonly PasoRecorrido[]> = {
     paso(
       'pantalla:solicitudes-apoderados:filtros',
       'Filtros',
-      'Por estado, por aula o buscando al apoderado, al estudiante o su ID.',
+      'Por estado, por aula o buscando al apoderado, al estudiante o su N.º de carnet.',
     ),
     paso(
       'pantalla:solicitudes-apoderados:lista',
@@ -228,7 +228,7 @@ export const RECORRIDOS_PANTALLA: Record<string, readonly PasoRecorrido[]> = {
     paso(
       'pantalla:mi-familia:agregar',
       'Agregar estudiante',
-      'Completa los datos del estudiante (documento o ID del carnet, fecha de nacimiento, grado y sección) y envía la solicitud.',
+      'Completa los datos del estudiante (documento o N.º de carnet, fecha de nacimiento, grado y sección) y envía la solicitud.',
     ),
     paso(
       'pantalla:mi-familia:solicitudes',

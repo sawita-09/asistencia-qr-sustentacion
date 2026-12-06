@@ -21,7 +21,7 @@ Administrador y auxiliar.
    **Cambiar cámara** alterna entre trasera y frontal (se recuerda en ese equipo).
 3. **Con lector USB**: solo apunta al carnet; el código entra como si se escribiera y termina
    con Enter. No hace falta encender la cámara.
-4. Cada lectura muestra unos segundos el **resultado** (nombre, ID, aula y clasificación) y pasa
+4. Cada lectura muestra unos segundos el **resultado** (nombre, N.º de carnet, aula y clasificación) y pasa
    a **Últimas lecturas**, en el recuadro **Lecturas** (arriba dice cuántas van; **Limpiar** las
    quita de la pantalla, no del registro). No pide confirmar, para no frenar la fila.
 5. Arriba, el **Horario general** de hoy: apertura, entrada, **puntual hasta** (entrada más tolerancia),

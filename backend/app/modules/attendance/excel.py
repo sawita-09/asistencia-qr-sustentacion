@@ -81,7 +81,7 @@ def construir_excel_relacion(rel: RelacionDiaria) -> bytes:
     generado = rel.generado_en.astimezone(LIMA).strftime("%d/%m/%Y %H:%M")
     titulo = f"Relación diaria del {rel.fecha:%d/%m/%Y} — generada el {generado}"
     cabecera = [
-        "ID",
+        "N.º de carnet",
         *(["Tipo doc.", "N.º documento"] if con_documento else []),
         "Apellidos",
         "Nombres",
