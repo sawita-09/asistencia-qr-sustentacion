@@ -83,9 +83,8 @@ export function CierrePage() {
           Cerrar el día
         </h1>
         <p className="mt-1 text-sm text-texto-suave">
-          Quien no tiene ingreso queda con falta. No cancela salidas; un ingreso posterior dentro de
-          la ventana reemplaza la falta. Hoy solo se puede cerrar cuando ya pasó la hora de entrada
-          más la tolerancia.
+          Quien no llegó queda con falta. Si llega después, pero dentro del horario, la falta cambia
+          sola. Hoy se puede cerrar cuando ya pasó la hora de entrada y su tolerancia.
         </p>
       </div>
 

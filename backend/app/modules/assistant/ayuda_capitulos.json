@@ -313,7 +313,7 @@
    "/asistencia/casos"
   ],
   "familia": false,
-  "para_que": "Es la bandeja de situaciones que el sistema no corrige solo para no inventar asistencia. Cada caso explica qué pasó; una persona lo revisa, corrige lo que haga falta y lo cierra con una decisión que queda en la auditoría.",
+  "para_que": "Son los casos que una persona debe revisar: el sistema no los cambia solo. Cada caso explica qué pasó; una persona lo revisa, corrige lo que haga falta y lo cierra con una decisión que queda en la auditoría.",
   "quien": "Administrador y auxiliar. El número junto al menú y la caja Casos por revisar de Inicio muestran cuántos hay abiertos.",
   "pasos": [
    "Filtra por Estado (Abiertos, Resueltos, Descartados) y por Tipo.",
@@ -626,12 +626,12 @@
   ],
   "familia": false,
   "para_que": "Carga un aula completa desde la Nómina de Matrícula en PDF descargada de SIAGIE. El sistema lee cada fila, valida la institución, el grado y la sección contra el aula elegida y compara el conteo con el Resumen de la nómina. Nunca quita estudiantes existentes.",
-  "quien": "Administrador y auxiliar. Compensar un lote equivocado: solo el administrador.",
+  "quien": "Administrador y auxiliar. Deshacer una importación equivocada: solo el administrador.",
   "pasos": [
    "Elige el Aula y el Archivo PDF (solo el PDF original de SIAGIE: no escaneado, sin contraseña, máximo 5 MiB y 20 páginas). Toca Leer nómina.",
    "Revisa la Vista previa: cada fila sale como válida, duplicada, en conflicto o rechazada, con su Fecha efectiva (se propone el inicio del periodo; puedes cambiarla por fila o Aplicar a todas las válidas).",
    "Marca «Revisé las filas elegidas y su fecha efectiva» y toca Importar. Se aplican todas las filas válidas o ninguna; el Resultado se muestra por fila.",
-   "Lotes importados guarda cada importación: quién, cuándo, aula y filas. Si una nómina se importó por error (por ejemplo, en otra aula), el administrador abre Revisar y usa Compensar lote con motivo, viendo antes las dependencias."
+   "Lotes importados guarda cada importación: quién, cuándo, aula y filas. Si una nómina se importó por error (por ejemplo, en otra aula), el administrador abre Revisar y usa Deshacer importación con motivo. Los estudiantes salen de esa aula, pero no se borran; si alguno ya tiene asistencia o justificaciones, primero hay que resolver eso."
   ],
   "preguntas": [
    "¿Se guarda el PDF?",
@@ -928,7 +928,7 @@
    "/organizacion/bloqueos"
   ],
   "familia": false,
-  "para_que": "Excepciones del registro. Un bloqueo impide una operación y siempre prevalece; una habilitación solo amplía la ventana horaria de un día lectivo. Ninguna crea un día de clases: para eso está el calendario.",
+  "para_que": "Excepciones del registro. Un bloqueo no deja registrar y siempre manda; una habilitación da más tiempo para registrar en un día de clases. Ninguna crea un día de clases: para eso está el calendario.",
   "quien": "Administrador y auxiliar.",
   "pasos": [
    "Nuevo bloqueo: Operación (ingreso, salida o retorno), Medio (QR, manual o ambos), alcance (institución, grado o aula), Desde (hora de Lima) y, si es programado, hasta cuándo; motivo; Registrar. También frena los procesos automáticos; no bloquea consultas.",

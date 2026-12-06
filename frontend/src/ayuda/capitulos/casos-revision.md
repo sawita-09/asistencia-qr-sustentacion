@@ -2,7 +2,7 @@
 
 ## Para qué sirve
 
-Es la bandeja de situaciones que el sistema **no corrige solo** para no inventar asistencia.
+Son los casos que **una persona debe revisar**: el sistema no los cambia solo.
 Cada caso explica qué pasó; una persona lo revisa, corrige lo que haga falta y lo cierra con
 una decisión que queda en la auditoría.
 

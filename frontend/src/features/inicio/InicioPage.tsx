@@ -369,7 +369,7 @@ export function InicioPage() {
             Icono={Inbox}
             ruta="/asistencia/casos"
             valor={cifra(casos.datos.abiertos)}
-            detalle="Situaciones que el sistema no corrige solo"
+            detalle="Casos que una persona debe revisar"
           />
         ),
       })

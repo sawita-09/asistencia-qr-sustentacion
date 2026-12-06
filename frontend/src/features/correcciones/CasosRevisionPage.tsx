@@ -66,9 +66,9 @@ export function CasosRevisionPage() {
           ) : null}
         </h1>
         <p className="mt-1 text-sm text-texto-suave">
-          Situaciones que el sistema no corrige solo para no inventar asistencia. Revisa cada una,
+          Casos que una persona debe revisar: el sistema no los cambia solo. Revisa cada uno,
           corrige lo que haga falta (por ejemplo, en Corregir asistencia o deshaciendo un cierre) y
-          ciérrala explicando qué se hizo.
+          ciérralo explicando qué se hizo.
         </p>
       </div>
 

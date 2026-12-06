@@ -398,7 +398,7 @@ function FormularioFechas({
     <DialogoMotivo
       abierto
       titulo={`Corregir fechas del año ${anio.anio}`}
-      descripcion="Cambiar las fechas no reclasifica el pasado."
+      descripcion="Cambiar las fechas no cambia lo ya registrado."
       textoBoton="Guardar fechas"
       validar={() =>
         !inicio || !fin

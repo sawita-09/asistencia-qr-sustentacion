@@ -68,7 +68,7 @@ export function DetalleSolicitudPage() {
           </div>
 
           {v.propia ? (
-            <Aviso tipo="info">Es tu propia solicitud: debe aprobarla otra persona (N-118).</Aviso>
+            <Aviso tipo="info">Es tu propia solicitud: debe aprobarla otra persona.</Aviso>
           ) : null}
           {v.posible_duplicado ? (
             <Aviso tipo="aviso">
@@ -96,8 +96,8 @@ export function DetalleSolicitudPage() {
               <span className="font-semibold">
                 Atención: no es la madre, el padre ni el tutor legal.
               </span>{' '}
-              Antes de aprobar, confirma que tienes la autorización escrita de uno de ellos (N-223)
-              y guárdala en la institución. Sin ella, no apruebes.
+              Antes de aprobar, confirma que tienes la autorización escrita de uno de ellos y
+              guárdala en la institución. Sin ella, no apruebes.
             </Aviso>
           ) : null}
           {!v.solicitante.correo_confirmado ? (

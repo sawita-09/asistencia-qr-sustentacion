@@ -64,8 +64,8 @@ export function BloqueosPage() {
             Bloqueos y habilitaciones
           </h1>
           <p className="mt-1 text-sm text-texto-suave">
-            Un bloqueo impide registrar una operación y siempre prevalece. Una habilitación solo
-            amplía la ventana horaria en días de clases; no anula un bloqueo.
+            Un bloqueo no deja registrar y siempre manda. Una habilitación da más tiempo para
+            registrar en un día de clases; no quita un bloqueo.
           </p>
         </div>
         {esAdmin ? (
@@ -225,7 +225,7 @@ function DialogoRegla({
       descripcion={
         tipo === 'BLOQUEO'
           ? 'Mientras rija, la operación elegida se rechaza (también si hay una habilitación). Las consultas no se bloquean.'
-          : 'Mientras rija, la operación se acepta fuera de su ventana horaria, solo en días de clases. El ingreso se clasifica según el horario.'
+          : 'Mientras rija, se puede registrar fuera del horario, solo en días de clases. El ingreso se clasifica según el horario.'
       }
       textoBoton="Registrar"
       validar={() => {

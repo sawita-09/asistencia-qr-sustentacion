@@ -89,8 +89,7 @@ export function HorariosPage() {
         <div>
           <h1 className="text-2xl font-semibold text-texto">Horarios</h1>
           <p className="mt-1 text-sm text-texto-suave">
-            Una versión nueva rige desde ese momento para las operaciones siguientes; nada del
-            pasado se reclasifica.
+            El horario nuevo vale desde que lo guardas. Lo registrado antes no cambia.
           </p>
         </div>
         <Boton onClick={() => setDialogo('version')}>
@@ -341,7 +340,7 @@ function FormularioExcepcionHorario({
     <DialogoMotivo
       abierto
       titulo="Horario propio para una fecha"
-      descripcion="Por ejemplo, una jornada especial con entrada a las 09:00. Misma precedencia que el calendario."
+      descripcion="Por ejemplo, una jornada especial con entrada a las 09:00. Si hay uno para el aula y otro para todo el colegio, vale el del aula."
       textoBoton="Guardar horario"
       validar={() =>
         !fecha ? 'Indica la fecha.' : (validarAlcance(alcance) ?? validarHorarioTexto(valores))

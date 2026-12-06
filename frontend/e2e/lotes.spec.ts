@@ -22,13 +22,13 @@ test.describe('Compensar un lote de importación (RF-IMP-09, N-38, N-39)', () =>
     const revision = page.getByRole('region', { name: 'Revisión del lote' })
     await expect(revision.getByRole('row', { name: /FLORES PRUEBA, Carla/ })).toBeVisible()
     await expect(revision.getByRole('row', { name: /GOMEZ PRUEBA, Hugo/ })).toBeVisible()
-    await revision.getByRole('button', { name: 'Compensar lote' }).click()
+    await revision.getByRole('button', { name: 'Deshacer importación' }).click()
     const dialogo = page.getByRole('dialog')
     await dialogo.getByLabel('Motivo').fill('Prueba: nómina importada en el aula equivocada')
-    await dialogo.getByRole('button', { name: 'Compensar lote' }).click()
+    await dialogo.getByRole('button', { name: 'Deshacer importación' }).click()
 
     await expect(revision.getByText(/Lote compensado: 2 asignaciones anuladas/)).toBeVisible()
-    await expect(lotes.getByText('Compensado')).toBeVisible()
+    await expect(lotes.getByText('Deshecha')).toBeVisible()
 
     // La estudiante conserva su ID y su ficha muestra la asignación anulada.
     await revision.getByRole('link', { name: 'FLORES PRUEBA, Carla' }).click()

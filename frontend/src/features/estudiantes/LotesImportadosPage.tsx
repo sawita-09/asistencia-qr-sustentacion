@@ -50,9 +50,8 @@ export function LotesImportadosPage() {
         <h1 className="text-2xl font-semibold text-texto">Lotes importados</h1>
         <p className="mt-1 text-sm text-texto-suave">
           Si una nómina se importó por error (por ejemplo, en otra aula), el administrador puede
-          compensar el lote: sus asignaciones quedan anuladas y los estudiantes conservan su ID y
-          sus documentos. Si alguna fila ya tiene asistencia, justificaciones, un mes cerrado o un
-          movimiento posterior, no se aplica nada.
+          deshacer la importación: los estudiantes salen de esa aula, pero no se borran. Si alguno
+          ya tiene asistencia, justificaciones o un mes cerrado, no se deshace nada.
         </p>
       </div>
 
@@ -116,7 +115,7 @@ export function LotesImportadosPage() {
                       {lote.omitidas} omitidas
                     </td>
                     <td className="px-4 py-3">
-                      {lote.compensacion ? <Insignia tono="aviso">Compensado</Insignia> : '—'}
+                      {lote.compensacion ? <Insignia tono="aviso">Deshecha</Insignia> : '—'}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <Boton
@@ -207,16 +206,16 @@ function RevisionLote({ lote, alCompensar }: { lote: LoteImportacion; alCompensa
           ) : null}
           {vista.compensacion ? (
             <Aviso tipo="aviso">
-              Compensado el {instanteLegible(vista.compensacion.creada_en)} por{' '}
+              Deshecha el {instanteLegible(vista.compensacion.creada_en)} por{' '}
               {vista.compensacion.por ?? '—'}. Motivo: {vista.compensacion.motivo}
             </Aviso>
           ) : vista.compensable ? null : vista.filas.length === 0 ? (
-            <Aviso tipo="aviso">El lote no aplicó ninguna fila: no hay nada que compensar.</Aviso>
+            <Aviso tipo="aviso">El lote no aplicó ninguna fila: no hay nada que deshacer.</Aviso>
           ) : (
             <Aviso tipo="aviso">
-              No se puede compensar: {plural(vista.bloqueadas, 'fila tiene', 'filas tienen')}{' '}
-              dependencias. Resuélvelas primero (anular el ingreso o la justificación, reabrir el
-              mes…) o corrige a cada estudiante desde su ficha.
+              No se puede deshacer: {plural(vista.bloqueadas, 'fila tiene', 'filas tienen')} algo
+              registrado después. Resuélvelo primero (anular el ingreso o la justificación, reabrir
+              el mes…) o corrige a cada estudiante desde su ficha.
             </Aviso>
           )}
 
@@ -286,7 +285,7 @@ function RevisionLote({ lote, alCompensar }: { lote: LoteImportacion; alCompensa
 
           {vista.compensable && !vista.compensacion ? (
             <Boton variante="peligro" className="self-start" onClick={() => setConfirmando(true)}>
-              Compensar lote
+              Deshacer importación
             </Boton>
           ) : null}
         </>
@@ -296,9 +295,9 @@ function RevisionLote({ lote, alCompensar }: { lote: LoteImportacion; alCompensa
         <DialogoMotivo
           abierto
           peligro
-          titulo="Compensar el lote"
+          titulo="Deshacer la importación"
           descripcion={`Se ${vista.filas.length === 1 ? 'anulará' : 'anularán'} ${plural(vista.filas.length, 'asignación', 'asignaciones')} de ${lote.aula}. Los estudiantes conservan su ID y sus documentos y quedan sin aula: puedes volver a importar la nómina en el aula correcta. No se puede deshacer.`}
-          textoBoton="Compensar lote"
+          textoBoton="Deshacer importación"
           ejecutar={(operationId, motivo) =>
             servicioImportaciones.compensar(operationId, lote.id, motivo)
           }

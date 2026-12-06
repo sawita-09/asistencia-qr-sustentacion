@@ -125,9 +125,9 @@ describe('LotesImportadosPage (RF-IMP-09)', () => {
     const revision = await screen.findByRole('region', { name: 'Revisión del lote' })
     expect(await within(revision).findByText('1 justificación')).toBeInTheDocument()
     expect(
-      within(revision).getByText(/No se puede compensar: 1 fila tiene dependencias/),
+      within(revision).getByText(/No se puede deshacer: 1 fila tiene algo registrado después/),
     ).toBeInTheDocument()
-    expect(within(revision).queryByRole('button', { name: 'Compensar lote' })).toBeNull()
+    expect(within(revision).queryByRole('button', { name: 'Deshacer importación' })).toBeNull()
   })
 
   test('sin dependencias compensa con motivo, con la misma clave en cada intento', async () => {
@@ -158,15 +158,15 @@ describe('LotesImportadosPage (RF-IMP-09)', () => {
     await usuario.click(await screen.findByRole('button', { name: /Revisar el lote/ }))
     const revision = await screen.findByRole('region', { name: 'Revisión del lote' })
     expect(await within(revision).findByText('Se quitarán 2 F del cierre')).toBeInTheDocument()
-    await usuario.click(within(revision).getByRole('button', { name: 'Compensar lote' }))
+    await usuario.click(within(revision).getByRole('button', { name: 'Deshacer importación' }))
     const dialogo = await screen.findByRole('dialog')
-    await usuario.click(within(dialogo).getByRole('button', { name: 'Compensar lote' }))
+    await usuario.click(within(dialogo).getByRole('button', { name: 'Deshacer importación' }))
     expect(within(dialogo).getByText(/Indica el motivo/)).toBeInTheDocument()
     expect(compensar).not.toHaveBeenCalled()
 
     const llamadasLista = listar.mock.calls.length
     await usuario.type(within(dialogo).getByLabelText('Motivo'), 'Importada en el aula equivocada')
-    await usuario.click(within(dialogo).getByRole('button', { name: 'Compensar lote' }))
+    await usuario.click(within(dialogo).getByRole('button', { name: 'Deshacer importación' }))
 
     expect(await within(revision).findByText(/Lote compensado: 1 asignación/)).toBeInTheDocument()
     expect(compensar.mock.calls[0]!.slice(1)).toEqual(['lote-1', 'Importada en el aula equivocada'])

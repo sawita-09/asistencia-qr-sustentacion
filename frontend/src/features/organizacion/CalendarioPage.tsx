@@ -95,8 +95,8 @@ export function CalendarioPage() {
         <div>
           <h1 className="text-2xl font-semibold text-texto">Calendario escolar</h1>
           <p className="mt-1 text-sm text-texto-suave">
-            De lunes a viernes es lectivo dentro del año. Las excepciones por fecha se aplican con
-            precedencia: aula, luego grado, luego institución.
+            De lunes a viernes hay clases dentro del año. Si un día tiene un cambio para un aula y
+            otro para todo el colegio, vale el del aula (después el del grado).
           </p>
         </div>
         <Boton

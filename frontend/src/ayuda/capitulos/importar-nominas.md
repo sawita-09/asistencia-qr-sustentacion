@@ -12,7 +12,7 @@ conteo con el **Resumen** de la nómina. Nunca quita estudiantes existentes.
 
 ## Quién puede usarla
 
-Administrador y auxiliar. **Compensar** un lote equivocado: solo el administrador.
+Administrador y auxiliar. **Deshacer** una importación equivocada: solo el administrador.
 
 ## Paso a paso
 
@@ -25,7 +25,8 @@ Administrador y auxiliar. **Compensar** un lote equivocado: solo el administrado
    todas las filas válidas o ninguna; el **Resultado** se muestra por fila.
 4. **Lotes importados** guarda cada importación: quién, cuándo, aula y filas. Si una nómina se
    importó por error (por ejemplo, en otra aula), el administrador abre **Revisar** y usa
-   **Compensar lote** con motivo, viendo antes las **dependencias**.
+   **Deshacer importación** con motivo. Los estudiantes salen de esa aula, pero no se borran;
+   si alguno ya tiene asistencia o justificaciones, primero hay que resolver eso.
 
 ## Qué significa cada situación
 

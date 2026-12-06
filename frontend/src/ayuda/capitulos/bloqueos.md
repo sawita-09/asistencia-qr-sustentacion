@@ -2,8 +2,8 @@
 
 ## Para qué sirve
 
-Excepciones del registro. Un **bloqueo** impide una operación y **siempre prevalece**; una
-**habilitación** solo **amplía la ventana horaria** de un día lectivo. Ninguna crea un día de
+Excepciones del registro. Un **bloqueo** no deja registrar y **siempre manda**; una
+**habilitación** da **más tiempo para registrar** en un día de clases. Ninguna crea un día de
 clases: para eso está el calendario.
 
 ## Quién puede usarla
