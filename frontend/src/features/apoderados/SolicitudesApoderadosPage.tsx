@@ -7,6 +7,7 @@ import { Boton } from '../../components/Boton'
 import { Campo } from '../../components/Campo'
 import { Cargando } from '../../components/Cargando'
 import { Insignia } from '../../components/Insignia'
+import { BotonesAula } from '../../components/BotonesAula'
 import { Selector } from '../../components/Selector'
 import { REFRESCO_AUTOMATICO_MS, useConsulta } from '../../hooks/useConsulta'
 import { plural } from '../../lib/plural'
@@ -16,6 +17,8 @@ import { ETIQUETA_ESTADO_SOLICITUD, type ConteosVinculos } from '../../types/vin
 import { useAulas } from '../estudiantes/useAulas'
 import { useAnioElegido } from '../organizacion/useAnioElegido'
 import { instanteLegible } from '../organizacion/formato'
+import { leerValorAula } from '../../lib/filtroAula'
+import { useMisAulas } from '../../hooks/useMisAulas'
 
 const POR_PAGINA = 30
 /** N-182: una caja por estado, en este orden. */
@@ -39,6 +42,7 @@ export function SolicitudesApoderadosPage() {
   const [aulaId, setAulaId] = useState('')
   const [pagina, setPagina] = useState(0)
   const anios = useAnioElegido()
+  const misAulas = useMisAulas()
   const aulas = useAulas(anios.elegido?.id ?? null, { soloTutoria: true })
   const filtros = {
     estado,
@@ -137,22 +141,18 @@ export function SolicitudesApoderadosPage() {
           placeholder="Apoderado, estudiante o ID"
           maxLength={100}
         />
-        <Selector
-          etiqueta="Aula"
-          value={aulaId}
-          onChange={(e) => {
-            setAulaId(e.target.value)
-            setPagina(0)
-          }}
-          ayuda="El aula con la que coincidió la solicitud."
-        >
-          <option value="">Todas las aulas</option>
-          {aulas.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.nombre}
-            </option>
-          ))}
-        </Selector>
+        <div className="col-span-full">
+          <BotonesAula
+            aulas={aulas}
+            valor={aulaId ? `a:${aulaId}` : ''}
+            alCambiar={(valor) => {
+              setAulaId(leerValorAula(valor).aulaId)
+              setPagina(0)
+            }}
+            conGrados={false}
+            misAulas={misAulas}
+          />
+        </div>
       </div>
 
       {bandeja.error ? <Aviso tipo="error">{bandeja.error}</Aviso> : null}

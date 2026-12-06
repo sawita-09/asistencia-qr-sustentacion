@@ -32,3 +32,15 @@ describe('Aula con botones (05-12-2026)', () => {
     expect(alCambiar).toHaveBeenLastCalledWith('')
   })
 })
+
+describe('Aula con botones, sin grados', () => {
+  test('conGrados={false}: no hay «Todo N.º»', () => {
+    render(<BotonesAula aulas={AULAS} valor="" alCambiar={() => {}} conGrados={false} />)
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'Toda la secundaria',
+      '1.º A',
+      '1.º B',
+      '2.º A',
+    ])
+  })
+})

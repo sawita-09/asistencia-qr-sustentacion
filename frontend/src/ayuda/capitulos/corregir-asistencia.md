@@ -12,7 +12,8 @@ Administrador y auxiliar.
 
 ## Paso a paso
 
-1. Al entrar ves la **lista del día**: elige la **Fecha** y el **Aula o grado**. Arriba, los
+1. Al entrar ves la **lista del día**: elige la **Fecha** y toca el botón del **Aula**
+   (o **Todo 1.º**, **Toda la secundaria**). Arriba, los
    botones de **Estado** filtran la lista; empieza en **Por revisar** (falta, tardanza, sin
    ingreso o pendiente), con cuántos hay de cada uno.
 2. En la fila del estudiante toca **Corregir** para ver y corregir su día, o **Justificar** si

@@ -139,15 +139,22 @@ describe('EstudiantesPage', () => {
     como(['AUXILIAR'], <EstudiantesPage />)
     await screen.findByRole('table')
 
-    await userEvent.selectOptions(screen.getByLabelText('Grado'), '1')
+    // Botones de aula (05-12-2026): «Todo 1.º» filtra el grado; un aula, solo esa.
+    await userEvent.click(
+      await within(screen.getByRole('group', { name: 'Aula' })).findByRole('button', {
+        name: 'Todo 1.º',
+      }),
+    )
     expect(buscar.mock.lastCall![0]).toMatchObject({ grado: 1, aula_id: undefined })
-    const secciones = within(screen.getByLabelText('Sección / aula'))
-      .getAllByRole('option')
-      .map((o) => o.textContent)
-    expect(secciones).toEqual(['Todas las secciones', '1.º A', '1.º B'])
-
-    await userEvent.selectOptions(screen.getByLabelText('Sección / aula'), 'aula-1b')
-    expect(buscar.mock.lastCall![0]).toMatchObject({ grado: 1, aula_id: 'aula-1b' })
+    await userEvent.click(
+      await within(screen.getByRole('group', { name: 'Aula' })).findByRole('button', {
+        name: '1.º B',
+      }),
+    )
+    expect(buscar.mock.lastCall![0]).toMatchObject({ grado: undefined, aula_id: 'aula-1b' })
+    expect(
+      within(screen.getByRole('group', { name: 'Aula' })).getByRole('button', { name: '1.º B' }),
+    ).toHaveAttribute('aria-pressed', 'true')
   })
 
   test('el atajo del asistente abre la lista ya filtrada por aula o por grado', async () => {
@@ -162,14 +169,17 @@ describe('EstudiantesPage', () => {
     const { unmount } = como(['AUXILIAR'], <EstudiantesPage />, '/estudiantes?aula=aula-1b')
     await screen.findByRole('table')
     expect(buscar.mock.calls[0]![0]).toMatchObject({ aula_id: 'aula-1b', grado: undefined })
-    await waitFor(() => expect(screen.getByLabelText('Sección / aula')).toHaveValue('aula-1b'))
+    expect(
+      await within(screen.getByRole('group', { name: 'Aula' })).findByRole('button', {
+        name: '1.º B',
+      }),
+    ).toHaveAttribute('aria-pressed', 'true')
     unmount()
 
     buscar.mockClear()
     const segundo = como(['AUXILIAR'], <EstudiantesPage />, '/estudiantes?grado=2')
     await screen.findByRole('table')
     expect(buscar.mock.calls[0]![0]).toMatchObject({ grado: 2, aula_id: undefined })
-    expect(screen.getByLabelText('Grado')).toHaveValue('2')
     segundo.unmount()
 
     // Un grado que no existe se ignora.
@@ -270,8 +280,11 @@ describe('Apoderados en la lista de Estudiantes (N-218)', () => {
     expect(within(grupo()).getByRole('button', { name: 'Sin apoderado' })).toBeInTheDocument()
     expect(buscar.mock.lastCall![0].apoderado).toBeUndefined()
 
-    await screen.findByRole('option', { name: '1.º A' })
-    await userEvent.selectOptions(screen.getByLabelText('Sección / aula'), AULA_1A.id)
+    await userEvent.click(
+      await within(screen.getByRole('group', { name: 'Aula' })).findByRole('button', {
+        name: '1.º A',
+      }),
+    )
     // Con el aula llegan los tres conteos, uno en cada opción.
     expect(
       await within(grupo()).findByRole('button', { name: 'Con apoderado 20' }),

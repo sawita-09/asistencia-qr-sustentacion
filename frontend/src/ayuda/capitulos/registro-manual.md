@@ -18,7 +18,7 @@ Administrador y auxiliar.
 1. Elige **Qué registras**: **Ingreso** o **Salida**. Con **Fecha** puedes cargar un día pasado
    del mes abierto (solo para lo anotado en papel). En el ingreso de hoy, arriba se ve la
    **franja del día** (de la apertura al fin de la salida).
-2. Filtra por **Grado**, **Aula** o **Buscar** (nombre, ID o documento). **Mostrar** cambia
+2. Toca el botón del **Aula** (o **Todo 1.º**) o usa **Buscar** (nombre, ID o documento). **Mostrar** cambia
    entre quienes están **sin ingreso** (o sin salida) y **todos**.
 3. Toca el botón de la fila del estudiante. En el ingreso **eliges tú la clasificación**:
    **Puntual** o **Tardanza** (no viene marcada). Indica la **hora anotada** si la conoces

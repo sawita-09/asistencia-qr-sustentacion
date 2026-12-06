@@ -315,7 +315,11 @@ describe('PendientesSalidaPage', () => {
     expect(await screen.findByText('Salida registrada: Soto, Mía.')).toBeInTheDocument()
 
     // Filtro por grado: se consulta solo ese grado.
-    await userEvent.selectOptions(screen.getByLabelText('Grado'), '1.º')
+    await userEvent.click(
+      await within(screen.getByRole('group', { name: 'Aula' })).findByRole('button', {
+        name: 'Todo 1.º',
+      }),
+    )
     expect(consulta).toHaveBeenLastCalledWith({ fecha: HOY, grado: 1 }, expect.anything())
   })
 })

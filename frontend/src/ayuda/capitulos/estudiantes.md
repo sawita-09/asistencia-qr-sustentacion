@@ -17,8 +17,8 @@ solo para administrador y auxiliar).
 
 ## Paso a paso
 
-1. Elige el **Año escolar** y, si quieres, el **Grado** y la **Sección / aula**. **Aula a la
-   fecha** muestra la asignación vigente en ese día.
+1. Elige el **Año escolar** y, si quieres, toca el botón del **Aula** (o **Todo 1.º** para el
+   grado entero). **Aula a la fecha** muestra la asignación vigente en ese día.
 2. **Buscar** por apellidos, nombres, ID de estudiante o documento. Los homónimos aparecen como
    personas distintas: fíjate en el ID.
 3. Toca **Ver ficha** (o la fila) para abrir al estudiante.
@@ -27,7 +27,7 @@ solo para administrador y auxiliar).
    importación.
 5. **Importar nómina**: carga toda un aula desde el PDF de SIAGIE. **Sin aula asignada** avisa
    cuántos están sin aula.
-6. **Apoderado**: para saber a qué familias les falta registrarse, elige la **Sección / aula** y
+6. **Apoderado**: para saber a qué familias les falta registrarse, toca el botón del **Aula** y
    mira los botones **Con apoderado**, **Sin apoderado** y **Con solicitud pendiente**: cada uno
    trae su número. Toca uno para ver solo a esos estudiantes; **Todos** quita el filtro. Lo ven
    el administrador, el auxiliar y la tutora o el tutor en su aula de tutoría.
@@ -46,5 +46,5 @@ solo para administrador y auxiliar).
 
 - **Un estudiante no aparece**: revisa el año y la fecha; si viene del año anterior, estará en
   **Estudiantes sin aula** hasta que se le asigne.
-- **¿Por qué los botones de Apoderado no tienen número?** Los números son de un aula: elige la
-  **Sección / aula**. Sin aula elegida el filtro funciona igual, pero no muestra el resumen.
+- **¿Por qué los botones de Apoderado no tienen número?** Los números son de un aula: toca el
+  botón del **Aula**. Sin aula elegida el filtro funciona igual, pero no muestra el resumen.

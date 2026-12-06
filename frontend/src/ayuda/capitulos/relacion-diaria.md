@@ -11,7 +11,8 @@ Administrador, auxiliar y docente (el docente, solo sus aulas y solo el día de 
 
 ## Paso a paso
 
-1. Elige la **Fecha** y **Aula o grado** (o **toda la secundaria**).
+1. Elige la **Fecha** y toca el botón del **Aula** (1.º A, 1.º B…), **Todo 1.º** para el grado
+   entero o **Toda la secundaria**.
 2. Con los botones de **Estado** ves solo a quienes tienen falta, tardanza, sin ingreso… sin
    descargar nada; cada botón dice cuántos hay. **Todos** vuelve a la lista completa. El Excel
    siempre trae a todos los del aula o grado elegido.

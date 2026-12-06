@@ -161,7 +161,11 @@ describe('SolicitudesApoderadosPage', () => {
       expect.anything(),
     )
 
-    await userEvent.selectOptions(await screen.findByLabelText('Aula'), AULA_1A.id)
+    await userEvent.click(
+      await within(screen.getByRole('group', { name: 'Aula' })).findByRole('button', {
+        name: AULA_1A.nombre,
+      }),
+    )
     expect(listar).toHaveBeenLastCalledWith(
       expect.objectContaining({ aula_id: AULA_1A.id, desplazamiento: 0 }),
       expect.anything(),

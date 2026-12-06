@@ -56,7 +56,11 @@ describe('ListaJustificacionesPage (N-180)', () => {
     )
 
     await userEvent.selectOptions(screen.getByLabelText('Estado'), 'TODAS')
-    await userEvent.selectOptions(await screen.findByLabelText('Aula'), AULA_1A.id)
+    await userEvent.click(
+      await within(screen.getByRole('group', { name: 'Aula' })).findByRole('button', {
+        name: AULA_1A.nombre,
+      }),
+    )
     expect(servicioCorrecciones.justificacionesRecientes).toHaveBeenLastCalledWith(
       expect.objectContaining({ estado: 'TODAS', aula_id: AULA_1A.id, desplazamiento: 0 }),
       expect.anything(),

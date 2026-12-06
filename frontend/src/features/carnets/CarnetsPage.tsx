@@ -8,7 +8,7 @@ import { Boton } from '../../components/Boton'
 import { Cargando } from '../../components/Cargando'
 import { EstadoComandoAviso } from '../../components/EstadoComandoAviso'
 import { Insignia } from '../../components/Insignia'
-import { Selector } from '../../components/Selector'
+import { BotonesAula } from '../../components/BotonesAula'
 import { useComando } from '../../hooks/useComando'
 import { useConsulta } from '../../hooks/useConsulta'
 import { coincideTexto } from '../../lib/buscar'
@@ -23,6 +23,7 @@ import { fechaDeInstanteLegible } from '../organizacion/formato'
 import { SelectorAnio } from '../organizacion/SelectorAnio'
 import { useAnioElegido } from '../organizacion/useAnioElegido'
 import { descripcionReposicion } from './reposicion'
+import { leerValorAula } from '../../lib/filtroAula'
 
 export const AVISO_PDF =
   'El PDF se descargó a tu computadora. Guárdalo: el servidor no conserva los carnets. Reimprimirlo no repone ni revoca nada.'
@@ -160,23 +161,20 @@ export function CarnetsPage() {
         }
       >
         <SelectorAnio anios={anios.anios} elegido={anios.elegido} alElegir={anios.elegir} />
-        <Selector
-          etiqueta="Aula"
-          value={aulaEfectiva}
-          onChange={(e) => {
-            setAulaId(e.target.value)
-            setSeleccion([])
-            setBuscar('')
-          }}
-          ayuda={esTutor ? 'Solo tus aulas de tutoría vigentes.' : undefined}
-        >
-          {aulas.length === 0 ? <option value="">Sin aulas</option> : null}
-          {aulas.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.nombre}
-            </option>
-          ))}
-        </Selector>
+        <div className="col-span-full">
+          <BotonesAula
+            aulas={aulas}
+            valor={aulaEfectiva ? `a:${aulaEfectiva}` : ''}
+            alCambiar={(valor) => {
+              setAulaId(leerValorAula(valor).aulaId)
+              setSeleccion([])
+              setBuscar('')
+            }}
+            conGrados={false}
+            sinTodas
+          />
+        </div>
+        {aulas.length === 0 ? <p className="text-sm text-texto-suave">Sin aulas.</p> : null}
       </BarraFiltros>
 
       {listado.error ? (

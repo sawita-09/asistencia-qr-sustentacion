@@ -242,9 +242,10 @@ describe('CorreccionPage: abre con la lista del día (W16)', () => {
     await usuario.click(within(estados).getByRole('button', { name: 'Todos 3' }))
     expect(within(lista).getByText('Rojas, Juan')).toBeInTheDocument()
 
-    await usuario.selectOptions(
-      await screen.findByLabelText('Aula o grado'),
-      await screen.findByRole('option', { name: 'Aula 1.º A' }),
+    await usuario.click(
+      await within(screen.getByRole('group', { name: 'Aula' })).findByRole('button', {
+        name: '1.º A',
+      }),
     )
     expect(relacion).toHaveBeenLastCalledWith(
       expect.objectContaining({ aula_id: AULA_1A.id }),

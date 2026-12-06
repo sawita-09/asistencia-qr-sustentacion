@@ -75,9 +75,15 @@ test.describe.serial('Inicio: para revisar hoy (F13c-2)', () => {
     await page.goto('/')
     await page.getByRole('link', { name: 'Ver todas' }).click()
     await expect(page.getByRole('heading', { name: 'Justificaciones', exact: true })).toBeVisible()
-    await page.getByLabel('Aula', { exact: true }).selectOption({ label: '1.º A' })
+    await page
+      .getByRole('group', { name: 'Aula', exact: true })
+      .getByRole('button', { name: '1.º A', exact: true })
+      .click()
     await expect(page.getByRole('row', { name: new RegExp(APELLIDOS) })).toHaveCount(0)
-    await page.getByLabel('Aula', { exact: true }).selectOption({ label: '2.º A' })
+    await page
+      .getByRole('group', { name: 'Aula', exact: true })
+      .getByRole('button', { name: '2.º A', exact: true })
+      .click()
     await expect(page.getByRole('row', { name: new RegExp(APELLIDOS) })).toContainText('Tardanza')
   })
 

@@ -6,7 +6,6 @@ import { Boton } from '../../components/Boton'
 import { Campo } from '../../components/Campo'
 import { Cargando } from '../../components/Cargando'
 import { Insignia } from '../../components/Insignia'
-import { Selector } from '../../components/Selector'
 import { useConsulta } from '../../hooks/useConsulta'
 import { plural } from '../../lib/plural'
 import { servicioAsistencia } from '../../services/asistencia'
@@ -31,6 +30,8 @@ import {
   type Mostrar,
 } from './listaManual'
 import { useMarcacion } from './useMarcacion'
+import { BotonesAula } from '../../components/BotonesAula'
+import { leerValorAula, valorAula } from '../../lib/filtroAula'
 
 const TONO_ESTADO: Record<string, 'exito' | 'aviso' | 'peligro' | 'primario' | 'neutro'> = {
   PUNTUAL: 'exito',
@@ -75,7 +76,6 @@ export function RegistroManualPage() {
   )
   const visibles = filtrarFilas(relacion.datos?.filas ?? [], { modo, mostrar, texto })
   const grupos = agruparPorAula(visibles)
-  const aulasDelGrado = aulas.filter((a) => !grado || String(a.grado) === grado)
   const esHoy = fecha === hoyIso()
   // N-202: el ingreso manual de hoy solo dentro de la franja del día. Se muestra la del horario
   // general; el servidor decide con el de cada aula (y sus habilitaciones).
@@ -175,30 +175,16 @@ export function RegistroManualPage() {
             className="sm:w-48"
           />
         </div>
+        <BotonesAula
+          aulas={aulas}
+          valor={valorAula(grado, aulaId)}
+          alCambiar={(valor) => {
+            const elegido = leerValorAula(valor)
+            setGrado(elegido.grado)
+            setAulaId(elegido.aulaId)
+          }}
+        />
         <div className="grid gap-3 sm:grid-cols-3">
-          <Selector
-            etiqueta="Grado"
-            value={grado}
-            onChange={(e) => {
-              setGrado(e.target.value)
-              setAulaId('')
-            }}
-          >
-            <option value="">Todos los grados</option>
-            {[1, 2, 3, 4, 5].map((g) => (
-              <option key={g} value={g}>
-                {g}.º grado
-              </option>
-            ))}
-          </Selector>
-          <Selector etiqueta="Aula" value={aulaId} onChange={(e) => setAulaId(e.target.value)}>
-            <option value="">{grado ? 'Todas las secciones' : 'Todas las aulas'}</option>
-            {aulasDelGrado.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.nombre}
-              </option>
-            ))}
-          </Selector>
           <Campo
             etiqueta="Buscar"
             type="search"

@@ -13,7 +13,6 @@ import { tieneAlgunRol, useCuenta } from '../../auth/contexto'
 import { Aviso } from '../../components/Aviso'
 import { Campo } from '../../components/Campo'
 import { Cargando } from '../../components/Cargando'
-import { Selector } from '../../components/Selector'
 import { TarjetaDato } from '../../components/TarjetaDato'
 import { useConsulta } from '../../hooks/useConsulta'
 import { plural } from '../../lib/plural'
@@ -35,6 +34,9 @@ import {
   useEstudiantesDeAulas,
 } from './rankings'
 import { BarrasPorcentaje, DonaAsistencia, type FilaBarra } from './graficos'
+import { BotonesAula } from '../../components/BotonesAula'
+import { useMisAulas } from '../../hooks/useMisAulas'
+import { leerValorAula } from '../../lib/filtroAula'
 
 function Fila({ nombre, ruta, c }: { nombre: string; ruta?: string; c: Conteo | null }) {
   return (
@@ -195,6 +197,7 @@ export function EstadisticasPage() {
   const gestiona = tieneAlgunRol(useCuenta().roles, ['ADMIN', 'AUXILIAR'])
   const anios = useAnioElegido()
   const aulas = useAulas(anios.elegido?.id ?? null)
+  const misAulas = useMisAulas()
   // Los filtros viven en la dirección: cada nivel (secundaria › grado › aula) tiene la suya
   // y «Atrás» vuelve al anterior.
   const [parametros, setParametros] = useSearchParams()
@@ -380,7 +383,7 @@ export function EstadisticasPage() {
 
       <section
         aria-label="Filtros"
-        className={`grid gap-3 rounded-xl border border-borde bg-superficie p-4 sm:grid-cols-2 ${gestiona ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}
+        className={`grid gap-3 rounded-xl border border-borde bg-superficie p-4 sm:grid-cols-2 lg:grid-cols-3`}
       >
         <SelectorAnio anios={anios.anios} elegido={anios.elegido} alElegir={anios.elegir} />
         <Campo
@@ -396,21 +399,31 @@ export function EstadisticasPage() {
           value={hasta}
           onChange={(ev) => cambiar({ hasta: ev.target.value })}
         />
-        {/* El grado y el aula se eligen navegando (ruta y tarjetas); el docente elige su aula. */}
-        {!gestiona ? (
-          <Selector
-            etiqueta="Aula"
-            value={aulaId}
-            onChange={(ev) => cambiar({ aula: ev.target.value })}
-          >
-            <option value="">Elige un aula</option>
-            {aulas.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.nombre}
-              </option>
-            ))}
-          </Selector>
-        ) : null}
+        {/* También se llega navegando (ruta y tarjetas); el docente elige entre sus aulas. */}
+        <div className="col-span-full">
+          <BotonesAula
+            aulas={aulas}
+            valor={
+              alcance === 'AULA' ? aulaId && `a:${aulaId}` : alcance === 'GRADO' ? `g:${grado}` : ''
+            }
+            alCambiar={(valor) => {
+              const elegido = leerValorAula(valor)
+              // Sin `replace`: «Atrás» vuelve al nivel anterior, como con las tarjetas.
+              setParametros(
+                con(
+                  elegido.aulaId
+                    ? { alcance: 'AULA', aula: elegido.aulaId }
+                    : elegido.grado
+                      ? { alcance: 'GRADO', grado: elegido.grado }
+                      : { alcance: 'SECUNDARIA' },
+                ),
+              )
+            }}
+            conGrados={gestiona}
+            sinTodas={!gestiona}
+            misAulas={misAulas}
+          />
+        </div>
       </section>
 
       {datos.error ? <Aviso tipo="error">{datos.error}</Aviso> : null}

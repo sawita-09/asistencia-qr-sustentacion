@@ -7,7 +7,7 @@ import { BarraFiltros } from '../../components/BarraFiltros'
 import { Cargando } from '../../components/Cargando'
 import { EncabezadoPagina } from '../../components/EncabezadoPagina'
 import { Insignia } from '../../components/Insignia'
-import { Selector } from '../../components/Selector'
+import { BotonesAula } from '../../components/BotonesAula'
 import { useConsulta } from '../../hooks/useConsulta'
 import { coincideTexto } from '../../lib/buscar'
 import { plural } from '../../lib/plural'
@@ -23,6 +23,8 @@ import {
   resumenMetricas,
   TONO_RIESGO,
 } from './reglas'
+import { leerValorAula } from '../../lib/filtroAula'
+import { useMisAulas } from '../../hooks/useMisAulas'
 
 /**
  * Lista «Riesgo estimado» (F19, RF-PRE-04): quiénes tienen más probabilidad de acumular 3 o más
@@ -34,6 +36,7 @@ export function RiesgoPage() {
   const [incluirBajo, setIncluirBajo] = useState(false)
   const [aulaId, setAulaId] = useState('')
   const anios = useAnioElegido()
+  const misAulas = useMisAulas()
   const aulas = useAulas(anios.elegido?.id ?? null, { soloTutoria: true })
   const lista = useConsulta(`riesgo:${incluirBajo}:${aulaId}`, (senal) =>
     servicioRiesgo.listar({ incluir_bajo: incluirBajo, aula_id: aulaId || undefined }, senal),
@@ -103,14 +106,6 @@ export function RiesgoPage() {
             }}
             resumen={`${filas.length === datos.filas.length ? '' : `Mostrando ${filas.length} de `}${plural(datos.filas.length, 'estudiante', 'estudiantes')}${incluirBajo ? '' : ' en riesgo alto o medio'}.`}
           >
-            <Selector etiqueta="Aula" value={aulaId} onChange={(e) => setAulaId(e.target.value)}>
-              <option value="">Todas las aulas</option>
-              {aulas.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.nombre}
-                </option>
-              ))}
-            </Selector>
             <label className="flex min-h-11 items-center gap-2 self-end text-sm text-texto">
               <input
                 type="checkbox"
@@ -120,6 +115,15 @@ export function RiesgoPage() {
               />
               Mostrar también el riesgo bajo
             </label>
+            <div className="col-span-full">
+              <BotonesAula
+                aulas={aulas}
+                valor={aulaId ? `a:${aulaId}` : ''}
+                alCambiar={(valor) => setAulaId(leerValorAula(valor).aulaId)}
+                conGrados={false}
+                misAulas={misAulas}
+              />
+            </div>
           </BarraFiltros>
           {datos.filas.length === 0 ? (
             <p className="text-sm text-texto-suave">Nadie en riesgo alto ni medio.</p>

@@ -18,10 +18,12 @@ import { Campo } from '../../components/Campo'
 import { Cargando } from '../../components/Cargando'
 import { FiltroPorEstado, type OpcionFiltro } from '../../components/FiltroPorEstado'
 import { Insignia } from '../../components/Insignia'
+import { BotonesAula } from '../../components/BotonesAula'
 import { Selector } from '../../components/Selector'
 import { TarjetaDato } from '../../components/TarjetaDato'
 import { useConsulta } from '../../hooks/useConsulta'
-import { marcaAula, useMisAulas } from '../../hooks/useMisAulas'
+import { useMisAulas } from '../../hooks/useMisAulas'
+import { leerValorAula, valorAula } from '../../lib/filtroAula'
 import { useMisTutorias } from '../../hooks/useMisTutorias'
 import { plural } from '../../lib/plural'
 import { servicioEstudiantes } from '../../services/estudiantes'
@@ -218,7 +220,7 @@ export function EstudiantesPage() {
         </div>
 
         <div
-          className={`grid gap-3 border-b border-borde p-4 sm:grid-cols-2 md:px-5 ${gestiona ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}
+          className={`grid gap-3 border-b border-borde p-4 sm:grid-cols-2 md:px-5 ${gestiona ? 'lg:grid-cols-3' : 'lg:grid-cols-2'}`}
         >
           <Campo
             etiqueta="Buscar"
@@ -247,43 +249,6 @@ export function EstudiantesPage() {
               </option>
             ))}
           </Selector>
-          <Selector
-            etiqueta="Grado"
-            value={grado}
-            onChange={(e) => {
-              setGrado(e.target.value)
-              setAulaId('')
-              setPagina(0)
-            }}
-          >
-            <option value="">Todos</option>
-            {/* La docente, solo los grados de sus aulas (05-12-2026). */}
-            {[1, 2, 3, 4, 5]
-              .filter((g) => !misAulas || aulas.some((a) => a.grado === g))
-              .map((g) => (
-                <option key={g} value={g}>
-                  {g}.º grado
-                </option>
-              ))}
-          </Selector>
-          <Selector
-            etiqueta="Sección / aula"
-            value={aulaId}
-            onChange={(e) => {
-              setAulaId(e.target.value)
-              setPagina(0)
-            }}
-          >
-            <option value="">{grado ? 'Todas las secciones' : 'Todas'}</option>
-            {aulas
-              .filter((a) => !grado || String(a.grado) === grado)
-              .map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.nombre}
-                  {marcaAula(a.id, misAulas)}
-                </option>
-              ))}
-          </Selector>
           {gestiona ? (
             <Campo
               etiqueta="Aula a la fecha"
@@ -296,6 +261,19 @@ export function EstudiantesPage() {
               }}
             />
           ) : null}
+          <div className="sm:col-span-2 lg:col-span-full">
+            <BotonesAula
+              aulas={aulas}
+              valor={valorAula(grado, aulaId)}
+              alCambiar={(valor) => {
+                const elegido = leerValorAula(valor)
+                setGrado(elegido.grado)
+                setAulaId(elegido.aulaId)
+                setPagina(0)
+              }}
+              misAulas={misAulas}
+            />
+          </div>
         </div>
 
         {veApoderados ? (

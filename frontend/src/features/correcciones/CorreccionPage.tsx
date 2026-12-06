@@ -8,7 +8,6 @@ import { Campo } from '../../components/Campo'
 import { Cargando } from '../../components/Cargando'
 import { FiltroPorEstado } from '../../components/FiltroPorEstado'
 import { Insignia } from '../../components/Insignia'
-import { Selector } from '../../components/Selector'
 import { useConsulta } from '../../hooks/useConsulta'
 import { plural } from '../../lib/plural'
 import { servicioAsistencia } from '../../services/asistencia'
@@ -30,6 +29,7 @@ import { useAnioElegido } from '../organizacion/useAnioElegido'
 import { DialogoAnularIngreso, DialogoPresencia, DialogoRegularizar } from './DialogosCorreccion'
 import { DialogoJustificar } from './PanelJustificaciones'
 import { accionesDisponibles, resumenFechas, tonoClasificacion } from './reglas'
+import { BotonesAula } from '../../components/BotonesAula'
 
 type Abierto = 'regularizar' | 'presencia' | 'anular' | null
 
@@ -189,27 +189,17 @@ function ListaDelDia({
             setMensaje(null)
           }}
         />
-        <Selector
-          etiqueta="Aula o grado"
-          value={filtro}
-          onChange={(e) => {
-            setFiltro(e.target.value)
-            setMensaje(null)
-          }}
-        >
-          <option value="">Toda la secundaria</option>
-          {[1, 2, 3, 4, 5].map((g) => (
-            <option key={g} value={`g:${g}`}>
-              {g}.º grado
-            </option>
-          ))}
-          {aulas.map((a) => (
-            <option key={a.id} value={`a:${a.id}`}>
-              Aula {a.nombre}
-            </option>
-          ))}
-        </Selector>
-        <div>{buscador}</div>
+        <div className="sm:col-span-2">{buscador}</div>
+        <div className="sm:col-span-3">
+          <BotonesAula
+            aulas={aulas}
+            valor={filtro}
+            alCambiar={(valor) => {
+              setFiltro(valor)
+              setMensaje(null)
+            }}
+          />
+        </div>
       </div>
 
       {relacion.datos ? (

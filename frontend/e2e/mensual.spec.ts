@@ -48,7 +48,10 @@ test.describe('Cierre mensual y reporte (RF-MES-01 a 05, RF-REP-01 a 03)', () =>
     // la fila conserva su falta.
     await page.goto('/asistencia/manual')
     await page.getByLabel('Fecha').fill(primerDiaLectivo(mes!))
-    await page.getByLabel('Aula', { exact: true }).selectOption({ label: '1.º A' })
+    await page
+      .getByRole('group', { name: 'Aula', exact: true })
+      .getByRole('button', { name: '1.º A', exact: true })
+      .click()
     await page.getByRole('button', { name: 'Puntual: Cruz Prueba, Mía' }).click()
     await expect(page.getByRole('alert').filter({ hasText: 'ya está cerrado' })).toBeVisible()
     await expect(page.getByText(/Cruz Prueba, Mía.*Falta/)).toBeVisible()

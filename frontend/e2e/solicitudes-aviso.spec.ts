@@ -50,14 +50,23 @@ test('una solicitud nueva avisa en la campana, abre desde ahí y la bandeja filt
   const cajas = page.getByRole('group', { name: 'Solicitudes por estado' })
   await expect(cajas.getByRole('button', { name: /Pendientes/ })).toContainText(/[1-9]/)
   const lista = page.getByRole('list', { name: 'Solicitudes' })
-  await page.getByLabel('Aula', { exact: true }).selectOption({ label: '1.º A' })
+  await page
+    .getByRole('group', { name: 'Aula', exact: true })
+    .getByRole('button', { name: '1.º A', exact: true })
+    .click()
   await expect(lista.getByRole('listitem').filter({ hasText: apellidos })).toHaveCount(0)
-  await page.getByLabel('Aula', { exact: true }).selectOption({ label: '1.º B' })
+  await page
+    .getByRole('group', { name: 'Aula', exact: true })
+    .getByRole('button', { name: '1.º B', exact: true })
+    .click()
   await expect(lista.getByRole('listitem').filter({ hasText: apellidos })).toHaveCount(1)
 
   // N-218: en Estudiantes, el aula dice cuántos tienen una solicitud pendiente y los filtra.
   await page.goto('/estudiantes')
-  await page.getByLabel('Sección / aula').selectOption({ label: '1.º B' })
+  await page
+    .getByRole('group', { name: 'Aula', exact: true })
+    .getByRole('button', { name: '1.º B', exact: true })
+    .click()
   const porApoderado = page.getByRole('group', { name: 'Apoderado' })
   await expect(porApoderado.getByRole('button', { name: /^Con apoderado \d+$/ })).toBeVisible()
   await porApoderado.getByRole('button', { name: /^Con solicitud pendiente [1-9]\d*$/ }).click()

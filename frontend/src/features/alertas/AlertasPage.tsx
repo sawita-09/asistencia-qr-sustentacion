@@ -10,6 +10,7 @@ import { Cargando } from '../../components/Cargando'
 import { EncabezadoPagina, TituloSeccion } from '../../components/EncabezadoPagina'
 import { EstadoComandoAviso } from '../../components/EstadoComandoAviso'
 import { Insignia } from '../../components/Insignia'
+import { BotonesAula } from '../../components/BotonesAula'
 import { Selector } from '../../components/Selector'
 import { useComando } from '../../hooks/useComando'
 import { useConsulta } from '../../hooks/useConsulta'
@@ -34,6 +35,8 @@ import {
   DialogoRevisarAlerta,
 } from './DialogosAlerta'
 import { describirCierre, resumenRecalculo, TONO_ESTADO, TONO_NIVEL } from './reglas'
+import { leerValorAula } from '../../lib/filtroAula'
+import { useMisAulas } from '../../hooks/useMisAulas'
 
 const POR_PAGINA = 20
 const ESTADOS: readonly (EstadoAlerta | 'TODAS')[] = [
@@ -74,6 +77,7 @@ export function AlertasPage() {
   const [accion, setAccion] = useState<Accion | null>(null)
   const [mensaje, setMensaje] = useState<string | null>(null)
   const anios = useAnioElegido()
+  const misAulas = useMisAulas()
   const aulas = useAulas(anios.elegido?.id ?? null, { soloTutoria: true })
 
   const filtros: FiltrosAlertas = {
@@ -237,18 +241,15 @@ export function AlertasPage() {
           <option value="ALTA">Solo altas</option>
           <option value="MEDIA">Solo medias</option>
         </Selector>
-        <Selector
-          etiqueta="Aula"
-          value={aulaId}
-          onChange={(e) => filtrar(() => setAulaId(e.target.value))}
-        >
-          <option value="">Todas las aulas</option>
-          {aulas.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.nombre}
-            </option>
-          ))}
-        </Selector>
+        <div className="col-span-full">
+          <BotonesAula
+            aulas={aulas}
+            valor={aulaId ? `a:${aulaId}` : ''}
+            alCambiar={(valor) => filtrar(() => setAulaId(leerValorAula(valor).aulaId))}
+            conGrados={false}
+            misAulas={misAulas}
+          />
+        </div>
       </BarraFiltros>
       {estudianteId ? (
         <p className="text-sm text-texto-suave">

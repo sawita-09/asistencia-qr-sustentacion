@@ -7,7 +7,6 @@ import { Boton } from '../../components/Boton'
 import { Campo } from '../../components/Campo'
 import { Cargando } from '../../components/Cargando'
 import { Insignia } from '../../components/Insignia'
-import { Selector } from '../../components/Selector'
 import { useConsulta } from '../../hooks/useConsulta'
 import { coincideTexto } from '../../lib/buscar'
 import { plural } from '../../lib/plural'
@@ -21,6 +20,8 @@ import { fechaLegible, horaCorta, hoyIso } from '../organizacion/formato'
 import { useAnioElegido } from '../organizacion/useAnioElegido'
 import { DialogoConvertir, DialogoRetorno, type Destino } from './DialogosMovimiento'
 import { textoRetraso } from './reglas'
+import { BotonesAula } from '../../components/BotonesAula'
+import { leerValorAula, valorAula } from '../../lib/filtroAula'
 
 const CATEGORIAS: { clave: CategoriaPendiente; titulo: string; ayuda: string }[] = [
   {
@@ -72,7 +73,6 @@ export function PendientesSalidaPage() {
   const [buscar, setBuscar] = useState('')
   const filas = todas.filter((f) => coincideTexto(buscar, f.apellidos, f.nombres, f.codigo))
   const hayFiltros = Boolean(buscar || grado || aulaId || fecha !== hoyIso())
-  const grados = [...new Set(aulas.map((a) => a.grado))].sort()
 
   function completar(texto: string) {
     setMensaje(texto)
@@ -123,31 +123,17 @@ export function PendientesSalidaPage() {
             setMensaje(null)
           }}
         />
-        <Selector
-          etiqueta="Grado"
-          value={grado}
-          onChange={(e) => {
-            setGrado(e.target.value)
-            setAulaId('')
-          }}
-        >
-          <option value="">Toda la secundaria</option>
-          {grados.map((g) => (
-            <option key={g} value={g}>
-              {g}.º
-            </option>
-          ))}
-        </Selector>
-        <Selector etiqueta="Aula" value={aulaId} onChange={(e) => setAulaId(e.target.value)}>
-          <option value="">Todas</option>
-          {aulas
-            .filter((a) => !grado || String(a.grado) === grado)
-            .map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.nombre}
-              </option>
-            ))}
-        </Selector>
+        <div className="col-span-full">
+          <BotonesAula
+            aulas={aulas}
+            valor={valorAula(grado, aulaId)}
+            alCambiar={(valor) => {
+              const elegido = leerValorAula(valor)
+              setGrado(elegido.grado)
+              setAulaId(elegido.aulaId)
+            }}
+          />
+        </div>
       </BarraFiltros>
 
       {mensaje ? <Aviso tipo="exito">{mensaje}</Aviso> : null}

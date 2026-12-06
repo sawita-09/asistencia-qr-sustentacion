@@ -7,6 +7,7 @@ import { Boton } from '../../components/Boton'
 import { Campo } from '../../components/Campo'
 import { Cargando } from '../../components/Cargando'
 import { Insignia } from '../../components/Insignia'
+import { BotonesAula } from '../../components/BotonesAula'
 import { Selector } from '../../components/Selector'
 import { useConsulta } from '../../hooks/useConsulta'
 import { plural } from '../../lib/plural'
@@ -19,6 +20,7 @@ import { fechaLegible, instanteLegible } from '../organizacion/formato'
 import { useAnioElegido } from '../organizacion/useAnioElegido'
 import { DialogoJustificar } from './PanelJustificaciones'
 import { resumenFechas } from './reglas'
+import { leerValorAula } from '../../lib/filtroAula'
 
 const POR_PAGINA = 20
 
@@ -133,18 +135,14 @@ export function ListaJustificacionesPage() {
           value={hasta}
           onChange={(e) => filtrar(() => setHasta(e.target.value))}
         />
-        <Selector
-          etiqueta="Aula"
-          value={aulaId}
-          onChange={(e) => filtrar(() => setAulaId(e.target.value))}
-        >
-          <option value="">Todas las aulas</option>
-          {aulas.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.nombre}
-            </option>
-          ))}
-        </Selector>
+        <div className="col-span-full">
+          <BotonesAula
+            aulas={aulas}
+            valor={aulaId ? `a:${aulaId}` : ''}
+            alCambiar={(valor) => filtrar(() => setAulaId(leerValorAula(valor).aulaId))}
+            conGrados={false}
+          />
+        </div>
       </section>
       {lista.error ? <Aviso tipo="error">{lista.error}</Aviso> : null}
       {lista.cargando && !lista.datos ? <Cargando texto="Cargando…" /> : null}

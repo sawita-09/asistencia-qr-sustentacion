@@ -115,7 +115,7 @@
   "quien": "Administrador y auxiliar.",
   "pasos": [
    "Elige Qué registras: Ingreso o Salida. Con Fecha puedes cargar un día pasado del mes abierto (solo para lo anotado en papel). En el ingreso de hoy, arriba se ve la franja del día (de la apertura al fin de la salida).",
-   "Filtra por Grado, Aula o Buscar (nombre, ID o documento). Mostrar cambia entre quienes están sin ingreso (o sin salida) y todos.",
+   "Toca el botón del Aula (o Todo 1.º) o usa Buscar (nombre, ID o documento). Mostrar cambia entre quienes están sin ingreso (o sin salida) y todos.",
    "Toca el botón de la fila del estudiante. En el ingreso eliges tú la clasificación: Puntual o Tardanza (no viene marcada). Indica la hora anotada si la conoces (solo para registros en papel) y, si quieres, un motivo (opcional).",
    "Si la ausencia tiene un documento que la justifica, usa Registrar una justificación… desde el mismo diálogo: te lleva a Justificaciones con el estudiante ya elegido."
   ],
@@ -238,7 +238,7 @@
   "para_que": "Revisa lo registrado de un estudiante en una fecha y lo corrige con motivo: cambia la clasificación de un día, confirma una presencia sin hora o anula un ingreso mal registrado. Todo cambio guarda el valor anterior y el nuevo y queda en la auditoría.",
   "quien": "Administrador y auxiliar.",
   "pasos": [
-   "Al entrar ves la lista del día: elige la Fecha y el Aula o grado. Arriba, los botones de Estado filtran la lista; empieza en Por revisar (falta, tardanza, sin ingreso o pendiente), con cuántos hay de cada uno.",
+   "Al entrar ves la lista del día: elige la Fecha y toca el botón del Aula (o Todo 1.º, Toda la secundaria). Arriba, los botones de Estado filtran la lista; empieza en Por revisar (falta, tardanza, sin ingreso o pendiente), con cuántos hay de cada uno.",
    "En la fila del estudiante toca Corregir para ver y corregir su día, o Justificar si tiene falta o tardanza (abre el registro de la justificación con esa fecha). Si ya sabes su nombre o ID, escríbelo en Estudiante. También llegas desde la ficha del estudiante y desde Corregir en la relación diaria. Volver a la lista regresa a la lista del día.",
    "Revisa Registros del día (ingresos, salidas y movimientos), la clasificación vigente y las Justificaciones que cubren la fecha.",
    "Elige la acción: - Corregir el día: fija la clasificación (Puntual, Tardanza, Falta, Justificada o Tardanza justificada) con fundamento. J y U exigen una justificación ya registrada para esa fecha. - Confirmar presencia sin hora: el estudiante estuvo, pero no se sabe a qué hora llegó; queda pendiente de decidir puntual o tardanza (hay que corregirlo antes del cierre mensual). - Anular el ingreso: si se registró por error, con motivo.",
@@ -423,7 +423,7 @@
   "para_que": "La lista de un día con el estado de cada estudiante: ingreso, salida y clasificación. Es lo que se imprime o se envía al final de la jornada y lo que el docente consulta de sus aulas.",
   "quien": "Administrador, auxiliar y docente (el docente, solo sus aulas y solo el día de hoy).",
   "pasos": [
-   "Elige la Fecha y Aula o grado (o toda la secundaria).",
+   "Elige la Fecha y toca el botón del Aula (1.º A, 1.º B…), Todo 1.º para el grado entero o Toda la secundaria.",
    "Con los botones de Estado ves solo a quienes tienen falta, tardanza, sin ingreso… sin descargar nada; cada botón dice cuántos hay. Todos vuelve a la lista completa. El Excel siempre trae a todos los del aula o grado elegido.",
    "Revisa las columnas: Apellidos y nombres, Documento, Aula, Ingreso, Salida y Estado.",
    "Descargar Excel: un archivo con una hoja por clasificación, en este orden: Puntual, Falta (primero las F y al final las J), Tardanza (primero las T y al final las U) y Sin ingreso registrado; dentro de cada hoja, por grado, sección y apellidos. Lleva fecha y hora de generación.",
@@ -546,12 +546,12 @@
   "para_que": "Es el padrón de la secundaria: busca a cualquier estudiante, revisa su aula a una fecha y abre su ficha, desde donde nacen todas las acciones sobre él. También es la puerta a Importar nómina y a Estudiantes sin aula.",
   "quien": "Administrador, auxiliar y docente (el docente ve solo sus aulas; la búsqueda por documento es solo para administrador y auxiliar).",
   "pasos": [
-   "Elige el Año escolar y, si quieres, el Grado y la Sección / aula. Aula a la fecha muestra la asignación vigente en ese día.",
+   "Elige el Año escolar y, si quieres, toca el botón del Aula (o Todo 1.º para el grado entero). Aula a la fecha muestra la asignación vigente en ese día.",
    "Buscar por apellidos, nombres, ID de estudiante o documento. Los homónimos aparecen como personas distintas: fíjate en el ID.",
    "Toca Ver ficha (o la fila) para abrir al estudiante.",
    "Registrar estudiante: alta individual (apellidos, nombres, documento, fecha de nacimiento, aula y fecha efectiva de incorporación), con los mismos controles que la importación.",
    "Importar nómina: carga toda un aula desde el PDF de SIAGIE. Sin aula asignada avisa cuántos están sin aula.",
-   "Apoderado: para saber a qué familias les falta registrarse, elige la Sección / aula y mira los botones Con apoderado, Sin apoderado y Con solicitud pendiente: cada uno trae su número. Toca uno para ver solo a esos estudiantes; Todos quita el filtro. Lo ven el administrador, el auxiliar y la tutora o el tutor en su aula de tutoría."
+   "Apoderado: para saber a qué familias les falta registrarse, toca el botón del Aula y mira los botones Con apoderado, Sin apoderado y Con solicitud pendiente: cada uno trae su número. Toca uno para ver solo a esos estudiantes; Todos quita el filtro. Lo ven el administrador, el auxiliar y la tutora o el tutor en su aula de tutoría."
   ],
   "preguntas": [
    "Un estudiante no aparece",

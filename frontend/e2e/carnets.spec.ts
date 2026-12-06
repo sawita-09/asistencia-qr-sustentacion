@@ -4,7 +4,10 @@ test.describe('Carnets QR (RF-QR-02 a RF-QR-04)', () => {
   test('emitir devuelve el PDF al navegador; emitir de nuevo exige reponer', async ({ page }) => {
     await ingresar(page, 'auxiliar')
     await page.goto('/carnets')
-    await page.getByLabel('Aula', { exact: true }).selectOption({ label: '1.º B' })
+    await page
+      .getByRole('group', { name: 'Aula', exact: true })
+      .getByRole('button', { name: '1.º B', exact: true })
+      .click()
     const casilla = page.getByRole('checkbox', { name: 'Seleccionar a Pedro Díaz Prueba' })
     await casilla.check()
     const descarga = page.waitForEvent('download')

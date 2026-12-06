@@ -91,7 +91,11 @@ describe('AlertasPage', () => {
     await userEvent.selectOptions(screen.getByLabelText('Estado'), 'TODAS')
     await userEvent.selectOptions(screen.getByLabelText('Tipo'), 'RACHA_FALTAS')
     await userEvent.selectOptions(screen.getByLabelText('Nivel'), 'ALTA')
-    await userEvent.selectOptions(await screen.findByLabelText('Aula'), 'aula-1a')
+    await userEvent.click(
+      await within(screen.getByRole('group', { name: 'Aula' })).findByRole('button', {
+        name: '1.º A',
+      }),
+    )
     const ultima = vi.mocked(servicioAlertas.listar).mock.calls.at(-1)![0]
     expect(ultima).toEqual({
       estado: 'TODAS',
@@ -190,7 +194,17 @@ describe('AlertasPage', () => {
       { ...curso, aula: { ...curso.aula, id: 'aula-2b' } },
     ])
     renderizarAutenticado(<AlertasPage />, { ...ADMIN, roles: ['DOCENTE'] })
-    expect(await screen.findByRole('option', { name: AULA_1A.nombre })).toBeInTheDocument()
-    await vi.waitFor(() => expect(screen.queryByRole('option', { name: '2.º B' })).toBeNull())
+    expect(
+      await within(screen.getByRole('group', { name: 'Aula' })).findByRole('button', {
+        name: '1.º A · tu tutoría',
+      }),
+    ).toBeInTheDocument()
+    await vi.waitFor(() =>
+      expect(
+        within(screen.getByRole('group', { name: 'Aula' })).queryByRole('button', {
+          name: /2\.º B/,
+        }),
+      ).toBeNull(),
+    )
   })
 })
