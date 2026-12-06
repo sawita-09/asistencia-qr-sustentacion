@@ -1,6 +1,7 @@
 import { Eye, EyeOff, type LucideIcon } from 'lucide-react'
 import { useId, useState, type InputHTMLAttributes } from 'react'
 
+import { fechaEnPalabras } from '../lib/fechaEnPalabras'
 import { useFechaTecleada } from './fechaTecleada'
 
 type Props = InputHTMLAttributes<HTMLInputElement> & {
@@ -32,6 +33,9 @@ export function Campo({
   const error = errorDelDueno || fecha.error
   const idAyuda = ayuda ? `${idCampo}-ayuda` : undefined
   const idError = error ? `${idCampo}-error` : undefined
+  // Debajo de cada fecha, el día escrito en palabras («Sábado, 5 de diciembre de 2026»).
+  const enPalabras = type === 'date' ? fechaEnPalabras(fecha.props.value ?? resto.value) : null
+  const idPalabras = enPalabras ? `${idCampo}-palabras` : undefined
   const esContrasena = type === 'password'
   const [visible, setVisible] = useState(false)
 
@@ -53,7 +57,7 @@ export function Campo({
           {...resto}
           {...fecha.props}
           aria-invalid={error ? true : undefined}
-          aria-describedby={[idAyuda, idError].filter(Boolean).join(' ') || undefined}
+          aria-describedby={[idPalabras, idAyuda, idError].filter(Boolean).join(' ') || undefined}
           className={`min-h-11 w-full rounded-lg border bg-campo text-sm text-texto placeholder:text-texto-suave/70 focus:bg-superficie ${
             Icono ? 'pl-10' : 'pl-3'
           } ${esContrasena ? 'pr-11' : 'pr-3'} ${error ? 'border-peligro' : 'border-borde'}`}
@@ -74,6 +78,11 @@ export function Campo({
           </button>
         ) : null}
       </div>
+      {enPalabras ? (
+        <p id={idPalabras} className="text-sm font-medium text-primario">
+          {enPalabras}
+        </p>
+      ) : null}
       {ayuda ? (
         <p id={idAyuda} className="text-xs text-texto-suave">
           {ayuda}
