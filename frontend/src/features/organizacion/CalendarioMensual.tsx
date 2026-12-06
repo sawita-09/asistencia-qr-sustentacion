@@ -74,8 +74,22 @@ export function CalendarioMensual({ anio, excepciones, aulas, alElegirDia }: Pro
 
   return (
     <section aria-label="Calendario del mes" className="flex flex-col gap-3">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex items-center gap-2">
+      {/* Arriba qué calendario se ve; debajo el mes con sus flechas a los lados (06-12-2026:
+          en la columna angosta la etiqueta se partía en tres líneas). */}
+      <div className="flex flex-col gap-3">
+        <Selector
+          etiqueta="Ver el calendario de"
+          value={aulaId}
+          onChange={(e) => setAulaId(e.target.value)}
+        >
+          <option value="">Institución (todas las aulas)</option>
+          {aulas.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.nombre}
+            </option>
+          ))}
+        </Selector>
+        <div className="flex items-center justify-between gap-2">
           <Boton
             variante="secundario"
             className="min-h-11 px-2"
@@ -85,7 +99,7 @@ export function CalendarioMensual({ anio, excepciones, aulas, alElegirDia }: Pro
           >
             <ChevronLeft className="size-4" aria-hidden="true" />
           </Boton>
-          <h2 className="min-w-40 text-center text-lg font-semibold text-texto" aria-live="polite">
+          <h2 className="text-center text-lg font-semibold text-texto" aria-live="polite">
             {MESES[mes.mes - 1]} {mes.anio}
           </h2>
           <Boton
@@ -98,19 +112,6 @@ export function CalendarioMensual({ anio, excepciones, aulas, alElegirDia }: Pro
             <ChevronRight className="size-4" aria-hidden="true" />
           </Boton>
         </div>
-        <Selector
-          etiqueta="Ver el calendario de"
-          value={aulaId}
-          onChange={(e) => setAulaId(e.target.value)}
-          className="sm:w-56"
-        >
-          <option value="">Institución (todas las aulas)</option>
-          {aulas.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.nombre}
-            </option>
-          ))}
-        </Selector>
       </div>
 
       <div

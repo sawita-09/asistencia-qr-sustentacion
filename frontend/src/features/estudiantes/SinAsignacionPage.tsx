@@ -96,12 +96,12 @@ export function SinAsignacionPage() {
         </div>
       ) : null}
 
-      <div className="grid gap-3 rounded-lg border border-borde bg-superficie p-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grilla-filtros rounded-xl border border-borde bg-superficie p-4">
         <Campo
           etiqueta="Buscar"
           type="search"
           icono={Search}
-          placeholder="Nombre, apellido, N.º de carnet o documento"
+          placeholder="Nombre o N.º de carnet"
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
           className="sm:col-span-2 lg:col-span-1"

@@ -55,7 +55,7 @@ export function ActividadPage() {
           <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
       </div>
-      <section className="grid gap-3 rounded-lg border border-borde bg-superficie p-4 sm:grid-cols-2">
+      <section className="grilla-filtros rounded-xl border border-borde bg-superficie p-4">
         <Campo
           etiqueta="Desde"
           type="date"

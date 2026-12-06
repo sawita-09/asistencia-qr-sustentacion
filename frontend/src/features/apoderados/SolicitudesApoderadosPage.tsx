@@ -113,7 +113,7 @@ export function SolicitudesApoderadosPage() {
       ) : null}
 
       <div
-        className="grid gap-4 rounded-lg border border-borde bg-superficie p-4 sm:grid-cols-3"
+        className="grilla-filtros rounded-xl border border-borde bg-superficie p-4"
         data-ayuda="pantalla:solicitudes-apoderados:filtros"
       >
         <Selector

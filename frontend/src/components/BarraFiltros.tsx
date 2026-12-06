@@ -34,7 +34,7 @@ export function BarraFiltros({ buscar, children, hayFiltros, alQuitar, resumen }
       aria-label="Filtros"
       className="flex flex-col gap-3 rounded-xl border border-borde bg-superficie p-4"
     >
-      <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grilla-filtros">
         {buscar ? (
           <Campo
             etiqueta={buscar.etiqueta ?? 'Buscar estudiante'}

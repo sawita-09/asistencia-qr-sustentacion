@@ -181,7 +181,9 @@ describe('IncidenciasPage', () => {
     })
     renderizarAutenticado(<IncidenciasPage />, como(['AUXILIAR']))
     expect(await screen.findAllByRole('listitem')).toHaveLength(2)
-    await userEvent.selectOptions(screen.getByLabelText('Aula'), '2.º B')
+    await userEvent.click(
+      within(screen.getByRole('group', { name: 'Aula' })).getByRole('button', { name: '2.º B' }),
+    )
     expect(screen.getAllByRole('listitem')).toHaveLength(1)
     expect(screen.getByRole('listitem')).toHaveTextContent('Rojas')
     expect(screen.getByText('Mostrando 1 de 2 incidencias.')).toBeVisible()

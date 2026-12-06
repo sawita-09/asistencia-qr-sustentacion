@@ -116,7 +116,8 @@ export function RelacionDiariaPage() {
         }
       />
 
-      <div className="flex flex-col gap-4 rounded-xl border border-borde bg-superficie p-4">
+      {/* Todos los filtros en un recuadro (06-12-2026): fecha y buscar arriba, aula y estado. */}
+      <div className="grilla-filtros rounded-xl border border-borde bg-superficie p-4">
         <Campo
           etiqueta="Fecha"
           type="date"
@@ -126,10 +127,28 @@ export function RelacionDiariaPage() {
           value={fecha}
           onChange={(e) => setFecha(e.target.value)}
           ayuda={gestiona ? undefined : 'Como docente solo puedes ver hoy.'}
-          className="sm:max-w-sm"
+        />
+        <Campo
+          etiqueta="Buscar"
+          icono={Search}
+          placeholder="Nombre, N.º de carnet o documento"
+          value={buscar}
+          onChange={(e) => setBuscar(e.target.value)}
         />
         {/* Botones en vez de una lista desplegable (05-12-2026). */}
-        <BotonesAula aulas={aulas} valor={filtro} alCambiar={setFiltro} misAulas={misAulas} />
+        <div className="col-span-full">
+          <BotonesAula aulas={aulas} valor={filtro} alCambiar={setFiltro} misAulas={misAulas} />
+        </div>
+        {datos && datos.filas.length > 0 ? (
+          <div className="col-span-full">
+            <FiltroPorEstado
+              etiqueta="Estado"
+              opciones={opcionesPorEstado(datos.filas, { elegido: estado })}
+              valor={estado}
+              alCambiar={setEstado}
+            />
+          </div>
+        ) : null}
       </div>
 
       {errorDescarga ? <Aviso tipo="error">{errorDescarga}</Aviso> : null}
@@ -139,24 +158,6 @@ export function RelacionDiariaPage() {
         <Cargando texto="Cargando la relación…" />
       ) : datos ? (
         <section aria-label="Asistencia del día" className="flex flex-col gap-2">
-          {datos.filas.length > 0 ? (
-            <div className="mb-2 flex flex-col gap-3">
-              <FiltroPorEstado
-                etiqueta="Estado"
-                opciones={opcionesPorEstado(datos.filas, { elegido: estado })}
-                valor={estado}
-                alCambiar={setEstado}
-              />
-              <Campo
-                etiqueta="Buscar"
-                icono={Search}
-                placeholder="Buscar por nombre, N.º de carnet o documento"
-                value={buscar}
-                onChange={(e) => setBuscar(e.target.value)}
-                className="sm:max-w-sm"
-              />
-            </div>
-          ) : null}
           <p className="text-xs text-texto-suave">
             {estado === 'TODOS' && !buscar
               ? plural(datos.filas.length, 'estudiante', 'estudiantes')

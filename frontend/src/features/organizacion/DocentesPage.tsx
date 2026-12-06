@@ -71,7 +71,7 @@ export function DocentesPage() {
       {exito ? <Aviso tipo="exito">{exito}</Aviso> : null}
       {anios.error ? <Aviso tipo="error">{anios.error}</Aviso> : null}
 
-      <div className="grid gap-3 rounded-lg border border-borde bg-superficie p-4 sm:grid-cols-2">
+      <div className="grilla-filtros rounded-xl border border-borde bg-superficie p-4">
         <SelectorAnio anios={anios.anios} elegido={elegido} alElegir={anios.elegir} />
         <Selector etiqueta="Aula" value={aulaId} onChange={(e) => setAulaId(e.target.value)}>
           <option value="">Todas las aulas</option>

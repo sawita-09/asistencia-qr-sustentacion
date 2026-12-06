@@ -167,3 +167,24 @@
     position: relative;
   }
 }
+
+/*
+ * Grilla de los recuadros de filtros (06-12-2026, revisión de todas las pantallas): los campos se
+ * reparten todo el ancho, sin columnas vacías a la derecha, y bajan de fila cuando no caben
+ * (en el celular, uno por fila). Los botones de aula ocupan una fila entera (col-span-full).
+ */
+@utility grilla-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem;
+
+  & > * {
+    flex: 1 1 12rem;
+    min-width: 0;
+  }
+
+  & > .col-span-full {
+    flex-basis: 100%;
+  }
+}

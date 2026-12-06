@@ -13,3 +13,13 @@ export function leerValorAula(valor: string): { grado: string; aulaId: string } 
     aulaId: valor.startsWith('a:') ? valor.slice(2) : '',
   }
 }
+
+/**
+ * Las aulas que solo se conocen por su nombre («1.º A», de las filas de una lista) en la forma
+ * que piden los botones: el grado sale del número del nombre.
+ */
+export function aulasPorNombre(
+  nombres: readonly string[],
+): { id: string; nombre: string; grado: number }[] {
+  return nombres.map((nombre) => ({ id: nombre, nombre, grado: Number.parseInt(nombre, 10) || 0 }))
+}

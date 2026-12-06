@@ -32,7 +32,7 @@ export function BuscadorEstudiante({ elegido, alElegir, focoInicial = false }: P
   )
 
   return (
-    <section className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie p-4">
+    <section className="flex flex-col gap-3">
       <Campo
         etiqueta="Estudiante"
         type="search"

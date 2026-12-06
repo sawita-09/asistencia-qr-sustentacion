@@ -120,7 +120,7 @@ export function CierreMensualPage() {
       ) : null}
       {mensaje ? <Aviso tipo="exito">{mensaje}</Aviso> : null}
 
-      <section className="grid gap-3 rounded-lg border border-borde bg-superficie p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grilla-filtros rounded-xl border border-borde bg-superficie p-4">
         <SelectorAnio
           anios={anios.anios}
           elegido={anio}

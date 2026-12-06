@@ -93,7 +93,7 @@ export function AsistenteIAPage() {
 
       <section aria-label="Preguntas registradas" className="flex flex-col gap-3">
         <TituloSeccion titulo="Preguntas" />
-        <div className="grid gap-3 rounded-xl border border-borde bg-superficie p-4 sm:grid-cols-2">
+        <div className="grilla-filtros rounded-xl border border-borde bg-superficie p-4">
           <Selector
             etiqueta="Perfil"
             value={perfil}

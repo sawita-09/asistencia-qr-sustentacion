@@ -42,7 +42,7 @@ export function AvisosPage() {
   }, [cargando, datos])
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-5">
+    <div className="mx-auto flex max-w-pagina flex-col gap-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-semibold text-texto">
@@ -54,12 +54,12 @@ export function AvisosPage() {
             pantalla o la campana, los avisos nuevos quedan como leídos.
           </p>
         </div>
-        <label className="flex items-center gap-2 text-sm text-texto">
+        <label className="flex min-h-11 shrink-0 items-center gap-2 text-sm whitespace-nowrap text-texto">
           <input
             type="checkbox"
             checked={soloNoLeidos}
             onChange={(e) => setSoloNoLeidos(e.target.checked)}
-            className="accent-primario"
+            className="size-5 accent-primario"
           />
           Solo los no leídos
         </label>

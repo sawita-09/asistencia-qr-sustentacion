@@ -121,7 +121,7 @@ export function ImportarNominaPage() {
           <form
             onSubmit={leer}
             data-ayuda="pantalla:importar-nominas:formulario"
-            className="grid gap-3 rounded-lg border border-borde bg-superficie p-4 sm:grid-cols-3 sm:items-end"
+            className="grid items-start gap-3 rounded-xl border border-borde bg-superficie p-4 sm:grid-cols-3"
             noValidate
           >
             <SelectorAnio
@@ -152,6 +152,8 @@ export function ImportarNominaPage() {
               <label htmlFor="archivo-nomina" className="text-sm font-medium text-texto">
                 Archivo PDF
               </label>
+              {/* El botón del navegador sale en inglés («Choose File»): se dibuja uno propio en
+                  español con la misma altura que los demás campos (06-12-2026). */}
               <input
                 id="archivo-nomina"
                 type="file"
@@ -160,8 +162,20 @@ export function ImportarNominaPage() {
                   setArchivo(e.target.files?.[0] ?? null)
                   reiniciar()
                 }}
-                className="min-h-11 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-primario-suave file:px-3 file:py-2 file:text-primario"
+                className="peer sr-only"
               />
+              <label
+                htmlFor="archivo-nomina"
+                aria-hidden="true"
+                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-borde bg-campo px-1.5 text-sm peer-focus-visible:outline-2 peer-focus-visible:outline-primario"
+              >
+                <span className="rounded-md bg-primario-suave px-3 py-1.5 font-medium text-primario">
+                  Elegir archivo
+                </span>
+                <span className="truncate text-texto-suave">
+                  {archivo ? archivo.name : 'Ningún archivo elegido'}
+                </span>
+              </label>
             </div>
             <div className="sm:col-span-3">
               <Boton type="submit" cargando={leyendo} disabled={!aulaId || !archivo}>

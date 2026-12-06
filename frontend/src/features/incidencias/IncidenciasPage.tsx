@@ -34,6 +34,8 @@ import { fechaLegible } from '../organizacion/formato'
 import { DialogoIncidencia } from './DialogoIncidencia'
 import { coincide, TONO_ESTADO } from './reglas'
 import { SinResultados } from '../../components/SinResultados'
+import { BotonesAula } from '../../components/BotonesAula'
+import { aulasPorNombre, leerValorAula } from '../../lib/filtroAula'
 
 /**
  * Incidencias docentes (§6.12): el docente reporta y sigue sus casos; el
@@ -129,14 +131,14 @@ export function IncidenciasPage() {
         }
       >
         {/* Antes no se podía filtrar por aula (bloque B, 05-12-2026). */}
-        <Selector etiqueta="Aula" value={aula} onChange={(e) => setAula(e.target.value)}>
-          <option value="">Todas las aulas</option>
-          {aulas.map((a) => (
-            <option key={a} value={a}>
-              {a}
-            </option>
-          ))}
-        </Selector>
+        <div className="col-span-full">
+          <BotonesAula
+            aulas={aulasPorNombre(aulas)}
+            valor={aula ? `a:${aula}` : ''}
+            alCambiar={(valor) => setAula(leerValorAula(valor).aulaId)}
+            conGrados={false}
+          />
+        </div>
         {vistas.length > 1 ? (
           <Selector
             etiqueta="Ver"

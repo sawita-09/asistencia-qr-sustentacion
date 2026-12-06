@@ -383,7 +383,7 @@ export function EstadisticasPage() {
 
       <section
         aria-label="Filtros"
-        className={`grid gap-3 rounded-xl border border-borde bg-superficie p-4 sm:grid-cols-2 lg:grid-cols-3`}
+        className="grilla-filtros rounded-xl border border-borde bg-superficie p-4"
       >
         <SelectorAnio anios={anios.anios} elegido={anios.elegido} alElegir={anios.elegir} />
         <Campo

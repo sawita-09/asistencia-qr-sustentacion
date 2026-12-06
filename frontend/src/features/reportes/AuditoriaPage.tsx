@@ -75,9 +75,7 @@ export function AuditoriaPage() {
       </div>
       <section
         aria-label="Filtros"
-        className={`grid gap-3 rounded-lg border border-borde bg-superficie p-4 sm:grid-cols-2 ${
-          esAdmin ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
-        }`}
+        className="grilla-filtros rounded-xl border border-borde bg-superficie p-4"
       >
         <Campo
           etiqueta="Desde"

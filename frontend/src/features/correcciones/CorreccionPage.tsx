@@ -177,7 +177,7 @@ function ListaDelDia({
 
   return (
     <section aria-label="Estudiantes del día" className="flex flex-col gap-4">
-      <div className="grid gap-3 rounded-lg border border-borde bg-superficie p-4 sm:grid-cols-3">
+      <div className="grid items-start gap-3 rounded-xl border border-borde bg-superficie p-4 sm:grid-cols-3">
         <Campo
           etiqueta="Fecha"
           type="date"

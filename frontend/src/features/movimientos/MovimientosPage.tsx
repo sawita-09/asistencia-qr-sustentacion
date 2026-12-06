@@ -92,7 +92,7 @@ export function MovimientosPage() {
         <h2 id="titulo-estudiante" className="text-base font-semibold text-texto">
           Registrar un movimiento
         </h2>
-        <div className="grid gap-3 sm:grid-cols-[1fr_12rem] sm:items-end">
+        <div className="grid items-start gap-3 sm:grid-cols-[1fr_16rem]">
           <BuscadorEstudiante
             elegido={elegido}
             alElegir={(e) => {

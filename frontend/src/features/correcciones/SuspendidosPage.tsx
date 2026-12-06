@@ -7,7 +7,6 @@ import { BarraFiltros } from '../../components/BarraFiltros'
 import { Boton } from '../../components/Boton'
 import { Campo } from '../../components/Campo'
 import { Cargando } from '../../components/Cargando'
-import { Selector } from '../../components/Selector'
 import { useConsulta } from '../../hooks/useConsulta'
 import { coincideTexto } from '../../lib/buscar'
 import { plural } from '../../lib/plural'
@@ -17,6 +16,8 @@ import { DialogoElegirEstudiante } from '../estudiantes/DialogoElegirEstudiante'
 import { fechaLegible, hoyIso } from '../organizacion/formato'
 import { DialogoSuspender } from './PanelSuspensiones'
 import { SinResultados } from '../../components/SinResultados'
+import { BotonesAula } from '../../components/BotonesAula'
+import { aulasPorNombre, leerValorAula } from '../../lib/filtroAula'
 
 /**
  * Suspensiones que rigen un día en toda la institución (N-180; desde el menú y desde la caja
@@ -127,14 +128,14 @@ export function SuspendidosPage() {
             setAula('')
           }}
         />
-        <Selector etiqueta="Aula" value={aula} onChange={(e) => setAula(e.target.value)}>
-          <option value="">Todas las aulas</option>
-          {aulas.map((a) => (
-            <option key={a} value={a}>
-              {a}
-            </option>
-          ))}
-        </Selector>
+        <div className="col-span-full">
+          <BotonesAula
+            aulas={aulasPorNombre(aulas)}
+            valor={aula ? `a:${aula}` : ''}
+            alCambiar={(valor) => setAula(leerValorAula(valor).aulaId)}
+            conGrados={false}
+          />
+        </div>
       </BarraFiltros>
       {lista.error ? <Aviso tipo="error">{lista.error}</Aviso> : null}
       {lista.cargando && !lista.datos ? <Cargando texto="Cargando…" /> : null}

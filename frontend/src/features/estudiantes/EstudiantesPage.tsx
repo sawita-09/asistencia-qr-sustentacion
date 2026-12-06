@@ -220,21 +220,18 @@ export function EstudiantesPage() {
           ) : null}
         </div>
 
-        <div
-          className={`grid gap-3 border-b border-borde p-4 sm:grid-cols-2 md:px-5 ${gestiona ? 'lg:grid-cols-3' : 'lg:grid-cols-2'}`}
-        >
+        <div className="grilla-filtros border-b border-borde p-4 md:px-5">
           <Campo
             etiqueta="Buscar"
             type="search"
             icono={Search}
             placeholder={
               gestiona
-                ? 'Nombre, apellido, N.º de carnet o documento'
-                : 'Nombre, apellido o N.º de carnet'
+                ? 'Nombre, N.º de carnet o documento'
+                : 'Nombre o N.º de carnet'
             }
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
-            className="sm:col-span-2 lg:col-span-1"
             maxLength={100}
           />
           <Selector
@@ -266,7 +263,7 @@ export function EstudiantesPage() {
               }}
             />
           ) : null}
-          <div className="sm:col-span-2 lg:col-span-full">
+          <div className="col-span-full">
             <BotonesAula
               aulas={aulas}
               valor={valorAula(grado, aulaId)}

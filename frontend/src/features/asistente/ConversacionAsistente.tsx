@@ -144,7 +144,7 @@ export function ConversacionAsistente({
             maxLength={MAXIMO}
             onChange={(e) => setTexto(e.target.value)}
             placeholder="Escribe tu pregunta…"
-            className="rounded-md border border-borde bg-campo px-3 py-2 text-base font-normal"
+            className="min-h-11 rounded-lg border border-borde bg-campo px-3 text-base font-normal"
           />
         </label>
         <Boton type="submit" cargando={ocupado} disabled={!texto.trim()}>

@@ -83,7 +83,9 @@ describe('SuspendidosPage (N-180)', () => {
     renderizarAutenticado(<SuspendidosPage />)
     expect(await screen.findByRole('row', { name: /Rojas, Juan/ })).toBeInTheDocument()
 
-    fireEvent.change(screen.getByLabelText('Aula'), { target: { value: '1.º A' } })
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Aula' })).getByRole('button', { name: '1.º A' }),
+    )
 
     expect(screen.getByRole('row', { name: /Quispe, Ana/ })).toBeInTheDocument()
     expect(screen.queryByRole('row', { name: /Rojas, Juan/ })).toBeNull()
