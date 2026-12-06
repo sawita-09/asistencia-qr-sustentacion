@@ -173,7 +173,10 @@ test.describe('Permanencias y pendientes de salida (F10c)', () => {
     // Registro manual, modo Salida: con permanencia no pide motivo (N-65)…
     await page.goto('/asistencia/manual')
     await page.getByRole('radio', { name: 'Salida' }).click()
-    await page.getByLabel('Aula', { exact: true }).selectOption({ label: AULA })
+    await page
+      .getByRole('group', { name: 'Aula', exact: true })
+      .getByRole('button', { name: AULA, exact: true })
+      .click()
     await page.getByRole('button', { name: `Salida: ${completo(alumnos.uno)}` }).click()
     await expect(
       page.getByRole('button', { name: `Salida: ${completo(alumnos.uno)}` }),
@@ -219,8 +222,10 @@ test.describe('Permanencias y pendientes de salida (F10c)', () => {
 
     await ingresar(page, 'auxiliar')
     await page.goto('/asistencia/pendientes-salida')
-    await page.getByLabel('Grado').selectOption({ label: '5.º' })
-    await page.getByLabel('Aula', { exact: true }).selectOption({ label: AULA })
+    await page
+      .getByRole('group', { name: 'Aula', exact: true })
+      .getByRole('button', { name: AULA, exact: true })
+      .click()
     const vencidas = page.getByRole('region', { name: /^Permanencia vencida/ })
     const fila = vencidas.getByRole('listitem').filter({ hasText: completo(alumnos.vence) })
     await expect(fila).toContainText('Taller de robótica (Prof. Vega)')
@@ -250,8 +255,10 @@ test.describe('Permanencias y pendientes de salida (F10c)', () => {
     await ingresar(page, 'auxiliar')
     await page.goto('/asistencia/pendientes-salida')
     await page.getByLabel('Fecha').fill(ayer)
-    await page.getByLabel('Grado').selectOption({ label: '5.º' })
-    await page.getByLabel('Aula', { exact: true }).selectOption({ label: AULA })
+    await page
+      .getByRole('group', { name: 'Aula', exact: true })
+      .getByRole('button', { name: AULA, exact: true })
+      .click()
     const fila = page
       .getByRole('region', { name: /^Sin salida/ })
       .getByRole('listitem')

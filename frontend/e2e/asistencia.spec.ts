@@ -78,7 +78,10 @@ test.describe('Asistencia del día (RF-ASI-01 a RF-ASI-12)', () => {
   }) => {
     await ingresar(page, 'auxiliar')
     await page.goto('/asistencia/manual')
-    await page.getByLabel('Aula', { exact: true }).selectOption({ label: '1.º A' })
+    await page
+      .getByRole('group', { name: 'Aula', exact: true })
+      .getByRole('button', { name: '1.º A', exact: true })
+      .click()
     await page.getByRole('button', { name: 'Puntual: Benites Prueba, Luis' }).click()
     await expect(page.getByText(/Benites Prueba, Luis .*Puntual/)).toBeVisible()
     // Ya no aparece entre los pendientes.
