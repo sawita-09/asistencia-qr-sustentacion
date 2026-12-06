@@ -33,6 +33,7 @@ import { DialogoMotivo } from '../organizacion/DialogoMotivo'
 import { fechaLegible } from '../organizacion/formato'
 import { DialogoIncidencia } from './DialogoIncidencia'
 import { coincide, TONO_ESTADO } from './reglas'
+import { SinResultados } from '../../components/SinResultados'
 
 /**
  * Incidencias docentes (§6.12): el docente reporta y sigue sus casos; el
@@ -88,6 +89,13 @@ export function IncidenciasPage() {
     lista.recargar()
   }
 
+  function quitarFiltros() {
+    setBuscar('')
+    setAula('')
+    setEstado('')
+    setVista(vistas[0] ?? 'PROPIAS')
+  }
+
   return (
     <div className="mx-auto flex max-w-pagina flex-col gap-5">
       <EncabezadoPagina
@@ -113,12 +121,7 @@ export function IncidenciasPage() {
           placeholder: 'Estudiante o descripción',
         }}
         hayFiltros={hayFiltros}
-        alQuitar={() => {
-          setBuscar('')
-          setAula('')
-          setEstado('')
-          setVista(vistas[0] ?? 'PROPIAS')
-        }}
+        alQuitar={quitarFiltros}
         resumen={
           lista.datos
             ? `${incidencias.length === cargadas.length ? '' : `Mostrando ${incidencias.length} de `}${plural(cargadas.length, 'incidencia', 'incidencias')}.`
@@ -175,11 +178,11 @@ export function IncidenciasPage() {
             total={plural(incidencias.length, 'resultado', 'resultados')}
           />
           {incidencias.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-borde bg-superficie p-6 text-center text-sm text-texto-suave">
+            <SinResultados alQuitar={buscar || estado || aula ? quitarFiltros : null}>
               {buscar
                 ? 'Ninguna incidencia coincide con la búsqueda.'
-                : `No hay incidencias${estado ? ' con ese estado' : ''}.`}
-            </p>
+                : `No hay incidencias${estado || aula ? ' con esos filtros' : ''}.`}
+            </SinResultados>
           ) : (
             <ul className="flex flex-col gap-3" aria-label="Incidencias">
               {incidencias.map((i) => (

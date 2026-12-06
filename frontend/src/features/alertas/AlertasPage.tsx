@@ -37,6 +37,7 @@ import {
 import { describirCierre, resumenRecalculo, TONO_ESTADO, TONO_NIVEL } from './reglas'
 import { leerValorAula } from '../../lib/filtroAula'
 import { useMisAulas } from '../../hooks/useMisAulas'
+import { SinResultados } from '../../components/SinResultados'
 
 const POR_PAGINA = 20
 const ESTADOS: readonly (EstadoAlerta | 'TODAS')[] = [
@@ -119,6 +120,15 @@ export function AlertasPage() {
     }
   }
 
+  function quitarFiltros() {
+    filtrar(() => {
+      setEstado('ABIERTA')
+      setTipo('')
+      setNivel('')
+      setAulaId('')
+    })
+  }
+
   return (
     <div className="mx-auto flex max-w-pagina flex-col gap-5">
       <EncabezadoPagina
@@ -197,14 +207,7 @@ export function AlertasPage() {
       {/* Sin buscador: la bandeja viene por páginas y buscar solo en la visible engañaría. */}
       <BarraFiltros
         hayFiltros={estado !== 'ABIERTA' || Boolean(tipo || nivel || aulaId)}
-        alQuitar={() =>
-          filtrar(() => {
-            setEstado('ABIERTA')
-            setTipo('')
-            setNivel('')
-            setAulaId('')
-          })
-        }
+        alQuitar={quitarFiltros}
         resumen={bandeja.datos ? `${plural(total, 'alerta', 'alertas')} con estos filtros.` : null}
       >
         <Selector
@@ -275,11 +278,13 @@ export function AlertasPage() {
             }
           />
           {bandeja.datos.filas.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-borde bg-superficie p-6 text-center text-sm text-texto-suave">
-              {estado === 'ABIERTA' && !tipo && !nivel && !aulaId && !estudianteId
-                ? 'No hay alertas abiertas.'
-                : 'No hay alertas con esos filtros.'}
-            </p>
+            estado === 'ABIERTA' && !tipo && !nivel && !aulaId && !estudianteId ? (
+              <SinResultados>No hay alertas abiertas.</SinResultados>
+            ) : (
+              <SinResultados alQuitar={estudianteId ? null : quitarFiltros}>
+                No hay alertas con esos filtros.
+              </SinResultados>
+            )
           ) : (
             <ul className="flex flex-col gap-3">
               {bandeja.datos.filas.map((a) => (

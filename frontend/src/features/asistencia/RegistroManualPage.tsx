@@ -32,6 +32,7 @@ import {
 import { useMarcacion } from './useMarcacion'
 import { BotonesAula } from '../../components/BotonesAula'
 import { leerValorAula, valorAula } from '../../lib/filtroAula'
+import { SinResultados } from '../../components/SinResultados'
 
 const TONO_ESTADO: Record<string, 'exito' | 'aviso' | 'peligro' | 'primario' | 'neutro'> = {
   PUNTUAL: 'exito',
@@ -229,13 +230,23 @@ export function RegistroManualPage() {
       {relacion.error ? <Aviso tipo="error">{relacion.error}</Aviso> : null}
       {relacion.cargando && !relacion.datos ? <Cargando texto="Cargando estudiantes…" /> : null}
       {relacion.datos && grupos.length === 0 ? (
-        <p className="rounded-lg border border-borde bg-superficie p-4 text-sm text-texto-suave">
+        <SinResultados
+          alQuitar={
+            grado || aulaId || texto
+              ? () => {
+                  setGrado('')
+                  setAulaId('')
+                  setTexto('')
+                }
+              : null
+          }
+        >
           {mostrar === 'PENDIENTES'
             ? modo === 'INGRESO'
               ? 'No queda nadie sin ingreso con estos filtros.'
               : 'No queda nadie sin salida con estos filtros.'
             : 'No hay estudiantes con estos filtros.'}
-        </p>
+        </SinResultados>
       ) : null}
 
       {grupos.map((g) => (

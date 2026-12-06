@@ -21,6 +21,7 @@ import { useAnioElegido } from '../organizacion/useAnioElegido'
 import { DialogoJustificar } from './PanelJustificaciones'
 import { resumenFechas } from './reglas'
 import { leerValorAula } from '../../lib/filtroAula'
+import { SinResultados } from '../../components/SinResultados'
 
 const POR_PAGINA = 20
 
@@ -147,9 +148,21 @@ export function ListaJustificacionesPage() {
       {lista.error ? <Aviso tipo="error">{lista.error}</Aviso> : null}
       {lista.cargando && !lista.datos ? <Cargando texto="Cargando…" /> : null}
       {lista.datos && lista.datos.filas.length === 0 ? (
-        <p className="rounded-lg border border-borde bg-superficie p-4 text-sm text-texto-suave">
+        <SinResultados
+          alQuitar={
+            estado !== 'ACTIVA' || desde || hasta || aulaId
+              ? () =>
+                  filtrar(() => {
+                    setEstado('ACTIVA')
+                    setDesde('')
+                    setHasta('')
+                    setAulaId('')
+                  })
+              : null
+          }
+        >
           No hay justificaciones con esos filtros.
-        </p>
+        </SinResultados>
       ) : null}
       {lista.datos && lista.datos.filas.length > 0 ? (
         <div className="overflow-x-auto rounded-lg border border-borde bg-superficie">

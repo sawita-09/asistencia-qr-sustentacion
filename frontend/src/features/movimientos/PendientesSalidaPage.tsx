@@ -22,6 +22,7 @@ import { DialogoConvertir, DialogoRetorno, type Destino } from './DialogosMovimi
 import { textoRetraso } from './reglas'
 import { BotonesAula } from '../../components/BotonesAula'
 import { leerValorAula, valorAula } from '../../lib/filtroAula'
+import { SinResultados } from '../../components/SinResultados'
 
 const CATEGORIAS: { clave: CategoriaPendiente; titulo: string; ayuda: string }[] = [
   {
@@ -84,6 +85,13 @@ export function PendientesSalidaPage() {
     fecha,
   })
 
+  function quitarFiltros() {
+    setBuscar('')
+    setGrado('')
+    setAulaId('')
+    setFecha(hoyIso())
+  }
+
   return (
     <div className="mx-auto flex max-w-pagina flex-col gap-5">
       <div>
@@ -100,12 +108,7 @@ export function PendientesSalidaPage() {
       <BarraFiltros
         buscar={{ valor: buscar, alCambiar: setBuscar }}
         hayFiltros={hayFiltros}
-        alQuitar={() => {
-          setBuscar('')
-          setGrado('')
-          setAulaId('')
-          setFecha(hoyIso())
-        }}
+        alQuitar={quitarFiltros}
         resumen={
           pendientes.datos
             ? `${filas.length === todas.length ? '' : `Mostrando ${filas.length} de `}${plural(todas.length, 'pendiente', 'pendientes')} el ${fechaLegible(fecha)}.`
@@ -143,9 +146,7 @@ export function PendientesSalidaPage() {
         <Aviso tipo="exito">No hay pendientes de salida el {fechaLegible(fecha)}.</Aviso>
       ) : null}
       {todas.length > 0 && filas.length === 0 ? (
-        <p className="rounded-lg border border-borde bg-superficie p-4 text-sm text-texto-suave">
-          Nadie coincide con la búsqueda.
-        </p>
+        <SinResultados alQuitar={quitarFiltros}>Nadie coincide con la búsqueda.</SinResultados>
       ) : null}
 
       {CATEGORIAS.filter((c) => filas.some((f) => f.categoria === c.clave)).map((c) => (

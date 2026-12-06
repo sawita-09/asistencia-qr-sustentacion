@@ -39,6 +39,7 @@ import { textoAula } from './aula'
 import { DialogoRegistrar } from './DialogoRegistrar'
 import { useAulas } from './useAulas'
 import { useMatriculados } from './useMatriculados'
+import { SinResultados } from '../../components/SinResultados'
 
 const POR_PAGINA = 20
 
@@ -305,13 +306,28 @@ export function EstudiantesPage() {
         ) : consulta.cargando && !datos ? (
           <Cargando texto="Cargando estudiantes…" />
         ) : datos && datos.filas.length === 0 ? (
-          <p className="p-8 text-center text-sm text-texto-suave">
-            {buscar || aulaId || grado || apoderado
-              ? 'Ningún estudiante coincide con la búsqueda.'
-              : gestiona
-                ? 'Todavía no hay estudiantes registrados.'
-                : 'No tienes estudiantes en tus aulas asignadas.'}
-          </p>
+          <div className="p-4">
+            {buscar || aulaId || grado || apoderado ? (
+              <SinResultados
+                alQuitar={() => {
+                  setTexto('')
+                  setBuscar('')
+                  setAulaId('')
+                  setGrado('')
+                  setApoderado('')
+                  setPagina(0)
+                }}
+              >
+                Ningún estudiante coincide con la búsqueda.
+              </SinResultados>
+            ) : (
+              <SinResultados>
+                {gestiona
+                  ? 'Todavía no hay estudiantes registrados.'
+                  : 'No tienes estudiantes en tus aulas asignadas.'}
+              </SinResultados>
+            )}
+          </div>
         ) : datos ? (
           <div
             aria-label="Lista de estudiantes"

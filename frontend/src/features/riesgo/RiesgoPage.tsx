@@ -25,6 +25,7 @@ import {
 } from './reglas'
 import { leerValorAula } from '../../lib/filtroAula'
 import { useMisAulas } from '../../hooks/useMisAulas'
+import { SinResultados } from '../../components/SinResultados'
 
 /**
  * Lista «Riesgo estimado» (F19, RF-PRE-04): quiénes tienen más probabilidad de acumular 3 o más
@@ -48,6 +49,12 @@ export function RiesgoPage() {
   )
   const hayFiltros = Boolean(buscar || aulaId || incluirBajo)
   const metricas = datos?.modelo ? resumenMetricas(datos.modelo) : null
+
+  function quitarFiltros() {
+    setBuscar('')
+    setAulaId('')
+    setIncluirBajo(false)
+  }
 
   return (
     <div className="flex flex-col gap-5">
@@ -99,11 +106,7 @@ export function RiesgoPage() {
           <BarraFiltros
             buscar={{ valor: buscar, alCambiar: setBuscar }}
             hayFiltros={hayFiltros}
-            alQuitar={() => {
-              setBuscar('')
-              setAulaId('')
-              setIncluirBajo(false)
-            }}
+            alQuitar={quitarFiltros}
             resumen={`${filas.length === datos.filas.length ? '' : `Mostrando ${filas.length} de `}${plural(datos.filas.length, 'estudiante', 'estudiantes')}${incluirBajo ? '' : ' en riesgo alto o medio'}.`}
           >
             <label className="flex min-h-11 items-center gap-2 self-end text-sm text-texto">
@@ -128,7 +131,7 @@ export function RiesgoPage() {
           {datos.filas.length === 0 ? (
             <p className="text-sm text-texto-suave">Nadie en riesgo alto ni medio.</p>
           ) : filas.length === 0 ? (
-            <p className="text-sm text-texto-suave">Nadie coincide con la búsqueda.</p>
+            <SinResultados alQuitar={quitarFiltros}>Nadie coincide con la búsqueda.</SinResultados>
           ) : (
             <ul className="flex flex-col gap-3" aria-label="Estudiantes por riesgo">
               {filas.map((p) => (

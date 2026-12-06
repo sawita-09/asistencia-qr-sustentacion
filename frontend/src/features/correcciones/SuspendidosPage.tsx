@@ -16,6 +16,7 @@ import type { EstudianteResumen } from '../../types/estudiantes'
 import { DialogoElegirEstudiante } from '../estudiantes/DialogoElegirEstudiante'
 import { fechaLegible, hoyIso } from '../organizacion/formato'
 import { DialogoSuspender } from './PanelSuspensiones'
+import { SinResultados } from '../../components/SinResultados'
 
 /**
  * Suspensiones que rigen un día en toda la institución (N-180; desde el menú y desde la caja
@@ -42,6 +43,12 @@ export function SuspendidosPage() {
   const [eligiendo, setEligiendo] = useState(false)
   const [suspendiendo, setSuspendiendo] = useState<EstudianteResumen | null>(null)
   const [mensaje, setMensaje] = useState<{ texto: string; caso: boolean } | null>(null)
+
+  function quitarFiltros() {
+    setBuscar('')
+    setAula('')
+    setFecha(hoyIso())
+  }
 
   return (
     <div className="mx-auto flex max-w-pagina flex-col gap-5">
@@ -103,11 +110,7 @@ export function SuspendidosPage() {
       <BarraFiltros
         buscar={{ valor: buscar, alCambiar: setBuscar }}
         hayFiltros={hayFiltros}
-        alQuitar={() => {
-          setBuscar('')
-          setAula('')
-          setFecha(hoyIso())
-        }}
+        alQuitar={quitarFiltros}
         resumen={
           lista.datos
             ? `${filas.length === todas.length ? '' : `Mostrando ${filas.length} de `}${plural(todas.length, 'estudiante suspendido', 'estudiantes suspendidos')} el ${fechaLegible(fecha)}.`
@@ -136,13 +139,13 @@ export function SuspendidosPage() {
       {lista.error ? <Aviso tipo="error">{lista.error}</Aviso> : null}
       {lista.cargando && !lista.datos ? <Cargando texto="Cargando…" /> : null}
       {lista.datos && filas.length === 0 ? (
-        <p className="rounded-lg border border-borde bg-superficie p-4 text-sm text-texto-suave">
+        <SinResultados alQuitar={buscar || aula ? quitarFiltros : null}>
           {buscar
             ? 'Nadie coincide con la búsqueda.'
             : aula
               ? `Nadie de ${aula} está suspendido el ${fechaLegible(fecha)}.`
               : `Nadie está suspendido el ${fechaLegible(fecha)}.`}
-        </p>
+        </SinResultados>
       ) : null}
       {filas.length > 0 ? (
         <div className="overflow-x-auto rounded-lg border border-borde bg-superficie">

@@ -29,6 +29,7 @@ import {
   textoIngreso,
   textoSalida,
 } from './relacion'
+import { SinResultados } from '../../components/SinResultados'
 
 const TONO: Record<string, 'exito' | 'aviso' | 'peligro' | 'neutro'> = {
   PUNTUAL: 'exito',
@@ -167,13 +168,22 @@ export function RelacionDiariaPage() {
             · generada el {instanteLegible(datos.generado_en)}
           </p>
           {filas.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-borde bg-superficie p-8 text-center text-sm text-texto-suave">
+            <SinResultados
+              alQuitar={
+                datos.filas.length === 0
+                  ? null
+                  : () => {
+                      setBuscar('')
+                      setEstado('TODOS')
+                    }
+              }
+            >
               {datos.filas.length === 0
                 ? 'No hay estudiantes para esa fecha y ese alcance.'
                 : buscar
                   ? 'Nadie coincide con la búsqueda.'
                   : 'Nadie con ese estado.'}
-            </p>
+            </SinResultados>
           ) : (
             <>
               {/* En el celular, una tarjeta por estudiante (maqueta de la usuaria, 11-11-2026). */}
