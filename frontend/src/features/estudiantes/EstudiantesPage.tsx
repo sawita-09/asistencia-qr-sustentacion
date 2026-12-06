@@ -225,11 +225,7 @@ export function EstudiantesPage() {
             etiqueta="Buscar"
             type="search"
             icono={Search}
-            placeholder={
-              gestiona
-                ? 'Nombre, N.º de carnet o documento'
-                : 'Nombre o N.º de carnet'
-            }
+            placeholder={gestiona ? 'Nombre, N.º de carnet o documento' : 'Nombre o N.º de carnet'}
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
             maxLength={100}
