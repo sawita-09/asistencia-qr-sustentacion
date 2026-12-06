@@ -1,7 +1,7 @@
 # Base maestra del proyecto: sistema de asistencia estudiantil
 
 **I. E. N.º 88021 «Alfonso Ugarte» — Nuevo Chimbote, Perú**
-Versión documental: **2.73 — 4 de diciembre de 2026** (rama de integración `fase-20/ia-integrada`: asistente + patrones + predicción; no se fusiona: N-237).
+Versión documental: **2.74 — 5 de diciembre de 2026** (rama de integración `fase-20/ia-integrada`: asistente + patrones + predicción; no se fusiona: N-237).
 Versiones anteriores (v1.x): fuera del repositorio, en `historial_documental/` de la carpeta de trabajo. **Esta copia (`docs/BASE_MAESTRA.md`) es la vigente**; los cambios se hacen aquí, mediante commit.
 
 **Contenido**
@@ -1339,6 +1339,7 @@ Cada fase se cierra con commits, pruebas en verde y una demostración. Los corte
 | N-239 | **Qué se predice y con qué características (D5, 03-12-2026):** 3 o más faltas sin justificar en los 20 días evaluables siguientes; 8 características sobre los días evaluables de F14 (sin atípicos, de lunes a viernes), solo con 40 días o más; la verdad del simulador nunca es una característica. Tres factores: los de mayor `coeficiente × (valor − media)`, con su signo |
 | N-237 | **Solo para la sustentación (D9 y D10, 02-12-2026):** F18 y F19 se hacen con **datos simulados** en la pila de demostración, para la sustentación del 07-12-2026; **no van al sistema oficial**: sin PR, sin `db push`, sin publicar y sin pasar por el monitor. Sus ramas salen de `main` y nunca se fusionan. Se dice siempre que la predicción se probó con datos simulados y que con datos reales se puede mejorar. Nunca es un diagnóstico, una sanción ni un aviso a la familia; siempre decide una persona (como ADR-17). **Condición si algún día se publicara:** «faltan juntos» infiere vínculos entre menores y debe figurar en el aviso de privacidad y en el encargo de tratamiento; la migración `20261208100000` falla a propósito en cualquier base con usuarios reales |
 | N-242 | **Asistente con modelo propio y frases guardadas dentro del sistema (decidido por la responsable el 04-12-2026; ADR-21; rama de prueba `fase-17/asistente-modelo-propio`, no publicada):** el asistente deja de depender de una IA externa: un **clasificador entrenado por el proyecto** decide la intención y **reglas** leen fecha, aula y grado (Workers AI queda opcional). La responsable decide además que la **frase filtrada se guarde 90 días** dentro del sistema, que el **administrador** la vea **con el nombre y el perfil** de quien preguntó, la **corrija** y la descargue para reentrenar, que el sistema **aprenda de las correcciones** sin reentrenar y que **recomiende automáticamente** a cada perfil sus preguntas más comunes (RF-ASE-13 a 16). Reemplaza en parte RF-ASE-09 («la frase no se guarda»). Antes de publicar: aviso en la pantalla (hecho) y en el aviso de privacidad del personal |
+| N-244 | **Interfaz para personas mayores (decidido por la responsable el 05-12-2026, por la recomendación de su profesor: muchos docentes son mayores y deben entender el sistema sin ayuda; rama `fase-20/ia-integrada`):** nombres más simples de pantallas y botones — Relación diaria → **Asistencia del día**, Movimientos → **Salidas y regresos**, Pendientes de salida → **Sin salida registrada**, Casos en revisión → **Registros por revisar**, Cierre del día / Cierre mensual → **Cerrar el día / Cerrar el mes**, Actividad → **Actividad del personal**, Asignación docente → **Docentes y sus aulas**, grupos «Control diario» → **Registrar asistencia** y «Comunidad educativa» → **Estudiantes y personal**, «Regularizar» → **Corregir el día**, «Revocar vínculo» → **Quitar acceso al apoderado**, «Jornada especial (lectiva)» → **Horario especial (hay clases)**, «Pendientes de aula» → **Sin aula asignada**; las rutas y los identificadores no cambian y el asistente entiende los nombres viejos. Además: tamaño de letra a elegir (normal, grande, muy grande), textos secundarios con contraste 7,8:1, la docente ve **Mi tutoría** separada de las aulas donde solo dicta y solo sus aulas en las listas, menú sin grupos para quien solo es docente, «Asistencia de hoy por aula» en Inicio y la misma barra de filtros (buscar, «Quitar filtros», qué se está viendo) en las listas. Solo interfaz: no cambia permisos ni reglas |
 
 **Abiertos**
 
@@ -1372,6 +1373,10 @@ Los pendientes nuevos se registran aquí con el siguiente número (N-233…).
 | Cámara de la laptop con mala luz | Cámara externa o lector USB; búsqueda manual rápida |
 
 ## 20. Registro de cambios
+
+### v2.74 — 5 de diciembre de 2026 (rama de integración `fase-20/ia-integrada`)
+
+- **N-244:** interfaz para personas mayores (nombres más simples, tamaño de letra, contraste, «Mi tutoría», menú sin grupos para la docente, asistencia de hoy por aula y barra de filtros común). Solo interfaz.
 
 ### v2.73 — 4 de diciembre de 2026 (rama de integración `fase-20/ia-integrada`)
 
