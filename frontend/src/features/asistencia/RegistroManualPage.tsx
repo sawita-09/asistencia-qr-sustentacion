@@ -155,7 +155,7 @@ export function RegistroManualPage() {
               role="radiogroup"
               aria-label="Qué registras"
               data-ayuda="pantalla:registro-manual:que"
-              className="flex rounded-lg border border-borde p-1"
+              className="flex h-11 overflow-hidden rounded-lg border border-borde"
             >
               {(['INGRESO', 'SALIDA'] as const).map((m) => (
                 <button
@@ -164,7 +164,7 @@ export function RegistroManualPage() {
                   role="radio"
                   aria-checked={modo === m}
                   onClick={() => setModo(m)}
-                  className={`min-h-11 flex-1 rounded-md px-4 text-sm font-medium ${
+                  className={`flex-1 px-4 text-sm font-medium ${
                     modo === m ? 'bg-primario text-sobre-primario' : 'text-texto hover:bg-fondo'
                   }`}
                 >
