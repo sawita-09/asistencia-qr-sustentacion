@@ -86,3 +86,12 @@ sin periodo = el año; «quiero registrar manualmente a X» explica la pantalla;
 necesita corregir su asistencia?» = casos en revisión. Usuaria 97/97, bancos 1388/1409 sin
 empeorar ninguna; pytest 743, Vitest 685 (una de cinco corridas tuvo un fallo intermitente que no
 se guardó; las otras cuatro, en verde), lint, tipos y build; 8/8 mutaciones.
+
+## Facilidad de uso (06-12-2026, N-245)
+
+Pedido de la responsable: el sistema debe ser intuitivo para docentes mayores. El aula se elige
+con botones (una fila por grado) en las 11 listas que filtran por aula; descripciones sin jerga
+y sin códigos internos («Compensar lote» → «Deshacer importación»); botones de al menos 44 px;
+la lista vacía ofrece «Quitar filtros»; «ID» → «N.º de carnet» en pantallas, ayuda y Excel.
+Verificado: Vitest 712, pytest 744, bancos del asistente 1388/1409 sin cambio, lint, tipos,
+build, mutaciones detectadas (3/3) y **Playwright 89/89** con pila recién creada.
