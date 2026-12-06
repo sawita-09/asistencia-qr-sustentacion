@@ -84,7 +84,7 @@ export function MiFamiliaPage() {
         <div className="flex shrink-0 flex-wrap gap-2">
           <Link
             to={`${base}/mis-datos`}
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-borde bg-superficie px-4 text-sm font-medium text-texto hover:bg-fondo"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-borde bg-superficie px-4 text-sm font-medium text-texto hover:bg-fondo"
           >
             <UserRound className="size-4" aria-hidden="true" />
             Mis datos

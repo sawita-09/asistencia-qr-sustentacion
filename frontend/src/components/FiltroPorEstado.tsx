@@ -30,7 +30,7 @@ export function FiltroPorEstado({
               type="button"
               aria-pressed={elegido}
               onClick={() => alCambiar(opcion.valor)}
-              className={`inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 text-sm font-medium ${
+              className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-medium ${
                 elegido
                   ? 'border-primario bg-primario text-sobre-primario'
                   : 'border-borde bg-superficie text-texto hover:bg-primario-suave'

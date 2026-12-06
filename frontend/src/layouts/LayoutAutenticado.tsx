@@ -422,7 +422,7 @@ function EnlaceDelMenu({
       aria-current={actual ? 'page' : undefined}
       title={contraido ? (numero > 0 ? `${texto} (${numero})` : texto) : undefined}
       className={`flex items-center gap-2.5 rounded-lg text-sm ${
-        enGrupo ? 'min-h-9 pr-3 pl-3' : 'min-h-10 px-3'
+        enGrupo ? 'min-h-11 pr-3 pl-3' : 'min-h-11 px-3'
       } ${contraido ? 'md:justify-center md:px-0' : ''} ${
         actual
           ? 'bg-primario font-semibold text-sobre-primario'
@@ -481,7 +481,7 @@ function GrupoDelMenu({
         onClick={alAlternar}
         aria-expanded={desplegado}
         aria-controls={id}
-        className={`flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm hover:bg-primario-suave ${
+        className={`flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm hover:bg-primario-suave ${
           contieneActual ? 'font-semibold text-primario' : 'text-texto'
         } ${contraido ? 'md:hidden' : ''}`}
       >

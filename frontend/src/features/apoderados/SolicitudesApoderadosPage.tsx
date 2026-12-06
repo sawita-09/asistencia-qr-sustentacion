@@ -211,7 +211,7 @@ export function SolicitudesApoderadosPage() {
               </div>
               <Link
                 to={`/apoderados/solicitudes/${f.id}`}
-                className="inline-flex min-h-10 shrink-0 items-center rounded-lg px-3 text-sm font-medium text-primario hover:underline"
+                className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-3 text-sm font-medium text-primario hover:underline"
               >
                 {f.estado === 'PENDIENTE' && !f.propia ? 'Revisar' : 'Ver detalle'}
               </Link>

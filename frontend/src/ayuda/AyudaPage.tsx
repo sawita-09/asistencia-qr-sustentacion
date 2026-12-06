@@ -28,7 +28,7 @@ export function IndiceAyuda({ capitulos, base }: { capitulos: Capitulo[]; base: 
                 <li key={c.id}>
                   <Link
                     to={`${base}/${c.id}`}
-                    className="flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium text-texto hover:bg-primario-suave"
+                    className="flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium text-texto hover:bg-primario-suave"
                   >
                     <BookOpen className="size-4 shrink-0 text-primario" aria-hidden="true" />
                     {c.titulo}

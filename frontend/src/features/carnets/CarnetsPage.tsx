@@ -247,7 +247,7 @@ function TablaCarnets({
         <div className="flex flex-wrap gap-2">
           <Boton
             variante="secundario"
-            className="min-h-9 px-3 text-xs"
+            className="min-h-11 px-3 text-xs"
             onClick={alSeleccionarTodos}
             disabled={seleccion.length === filas.length}
           >
@@ -256,7 +256,7 @@ function TablaCarnets({
           </Boton>
           <Boton
             variante="secundario"
-            className="min-h-9 px-3 text-xs"
+            className="min-h-11 px-3 text-xs"
             onClick={alSeleccionarSinCarnet}
             disabled={sinCarnet === 0}
           >
@@ -265,7 +265,7 @@ function TablaCarnets({
           </Boton>
           <Boton
             variante="secundario"
-            className="min-h-9 px-3 text-xs"
+            className="min-h-11 px-3 text-xs"
             onClick={alLimpiar}
             disabled={seleccion.length === 0}
           >

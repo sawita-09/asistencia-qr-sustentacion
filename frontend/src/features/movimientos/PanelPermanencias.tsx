@@ -125,13 +125,13 @@ export function PanelPermanencias({ version, alCompletar }: Props) {
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    <span className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-primario-suave px-3 text-xs font-medium text-primario">
+                    <span className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-primario-suave px-3 text-xs font-medium text-primario">
                       <Clock className="size-3.5" aria-hidden="true" />
                       Hasta las {horaCorta(p.hora_limite)}
                     </span>
                     <Boton
                       variante="secundario"
-                      className="min-h-9 text-peligro!"
+                      className="min-h-11 text-peligro!"
                       onClick={() => setAbierto({ tipo: 'anular', permanencia: p })}
                     >
                       <Trash2 className="size-4" aria-hidden="true" />

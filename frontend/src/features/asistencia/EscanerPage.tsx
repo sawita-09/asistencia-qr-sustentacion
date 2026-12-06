@@ -234,7 +234,7 @@ export function EscanerPage() {
               </span>
               <Boton
                 variante="secundario"
-                className="min-h-9"
+                className="min-h-11"
                 onClick={() => {
                   const nuevo: LadoCamara = lado === 'environment' ? 'user' : 'environment'
                   setLado(nuevo)

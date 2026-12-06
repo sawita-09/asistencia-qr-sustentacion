@@ -157,7 +157,7 @@ export function RegistroManualPage() {
                 role="radio"
                 aria-checked={modo === m}
                 onClick={() => setModo(m)}
-                className={`min-h-10 rounded-md px-4 text-sm font-medium ${
+                className={`min-h-11 rounded-md px-4 text-sm font-medium ${
                   modo === m ? 'bg-primario text-sobre-primario' : 'text-texto hover:bg-fondo'
                 }`}
               >
@@ -207,7 +207,7 @@ export function RegistroManualPage() {
               role="radio"
               aria-checked={mostrar === m}
               onClick={() => setMostrar(m)}
-              className={`min-h-9 rounded-full border px-4 text-sm ${
+              className={`min-h-11 rounded-full border px-4 text-sm ${
                 mostrar === m
                   ? 'border-primario bg-primario-suave font-medium text-primario'
                   : 'border-borde text-texto hover:bg-fondo'
@@ -357,7 +357,7 @@ function FilaManual({
             <>
               <Boton
                 variante="exito"
-                className="min-h-10"
+                className="min-h-11"
                 cargando={ocupado && estado.accion === 'PUNTUAL'}
                 disabled={ocupado}
                 onClick={() => alRapido('PUNTUAL')}
@@ -367,7 +367,7 @@ function FilaManual({
               </Boton>
               <Boton
                 variante="aviso"
-                className="min-h-10"
+                className="min-h-11"
                 cargando={ocupado && estado.accion === 'TARDANZA'}
                 disabled={ocupado}
                 onClick={() => alRapido('TARDANZA')}
@@ -378,7 +378,7 @@ function FilaManual({
             </>
           ) : (
             <Boton
-              className="min-h-10"
+              className="min-h-11"
               cargando={ocupado}
               disabled={ocupado}
               onClick={() => alRapido('SALIDA')}
@@ -389,7 +389,7 @@ function FilaManual({
           )}
           <Boton
             variante="secundario"
-            className="min-h-10"
+            className="min-h-11"
             disabled={ocupado}
             onClick={() => alMas(pideMotivo && estado?.fase === 'error' ? estado.mensaje : null)}
             aria-label={`Más opciones: ${nombre}`}

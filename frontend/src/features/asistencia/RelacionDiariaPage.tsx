@@ -320,7 +320,7 @@ function TarjetaRelacion({
       <div className="flex items-center justify-between border-t border-borde pt-3">
         <Link
           to={`/estudiantes/${f.estudiante_id}`}
-          className="inline-flex min-h-9 items-center gap-1 font-medium text-primario"
+          className="inline-flex min-h-11 items-center gap-1 font-medium text-primario"
           aria-label={`Ver detalle: ${nombre}`}
         >
           Ver detalle
@@ -330,7 +330,7 @@ function TarjetaRelacion({
           <Link
             to={`/asistencia/correccion?estudiante=${f.estudiante_id}&fecha=${fecha}`}
             aria-label={`Corregir: ${nombre}`}
-            className="inline-flex min-h-9 items-center text-xs font-medium text-primario"
+            className="inline-flex min-h-11 items-center text-xs font-medium text-primario"
           >
             Corregir
           </Link>

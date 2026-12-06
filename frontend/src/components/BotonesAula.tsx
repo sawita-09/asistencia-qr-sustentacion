@@ -16,7 +16,7 @@ type Props = {
 }
 
 const claseBoton = (elegido: boolean) =>
-  `inline-flex min-h-10 items-center rounded-lg border px-3 text-sm font-medium ${
+  `inline-flex min-h-11 items-center rounded-lg border px-3 text-sm font-medium ${
     elegido
       ? 'border-primario bg-primario text-sobre-primario'
       : 'border-borde bg-superficie text-texto hover:bg-primario-suave'

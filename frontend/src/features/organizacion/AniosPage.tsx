@@ -104,7 +104,7 @@ export function AniosPage() {
               <div className="flex flex-wrap gap-2">
                 <Boton
                   variante="secundario"
-                  className="min-h-9 px-3 text-xs"
+                  className="min-h-11 px-3 text-xs"
                   onClick={() => anios.elegir(anio.id)}
                   aria-pressed={anio.id === elegido?.id}
                 >
@@ -113,7 +113,7 @@ export function AniosPage() {
                 </Boton>
                 {anio.estado === 'PREPARACION' ? (
                   <Boton
-                    className="min-h-9 px-3 text-xs"
+                    className="min-h-11 px-3 text-xs"
                     onClick={() => setDialogo({ tipo: 'activar', anio })}
                   >
                     <Play className="size-3.5" aria-hidden="true" />
@@ -123,7 +123,7 @@ export function AniosPage() {
                 {['ACTIVO', 'EN_CIERRE', 'REABIERTO'].includes(anio.estado) ? (
                   <Boton
                     variante="secundario"
-                    className="min-h-9 px-3 text-xs"
+                    className="min-h-11 px-3 text-xs"
                     onClick={() => setDialogo({ tipo: 'cerrar', anio })}
                   >
                     <Lock className="size-3.5" aria-hidden="true" />
@@ -133,7 +133,7 @@ export function AniosPage() {
                 {anio.estado === 'CERRADO' && !anio.limpiado_en ? (
                   <Boton
                     variante="secundario"
-                    className="min-h-9 px-3 text-xs"
+                    className="min-h-11 px-3 text-xs"
                     onClick={() => setDialogo({ tipo: 'reabrir', anio })}
                   >
                     <LockOpen className="size-3.5" aria-hidden="true" />
@@ -144,7 +144,7 @@ export function AniosPage() {
                   // Exportación verificada y limpieza (RF-DAT-01, N-191): pantalla propia.
                   <Link
                     to={`/organizacion/anios/${anio.id}/limpieza`}
-                    className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-borde bg-superficie px-3 text-xs font-medium text-texto hover:bg-fondo"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-borde bg-superficie px-3 text-xs font-medium text-texto hover:bg-fondo"
                   >
                     <Archive className="size-3.5" aria-hidden="true" />
                     Exportar y limpiar
@@ -153,7 +153,7 @@ export function AniosPage() {
                 {anio.estado !== 'CERRADO' ? (
                   <Boton
                     variante="texto"
-                    className="min-h-9 px-2 text-xs"
+                    className="min-h-11 px-2 text-xs"
                     onClick={() => setDialogo({ tipo: 'fechas', anio })}
                   >
                     <Pencil className="size-3.5" aria-hidden="true" />

@@ -30,7 +30,7 @@ export function LayoutConfiguracion() {
                 <NavLink
                   to={ruta}
                   className={({ isActive }) =>
-                    `flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm ${
+                    `flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-sm ${
                       isActive
                         ? 'bg-primario-suave font-semibold text-primario'
                         : 'text-texto hover:bg-fondo'

@@ -367,7 +367,7 @@ function Previsualizacion({
                         onChange={(ev) =>
                           setFechas((previas) => ({ ...previas, [f.orden]: ev.target.value }))
                         }
-                        className="min-h-9 rounded-md border border-borde bg-campo px-2 text-xs"
+                        className="min-h-11 rounded-md border border-borde bg-campo px-2 text-xs"
                       />
                     ) : null}
                   </td>

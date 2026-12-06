@@ -78,7 +78,7 @@ export function CalendarioMensual({ anio, excepciones, aulas, alElegirDia }: Pro
         <div className="flex items-center gap-2">
           <Boton
             variante="secundario"
-            className="min-h-9 px-2"
+            className="min-h-11 px-2"
             onClick={() => mover(-1)}
             disabled={actual <= min}
             aria-label="Mes anterior"
@@ -90,7 +90,7 @@ export function CalendarioMensual({ anio, excepciones, aulas, alElegirDia }: Pro
           </h2>
           <Boton
             variante="secundario"
-            className="min-h-9 px-2"
+            className="min-h-11 px-2"
             onClick={() => mover(1)}
             disabled={actual >= max}
             aria-label="Mes siguiente"

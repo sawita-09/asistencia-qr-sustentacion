@@ -179,7 +179,7 @@ export function DialogoNuevaAsignacion({
                   return (
                     <label
                       key={a.id}
-                      className={`inline-flex min-h-9 items-center gap-2 text-sm ${
+                      className={`inline-flex min-h-11 items-center gap-2 text-sm ${
                         asignada ? 'text-texto-suave' : 'text-texto'
                       }`}
                     >

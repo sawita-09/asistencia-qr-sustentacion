@@ -316,7 +316,7 @@ function FiltrosExcepciones({
                   : { tipo: o.tipo },
               )
             }
-            className={`min-h-9 rounded-full border px-4 text-sm ${
+            className={`min-h-11 rounded-full border px-4 text-sm ${
               filtro.tipo === o.tipo
                 ? 'border-primario bg-primario-suave font-medium text-primario'
                 : 'border-borde text-texto hover:bg-fondo'

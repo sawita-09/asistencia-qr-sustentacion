@@ -378,7 +378,7 @@ function FiltroRol({
   alElegir: (rol: RolPersonal | '') => void
 }) {
   const base =
-    'inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors'
+    'inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors'
   return (
     <div role="group" aria-label="Filtrar por rol" className="flex flex-wrap gap-2">
       <button

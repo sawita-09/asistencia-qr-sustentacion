@@ -86,7 +86,7 @@ export function AsistenciaEstudiante({
               type="button"
               aria-pressed={periodo === valor}
               onClick={() => setPeriodo(valor)}
-              className={`min-h-9 rounded-md px-3 text-sm font-medium ${
+              className={`min-h-11 rounded-md px-3 text-sm font-medium ${
                 periodo === valor ? 'bg-primario text-sobre-primario' : 'text-texto hover:bg-fondo'
               }`}
             >
