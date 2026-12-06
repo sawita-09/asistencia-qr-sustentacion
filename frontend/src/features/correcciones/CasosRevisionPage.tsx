@@ -58,7 +58,7 @@ export function CasosRevisionPage() {
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-semibold text-texto">
           <Inbox className="size-6" aria-hidden="true" />
-          Casos en revisión
+          Registros por revisar
           {bandeja.datos && bandeja.datos.abiertos > 0 ? (
             <Insignia tono="aviso">
               {plural(bandeja.datos.abiertos, 'abierto', 'abiertos')}

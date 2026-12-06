@@ -410,10 +410,10 @@ describe('SeccionApoderados', () => {
     )
 
     expect(await screen.findByText('Rosa Prueba')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Revocar' }))
-    const dialogo = screen.getByRole('dialog', { name: 'Revocar vínculo' })
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar acceso' }))
+    const dialogo = screen.getByRole('dialog', { name: 'Quitar acceso al apoderado' })
     await userEvent.type(within(dialogo).getByLabelText('Motivo'), 'Ya no es apoderada')
-    await userEvent.click(within(dialogo).getByRole('button', { name: 'Revocar' }))
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Quitar acceso' }))
     expect(revocar).toHaveBeenCalledWith(expect.any(String), 'v-1', 'Ya no es apoderada')
   })
 })

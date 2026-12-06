@@ -27,7 +27,7 @@ administrador y el auxiliar.
 3. **Para revisar hoy** (solo si hay algo): **Casos por revisar** y **Alertas de asistencia**
    (patrones de faltas o tardanzas que conviene revisar).
 4. **Accesos rápidos**: lo que más se usa cada día (**Escáner**, **Registro manual** y
-   **Movimientos**; el docente ve **Relación diaria**, **Incidencias** y **Estudiantes**).
+   **Salidas y regresos**; el docente ve **Asistencia del día**, **Incidencias** y **Estudiantes**).
 5. El **calendario** del mes marca los días lectivos, feriados y vacaciones; **Ver calendario**
    abre la configuración completa.
 6. Al lado, **Últimos avisos** (por ejemplo, aulas con cierre pendiente o un mes cerrado) y
@@ -46,9 +46,9 @@ administrador y el auxiliar.
 - **¿Qué era la cajita que apareció la primera vez?** El **recorrido guiado**: señala dónde
   está cada cosa y por dónde empezar. Se muestra una vez por equipo; en **Ayuda** → «Ver el
   recorrido otra vez» lo vuelves a ver.
-- **¿Dónde empiezo el día?** Menú **Control diario → Escáner** para registrar los ingresos; al
-  terminar la jornada, **Cierres y correcciones → Cierre del día**.
+- **¿Dónde empiezo el día?** Menú **Registrar asistencia → Escáner** para registrar los ingresos; al
+  terminar la jornada, **Cierres y correcciones → Cerrar el día**.
 - **¿Cómo está ordenado el menú?** Inicio e Incidencias van sueltas. Lo de cada día está en
-  **Control diario**; lo que hay que revisar, en **Seguimiento**; los cierres y correcciones, en
-  **Cierres y correcciones**; y en **Gestión**, los **Reportes** y la **Comunidad educativa**.
+  **Registrar asistencia**; lo que hay que revisar, en **Seguimiento**; los cierres y correcciones, en
+  **Cierres y correcciones**; y en **Gestión**, los **Reportes** y **Estudiantes y personal**.
   Toca un grupo para desplegarlo; el de la pantalla en la que estás se despliega solo.

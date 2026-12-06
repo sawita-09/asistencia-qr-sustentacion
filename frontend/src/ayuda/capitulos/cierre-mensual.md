@@ -1,4 +1,4 @@
-# Cierre mensual
+# Cerrar el mes
 
 ## Para qué sirve
 
@@ -21,9 +21,9 @@ Administrador y auxiliar. **Reabrir** un mes: solo el administrador.
 ## Qué significa cada estado
 
 - **Listo**: todos los días lectivos cerrados y sin clasificaciones pendientes.
-- **Días sin cerrar**: falta algún cierre diario (**Ir a Cierre del día**).
+- **Días sin cerrar**: falta algún cierre diario (**Ir a «Cerrar el día»**).
 - **Sin clasificar**: hay presencias confirmadas sin hora o estudiantes incorporados después
-  del cierre (**Regularizar en Corregir asistencia**).
+  del cierre (**Corregir en «Corregir asistencia»**).
 - **Mes en curso**: todavía no termina.
 - **Ya cerrado**: tiene versión vigente; **Sustituida** marca una versión reemplazada.
 - **Año cerrado**: el año escolar ya se cerró.

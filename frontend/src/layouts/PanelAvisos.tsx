@@ -213,7 +213,7 @@ export function PanelAvisos() {
                     ? '1 permanencia vencida sin salida registrada'
                     : `${permanenciasVencidas} permanencias vencidas sin salida registrada`}
                 </span>
-                <span className="text-xs text-texto-suave">Revisa Pendientes de salida.</span>
+                <span className="text-xs text-texto-suave">Revisa «Sin salida registrada».</span>
               </Link>
             ) : null}
             {error || avisos.error ? (

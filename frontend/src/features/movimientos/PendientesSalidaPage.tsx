@@ -89,7 +89,7 @@ export function PendientesSalidaPage() {
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-semibold text-texto">
           <ClockAlert className="size-6" aria-hidden="true" />
-          Pendientes de salida
+          Sin salida registrada
         </h1>
         <p className="mt-1 text-sm text-texto-suave">
           Quien no terminó el día con una salida registrada. Ningún pendiente cambia la asistencia

@@ -30,7 +30,7 @@ test.describe('Ayuda en la aplicación (F15a, RF-AYU-01, RF-AYU-02)', () => {
     // Dentro del contenido: el menú tiene sus propios enlaces con el mismo nombre.
     const contenido = page.getByRole('main')
     await expect(contenido.getByRole('heading', { level: 1, name: 'Ayuda' })).toBeVisible()
-    await expect(contenido.getByRole('link', { name: 'Relación diaria' })).toBeVisible()
+    await expect(contenido.getByRole('link', { name: 'Asistencia del día' })).toBeVisible()
     await expect(contenido.getByRole('link', { name: 'Escáner QR' })).toHaveCount(0)
     await expect(contenido.getByRole('link', { name: 'Personal' })).toHaveCount(0)
     await expect(contenido.getByRole('heading', { name: 'Configuración' })).toHaveCount(0)
@@ -351,7 +351,7 @@ test.describe('Ayuda en la aplicación (F15a, RF-AYU-01, RF-AYU-02)', () => {
       'Primeros pasos',
       'Asistencia',
       'Reportes',
-      'Comunidad educativa',
+      'Estudiantes y personal',
       'Configuración',
     ]) {
       await expect(page.getByRole('heading', { name: grupo })).toBeVisible()

@@ -6,7 +6,9 @@ export function motivosBloqueo(d: DependenciasAsignacion): string[] {
   const motivos: string[] = []
   if (d.ingresos > 0) motivos.push(plural(d.ingresos, 'ingreso o salida', 'ingresos o salidas'))
   if (d.regularizaciones > 0)
-    motivos.push(plural(d.regularizaciones, 'regularización', 'regularizaciones'))
+    motivos.push(
+      plural(d.regularizaciones, 'corrección de asistencia', 'correcciones de asistencia'),
+    )
   if (d.justificaciones > 0)
     motivos.push(plural(d.justificaciones, 'justificación', 'justificaciones'))
   if (d.meses_cerrados.length > 0)

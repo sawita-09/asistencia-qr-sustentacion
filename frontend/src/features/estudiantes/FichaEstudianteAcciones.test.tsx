@@ -160,7 +160,7 @@ describe('La ficha del estudiante como centro (N-178)', () => {
 
   test('muestra sus casos en revisión abiertos y se cierran desde ahí', async () => {
     como(['AUXILIAR'])
-    const seccion = await screen.findByRole('region', { name: 'Casos en revisión' })
+    const seccion = await screen.findByRole('region', { name: 'Registros por revisar' })
     expect(
       await within(seccion).findByText('Suspensión sobre días con asistencia'),
     ).toBeInTheDocument()
@@ -175,7 +175,7 @@ describe('La ficha del estudiante como centro (N-178)', () => {
       await screen.findByRole('heading', { name: 'Quispe Rojas, Ana Lucía' }),
     ).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Suspensiones' })).toBeNull()
-    expect(screen.queryByRole('region', { name: 'Casos en revisión' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Registros por revisar' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Corregir asistencia' })).toBeNull()
     expect(screen.queryByText(/Suspendido/)).toBeNull()
   })

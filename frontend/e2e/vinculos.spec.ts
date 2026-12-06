@@ -24,7 +24,7 @@ const MARCA = Date.now()
 
 /** Abre la solicitud de quien tenga esos apellidos en la bandeja. */
 async function abrirSolicitud(page: Page, apellidos: string) {
-  await desplegarMenu(page, 'Comunidad educativa')
+  await desplegarMenu(page, 'Estudiantes y personal')
   await page
     .getByRole('navigation', { name: 'Principal' })
     .getByRole('link', { name: /Solicitudes de apoderados/ })
@@ -56,7 +56,7 @@ test.describe('Vínculos de apoderados (F11b)', () => {
 
     const auxiliar = await browser.newPage()
     await ingresar(auxiliar, 'auxiliar')
-    await desplegarMenu(auxiliar, 'Comunidad educativa')
+    await desplegarMenu(auxiliar, 'Estudiantes y personal')
     await expect(auxiliar.getByRole('link', { name: /Solicitudes de apoderados/ })).toContainText(
       'pendientes',
     )
@@ -76,10 +76,10 @@ test.describe('Vínculos de apoderados (F11b)', () => {
     await auxiliar.getByRole('link', { name: 'Aguilar Prueba, Ana' }).click()
     const seccion = auxiliar.getByRole('region', { name: 'Apoderados' })
     const fila = seccion.getByRole('listitem').filter({ hasText: apellidos })
-    await fila.getByRole('button', { name: 'Revocar' }).click()
-    const revocar = auxiliar.getByRole('dialog', { name: 'Revocar vínculo' })
+    await fila.getByRole('button', { name: 'Quitar acceso' }).click()
+    const revocar = auxiliar.getByRole('dialog', { name: 'Quitar acceso al apoderado' })
     await revocar.getByLabel('Motivo').fill('Prueba de revocación E2E')
-    await revocar.getByRole('button', { name: 'Revocar' }).click()
+    await revocar.getByRole('button', { name: 'Quitar acceso' }).click()
     await expect(seccion.getByText('Vínculo revocado.')).toBeVisible()
 
     await familia.reload()
@@ -205,7 +205,7 @@ test.describe('Vínculos de apoderados (F11b)', () => {
 
     const tutora = await browser.newPage()
     await ingresar(tutora, 'docente')
-    await desplegarMenu(tutora, 'Comunidad educativa')
+    // La docente ve el menú sin grupos (05-12-2026): el enlace está a la vista.
     await tutora
       .getByRole('navigation', { name: 'Principal' })
       .getByRole('link', { name: /Solicitudes de apoderados/ })

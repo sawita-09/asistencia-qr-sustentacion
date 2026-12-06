@@ -59,7 +59,7 @@ export const ETIQUETA_INTENCION: Record<string, string> = {
   riesgo: 'Riesgo estimado',
   salidas_fuera: 'Salidas',
   cierres_pendientes: 'Cierres pendientes',
-  casos_revision: 'Casos en revisión',
+  casos_revision: 'Registros por revisar',
   solicitudes_familia: 'Solicitudes de apoderados',
   incidencias: 'Incidencias',
   suspensiones: 'Suspensiones',

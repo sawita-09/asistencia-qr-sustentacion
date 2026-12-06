@@ -25,7 +25,7 @@ solo para administrador y auxiliar).
 4. **Registrar estudiante**: alta individual (apellidos, nombres, documento, fecha de
    nacimiento, aula y **fecha efectiva de incorporación**), con los mismos controles que la
    importación.
-5. **Importar nómina**: carga toda un aula desde el PDF de SIAGIE. **Pendientes de aula** avisa
+5. **Importar nómina**: carga toda un aula desde el PDF de SIAGIE. **Sin aula asignada** avisa
    cuántos están sin aula.
 6. **Apoderado**: para saber a qué familias les falta registrarse, elige la **Sección / aula** y
    mira los botones **Con apoderado**, **Sin apoderado** y **Con solicitud pendiente**: cada uno

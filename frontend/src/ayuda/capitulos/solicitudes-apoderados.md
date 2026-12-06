@@ -34,7 +34,7 @@ aprueba su propia solicitud.
    pídele antes la **autorización escrita** de uno de ellos, guárdala en el colegio y marca la
    casilla **Tengo la autorización escrita…**: sin ella no se puede aprobar.
    **Rechazar**: con un motivo interno (el solicitante solo ve que fue rechazada).
-5. Un vínculo aprobado se puede **Revocar** después (aquí o en la ficha del estudiante).
+5. Un vínculo aprobado se puede **Quitar el acceso** después (aquí o en la ficha del estudiante).
 6. **Corregir datos del apoderado**: si el apoderado pide corregir sus **nombres**, **apellidos**
    o su **documento**, compruébalo con su documento y corrígelo aquí con un **Motivo** (queda en la
    auditoría con el dato anterior). El celular y el correo los cambia él desde **Mis datos**. No

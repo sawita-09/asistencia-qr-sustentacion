@@ -86,7 +86,7 @@ export const SECCIONES_MENU: SeccionMenu[] = [
     titulo: 'Asistencia',
     entradas: [
       {
-        titulo: 'Control diario',
+        titulo: 'Registrar asistencia',
         Icono: Clock,
         elementos: [
           {
@@ -103,19 +103,19 @@ export const SECCIONES_MENU: SeccionMenu[] = [
           },
           {
             ruta: '/asistencia/movimientos',
-            texto: 'Movimientos',
+            texto: 'Salidas y regresos',
             Icono: ArrowLeftRight,
             roles: ['ADMIN', 'AUXILIAR'],
           },
           {
             ruta: '/asistencia/pendientes-salida',
-            texto: 'Pendientes de salida',
+            texto: 'Sin salida registrada',
             Icono: ClockAlert,
             roles: ['ADMIN', 'AUXILIAR'],
           },
           {
             ruta: '/asistencia/relacion',
-            texto: 'Relación diaria',
+            texto: 'Asistencia del día',
             Icono: ListChecks,
             roles: ['ADMIN', 'AUXILIAR', 'DOCENTE'],
           },
@@ -139,7 +139,7 @@ export const SECCIONES_MENU: SeccionMenu[] = [
           },
           {
             ruta: '/asistencia/casos',
-            texto: 'Casos en revisión',
+            texto: 'Registros por revisar',
             Icono: Inbox,
             roles: ['ADMIN', 'AUXILIAR'],
             contador: 'casos',
@@ -168,7 +168,7 @@ export const SECCIONES_MENU: SeccionMenu[] = [
         elementos: [
           {
             ruta: '/asistencia/cierre',
-            texto: 'Cierre del día',
+            texto: 'Cerrar el día',
             Icono: Lock,
             roles: ['ADMIN', 'AUXILIAR'],
           },
@@ -180,7 +180,7 @@ export const SECCIONES_MENU: SeccionMenu[] = [
           },
           {
             ruta: '/asistencia/cierre-mensual',
-            texto: 'Cierre mensual',
+            texto: 'Cerrar el mes',
             Icono: CalendarCheck2,
             roles: ['ADMIN', 'AUXILIAR'],
           },
@@ -209,7 +209,7 @@ export const SECCIONES_MENU: SeccionMenu[] = [
           },
           {
             ruta: '/reportes/actividad',
-            texto: 'Actividad',
+            texto: 'Actividad del personal',
             Icono: Activity,
             roles: ['ADMIN', 'AUXILIAR'],
             activoEn: ['/reportes/auditoria'],
@@ -223,7 +223,7 @@ export const SECCIONES_MENU: SeccionMenu[] = [
         ],
       },
       {
-        titulo: 'Comunidad educativa',
+        titulo: 'Estudiantes y personal',
         Icono: Users,
         elementos: [
           {
@@ -250,7 +250,7 @@ export const SECCIONES_MENU: SeccionMenu[] = [
           { ruta: '/personal', texto: 'Personal', Icono: Users, roles: ['ADMIN'] },
           {
             ruta: '/organizacion/docentes',
-            texto: 'Asignación docente',
+            texto: 'Docentes y sus aulas',
             Icono: GraduationCap,
             roles: ['ADMIN'],
           },

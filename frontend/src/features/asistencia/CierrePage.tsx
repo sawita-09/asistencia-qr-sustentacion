@@ -80,7 +80,7 @@ export function CierrePage() {
           data-ayuda="pantalla:cierre-dia:titulo"
         >
           <Lock className="size-6" aria-hidden="true" />
-          Cierre del día
+          Cerrar el día
         </h1>
         <p className="mt-1 text-sm text-texto-suave">
           Quien no tiene ingreso queda con falta. No cancela salidas; un ingreso posterior dentro de

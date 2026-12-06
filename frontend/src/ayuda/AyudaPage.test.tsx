@@ -37,7 +37,7 @@ describe('AyudaPage (RF-AYU-01)', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Ayuda' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Asistencia' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Relación diaria' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Asistencia del día' })).toHaveAttribute(
       'href',
       '/ayuda/relacion-diaria',
     )
@@ -53,7 +53,7 @@ describe('AyudaPage (RF-AYU-01)', () => {
       'Primeros pasos',
       'Asistencia',
       'Reportes',
-      'Comunidad educativa',
+      'Estudiantes y personal',
       'Configuración',
       'Familia',
     ]) {

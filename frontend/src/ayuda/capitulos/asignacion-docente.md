@@ -1,4 +1,4 @@
-# Asignación docente
+# Docentes y sus aulas
 
 ## Para qué sirve
 

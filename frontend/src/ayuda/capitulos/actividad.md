@@ -21,7 +21,7 @@ Administrador (todas las personas) y auxiliar (solo lo propio; también desde «
 ## Qué significa cada cifra
 
 - Los **reintentos** no suman: una operación repetida por fallo de red cuenta una vez.
-- Las correcciones incluyen regularizaciones, anulaciones y justificaciones registradas.
+- Las correcciones incluyen correcciones del día, anulaciones y justificaciones registradas.
 
 ## Preguntas frecuentes
 

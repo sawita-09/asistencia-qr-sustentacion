@@ -344,13 +344,14 @@ function DetalleDia({
       {acciones.bloqueo ? <Aviso tipo="info">{acciones.bloqueo}</Aviso> : null}
       {final === 'PENDIENTE' ? (
         <Aviso tipo="aviso">
-          Presencia confirmada sin hora: falta decidir si fue puntual o tardanza. Regulariza el día.
+          Presencia confirmada sin hora: falta decidir si fue puntual o tardanza. Corrígelo con
+          «Corregir el día».
         </Aviso>
       ) : null}
 
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         {acciones.regularizar ? (
-          <Boton onClick={() => alAbrir('regularizar')}>Regularizar</Boton>
+          <Boton onClick={() => alAbrir('regularizar')}>Corregir el día</Boton>
         ) : null}
         {acciones.confirmarPresencia ? (
           <Boton variante="secundario" onClick={() => alAbrir('presencia')}>
@@ -405,7 +406,7 @@ function DetalleDia({
       </Bloque>
 
       {dia.regularizaciones.length > 0 ? (
-        <Bloque titulo="Regularizaciones">
+        <Bloque titulo="Correcciones de este día">
           <ul className="divide-y divide-borde">
             {dia.regularizaciones.map((r) => (
               <li key={r.id} className="flex flex-col gap-1 py-2 text-sm">
@@ -444,7 +445,7 @@ function DetalleDia({
         dia={dia}
         abierto={abierto === 'regularizar'}
         alCerrar={cerrar}
-        alCompletar={() => alCompletar('Día regularizado.')}
+        alCompletar={() => alCompletar('Día corregido.')}
       />
       <DialogoPresencia
         dia={dia}

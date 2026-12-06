@@ -103,7 +103,7 @@ export function CierreMensualPage() {
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-semibold text-texto">
           <CalendarCheck2 className="size-6" aria-hidden="true" />
-          Cierre mensual
+          Cerrar el mes
         </h1>
         <p className="mt-1 text-sm text-texto-suave">
           Al terminar el mes, ciérralo por aula: queda guardada una versión del reporte y ya no se
@@ -198,7 +198,7 @@ export function CierreMensualPage() {
                     <p className="text-xs text-texto-suave">
                       Días sin cerrar: {diasCortos(a.dias_sin_cerrar)}.{' '}
                       <Link to="/asistencia/cierre" className="text-primario underline">
-                        Ir a Cierre del día
+                        Ir a «Cerrar el día»
                       </Link>
                     </p>
                   ) : null}
@@ -206,7 +206,7 @@ export function CierreMensualPage() {
                     <p className="text-xs text-texto-suave">
                       {plural(a.pendientes, 'presencia', 'presencias')} sin puntualidad.{' '}
                       <Link to="/asistencia/correccion" className="text-primario underline">
-                        Regularizar en Corregir asistencia
+                        Corregir en «Corregir asistencia»
                       </Link>
                     </p>
                   ) : null}

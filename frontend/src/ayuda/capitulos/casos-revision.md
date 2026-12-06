@@ -1,4 +1,4 @@
-# Casos en revisión
+# Registros por revisar
 
 ## Para qué sirve
 
@@ -15,7 +15,7 @@ muestran cuántos hay abiertos.
 
 1. Filtra por **Estado** (**Abiertos**, **Resueltos**, **Descartados**) y por **Tipo**.
 2. Abre un caso y lee la explicación. Si hace falta, corrige primero la asistencia (por
-   ejemplo, en **Corregir asistencia** o en **Movimientos**).
+   ejemplo, en **Corregir asistencia** o en **Salidas y regresos**).
 3. Toca **Cerrar caso**, elige si queda **resuelto** o **descartado** y escribe el motivo.
 4. Los casos de un estudiante también se ven y se cierran desde su **ficha**.
 

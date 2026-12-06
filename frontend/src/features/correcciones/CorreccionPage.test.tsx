@@ -95,19 +95,19 @@ describe('CorreccionPage', () => {
     await elegirEstudiante()
 
     expect(await screen.findByText('Sin ingreso registrado')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Regularizar' }))
-    const dialogo = screen.getByRole('dialog', { name: 'Regularizar el día' })
+    await userEvent.click(screen.getByRole('button', { name: 'Corregir el día' }))
+    const dialogo = screen.getByRole('dialog', { name: 'Corregir el día' })
     for (const radio of within(dialogo).getAllByRole('radio')) {
       expect(radio).not.toBeChecked()
     }
 
-    await userEvent.click(within(dialogo).getByRole('button', { name: 'Regularizar' }))
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Corregir el día' }))
     expect(within(dialogo).getByText('Elige la clasificación.')).toBeInTheDocument()
 
     await userEvent.click(within(dialogo).getByRole('radio', { name: 'Falta (F)' }))
     await userEvent.type(within(dialogo).getByLabelText('Fundamento'), 'Lista de clase')
     await userEvent.type(within(dialogo).getByLabelText('Motivo'), 'No vino')
-    await userEvent.click(within(dialogo).getByRole('button', { name: 'Regularizar' }))
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Corregir el día' }))
 
     expect(regularizar).toHaveBeenCalledOnce()
     expect(regularizar.mock.calls[0]![1]).toEqual({
@@ -117,7 +117,7 @@ describe('CorreccionPage', () => {
       motivo: 'No vino',
       fundamento: 'Lista de clase',
     })
-    expect(await screen.findByText('Día regularizado.')).toBeInTheDocument()
+    expect(await screen.findByText('Día corregido.')).toBeInTheDocument()
   })
 
   test('con ingreso vigente se ofrece anularlo y se advierte que su salida también se anula', async () => {
@@ -161,7 +161,7 @@ describe('CorreccionPage', () => {
     vi.spyOn(servicioCorrecciones, 'dia').mockResolvedValue(dia({ lectivo: false }))
     await elegirEstudiante()
     expect(await screen.findByText('Ese día no hubo clases para su aula.')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Regularizar' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Corregir el día' })).toBeNull()
   })
 })
 

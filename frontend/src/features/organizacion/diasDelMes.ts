@@ -23,7 +23,7 @@ export const ETIQUETA_ESTADO_DIA: Record<EstadoDia, string> = {
   FERIADO: 'Feriado',
   VACACIONES: 'Vacaciones',
   SIN_CLASES: 'Sin clases',
-  JORNADA_ESPECIAL: 'Jornada especial (lectiva)',
+  JORNADA_ESPECIAL: 'Horario especial (hay clases)',
   INTERRUPCION: 'Clases interrumpidas',
   FUERA_DEL_ANIO: 'Fuera del año escolar',
 }

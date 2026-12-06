@@ -1,4 +1,4 @@
-# Movimientos
+# Salidas y regresos
 
 ![Movimientos con el buscador, la tarjeta de estado de hoy y las pestañas](/capturas/movimientos.png)
 

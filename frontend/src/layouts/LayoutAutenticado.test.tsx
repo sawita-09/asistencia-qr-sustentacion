@@ -62,37 +62,37 @@ describe('LayoutAutenticado', () => {
     como(['ADMIN'])
 
     expect(submenus()).toEqual([
-      'Control diario',
+      'Registrar asistencia',
       'Seguimiento',
       'Cierres y correcciones',
       'Reportes',
-      'Comunidad educativa',
+      'Estudiantes y personal',
     ])
     expect(enlaces()).toEqual([
       'Inicio',
       'Incidencias',
       'Escáner',
       'Registro manual',
-      'Movimientos',
-      'Pendientes de salida',
-      'Relación diaria',
+      'Salidas y regresos',
+      'Sin salida registrada',
+      'Asistencia del día',
       'Justificaciones',
       'Suspensiones',
-      'Casos en revisión',
+      'Registros por revisar',
       'Alertas de asistencia',
       'Riesgo estimado',
-      'Cierre del día',
+      'Cerrar el día',
       'Corregir asistencia',
-      'Cierre mensual',
+      'Cerrar el mes',
       'Reporte mensual',
       'Estadísticas',
-      'Actividad',
+      'Actividad del personal',
       'Asistente IA',
       'Estudiantes',
       'Carnets QR',
       'Solicitudes de apoderados',
       'Personal',
-      'Asignación docente',
+      'Docentes y sus aulas',
       'Configuración',
       'Mi familia',
       'Ayuda',
@@ -110,12 +110,12 @@ describe('LayoutAutenticado', () => {
     como(['AUXILIAR'])
 
     // La pantalla de prueba es /estudiantes: su grupo está desplegado.
-    expect(menu().getByRole('button', { name: 'Comunidad educativa' })).toHaveAttribute(
+    expect(menu().getByRole('button', { name: 'Estudiantes y personal' })).toHaveAttribute(
       'aria-expanded',
       'true',
     )
     expect(menu().getByRole('link', { name: 'Estudiantes' })).toBeVisible()
-    const control = menu().getByRole('button', { name: 'Control diario' })
+    const control = menu().getByRole('button', { name: 'Registrar asistencia' })
     expect(control).toHaveAttribute('aria-expanded', 'false')
     expect(menu().queryByRole('link', { name: 'Escáner' })).toBeNull()
 
@@ -133,14 +133,14 @@ describe('LayoutAutenticado', () => {
 
     const recorrido = await screen.findByRole('dialog', { name: 'Recorrido guiado' })
     const usuario = userEvent.setup()
-    // Paso 1: Inicio (suelta). Paso 2: Escáner, dentro de «Control diario».
+    // Paso 1: Inicio (suelta). Paso 2: Escáner, dentro de «Registrar asistencia».
     await usuario.click(within(recorrido).getByRole('button', { name: 'Siguiente' }))
-    expect(menu().getByRole('button', { name: 'Control diario' })).toHaveAttribute(
+    expect(menu().getByRole('button', { name: 'Registrar asistencia' })).toHaveAttribute(
       'aria-expanded',
       'true',
     )
     expect(menu().getByRole('link', { name: 'Escáner' })).toHaveAttribute('data-ayuda-actual', '')
-    expect(menu().getByRole('button', { name: 'Comunidad educativa' })).toHaveAttribute(
+    expect(menu().getByRole('button', { name: 'Estudiantes y personal' })).toHaveAttribute(
       'aria-expanded',
       'false',
     )
@@ -226,7 +226,7 @@ describe('LayoutAutenticado', () => {
     expect(enlaces()).toEqual([
       'Inicio',
       'Incidencias',
-      'Relación diaria',
+      'Asistencia del día',
       'Alertas de asistencia',
       'Estadísticas',
       'Estudiantes',
@@ -236,7 +236,7 @@ describe('LayoutAutenticado', () => {
     ])
     expect(menu().queryAllByRole('button', { expanded: false })).toEqual([])
     expect(menu().queryAllByRole('button', { expanded: true })).toEqual([])
-    expect(menu().getByRole('link', { name: 'Relación diaria' })).toBeVisible()
+    expect(menu().getByRole('link', { name: 'Asistencia del día' })).toBeVisible()
     expect(menu().getByRole('link', { name: 'Carnets QR' })).toBeVisible()
     expect(screen.queryByText('Organización escolar')).toBeNull()
     expect(screen.queryByText('Configuración')).toBeNull()
@@ -295,7 +295,7 @@ describe('LayoutAutenticado', () => {
     expect(await within(grupo).findByText('4')).toBeInTheDocument()
     expect(grupo).toHaveTextContent('4 por atender')
     await usuario.click(grupo)
-    const enlace = screen.getByRole('link', { name: /Casos en revisión/ })
+    const enlace = screen.getByRole('link', { name: /Registros por revisar/ })
     expect(within(enlace).getByText('4')).toBeInTheDocument()
     expect(enlace).toHaveTextContent('4 abiertos')
   })

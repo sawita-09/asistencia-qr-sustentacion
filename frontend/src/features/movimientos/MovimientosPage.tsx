@@ -76,7 +76,7 @@ export function MovimientosPage() {
     <div className="mx-auto flex max-w-pagina flex-col gap-5">
       <EncabezadoPagina
         Icono={ArrowLeftRight}
-        titulo="Movimientos"
+        titulo="Salidas y regresos"
         descripcion="Salidas antes de hora, salidas temporales, retornos y permanencias después de la salida. Cada salida necesita el motivo y quién la autoriza."
       />
       <Aviso tipo="info">Ningún movimiento cambia la clasificación del ingreso.</Aviso>

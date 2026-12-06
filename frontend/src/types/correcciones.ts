@@ -17,7 +17,7 @@ export const ETIQUETA_ORIGEN: Record<string, string> = {
   QR: 'Escaneo QR',
   MANUAL: 'Registro manual',
   PRESENCIA: 'Presencia confirmada',
-  REGULARIZACION: 'Regularización',
+  REGULARIZACION: 'Corrección',
   CIERRE: 'Cierre del día',
 }
 

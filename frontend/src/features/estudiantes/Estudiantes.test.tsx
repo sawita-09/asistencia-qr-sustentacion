@@ -385,7 +385,7 @@ describe('Resumen de Estudiantes', () => {
     const resumen = within(await screen.findByRole('region', { name: 'Resumen del año' }))
     expect(await resumen.findByText('150')).toBeInTheDocument()
     expect(resumen.getByText('1.º 10 · 2.º 20 · 3.º 30 · 4.º 40 · 5.º 50')).toBeInTheDocument()
-    expect(await resumen.findByRole('link', { name: /Pendientes de aula\s*7/ })).toHaveAttribute(
+    expect(await resumen.findByRole('link', { name: /Sin aula asignada\s*7/ })).toHaveAttribute(
       'href',
       '/estudiantes/sin-aula',
     )
@@ -408,7 +408,7 @@ describe('Resumen de Estudiantes', () => {
 
     const resumen = within(await screen.findByRole('region', { name: 'Resumen del año' }))
     expect(resumen.getByText('Estudiantes de tus aulas')).toBeInTheDocument()
-    expect(resumen.queryByText('Pendientes de aula')).toBeNull()
+    expect(resumen.queryByText('Sin aula asignada')).toBeNull()
     expect(sinAsignacion).not.toHaveBeenCalled()
   })
 })

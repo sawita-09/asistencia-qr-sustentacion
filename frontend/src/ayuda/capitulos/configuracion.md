@@ -17,12 +17,12 @@ Administrador y auxiliar. **Institución** y **Años y aulas**: solo el administ
 Al poner en marcha el sistema, conviene este orden, porque cada paso usa el anterior:
 
 1. **Institución**: nombre, código modular, DRE, UGEL, gestión, nivel, turno y ubicación.
-2. **Personal** (en Comunidad educativa): invitar a auxiliares, docentes y otros
+2. **Personal** (en Estudiantes y personal): invitar a auxiliares, docentes y otros
    administradores.
 3. **Años y aulas**: crear el año escolar, sus aulas por grado y sección, y **activarlo**.
 4. **Calendario escolar**: feriados, vacaciones y días sin clases.
 5. **Horarios**: apertura, entrada, tolerancia, límite del QR y salida.
-6. **Asignación docente** (en Comunidad educativa).
+6. **Docentes y sus aulas** (en Estudiantes y personal).
 7. **Estudiantes → Importar nómina** de cada aula y revisar los lotes.
 8. **Carnets QR**: generar, imprimir y entregar.
 9. **Tareas automáticas**: activarlas cuando el personal ya registre con normalidad.

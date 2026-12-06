@@ -14,7 +14,7 @@ test.describe('Acceso del personal (RF-ACC-01, RF-ACC-04, RF-ACC-06, RF-ACC-07)'
   test('cada rol ingresa y ve solo su menú; cerrar sesión cambia de operador', async ({ page }) => {
     await ingresar(page, 'docente')
     const menu = page.getByRole('navigation', { name: 'Principal' })
-    await expect(menu.getByRole('link', { name: 'Relación diaria' })).toBeVisible()
+    await expect(menu.getByRole('link', { name: 'Asistencia del día' })).toBeVisible()
     await expect(menu.getByRole('link', { name: 'Escáner' })).toHaveCount(0)
     await expect(menu.getByRole('link', { name: 'Personal' })).toHaveCount(0)
     // Una ruta de administrador escrita a mano vuelve al inicio (y la API la niega).
@@ -27,7 +27,7 @@ test.describe('Acceso del personal (RF-ACC-01, RF-ACC-04, RF-ACC-06, RF-ACC-07)'
     ).toBeVisible()
 
     await ingresar(page, 'admin')
-    await desplegarMenu(page, 'Comunidad educativa')
+    await desplegarMenu(page, 'Estudiantes y personal')
     await expect(
       page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Personal' }),
     ).toBeVisible()

@@ -22,14 +22,14 @@ Administrador y auxiliar.
 3. Revisa **Registros del día** (ingresos, salidas y movimientos), la **clasificación vigente**
    y las **Justificaciones que cubren la fecha**.
 4. Elige la acción:
-   - **Regularizar**: fija la clasificación (**Puntual**, **Tardanza**, **Falta**, **Justificada**
+   - **Corregir el día**: fija la clasificación (**Puntual**, **Tardanza**, **Falta**, **Justificada**
      o **Tardanza justificada**) con **fundamento**. J y U exigen una justificación ya
      registrada para esa fecha.
    - **Confirmar presencia sin hora**: el estudiante estuvo, pero no se sabe a qué hora llegó;
-     queda pendiente de decidir puntual o tardanza (hay que regularizarlo antes del cierre
+     queda pendiente de decidir puntual o tardanza (hay que corregirlo antes del cierre
      mensual).
    - **Anular el ingreso**: si se registró por error, con motivo.
-5. En **Regularizaciones** queda el historial de correcciones del día.
+5. En **Correcciones de este día** queda el historial de correcciones del día.
 
 ## Qué significa cada estado
 

@@ -128,7 +128,7 @@ export function DetalleSolicitudPage() {
             ) : null}
             {v.acciones.revocar ? (
               <Boton variante="peligro" onClick={() => setAccion('revocar')}>
-                Revocar vínculo
+                Quitar acceso al apoderado
               </Boton>
             ) : null}
             {!v.propia ? (
@@ -348,13 +348,13 @@ function Dialogos({
       <DialogoMotivo
         abierto
         peligro
-        titulo={rechazo ? 'Rechazar solicitud' : 'Revocar vínculo'}
+        titulo={rechazo ? 'Rechazar solicitud' : 'Quitar acceso al apoderado'}
         descripcion={
           rechazo
             ? 'El motivo es interno: el apoderado solo verá que se acerque a la institución.'
             : `Dejará de ver a ${nombre} desde ya. El motivo es interno.`
         }
-        textoBoton={rechazo ? 'Rechazar' : 'Revocar'}
+        textoBoton={rechazo ? 'Rechazar' : 'Quitar acceso'}
         ejecutar={(op, motivo) =>
           rechazo
             ? servicioVinculos.rechazar(op, detalle.id, motivo)

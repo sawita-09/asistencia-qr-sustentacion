@@ -86,7 +86,7 @@ export function SeccionApoderados({
                   </Link>
                 ) : a.puede_revocar ? (
                   <Boton variante="texto" onClick={() => setRevocando(a)}>
-                    Revocar
+                    Quitar acceso
                   </Boton>
                 ) : null}
               </span>
@@ -98,9 +98,9 @@ export function SeccionApoderados({
         <DialogoMotivo
           abierto
           peligro
-          titulo="Revocar vínculo"
+          titulo="Quitar acceso al apoderado"
           descripcion={`${revocando.nombre} dejará de ver a este estudiante desde ya. El motivo es interno.`}
-          textoBoton="Revocar"
+          textoBoton="Quitar acceso"
           ejecutar={(op, motivo) => servicioVinculos.revocar(op, revocando.id, motivo)}
           alCerrar={() => setRevocando(null)}
           alCompletar={() => {

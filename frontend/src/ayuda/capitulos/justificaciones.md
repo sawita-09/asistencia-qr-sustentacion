@@ -22,7 +22,7 @@ Administrador y auxiliar.
    **alcance** (**falta**, **tardanza** o **ambas**) y la **Referencia** (n.º de oficio,
    constancia o certificado).
 4. Guarda: las F y T de esas fechas cambian al instante, **sea cual sea su origen** (cierre
-   diario, manual o regularización).
+   diario, manual o corrección).
 5. Para deshacerla, abre la **ficha** del estudiante (su nombre en la lista) y toca **Anular**
    con motivo: revierte el efecto.
 

@@ -26,7 +26,7 @@ administrador y al auxiliar.
 ## Qué significa cada aviso
 
 - **Cierre pendiente**: terminó la ventana de ingreso y esa aula sigue sin cerrar. El aviso no
-  cierra nada: ve a **Cierre del día**.
+  cierra nada: ve a **Cerrar el día**.
 - **Solicitud de apoderado**: alguien pidió vincularse a un estudiante; se revisa en
   **Solicitudes de apoderados**.
 - **Mes cerrado** o **mes pendiente**: lo generan los cierres mensuales.
@@ -36,4 +36,4 @@ administrador y al auxiliar.
 - **¿Llegan al correo?** No: son avisos dentro de la aplicación.
 - **Abrí la campana y el número no llegó a cero.** Lo que queda no es un mensaje: es un
   estudiante que no volvió a la hora de una salida temporal o una permanencia vencida. Sigue
-  contando hasta que se resuelve en **Movimientos** o en **Pendientes de salida**.
+  contando hasta que se resuelve en **Salidas y regresos** o en **Sin salida registrada**.

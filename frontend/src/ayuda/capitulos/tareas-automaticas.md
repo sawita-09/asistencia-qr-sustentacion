@@ -25,7 +25,7 @@ Administrador y auxiliar.
 - El sistema revisa cada **5 minutos**; cada tarea corre **una sola vez por aula y día** y se
   recupera sola si hubo un retraso.
 - Una salida automática **dudosa** (por ejemplo, un estudiante con salida temporal sin retorno)
-  no se da por hecha: pasa a **Casos en revisión** o queda **sin confirmar** en Pendientes de
+  no se da por hecha: pasa a **Registros por revisar** o queda **sin confirmar** en Sin salida
   salida.
 - Quien está en una **permanencia** queda excluido de la salida automática.
 

@@ -100,7 +100,7 @@ export function RelacionDiariaPage() {
     <div className="mx-auto flex max-w-pagina flex-col gap-5">
       <EncabezadoPagina
         Icono={ListChecks}
-        titulo="Relación diaria"
+        titulo="Asistencia del día"
         descripcion="La asistencia del día por aula o grado."
         acciones={
           <Boton
@@ -155,7 +155,7 @@ export function RelacionDiariaPage() {
       ) : relacion.cargando && !datos ? (
         <Cargando texto="Cargando la relación…" />
       ) : datos ? (
-        <section aria-label="Relación diaria" className="flex flex-col gap-2">
+        <section aria-label="Asistencia del día" className="flex flex-col gap-2">
           {datos.filas.length > 0 ? (
             <div className="mb-2 flex flex-col gap-3">
               <FiltroPorEstado

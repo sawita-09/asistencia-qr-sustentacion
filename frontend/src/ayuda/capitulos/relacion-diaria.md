@@ -1,4 +1,4 @@
-# Relación diaria
+# Asistencia del día
 
 ## Para qué sirve
 

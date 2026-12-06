@@ -363,7 +363,7 @@ describe('InicioPage', () => {
       'href',
       '/asistencia/relacion?aula=a-2.º B',
     )
-    expect(screen.getByText('Solo ves la asistencia de hoy, en «Relación diaria»')).toBeVisible()
+    expect(screen.getByText('Solo ves la asistencia de hoy, en «Asistencia del día»')).toBeVisible()
     // El acceso rápido «Estudiantes» pasa a «Mi tutoría».
     const accesos = screen.getByRole('region', { name: 'Accesos rápidos' })
     expect(within(accesos).getByRole('link', { name: /Mi tutoría/ })).toHaveAttribute(

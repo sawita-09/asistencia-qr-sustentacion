@@ -78,7 +78,7 @@ describe('ManualPage (RF-AYU-04, N-189)', () => {
     vi.spyOn(servicioOrganizacion, 'consultarInstitucion').mockResolvedValue(INSTITUCION)
     const { unmount } = mostrar('/ayuda/manual?rol=docente', ADMIN)
     expect(await screen.findByText('Manual del docente', { selector: 'p' })).toBeInTheDocument()
-    expect(titulos()).toContain('Relación diaria')
+    expect(titulos()).toContain('Asistencia del día')
     expect(titulos()).not.toContain('Escáner QR')
     expect(screen.getByRole('combobox', { name: 'Perfil del manual' })).toHaveValue('docente')
     unmount()

@@ -79,9 +79,9 @@ afterEach(() => vi.restoreAllMocks())
 describe('AuditoriaPage (N-176)', () => {
   test('quién en negrita, qué hizo en una frase y sobre qué', async () => {
     renderizarAutenticado(<AuditoriaPage />)
-    const fila = await screen.findByRole('listitem', { name: /Luis Benites regularizó/ })
+    const fila = await screen.findByRole('listitem', { name: /Luis Benites corrigió/ })
     expect(within(fila).getByText('Luis Benites').tagName).toBe('STRONG')
-    expect(fila).toHaveTextContent('Luis Benites regularizó la asistencia de Aguilar, Ana (1.º A)')
+    expect(fila).toHaveTextContent('Luis Benites corrigió la asistencia de Aguilar, Ana (1.º A)')
     expect(within(fila).getByText('Asistencia')).toBeInTheDocument()
     expect(within(fila).getByText('Motivo:')).toBeInTheDocument()
     expect(within(fila).getByText('Trajo constancia')).toBeInTheDocument()
@@ -89,7 +89,7 @@ describe('AuditoriaPage (N-176)', () => {
 
   test('«antes → después» como lista de cambios y los datos técnicos plegados', async () => {
     renderizarAutenticado(<AuditoriaPage />)
-    const fila = await screen.findByRole('listitem', { name: /Luis Benites regularizó/ })
+    const fila = await screen.findByRole('listitem', { name: /Luis Benites corrigió/ })
     const cambio = within(fila).getByRole('listitem', { name: 'Clasificación' })
     expect(cambio).toHaveTextContent('Clasificación: Falta → Falta justificada')
     // El código de seguimiento y el JSON solo aparecen al abrir «Datos técnicos».
@@ -115,7 +115,7 @@ describe('AuditoriaPage (N-176)', () => {
 
   test('el administrador filtra por tema, persona y procesos automáticos', async () => {
     renderizarAutenticado(<AuditoriaPage />)
-    await screen.findByRole('listitem', { name: /Luis Benites regularizó/ })
+    await screen.findByRole('listitem', { name: /Luis Benites corrigió/ })
     await userEvent.selectOptions(screen.getByLabelText('Tema'), 'Personal y sesiones')
     expect(auditoria.mock.lastCall![0]).toMatchObject({
       temas: ['personal', 'sesion', 'asignacion_docente'],
@@ -137,7 +137,7 @@ describe('AuditoriaPage (N-176)', () => {
 
   test('el auxiliar ve solo su actividad: sin filtro por persona ni lista del personal', async () => {
     renderizarAutenticado(<AuditoriaPage />, AUXILIAR)
-    await screen.findByRole('listitem', { name: /Luis Benites regularizó/ })
+    await screen.findByRole('listitem', { name: /Luis Benites corrigió/ })
     expect(screen.queryByLabelText('Persona')).toBeNull()
     expect(screen.getByText(/Ves solo lo que tú registraste/)).toBeInTheDocument()
     expect(listarPersonal).not.toHaveBeenCalled()

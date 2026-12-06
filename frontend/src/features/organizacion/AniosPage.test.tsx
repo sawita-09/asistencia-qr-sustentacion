@@ -46,7 +46,7 @@ describe('AniosPage', () => {
     expect(await within(dialogo).findByText(/Diciembre de 2026: 1.º A/)).toBeInTheDocument()
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Cerrar año' }))
     expect(
-      within(dialogo).getByText('Primero cierra los meses pendientes en Cierre mensual.'),
+      within(dialogo).getByText('Primero cierra los meses pendientes en «Cerrar el mes».'),
     ).toBeInTheDocument()
     expect(cerrar).not.toHaveBeenCalled()
   })

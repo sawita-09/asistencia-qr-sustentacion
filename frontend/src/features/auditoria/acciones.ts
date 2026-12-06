@@ -177,7 +177,7 @@ export const ACCIONES: Record<string, Accion> = {
   'asistencia.confirmar_salida_automatica': { frase: 'confirmó la salida automática', sobre: DE },
   'asistencia.anular_ingreso': { frase: 'anuló el ingreso', sobre: DE },
   'asistencia.anular_hecho': { frase: 'anuló un registro ligado al ingreso anulado', sobre: DE },
-  'asistencia.regularizar': { frase: 'regularizó la asistencia', sobre: DE },
+  'asistencia.regularizar': { frase: 'corrigió la asistencia', sobre: DE },
   'movimiento.salida_anticipada': { frase: 'registró una salida anticipada', sobre: DE },
   'movimiento.salida_temporal': { frase: 'registró una salida temporal', sobre: DE },
   'movimiento.retorno': { frase: 'registró el retorno', sobre: DE },

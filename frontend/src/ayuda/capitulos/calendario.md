@@ -29,7 +29,7 @@ Administrador y auxiliar.
 
 - **Feriado**, **Vacaciones**, **Sin clases**: el día no es exigible; no se cierra ni se pone
   falta.
-- **Jornada especial**: un día no laborable pasa a lectivo (por ejemplo, recuperación en
+- **Horario especial (hay clases)**: un día no laborable pasa a lectivo (por ejemplo, recuperación en
   sábado).
 - **Interrupción**: hubo clases hasta una hora; los ingresos se conservan y quien no ingresó
   recibe falta al cierre, salvo justificación.

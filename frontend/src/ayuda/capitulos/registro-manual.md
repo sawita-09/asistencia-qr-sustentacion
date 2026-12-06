@@ -29,7 +29,7 @@ Administrador y auxiliar.
 ## Qué significa cada estado
 
 - **Sin ingreso** / **Sin salida**: todavía no se registró hoy.
-- **Fuera (salida temporal)**: salió con permiso; su retorno se registra en **Movimientos**, no
+- **Fuera (salida temporal)**: salió con permiso; su retorno se registra en **Salidas y regresos**, no
   aquí.
 - **Rechazado**: suspensión activa o bloqueo administrativo; el intento queda registrado.
 - **«El ingreso manual de hoy se registra entre las … y las …»**: es fuera del horario del día de
@@ -40,7 +40,7 @@ Administrador y auxiliar.
 
 - **¿Y si otro puesto ya lo registró?** El sistema avisa que ya estaba registrado y no crea
   otro.
-- **¿Puedo registrar una falta?** No: la falta la pone el **Cierre del día** a quien no tiene
+- **¿Puedo registrar una falta?** No: la falta la pone el **cierre del día** (pantalla «Cerrar el día») a quien no tiene
   ingreso.
 - **¿Puedo registrar un ingreso de hoy fuera de horario?** No: el ingreso manual de hoy solo se
   acepta de la **apertura** al **fin de la salida** del horario del aula (con sus jornadas

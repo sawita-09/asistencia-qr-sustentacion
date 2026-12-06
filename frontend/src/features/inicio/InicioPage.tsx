@@ -275,7 +275,7 @@ export function InicioPage() {
             valor={curso.length ? curso.map((a) => a.nombre).join(', ') : 'Ninguna'}
             detalle={
               curso.length
-                ? 'Solo ves la asistencia de hoy, en «Relación diaria»'
+                ? 'Solo ves la asistencia de hoy, en «Asistencia del día»'
                 : 'No tienes aulas solo de curso este año.'
             }
           />
@@ -576,7 +576,7 @@ const ACCESOS_AUXILIAR: readonly Acceso[] = [
   },
   {
     ruta: '/asistencia/movimientos',
-    titulo: 'Movimientos',
+    titulo: 'Salidas y regresos',
     detalle: 'Salidas, retornos y permanencias',
     Icono: ArrowLeftRight,
   },
@@ -585,7 +585,7 @@ const ACCESOS_AUXILIAR: readonly Acceso[] = [
 const ACCESOS_DOCENTE: readonly Acceso[] = [
   {
     ruta: '/asistencia/relacion',
-    titulo: 'Relación diaria',
+    titulo: 'Asistencia del día',
     detalle: 'La asistencia de hoy de tus aulas',
     Icono: ListChecks,
   },

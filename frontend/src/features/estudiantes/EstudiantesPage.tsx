@@ -168,7 +168,7 @@ export function EstudiantesPage() {
           />
           {gestiona ? (
             <TarjetaDato
-              titulo="Pendientes de aula"
+              titulo="Sin aula asignada"
               Icono={UserX}
               ruta="/estudiantes/sin-aula"
               valor={pendientes.datos?.total ?? (pendientes.error ? '—' : null)}

@@ -456,7 +456,7 @@ export function EstadisticasPage() {
           {e.total.pendientes > 0 ? (
             <Aviso tipo="aviso">
               {plural(e.total.pendientes, 'día', 'días')} con puntualidad pendiente:{' '}
-              {e.total.pendientes === 1 ? 'no entra' : 'no entran'} hasta regularizarse.
+              {e.total.pendientes === 1 ? 'no entra' : 'no entran'} hasta corregirse.
             </Aviso>
           ) : null}
 

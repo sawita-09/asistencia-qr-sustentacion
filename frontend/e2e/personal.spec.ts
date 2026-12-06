@@ -48,7 +48,7 @@ test.describe('Invitación durable y activación (RF-ACC-04)', () => {
     await page.getByRole('button', { name: 'Activar cuenta' }).click()
     await expect(page.getByRole('heading', { name: saludo('Nuevo') })).toBeVisible()
     const menu = page.getByRole('navigation', { name: 'Principal' })
-    await desplegarMenu(page, 'Control diario')
+    await desplegarMenu(page, 'Registrar asistencia')
     await expect(menu.getByRole('link', { name: 'Escáner' })).toBeVisible()
     await expect(menu.getByRole('link', { name: 'Personal' })).toHaveCount(0)
   })

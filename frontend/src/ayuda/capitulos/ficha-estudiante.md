@@ -32,7 +32,7 @@ docente de curso no.
    tardanza, **F** falta, **J** justificada). Toca un día para ver la hora de llegada, la
    salida y los movimientos; cambia de mes con las flechas. Sin abrir el reporte mensual.
 6. **Apoderados**: los vínculos aprobados, con **WhatsApp** (abre un mensaje con texto inicial
-   editable) y **Revocar**; los pendientes se revisan desde Solicitudes.
+   editable) y **Quitar acceso**; los pendientes se revisan desde Solicitudes.
 7. **Suspensiones**, **Justificaciones**, **Casos** y **Alertas de asistencia** del estudiante,
    con sus acciones (registrar, anular, levantar o autorizar una excepción, cerrar caso,
    marcar una alerta revisada o descartarla).

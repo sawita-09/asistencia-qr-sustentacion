@@ -112,7 +112,7 @@ export const RECORRIDOS_PANTALLA: Record<string, readonly PasoRecorrido[]> = {
   'cierre-dia': [
     paso(
       'pantalla:cierre-dia:titulo',
-      'Cierre del día',
+      'Cerrar el día',
       'Elige la fecha: hoy o un día pasado del mes abierto, nunca uno futuro. Quien no tiene ingreso quedará con falta o justificada.',
     ),
     paso(
@@ -162,7 +162,7 @@ export const RECORRIDOS_PANTALLA: Record<string, readonly PasoRecorrido[]> = {
     paso(
       'pantalla:ficha-estudiante:apoderados',
       'Apoderados',
-      'Los vínculos aprobados, con WhatsApp y «Revocar». Las solicitudes pendientes se revisan en la bandeja de solicitudes.',
+      'Los vínculos aprobados, con WhatsApp y «Quitar acceso». Las solicitudes pendientes se revisan en la bandeja de solicitudes.',
     ),
     paso(
       'pantalla:ficha-estudiante:datos',

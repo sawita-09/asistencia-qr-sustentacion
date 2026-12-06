@@ -62,16 +62,16 @@ export const RECORRIDOS: Record<RecorridoId, readonly PasoRecorrido[]> = {
     menu(
       '/asistencia/movimientos',
       'Movimientos y pendientes de salida',
-      'Salidas antes de hora, salidas temporales, retornos y permanencias. En «Pendientes de salida» ves quién no terminó el día.',
+      'Salidas antes de hora, salidas temporales, retornos y permanencias. En «Sin salida registrada» ves quién no terminó el día.',
     ),
     menu(
       '/asistencia/cierre',
-      'Cierre del día',
+      'Cerrar el día',
       'Al terminar la jornada, marca las aulas y cierra: quien no tiene ingreso queda con falta (o justificada). Sin cierre, el mes no se cierra.',
     ),
     menu(
       '/asistencia/relacion',
-      'Relación diaria y solicitudes',
+      'Asistencia del día y solicitudes',
       'La lista del día, con su Excel por hojas. En «Solicitudes de apoderados» apruebas o rechazas a las familias que piden ver la asistencia.',
     ),
     AYUDA,
@@ -94,7 +94,7 @@ export const RECORRIDOS: Record<RecorridoId, readonly PasoRecorrido[]> = {
     ),
     menu(
       '/organizacion/docentes',
-      'Asignación docente',
+      'Docentes y sus aulas',
       'Qué aulas atiende cada docente y de cuáles es tutor. Con la asignación, el docente ve solo sus aulas.',
     ),
     menu(
@@ -117,7 +117,7 @@ export const RECORRIDOS: Record<RecorridoId, readonly PasoRecorrido[]> = {
     ),
     menu(
       '/asistencia/relacion',
-      'Relación diaria y estudiantes',
+      'Asistencia del día y estudiantes',
       'La lista de hoy de tus aulas, con su Excel. En «Estudiantes» buscas a cualquiera de tus aulas y abres su ficha.',
     ),
     menu(

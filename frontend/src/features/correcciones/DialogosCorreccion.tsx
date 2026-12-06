@@ -45,9 +45,9 @@ export function DialogoRegularizar({ dia, abierto, alCerrar, alCompletar }: Base
   return (
     <DialogoMotivo
       abierto={abierto}
-      titulo="Regularizar el día"
+      titulo="Corregir el día"
       descripcion={`${dia.estudiante.apellidos}, ${dia.estudiante.nombres} · ${fechaLegible(dia.fecha)}. Reemplaza la clasificación vigente; queda auditado con los valores anterior y nuevo.`}
-      textoBoton="Regularizar"
+      textoBoton="Corregir el día"
       validar={() => {
         if (!clasificacion) return 'Elige la clasificación.'
         if (fundamento.trim().length < 3) return 'Indica el fundamento (al menos 3 caracteres).'

@@ -1,4 +1,4 @@
-# Pendientes de salida
+# Sin salida registrada
 
 ## Para qué sirve
 

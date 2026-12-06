@@ -39,11 +39,11 @@ export function CasosDelEstudiante({
 
   return (
     <section
-      aria-label="Casos en revisión"
+      aria-label="Registros por revisar"
       className="flex flex-col gap-3 rounded-lg border border-aviso bg-aviso-suave p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold text-texto">Casos en revisión</h2>
+        <h2 className="text-base font-semibold text-texto">Registros por revisar</h2>
         <Link to="/asistencia/casos" className="text-sm font-medium text-primario hover:underline">
           Ver la bandeja
         </Link>

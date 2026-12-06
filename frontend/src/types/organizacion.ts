@@ -22,7 +22,7 @@ export const ETIQUETA_ALCANCE: Record<Alcance, string> = {
 
 export const ETIQUETA_TIPO_CALENDARIO: Record<TipoExcepcionCalendario, string> = {
   NO_LECTIVO: 'Día no lectivo',
-  JORNADA_ESPECIAL: 'Jornada especial (lectiva)',
+  JORNADA_ESPECIAL: 'Horario especial (hay clases)',
   INTERRUPCION: 'Interrupción de clases',
 }
 

@@ -254,7 +254,7 @@ export function AniosPage() {
         <DialogoMotivo
           abierto
           titulo={`Reabrir el año ${dialogo.anio.anio}`}
-          descripcion="El año queda «reabierto», pero sus meses siguen cerrados: después reabre en Cierre mensual solo el mes que haya que corregir, y vuelve a cerrar el año cuando termines."
+          descripcion="El año queda «reabierto», pero sus meses siguen cerrados: después reabre en «Cerrar el mes» solo el mes que haya que corregir, y vuelve a cerrar el año cuando termines."
           textoBoton="Reabrir año"
           peligro
           ejecutar={(operationId, motivo) =>
@@ -507,7 +507,7 @@ function DialogoCerrarAnio({
         abiertos.cargando
           ? 'Revisando los meses…'
           : faltan.length > 0
-            ? 'Primero cierra los meses pendientes en Cierre mensual.'
+            ? 'Primero cierra los meses pendientes en «Cerrar el mes».'
             : null
       }
       ejecutar={(operationId) => servicioOrganizacion.cerrarAnio(operationId, anio.id)}

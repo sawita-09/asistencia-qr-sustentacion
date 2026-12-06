@@ -7,7 +7,7 @@ export const GRUPOS_AYUDA = [
   'Primeros pasos',
   'Asistencia',
   'Reportes',
-  'Comunidad educativa',
+  'Estudiantes y personal',
   'Configuración',
   'Familia',
 ] as const
@@ -80,7 +80,7 @@ export const CAPITULOS: readonly Capitulo[] = [
   },
   {
     id: 'movimientos',
-    titulo: 'Movimientos',
+    titulo: 'Salidas y regresos',
     grupo: 'Asistencia',
     roles: AA,
     rutas: ['/asistencia/movimientos'],
@@ -88,14 +88,14 @@ export const CAPITULOS: readonly Capitulo[] = [
   },
   {
     id: 'pendientes-salida',
-    titulo: 'Pendientes de salida',
+    titulo: 'Sin salida registrada',
     grupo: 'Asistencia',
     roles: AA,
     rutas: ['/asistencia/pendientes-salida'],
   },
   {
     id: 'cierre-dia',
-    titulo: 'Cierre del día',
+    titulo: 'Cerrar el día',
     grupo: 'Asistencia',
     roles: AA,
     rutas: ['/asistencia/cierre'],
@@ -103,7 +103,7 @@ export const CAPITULOS: readonly Capitulo[] = [
   },
   {
     id: 'cierre-mensual',
-    titulo: 'Cierre mensual',
+    titulo: 'Cerrar el mes',
     grupo: 'Asistencia',
     roles: AA,
     rutas: ['/asistencia/cierre-mensual'],
@@ -131,7 +131,7 @@ export const CAPITULOS: readonly Capitulo[] = [
   },
   {
     id: 'casos-revision',
-    titulo: 'Casos en revisión',
+    titulo: 'Registros por revisar',
     grupo: 'Asistencia',
     roles: AA,
     rutas: ['/asistencia/casos'],
@@ -159,7 +159,7 @@ export const CAPITULOS: readonly Capitulo[] = [
   },
   {
     id: 'relacion-diaria',
-    titulo: 'Relación diaria',
+    titulo: 'Asistencia del día',
     grupo: 'Asistencia',
     roles: AAD,
     rutas: ['/asistencia/relacion'],
@@ -193,11 +193,11 @@ export const CAPITULOS: readonly Capitulo[] = [
     roles: AA,
     rutas: ['/reportes/auditoria'],
   },
-  // Comunidad educativa
+  // Estudiantes y personal
   {
     id: 'estudiantes',
     titulo: 'Estudiantes',
-    grupo: 'Comunidad educativa',
+    grupo: 'Estudiantes y personal',
     roles: AAD,
     rutas: ['/estudiantes'],
     clave: true,
@@ -205,7 +205,7 @@ export const CAPITULOS: readonly Capitulo[] = [
   {
     id: 'ficha-estudiante',
     titulo: 'Ficha del estudiante',
-    grupo: 'Comunidad educativa',
+    grupo: 'Estudiantes y personal',
     roles: AAD,
     rutas: ['/estudiantes/:id'],
     clave: true,
@@ -213,14 +213,14 @@ export const CAPITULOS: readonly Capitulo[] = [
   {
     id: 'estudiantes-sin-aula',
     titulo: 'Estudiantes sin aula',
-    grupo: 'Comunidad educativa',
+    grupo: 'Estudiantes y personal',
     roles: AA,
     rutas: ['/estudiantes/sin-aula'],
   },
   {
     id: 'importar-nominas',
     titulo: 'Importar nóminas',
-    grupo: 'Comunidad educativa',
+    grupo: 'Estudiantes y personal',
     roles: AA,
     rutas: ['/estudiantes/importar', '/estudiantes/importar/lotes'],
     clave: true,
@@ -228,14 +228,14 @@ export const CAPITULOS: readonly Capitulo[] = [
   {
     id: 'carnets',
     titulo: 'Carnets QR',
-    grupo: 'Comunidad educativa',
+    grupo: 'Estudiantes y personal',
     roles: AAD,
     rutas: ['/carnets'],
   },
   {
     id: 'solicitudes-apoderados',
     titulo: 'Solicitudes de apoderados',
-    grupo: 'Comunidad educativa',
+    grupo: 'Estudiantes y personal',
     roles: AAD,
     rutas: ['/apoderados/solicitudes', '/apoderados/solicitudes/:id'],
     clave: true,
@@ -243,28 +243,28 @@ export const CAPITULOS: readonly Capitulo[] = [
   {
     id: 'incidencias',
     titulo: 'Incidencias',
-    grupo: 'Comunidad educativa',
+    grupo: 'Estudiantes y personal',
     roles: AAD,
     rutas: ['/incidencias', '/incidencias/:id'],
   },
   {
     id: 'personal',
     titulo: 'Personal',
-    grupo: 'Comunidad educativa',
+    grupo: 'Estudiantes y personal',
     roles: ADMIN,
     rutas: ['/personal'],
   },
   {
     id: 'ficha-personal',
     titulo: 'Ficha del personal',
-    grupo: 'Comunidad educativa',
+    grupo: 'Estudiantes y personal',
     roles: AA,
     rutas: ['/personal/:id'],
   },
   {
     id: 'asignacion-docente',
-    titulo: 'Asignación docente',
-    grupo: 'Comunidad educativa',
+    titulo: 'Docentes y sus aulas',
+    grupo: 'Estudiantes y personal',
     roles: ADMIN,
     rutas: ['/organizacion/docentes'],
   },

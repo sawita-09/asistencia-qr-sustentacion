@@ -127,6 +127,9 @@ export async function desplegarMenu(page: Page, grupo: string) {
   const boton = page
     .getByRole('navigation', { name: 'Principal' })
     .getByRole('button', { name: new RegExp(`^${grupo}`) })
+  // Quien solo es docente ve el menú sin grupos (05-12-2026): no hay nada que desplegar.
+  await expect(page.getByRole('navigation', { name: 'Principal' })).toBeVisible()
+  if ((await boton.count()) === 0) return
   if ((await boton.getAttribute('aria-expanded')) === 'false') await boton.click()
   await expect(boton).toHaveAttribute('aria-expanded', 'true')
 }

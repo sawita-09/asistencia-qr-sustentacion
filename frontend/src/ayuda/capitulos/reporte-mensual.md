@@ -22,7 +22,7 @@ Administrador y auxiliar.
 ## Qué significa cada marca
 
 - **Día en blanco**: todavía no tiene cierre diario.
-- **P**: presencia confirmada sin hora, pendiente de regularizar.
+- **P**: presencia confirmada sin hora, pendiente de corregir.
 - Sombreados: día no lectivo, sin matrícula en esa fecha, trasladado, retirado o fallecido
   (con texto además del color).
 

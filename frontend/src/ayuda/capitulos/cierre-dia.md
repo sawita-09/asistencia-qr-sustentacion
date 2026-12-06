@@ -1,6 +1,6 @@
-# Cierre del día
+# Cerrar el día
 
-![Cierre del día con las aulas por grado y sus casillas](/capturas/cierre-dia.png)
+![Cerrar el día con las aulas por grado y sus casillas](/capturas/cierre-dia.png)
 
 Pantalla de ejemplo con datos ficticios.
 
