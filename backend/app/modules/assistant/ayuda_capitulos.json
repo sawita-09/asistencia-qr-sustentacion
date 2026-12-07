@@ -22,6 +22,9 @@
   "preguntas": [
    "¿Puedo entrar desde el celular?"
   ],
+  "respuestas": [
+   "Sí, con el mismo correo y contraseña. Para las familias, además, conviene «Agregar a inicio» desde el navegador para abrirlo como una aplicación."
+  ],
   "recorrido": false
  },
  {
@@ -47,6 +50,11 @@
    "¿Dónde empiezo el día?",
    "¿Cómo está ordenado el menú?"
   ],
+  "respuestas": [
+   "El recorrido guiado: señala dónde está cada cosa y por dónde empezar. Se muestra una vez por equipo; en Ayuda → «Ver el recorrido otra vez» lo vuelves a ver.",
+   "Menú Registrar asistencia → Escáner para registrar los ingresos; al terminar la jornada, Cierres y correcciones → Cerrar el día.",
+   "Inicio e Incidencias van sueltas. Lo de cada día está en Registrar asistencia; lo que hay que revisar, en Seguimiento; los cierres y correcciones, en Cierres y correcciones; y en Gestión, los Reportes y Estudiantes y personal. Toca un grupo para desplegarlo; el de la pantalla en la que estás se despliega solo."
+  ],
   "recorrido": true
  },
  {
@@ -68,6 +76,10 @@
   "preguntas": [
    "¿Llegan al correo?",
    "Abrí la campana y el número no llegó a cero."
+  ],
+  "respuestas": [
+   "No: son avisos dentro de la aplicación.",
+   "Lo que queda no es un mensaje: es un estudiante que no volvió a la hora de una salida temporal o una permanencia vencida. Sigue contando hasta que se resuelve en Salidas y regresos o en Sin salida registrada."
   ],
   "recorrido": false
  },
@@ -98,6 +110,13 @@
    "Pasó el límite del QR y llega un estudiante",
    "La cámara no enciende"
   ],
+  "respuestas": [
+   "Sí. Arriba aparece «Sin conexión» y cuántas lecturas esperan. Si el reloj del equipo está mal (otro día o adelantado), el servidor rechaza esas lecturas: regístralas en Registro manual. Lo que no llegó a enviarse el mismo día aparece como «vencido»: cárgalo a mano y descártalo.",
+   "Sí, en un equipo donde ya ingresaste con red: se abre solo el escáner, con el aviso «Sin conexión»; las demás pantallas dicen «Necesita conexión». Vale mientras no pase ocho horas sin usar el equipo; después hay que ingresar, y para eso hace falta red. Al volver la red todo vuelve a la normalidad solo. Si para entonces la sesión ya venció, ingresa de nuevo: las lecturas pendientes se envían con tu cuenta.",
+   "En el equipo, sí. En el servidor se termina de cerrar apenas vuelve la red, antes de que nadie más ingrese.",
+   "regístralo en Registro manual, eligiendo tú la clasificación.",
+   "revisa el permiso del navegador y que ninguna otra pestaña la use."
+  ],
   "recorrido": true
  },
  {
@@ -125,6 +144,12 @@
    "¿Puedo registrar un ingreso de hoy fuera de horario?",
    "¿Y la salida?"
   ],
+  "respuestas": [
+   "El sistema avisa que ya estaba registrado y no crea otro.",
+   "No: la falta la pone el cierre del día (pantalla «Cerrar el día») a quien no tiene ingreso.",
+   "No: el ingreso manual de hoy solo se acepta de la apertura al fin de la salida del horario del aula (con sus jornadas especiales). Si un día hace falta (por ejemplo, una actividad por la tarde), el administrador crea una habilitación de ingreso con medio manual en Bloqueos y habilitaciones. Lo anotado en papel de días anteriores se carga a cualquier hora.",
+   "La salida manual no tiene esa franja: después del fin de la salida se registra con motivo (salidas tardías, permanencias y pendientes de salida)."
+  ],
   "recorrido": true
  },
  {
@@ -149,6 +174,9 @@
   "preguntas": [
    "¿Quién autoriza?"
   ],
+  "respuestas": [
+   "Es texto libre (el nombre de la persona que dio el permiso); queda en la auditoría junto con quien registró."
+  ],
   "recorrido": true
  },
  {
@@ -171,6 +199,9 @@
   ],
   "preguntas": [
    "¿Hace falta dejarlo en cero cada día?"
+  ],
+  "respuestas": [
+   "Conviene, pero no bloquea nada: el cierre mensual lo muestra como observación y se cierra igual."
   ],
   "recorrido": false
  },
@@ -197,6 +228,10 @@
    "Un estudiante llega después del cierre",
    "¿Se puede automatizar?"
   ],
+  "respuestas": [
+   "si está dentro de la ventana del QR, su ingreso reemplaza la falta del cierre. Fuera de la ventana, regístralo en manual.",
+   "Sí: en Configuración → Tareas automáticas el cierre se hace solo a la hora programada."
+  ],
   "recorrido": true
  },
  {
@@ -221,6 +256,10 @@
   "preguntas": [
    "Las salidas pendientes, ¿bloquean?",
    "¿Qué pasa con las justificaciones de un mes cerrado?"
+  ],
+  "respuestas": [
+   "No: aparecen como observación.",
+   "Primero se reabre; después se registra la justificación y se vuelve a cerrar."
   ],
   "recorrido": false
  },
@@ -247,6 +286,10 @@
   "preguntas": [
    "¿Se puede corregir un mes cerrado?",
    "Una falta no reemplaza un ingreso"
+  ],
+  "respuestas": [
+   "No: el administrador lo reabre primero.",
+   "si hubo ingreso, primero se anula."
   ],
   "recorrido": false
  },
@@ -275,6 +318,10 @@
    "¿Hasta cuándo se puede justificar?",
    "¿Y las fechas futuras?"
   ],
+  "respuestas": [
+   "Hasta el cierre mensual del aula. Después, el administrador reabre el mes.",
+   "Se puede registrar por adelantado: cuando llegue el cierre de ese día, pondrá J en lugar de F."
+  ],
   "recorrido": false
  },
  {
@@ -300,6 +347,9 @@
   "preguntas": [
    "Ya había asistencia en esas fechas"
   ],
+  "respuestas": [
+   "no se cambia; se abre un caso en revisión para que alguien decida."
+  ],
   "recorrido": false
  },
  {
@@ -323,6 +373,9 @@
   ],
   "preguntas": [
    "¿Cerrar el caso cambia la asistencia?"
+  ],
+  "respuestas": [
+   "No: la asistencia se corrige aparte; el caso solo registra la decisión."
   ],
   "recorrido": false
  },
@@ -349,6 +402,7 @@
    "Si quieres, marca si te sirvió: ayuda a mejorar las preguntas frecuentes."
   ],
   "preguntas": [],
+  "respuestas": [],
   "recorrido": false
  },
  {
@@ -379,6 +433,12 @@
    "¿Qué días cuentan?",
    "¿Se vuelve a abrir una alerta ya revisada?"
   ],
+  "respuestas": [
+   "Si siempre faltó igual, no hay un cambio; la alerta compara con su propio ritmo y con el de su aula. Para ver niveles, usa Estadísticas.",
+   "La alerta caduca sola en el siguiente cálculo; no hace falta descartarla.",
+   "Solo los lectivos con el día cerrado, sin suspensión y sin justificar; tampoco cuentan los días en que faltó gran parte del aula (día atípico).",
+   "Solo cuando pasa un periodo nuevo sin superponerse con el revisado (unas dos semanas)."
+  ],
   "recorrido": false
  },
  {
@@ -406,6 +466,11 @@
    "¿Por qué no aparece un estudiante?",
    "¿Se puede confiar?"
   ],
+  "respuestas": [
+   "Si sus faltas son antiguas (hace más de 40 días evaluables) o coinciden con días en que faltó media aula, el modelo las pesa poco.",
+   "Todavía no tiene 40 días evaluables (días lectivos cerrados sin suspensión ni día atípico), o la predicción está desactivada.",
+   "Con datos simulados, al marcar riesgo alto acierta unas dos de cada tres veces y encuentra uno de cada cinco casos; el resto se encuentra con el riesgo medio. Con datos reales esas cifras cambiarán: por eso siempre revisa antes de actuar."
+  ],
   "recorrido": false
  },
  {
@@ -432,6 +497,9 @@
   "preguntas": [
    "¿Por qué el docente no ve días anteriores?"
   ],
+  "respuestas": [
+   "Por diseño: la consulta histórica y las correcciones son del auxiliar y el administrador. Las estadísticas sí muestran el periodo."
+  ],
   "recorrido": false
  },
  {
@@ -455,6 +523,10 @@
   "preguntas": [
    "¿Las salidas cambian el símbolo?",
    "¿Puedo editar el Excel?"
+  ],
+  "respuestas": [
+   "No: solo cuenta la clasificación del ingreso.",
+   "Puedes, pero el oficial es el que sale del cierre: cualquier corrección se hace en el sistema (reabriendo el mes si hace falta) y se vuelve a generar."
   ],
   "recorrido": false
  },
@@ -482,6 +554,9 @@
   "preguntas": [
    "¿Por qué la tardanza cuenta como asistencia?"
   ],
+  "respuestas": [
+   "Porque el estudiante estuvo (RF-REP-06). El conteo de tardanzas se muestra aparte."
+  ],
   "recorrido": false
  },
  {
@@ -506,6 +581,9 @@
   "preguntas": [
    "¿Sirve para evaluar al personal?"
   ],
+  "respuestas": [
+   "No está diseñado para eso: las cifras dependen del turno, del aula y de la puerta que atiende cada persona."
+  ],
   "recorrido": false
  },
  {
@@ -528,6 +606,9 @@
   ],
   "preguntas": [
    "¿Se puede corregir un registro equivocado?"
+  ],
+  "respuestas": [
+   "No se edita: se hace la corrección en la pantalla correspondiente y queda un registro nuevo con su motivo."
   ],
   "recorrido": false
  },
@@ -556,6 +637,10 @@
   "preguntas": [
    "Un estudiante no aparece",
    "¿Por qué los botones de Apoderado no tienen número?"
+  ],
+  "respuestas": [
+   "revisa el año y la fecha; si viene del año anterior, estará en Estudiantes sin aula hasta que se le asigne.",
+   "Los números son de un aula: toca el botón del Aula. Sin aula elegida el filtro funciona igual, pero no muestra el resumen."
   ],
   "recorrido": true
  },
@@ -588,6 +673,12 @@
    "¿Puedo ver un año ya cerrado?",
    "¿Puedo borrar un estudiante?"
   ],
+  "respuestas": [
+   "En Carnets QR, eligiendo el aula y al estudiante.",
+   "No: muestra el estado actual de cada día, que puede cambiar con una justificación o una corrección. El oficial es el reporte mensual.",
+   "En el calendario no: solo el año escolar actual. Los años cerrados están en el reporte mensual.",
+   "No: se registra el retiro o traslado con su causa; nada se borra."
+  ],
   "recorrido": true
  },
  {
@@ -610,6 +701,9 @@
   ],
   "preguntas": [
    "Al preparar el año nuevo, ¿los estudiantes suben de grado solos?"
+  ],
+  "respuestas": [
+   "No: cada aula se carga con su nómina; quien no aparece en ninguna queda aquí hasta que se le asigne o se registre su retiro."
   ],
   "recorrido": false
  },
@@ -637,6 +731,10 @@
    "¿Se guarda el PDF?",
    "¿Se puede importar una nómina adicional con un solo estudiante?"
   ],
+  "respuestas": [
+   "No: se lee y se descarta, también si hay error.",
+   "Sí."
+  ],
   "recorrido": true
  },
  {
@@ -663,6 +761,10 @@
   "preguntas": [
    "Un escaneo repetido, ¿anula el carnet?",
    "¿Se puede leer el QR sin entrar al sistema?"
+  ],
+  "respuestas": [
+   "No: se informa como duplicado y nada cambia.",
+   "No: resolverlo exige una sesión autorizada."
   ],
   "recorrido": false
  },
@@ -693,6 +795,10 @@
    "¿Por qué a un tío o a una abuela se le pide una autorización?",
    "¿Un estudiante puede tener varios apoderados?"
   ],
+  "respuestas": [
+   "Porque la asistencia de un menor solo se entrega a su madre, su padre o su tutor legal, o a quien ellos autoricen por escrito (Ley N.º 29733).",
+   "Sí, y un apoderado varios estudiantes; cada vínculo es independiente."
+  ],
   "recorrido": true
  },
  {
@@ -719,6 +825,9 @@
   "preguntas": [
    "¿La familia se entera?"
   ],
+  "respuestas": [
+   "No: las incidencias no se notifican nunca."
+  ],
   "recorrido": false
  },
  {
@@ -741,6 +850,9 @@
   ],
   "preguntas": [
    "¿Puedo quitarme el rol de administrador?"
+  ],
+  "respuestas": [
+   "No: nadie se desactiva ni se quita su propio rol, y siempre queda al menos un administrador activo."
   ],
   "recorrido": false
  },
@@ -766,6 +878,9 @@
   "preguntas": [
    "¿El administrador puede cambiar sus propios roles?"
   ],
+  "respuestas": [
+   "Puede corregir sus datos, pero no quitarse el rol de administrador si es el único activo."
+  ],
   "recorrido": false
  },
  {
@@ -788,6 +903,9 @@
   ],
   "preguntas": [
    "El docente no ve su aula"
+  ],
+  "respuestas": [
+   "revisa que la asignación esté vigente en la fecha y que el aula sea del año activo."
   ],
   "recorrido": false
  },
@@ -819,6 +937,9 @@
   "preguntas": [
    "¿Quién hace la instalación definitiva?"
   ],
+  "respuestas": [
+   "La guía técnica de puesta en marcha la sigue quien administre las cuentas de la institución; esta pantalla cubre la parte que se hace dentro del sistema."
+  ],
   "recorrido": false
  },
  {
@@ -840,6 +961,9 @@
   ],
   "preguntas": [
    "¿Puedo tener dos instituciones?"
+  ],
+  "respuestas": [
+   "No: el sistema es de una sola institución educativa."
   ],
   "recorrido": false
  },
@@ -867,6 +991,9 @@
   "preguntas": [
    "¿Puedo inhabilitar un aula?"
   ],
+  "respuestas": [
+   "Solo si no tiene asignaciones vigentes: primero se resuelven (traslados o cambios de aula)."
+  ],
   "recorrido": false
  },
  {
@@ -889,7 +1016,14 @@
    "El filtro Qué excepciones ver limita la lista por tipo o alcance."
   ],
   "preguntas": [
-   "¿Hay bimestres?"
+   "¿Hay bimestres?",
+   "¿Cómo pongo varios días sin clases (por ejemplo, una semana)?",
+   "¿Cómo sé si un día hay clases?"
+  ],
+  "respuestas": [
+   "No: el sistema trabaja por días lectivos y meses.",
+   "Nueva excepción, tipo Día no lectivo, y marca Varios días seguidos: aparece Hasta y se marcan todos los días de lunes a viernes de ese rango (hasta 31). Los sábados y domingos no se tocan.",
+   "Elige el aula y la fecha en ¿Cómo queda un día? y toca Consultar: dice si hay clases y, si no, por qué (feriado, vacaciones…) y si el cambio es del aula, del grado o de todo el colegio."
   ],
   "recorrido": false
  },
@@ -909,11 +1043,16 @@
   "pasos": [
    "Revisa el Horario general vigente.",
    "Para cambiarlo, Nueva versión del horario: completa las horas y Guardar versión. Rige desde ese momento para las operaciones siguientes; nada del pasado cambia (cada día conserva la versión con la que se registró).",
-   "Para un día concreto (por ejemplo, una jornada corta), Nueva excepción de horario: Fecha y horas propias; Guardar horario. Eliminar la quita.",
+   "Para un día concreto (por ejemplo, una jornada corta), Nueva excepción de horario: Fecha, a quién se aplica (todo el colegio, un grado o un aula) y sus horas; Guardar horario. Eliminar la quita. Las demás aulas siguen con el horario general.",
    "El escáner muestra arriba el horario del día."
   ],
   "preguntas": [
-   "Un aula con horario distinto"
+   "¿Cómo cambio el horario de un solo grado (primero, segundo…) para que un día entre o salga antes o más tarde? ¿Tengo que cerrar antes?",
+   "¿Y si es solo un aula?"
+  ],
+  "respuestas": [
+   "Nueva excepción de horario con ese día, Un grado (por ejemplo, 1.º) y las horas nuevas. Ese día ese grado usa su horario y los demás el general. Las tareas automáticas (cierre y salida) de ese grado corren según su horario: no hay que cerrar nada antes a mano.",
+   "Nueva excepción de horario con ese día, Un aula y sus horas. Si solo hace falta más tiempo para registrar, usa una habilitación (Bloqueos y habilitaciones)."
   ],
   "recorrido": false
  },
@@ -937,7 +1076,13 @@
   ],
   "preguntas": [
    "Hay un bloqueo y una habilitación a la vez",
+   "¿Sirve un bloqueo para limitar el registro a un horario diario (por ejemplo, de 7:00 a 15:30)?",
    "¿Una habilitación sirve para el registro manual?"
+  ],
+  "respuestas": [
+   "gana el bloqueo.",
+   "No: un bloqueo es un intervalo continuo desde una fecha y hora hasta otra; uno «desde hoy» sin fin bloquearía el ingreso para siempre, de día y de noche. La franja de cada día la da Horarios: el escáner solo lee dentro de su ventana y el ingreso manual de hoy solo se acepta de la apertura al fin de la salida.",
+   "Sí: una habilitación de ingreso con medio manual (o QR y manual) permite el ingreso manual de hoy fuera de la franja mientras esté vigente."
   ],
   "recorrido": false
  },
@@ -961,7 +1106,12 @@
    "Ejecutar ahora: fuerza la tarea de hoy (por ejemplo, si el sistema estuvo apagado a la hora programada). No duplica efectos."
   ],
   "preguntas": [
+   "¿Se pueden poner por grado o por aula?",
    "¿La salida automática cambia la asistencia?"
+  ],
+  "respuestas": [
+   "No hace falta: cada tarea corre por aula, según el horario de esa aula. Si un día 1.º sale antes, crea en Horarios una excepción de horario para Un grado → 1.º: su cierre y su salida automática correrán a esa hora, y las demás aulas a la suya.",
+   "No: una salida nunca cambia la clasificación del ingreso."
   ],
   "recorrido": false
  },
@@ -985,6 +1135,9 @@
   ],
   "preguntas": [
    "¿Puedo usar el mismo correo que otro familiar?"
+  ],
+  "respuestas": [
+   "No: cada persona tiene su propia cuenta."
   ],
   "recorrido": false
  },
@@ -1013,6 +1166,9 @@
   "preguntas": [
    "¿Puedo ver el reporte oficial?"
   ],
+  "respuestas": [
+   "No: la consulta muestra el estado de cada día del año en curso; el reporte oficial lo emite el colegio."
+  ],
   "recorrido": true
  },
  {
@@ -1035,6 +1191,10 @@
    "¿Cómo justifico una falta?",
    "Veo un error"
   ],
+  "respuestas": [
+   "El trámite es presencial en el colegio; aquí verás el resultado.",
+   "comunícalo al colegio; la corrección la hace el personal con su motivo."
+  ],
   "recorrido": false
  },
  {
@@ -1053,6 +1213,9 @@
   ],
   "preguntas": [
    "No me llegó un aviso"
+  ],
+  "respuestas": [
+   "«enviado» no significa «leído»; revisa los permisos y que la sesión siga abierta. Las incidencias nunca se avisan."
   ],
   "recorrido": false
  }

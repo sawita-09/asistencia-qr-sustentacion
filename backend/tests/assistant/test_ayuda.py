@@ -533,3 +533,21 @@ async def test_un_docente_no_hizo_cambios() -> None:
     assert r.texto == (
         "En los últimos 7 días, ningún docente corrigió, justificó ni anuló asistencias."
     )
+
+
+async def test_la_duda_de_uso_responde_con_su_pregunta_frecuente() -> None:
+    # Prueba de la responsable (07-12-2026): «¿cómo hago que solo 1.º salga antes?» daba solo la
+    # explicación general de Horarios (y «… entre más tarde mañana», estadísticas).
+    for frase in (
+        "¿cómo hago para que solo primero salga más temprano hoy?",
+        "como hago que segundo entre mas tarde mañana",
+    ):
+        r, consultas = await _responder(frase, {"intencion": "estadisticas", "cuando": "manana"})
+        assert r.intencion is not None and r.intencion.value == "ayuda", frase
+        assert r.texto.startswith("¿Cómo cambio el horario de un solo grado"), frase
+        assert "Un grado" in r.texto and consultas.llamadas == []
+
+
+async def test_la_pregunta_general_sigue_con_la_explicacion_de_la_pantalla() -> None:
+    r, _ = await _responder("como reviso una alerta", {"intencion": "ayuda"})
+    assert r.texto.startswith("«Alertas de asistencia»: ")

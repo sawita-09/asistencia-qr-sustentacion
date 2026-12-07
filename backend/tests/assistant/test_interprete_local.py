@@ -323,3 +323,23 @@ def test_las_reglas_corrigen_al_modelo_aunque_se_equivoque() -> None:
         )
         is None
     )
+
+
+@pytest.mark.parametrize(
+    "frase",
+    [
+        "como hago que segundo entre mas tarde mañana",
+        "si hoy 1ro sale antes tengo que cerrar antes?",
+    ],
+)
+def test_cambiar_el_horario_de_un_grado_es_una_duda_de_uso(
+    interprete: InterpreteLocal, frase: str
+) -> None:
+    # Prueba de la responsable (07-12-2026): daban estadísticas y cierres pendientes.
+    resultado = interprete.interpretar_sincrono(frase)
+    assert resultado is not None and resultado.intencion is Intencion.AYUDA
+
+
+def test_quienes_salieron_antes_sigue_siendo_un_dato(interprete: InterpreteLocal) -> None:
+    resultado = interprete.interpretar_sincrono("quienes salieron antes hoy")
+    assert resultado is not None and resultado.intencion is not Intencion.AYUDA

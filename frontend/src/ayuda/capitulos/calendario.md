@@ -38,3 +38,9 @@ Administrador y auxiliar.
 ## Preguntas frecuentes
 
 - **¿Hay bimestres?** No: el sistema trabaja por días lectivos y meses.
+- **¿Cómo pongo varios días sin clases (por ejemplo, una semana)?** Nueva excepción, tipo **Día no
+  lectivo**, y marca **Varios días seguidos**: aparece **Hasta** y se marcan todos los días de
+  lunes a viernes de ese rango (hasta 31). Los sábados y domingos no se tocan.
+- **¿Cómo sé si un día hay clases?** Elige el aula y la fecha en **¿Cómo queda un día?** y toca
+  **Consultar**: dice si hay clases y, si no, por qué (feriado, vacaciones…) y si el cambio es del
+  aula, del grado o de todo el colegio.

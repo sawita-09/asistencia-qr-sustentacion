@@ -64,12 +64,12 @@ SINONIMOS: dict[str, str] = {
     "ficha-personal": "mi cuenta mis datos perfil",
     "incidencias": "incidencias reportar problema reporte de docente avisar a los auxiliares un alumno se escapo de clase lo que mandan los profes reportes de los docentes",
     "calendario": "calendario feriados dias no laborables vacaciones dias sin clases dia feriado marcar feriado dia no laborable aniversario no hay clases vacaciones de medio año",
-    "horarios": "horario hora de entrada tolerancia hora de salida excepcion de horario jornada corta cambiar la hora de entrada entran mas tarde por un desfile solo ese dia por que les pone tardanza donde se configura la hora de entrada",
+    "horarios": "horario hora de entrada tolerancia hora de salida excepcion de horario jornada corta cambiar la hora de entrada entran mas tarde por un desfile solo ese dia por que les pone tardanza donde se configura la hora de entrada solo un grado salga mas temprano solo primero salga antes que un grado salga primero que un grado entre antes un grado sale antes horario de un solo grado horario por grado horario distinto para un aula horario de un grado solo ese grado sale temprano",
     "bloqueos": "bloqueos bloquear dias",
     "anios-aulas": "año escolar años aulas secciones crear aula crear las aulas agregar una seccion nueva",
     "institucion": "institucion colegio datos del colegio logo",
     "configuracion": "configuracion ajustes dias de conservacion de los datos configuracion del sistema",
-    "tareas-automaticas": "tareas automaticas cierre automatico procesos el dia se cierra solo a que hora se cierra el cierre automatico no se hizo se cierra solito",
+    "tareas-automaticas": "tareas automaticas cierre automatico procesos el dia se cierra solo a que hora se cierra el cierre automatico no se hizo se cierra solito tareas automaticas por grado tareas automaticas por aula cierre automatico de un grado salida automatica por grado",
     "asistente": "asistente ia chat preguntas inteligencia artificial guarda lo que escribo mis preguntas",
     "mi-familia": "mi familia mis hijos agregar a mi hijo añadir a mi hija vincularme con un estudiante vincular a mi hijo soy apoderado mi hijo estudia aqui agregar estudiante a mi cuenta solicitud de vinculacion retirar mi solicitud mis datos de apoderado",
     "asistencia-hijo": "asistencia de mi hijo asistencia de mi hija calendario de mi hijo faltas de mi hijo como va mi hijo ver la asistencia de mi hijo si mi hija llego",
@@ -143,6 +143,7 @@ class Capitulo:
     pasos: tuple[str, ...]
     recorrido: bool
     preguntas: tuple[str, ...] = ()
+    respuestas: tuple[str, ...] = ()
 
     @property
     def de_familia(self) -> bool:
@@ -190,16 +191,16 @@ class Buscador:
             aparece.update(documento.keys())
         total = len(documentos)
         self._idf = {r: math.log((1 + total) / (1 + n)) + 1 for r, n in aparece.items()}
-        self._vectores = [self._vector(d) for d in documentos]
+        self._vectores = [self.vector(d) for d in documentos]
 
-    def _vector(self, cuenta: Counter[str]) -> dict[str, float]:
+    def vector(self, cuenta: Counter[str]) -> dict[str, float]:
         valores = {r: (1 + math.log(n)) * self._idf[r] for r, n in cuenta.items() if r in self._idf}
         norma = math.sqrt(sum(v * v for v in valores.values())) or 1.0
         return {r: v / norma for r, v in valores.items()}
 
     def buscar(self, frase: str, minimo: float = MINIMO) -> Capitulo | None:
         consulta = _RELLENO.sub(" ", normalizar_consulta(frase))
-        vector = self._vector(_rasgos(consulta))
+        vector = self.vector(_rasgos(consulta))
         if not vector:
             return None
         puntajes = [
@@ -208,6 +209,36 @@ class Buscador:
         ]
         mejor = max(range(len(puntajes)), key=puntajes.__getitem__)
         return self.capitulos[mejor] if puntajes[mejor] >= minimo else None
+
+
+# Desde cuánto una pregunta frecuente de la pantalla responde la duda («¿cómo hago que solo 1.º
+# salga antes?» → «¿Cómo hago que solo un grado… salga más temprano un día?»).
+MINIMO_PREGUNTA_FRECUENTE = 0.35
+
+
+def pregunta_frecuente(capitulo: Capitulo, frase: str) -> tuple[str, str] | None:
+    """La pregunta frecuente de la pantalla que más se parece a la duda, con su respuesta."""
+    pares = [(p, r) for p, r in zip(capitulo.preguntas, capitulo.respuestas, strict=False) if r]
+    if not pares:
+        return None
+    b = buscador()
+    # Sin las palabras del nombre de la pantalla: «¿para qué sirve Alertas de asistencia?» no es
+    # la pregunta frecuente «¿Se vuelve a abrir una alerta ya revisada?».
+    del_titulo = _rasgos(normalizar(f"{capitulo.titulo} {capitulo.id.replace('-', ' ')}"))
+    consulta = {
+        r: v
+        for r, v in b.vector(_rasgos(_RELLENO.sub(" ", normalizar_consulta(frase)))).items()
+        if r not in del_titulo
+    }
+    if not consulta:
+        return None
+
+    def parecido(par: tuple[str, str]) -> float:
+        documento = b.vector(_rasgos(normalizar(par[0])))
+        return sum(v * documento.get(r, 0.0) for r, v in consulta.items())
+
+    mejor = max(pares, key=parecido)
+    return mejor if parecido(mejor) >= MINIMO_PREGUNTA_FRECUENTE else None
 
 
 @cache
@@ -225,6 +256,7 @@ def buscador() -> Buscador:
                 pasos=tuple(c["pasos"]),
                 recorrido=bool(c["recorrido"]),
                 preguntas=tuple(c.get("preguntas", ())),
+                respuestas=tuple(c.get("respuestas", ())),
             )
             for c in crudos
         ]

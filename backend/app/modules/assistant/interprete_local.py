@@ -272,6 +272,14 @@ _NECESITA_CORRECCION = re.compile(
     r"|requier\w*|tien\w* que|pendient\w*|deb\w*)\b.*\b(?:correg\w*|corrij\w*|correcci\w*)"
 )
 _DUDA_DE_USO = re.compile(r"^(?:y )?(?:como|que hago|q hago|para que|donde|por que)\b")
+# «¿cómo hago que segundo entre más tarde mañana?», «si 1.º sale antes, ¿tengo que cerrar antes?»:
+# cambiar el horario de un grado es una duda de uso aunque nombre un día (prueba del 07-12-2026:
+# daba estadísticas y cierres pendientes).
+_CAMBIAR_HORARIO = re.compile(
+    r"\b(?:como hago|como pongo|como cambio|como le hago|puedo hacer|quiero|se puede|tengo que"
+    r"|debo|hay que)\b.*\b(?:entr|sal(?:g|e|i)|cierr|cerr)\w*\b.*\b(?:antes|temprano|mas tarde"
+    r"|despues|primero)\b"
+)
 
 
 def _por_reglas(reglas: str, intencion: Intencion, cuando: str | None) -> Intencion | None:
@@ -279,6 +287,8 @@ def _por_reglas(reglas: str, intencion: Intencion, cuando: str | None) -> Intenc
     if _HACER_ALGO.match(reglas) and cuando is None:
         # Con un día («quiero justificar la falta del jueves de Ana») es mejor la respuesta con
         # los datos de ese día y el botón para justificarlo.
+        return Intencion.AYUDA
+    if "[estudiante]" not in reglas and _CAMBIAR_HORARIO.search(reglas):
         return Intencion.AYUDA
     if intencion is not Intencion.AYUDA and _INCIDENCIA.search(reglas):
         return Intencion.INCIDENCIAS

@@ -40,6 +40,7 @@ from app.modules.assistant.ayuda import (
     es_pregunta_sobre_el_sistema,
     letra_preguntada,
     pantalla_probable,
+    pregunta_frecuente,
 )
 from app.modules.assistant.ayuda import Capitulo as CapituloAyuda
 from app.modules.assistant.explicar import Explicacion, explicar_alerta
@@ -475,7 +476,7 @@ class Asistente:
             # Antes de «no entendí»: si nombra una pantalla («relación de presenciales»).
             pantalla = buscador().buscar(filtrada.texto, MINIMO_SIN_PREGUNTA)
             if pantalla is not None:
-                return _explicar_pantalla(pantalla, contexto.roles)
+                return _explicar_pantalla(pantalla, contexto.roles, filtrada.texto)
             return Respuesta(tipo="no_entendida", texto=NO_ENTENDIDA)
         if (
             interpretacion.intencion is not Intencion.AYUDA
@@ -779,7 +780,7 @@ def _ayuda(
         identificador_tema = CAPITULOS[interpretacion.tema][0]
         buscado = next((c for c in buscador().capitulos if c.id == identificador_tema), None)
     if buscado is not None:
-        return _explicar_pantalla(buscado, roles)
+        return _explicar_pantalla(buscado, roles, texto or "")
     capitulo = CAPITULOS.get(interpretacion.tema) if interpretacion.tema else None
     if capitulo is None:
         return Respuesta(
@@ -801,8 +802,12 @@ def _ayuda(
     )
 
 
-def _explicar_pantalla(capitulo: CapituloAyuda, roles: frozenset[str]) -> Respuesta:
-    """Para qué sirve, los pasos y botones para abrirla o recorrerla (si el rol la usa)."""
+def _explicar_pantalla(
+    capitulo: CapituloAyuda, roles: frozenset[str], frase: str = ""
+) -> Respuesta:
+    """Para qué sirve, los pasos y botones para abrirla o recorrerla (si el rol la usa). Si la
+    duda coincide con una pregunta frecuente de esa pantalla, primero su respuesta (07-12-2026:
+    «¿cómo hago que solo 1.º salga antes?» daba solo la explicación general de Horarios)."""
     if capitulo.de_familia:
         return _explicar_de_familia(capitulo, roles)
     if not capitulo.lo_usa(roles):
@@ -821,6 +826,16 @@ def _explicar_pantalla(capitulo: CapituloAyuda, roles: frozenset[str]) -> Respue
                 Atajo(texto="Mostrarme en la pantalla", ruta=f"{capitulo.pantalla}?recorrido=1")
             )
     atajos.append(Atajo(texto="Leer en la ayuda", ruta=f"/ayuda/{capitulo.id}"))
+    frecuente = pregunta_frecuente(capitulo, frase) if frase else None
+    if frecuente is not None:
+        pregunta, respuesta = frecuente
+        return Respuesta(
+            tipo="respuesta",
+            intencion=Intencion.AYUDA,
+            texto=f"{pregunta} {respuesta}",
+            lineas=[f"Se hace en «{capitulo.titulo}»: {capitulo.para_que}"],
+            atajos=atajos,
+        )
     return Respuesta(
         tipo="respuesta",
         intencion=Intencion.AYUDA,

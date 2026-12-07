@@ -25,11 +25,15 @@ Administrador y auxiliar.
 - El sistema revisa cada **5 minutos**; cada tarea corre **una sola vez por aula y día** y se
   recupera sola si hubo un retraso.
 - Una salida automática **dudosa** (por ejemplo, un estudiante con salida temporal sin retorno)
-  no se da por hecha: pasa a **Registros por revisar** o queda **sin confirmar** en Sin salida
-  salida.
+  no se da por hecha: pasa a **Registros por revisar** o queda **sin confirmar** en **Sin salida
+  registrada**.
 - Quien está en una **permanencia** queda excluido de la salida automática.
 
 ## Preguntas frecuentes
 
+- **¿Se pueden poner por grado o por aula?** No hace falta: cada tarea corre **por aula, según el
+  horario de esa aula**. Si un día 1.º sale antes, crea en **Horarios** una excepción de horario
+  para **Un grado** → 1.º: su cierre y su salida automática correrán a esa hora, y las demás aulas
+  a la suya.
 - **¿La salida automática cambia la asistencia?** No: una salida nunca cambia la clasificación
   del ingreso.

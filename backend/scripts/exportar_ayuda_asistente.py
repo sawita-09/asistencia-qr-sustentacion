@@ -63,7 +63,15 @@ def _pasos(texto: str) -> list[str]:
 
 def _preguntas(texto: str) -> list[str]:
     """Las preguntas de «Preguntas frecuentes» (el texto en negrita al inicio de cada punto)."""
-    return [_limpiar(p) for p in re.findall(r"^- \*\*(.+?)\*\*", texto, re.MULTILINE)]
+    # La negrita puede seguir en la línea siguiente (preguntas largas).
+    return [_limpiar(p) for p in re.findall(r"^- \*\*(.+?)\*\*", texto, re.MULTILINE | re.DOTALL)]
+
+
+def _respuestas(texto: str) -> list[str]:
+    """La respuesta de cada pregunta frecuente (lo que sigue a la negrita), en el mismo orden que
+    `_preguntas`: cada punto va hasta el siguiente que empieza con negrita."""
+    partes = re.split(r"^- \*\*.+?\*\*", texto, flags=re.MULTILINE | re.DOTALL)[1:]
+    return [_limpiar(p).lstrip(":.— ").strip() for p in partes]
 
 
 def _indice() -> list[dict[str, Any]]:
@@ -105,6 +113,7 @@ def exportar() -> list[dict[str, Any]]:
                 "quien": _limpiar(secciones.get("quién puede usarla", "")),
                 "pasos": _pasos(secciones.get("paso a paso", "")),
                 "preguntas": _preguntas(secciones.get("preguntas frecuentes", "")),
+                "respuestas": _respuestas(secciones.get("preguntas frecuentes", "")),
                 "recorrido": entrada["id"] in con_recorrido,
             }
         )
