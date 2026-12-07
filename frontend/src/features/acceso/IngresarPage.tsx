@@ -17,8 +17,8 @@ export function IngresarPage() {
   const { sesion, ingresar } = useSesion()
   const navegar = useNavigate()
   const ubicacion = useLocation()
-  const [correo, setCorreo] = useState('')
-  const [contrasena, setContrasena] = useState('')
+  const [correoEscrito, setCorreo] = useState('')
+  const [contrasenaEscrita, setContrasena] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
 
@@ -28,6 +28,12 @@ export function IngresarPage() {
   async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
     setError(null)
+    // Lo escrito en los campos, no solo el estado: el autocompletado del navegador a veces llena
+    // los campos sin avisar a React y decía «Ingresa tu correo y tu contraseña» con todo lleno
+    // (prueba de la responsable, 07-12-2026).
+    const datos = new FormData(evento.currentTarget)
+    const correo = String(datos.get('correo') ?? '') || correoEscrito
+    const contrasena = String(datos.get('contrasena') ?? '') || contrasenaEscrita
     if (!correo.trim() || !contrasena) {
       setError('Ingresa tu correo y tu contraseña.')
       return
@@ -59,7 +65,8 @@ export function IngresarPage() {
           icono={Mail}
           placeholder="correo@ejemplo.com"
           autoComplete="username"
-          value={correo}
+          name="correo"
+          value={correoEscrito}
           onChange={(e) => setCorreo(e.target.value)}
           required
         />
@@ -70,7 +77,8 @@ export function IngresarPage() {
             icono={LockKeyhole}
             placeholder="••••••••"
             autoComplete="current-password"
-            value={contrasena}
+            name="contrasena"
+            value={contrasenaEscrita}
             onChange={(e) => setContrasena(e.target.value)}
             required
           />

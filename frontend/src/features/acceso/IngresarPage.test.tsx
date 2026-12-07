@@ -84,6 +84,19 @@ describe('IngresarPage', () => {
     expect(valor.ingresar).toHaveBeenCalledWith('auxiliar@prueba.pe', 'Clave2026')
   })
 
+  test('ingresa aunque el navegador haya autocompletado sin avisar (07-12-2026)', async () => {
+    const valor = renderizar()
+    // El autocompletado llena los campos sin el evento que escucha React.
+    const correo = screen.getByLabelText('Correo electrónico') as HTMLInputElement
+    const clave = screen.getByLabelText('Contraseña') as HTMLInputElement
+    correo.value = 'auxiliar@prueba.pe'
+    clave.value = 'Clave2026'
+    await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }))
+
+    expect(await screen.findByText('Inicio de prueba')).toBeInTheDocument()
+    expect(valor.ingresar).toHaveBeenCalledWith('auxiliar@prueba.pe', 'Clave2026')
+  })
+
   test('muestra el aviso de una sesión terminada por el servidor', () => {
     renderizar({
       sesion: {
