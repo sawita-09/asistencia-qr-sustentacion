@@ -69,7 +69,9 @@ export function PanelPermanencias({ version, alCompletar }: Props) {
       aria-labelledby="titulo-permanencias"
       className="flex flex-col gap-4 rounded-xl border border-borde bg-superficie p-4 sm:p-5"
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      {/* Arriba el título con su botón; debajo el día (06-12-2026: la fecha, su texto y el botón
+          quedaban a distintas alturas). */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h2
             id="titulo-permanencias"
@@ -82,21 +84,19 @@ export function PanelPermanencias({ version, alCompletar }: Props) {
             Quienes se quedan después de la hora de salida.
           </p>
         </div>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-          <Campo
-            etiqueta="Día"
-            type="date"
-            required
-            value={fecha}
-            onChange={(e) => setFecha(e.target.value)}
-            className="sm:w-44"
-          />
-          <Boton onClick={() => setAbierto({ tipo: 'nueva' })}>
-            <Plus className="size-4" aria-hidden="true" />
-            Nueva permanencia
-          </Boton>
-        </div>
+        <Boton onClick={() => setAbierto({ tipo: 'nueva' })}>
+          <Plus className="size-4" aria-hidden="true" />
+          Nueva permanencia
+        </Boton>
       </div>
+      <Campo
+        etiqueta="Día"
+        type="date"
+        required
+        value={fecha}
+        onChange={(e) => setFecha(e.target.value)}
+        className="sm:w-64"
+      />
       {lista.error ? <Aviso tipo="error">{lista.error}</Aviso> : null}
       {lista.datos && permanencias.length === 0 ? (
         <p className="text-sm text-texto-suave">No hay permanencias autorizadas ese día.</p>

@@ -27,7 +27,8 @@ export function avisoModelo(modelo: ModeloRiesgo | null): string {
     modelo.origen_datos === 'SIMULADOS'
       ? 'Modelo entrenado con datos simulados: sirve para mostrar el método; con datos reales se puede mejorar.'
       : 'Modelo entrenado con datos reales.'
-  return `${origen} Versión ${modelo.version}.`
+  // Sin «Versión N» (06-12-2026): a quien lo lee no le dice nada.
+  return origen
 }
 
 export function resumenMetricas(modelo: ModeloRiesgo): string | null {

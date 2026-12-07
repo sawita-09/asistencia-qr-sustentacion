@@ -63,7 +63,9 @@ describe('CalendarioPage', () => {
     await userEvent.type(within(consulta).getByLabelText('Fecha'), '2026-04-06')
     await userEvent.click(screen.getByRole('button', { name: 'Consultar' }))
 
-    expect(await screen.findByText(/día no lectivo/)).toHaveTextContent('excepción institucional')
+    expect(await screen.findByText(/no hay clases/)).toHaveTextContent(
+      'un cambio registrado para todo el colegio',
+    )
     expect(consultar.mock.calls[0]!.slice(0, 2)).toEqual(['aula-1a', '2026-04-06'])
   })
 

@@ -32,15 +32,8 @@ import { DialogoMotivo } from './DialogoMotivo'
 import { fechaLegible, horaCorta, hoyIso } from './formato'
 import { diasHabilesEntre, MAXIMO_DIAS_RANGO, validarRango } from './rangoDias'
 import { SelectorAnio } from './SelectorAnio'
+import { explicarDia } from './explicarDia'
 import { useAnioElegido } from './useAnioElegido'
-
-const ORIGEN_LEGIBLE: Record<string, string> = {
-  PATRON: 'patrón semanal (lunes a viernes)',
-  EXCEPCION_AULA: 'excepción del aula',
-  EXCEPCION_GRADO: 'excepción del grado',
-  EXCEPCION_INSTITUCION: 'excepción institucional',
-  FUERA_DEL_ANIO: 'fuera del año escolar',
-}
 
 /** §7.2: el cambio no recalcula lo registrado; se avisa del caso en revisión. */
 function avisoCaso(e: ExcepcionCalendario): string {
@@ -554,11 +547,7 @@ function ConsultaDia({ aulas }: { aulas: { id: string; nombre: string }[] }) {
       </Boton>
       {dia.error ? <Aviso tipo="error">{dia.error}</Aviso> : null}
       {dia.datos ? (
-        <Aviso tipo={dia.datos.lectivo ? 'exito' : 'aviso'}>
-          {fechaLegible(dia.datos.fecha)}: {dia.datos.lectivo ? 'día lectivo' : 'día no lectivo'} (
-          {ORIGEN_LEGIBLE[dia.datos.origen] ?? dia.datos.origen}
-          {dia.datos.tipo ? `, ${ETIQUETA_TIPO_CALENDARIO[dia.datos.tipo].toLowerCase()}` : ''}).
-        </Aviso>
+        <Aviso tipo={dia.datos.lectivo ? 'exito' : 'aviso'}>{explicarDia(dia.datos)}</Aviso>
       ) : null}
     </section>
   )
