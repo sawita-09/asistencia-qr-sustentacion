@@ -37,3 +37,11 @@ Administrador y auxiliar.
   a la suya.
 - **¿La salida automática cambia la asistencia?** No: una salida nunca cambia la clasificación
   del ingreso.
+- **¿Cómo activo el cierre automático?** En **Cierre automático del día**, **Cambiar** →
+  **Activa** y **Guardar**. Desde ese día cierra cada aula sola, a su hora.
+- **¿A qué hora corre el cierre automático (a qué hora se cierra el día solo)?** Unos minutos después del **límite del QR** de cada aula
+  (15 por defecto). Esos minutos se cambian en **Cambiar** (de 0 a 240).
+- **El cierre automático no se hizo**: revisa que esté **Activa**, que el día tenga clases y en
+  **Últimas ejecuciones** si falló. **Ejecutar ahora** hace lo que ya está vencido, sin repetir
+  lo hecho.
+- **¿Cómo desactivo la salida automática?** **Cambiar** → desmarca **Activa** → **Guardar**.

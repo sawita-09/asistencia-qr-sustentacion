@@ -34,3 +34,8 @@ Administrador.
 
 - **¿Puedo quitarme el rol de administrador?** No: nadie se desactiva ni se quita su propio rol,
   y siempre queda al menos un administrador activo.
+- **No le llegó el correo de invitación**: **Reenviar** desde la lista. Si el correo estaba mal,
+  **Cancelar invitación** e invita de nuevo. Mejor un correo de Gmail.
+- **¿Cómo le doy permiso de auxiliar a una docente?** Abre su ficha y agrega el rol **Auxiliar**:
+  una cuenta puede tener varios roles.
+- **Un auxiliar ya no trabaja aquí**: abre su ficha y **Desactivar**. Su historial se conserva.

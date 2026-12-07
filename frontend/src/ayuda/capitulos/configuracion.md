@@ -9,7 +9,8 @@ instalar el sistema.
 
 ## Quién puede usarla
 
-Administrador y auxiliar. **Institución** y **Años y aulas**: solo el administrador. El cuadro
+Administrador y auxiliar. **Institución**, **Años y aulas** y **Bloqueos y habilitaciones**: solo
+el administrador (el auxiliar ve los bloqueos). El cuadro
 **Quién modifica qué** lo recuerda en pantalla.
 
 ## Paso a paso
@@ -38,3 +39,8 @@ Al poner en marcha el sistema, conviene este orden, porque cada paso usa el ante
 - **¿Quién hace la instalación definitiva?** La guía técnica de puesta en marcha la sigue quien
   administre las cuentas de la institución; esta pantalla cubre la parte que se hace dentro del
   sistema.
+- **¿Por dónde empiezo a configurar el sistema?** En este orden: Institución, Personal, Años y
+  aulas, Calendario, Horarios, Docentes y sus aulas, nóminas, carnets y, al final, Tareas
+  automáticas.
+- **¿Qué puede cambiar el auxiliar?** Calendario, Horarios y Tareas automáticas. Institución,
+  Años y aulas y Bloqueos y habilitaciones son del administrador.

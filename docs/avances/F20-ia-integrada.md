@@ -95,3 +95,21 @@ y sin códigos internos («Compensar lote» → «Deshacer importación»); boto
 la lista vacía ofrece «Quitar filtros»; «ID» → «N.º de carnet» en pantallas, ayuda y Excel.
 Verificado: Vitest 712, pytest 744, bancos del asistente 1388/1409 sin cambio, lint, tipos,
 build, mutaciones detectadas (3/3) y **Playwright 89/89** con pila recién creada.
+
+## El asistente aprende la configuración (07-12-2026)
+
+Pedido de la responsable: que el asistente explique el calendario, los horarios, las excepciones,
+los bloqueos y habilitaciones, los años y aulas y el resto de la configuración.
+- Ayuda: 30 preguntas frecuentes nuevas en 9 capítulos (feriado, vacaciones, sábado de
+  recuperación, interrupción por lluvia, simulacro, sección nueva, tolerancia, cierre
+  automático…). El asistente responde con la que corresponde a la duda (`pregunta_frecuente`).
+- Corregido de paso: el recuadro «Quién modifica qué» y la ayuda decían que el auxiliar crea
+  bloqueos; la base solo lo permite al administrador (`api.bloqueo_crear`).
+- Bancos de configuración escritos por agentes que no vieron la ayuda: 87 + 120 de práctica
+  (`frases_config_desarrollo*.json`, entran al entrenamiento) y 43 reservadas
+  (`frases_config_examen.json`, solo para medir). En las reservadas: duda de uso 32 → 40/43,
+  pantalla correcta 15 → 29/43. El segundo lote, antes de entrenar con él, ya daba 74 % de
+  pantalla correcta (el primero, 48 %).
+- Modelo de pantallas con `class_weight="balanced"` (las 200 frases de configuración lo inclinaban
+  hacia esas pantallas). Bancos anteriores: intención 1388/1409 sin cambio; pantalla correcta en
+  el examen de ayuda 88 → 86/124 y en la escritura sucia 62 → 65/75. pytest 750.

@@ -343,3 +343,10 @@ def test_cambiar_el_horario_de_un_grado_es_una_duda_de_uso(
 def test_quienes_salieron_antes_sigue_siendo_un_dato(interprete: InterpreteLocal) -> None:
     resultado = interprete.interpretar_sincrono("quienes salieron antes hoy")
     assert resultado is not None and resultado.intencion is not Intencion.AYUDA
+
+
+def test_a_quien_vigilar_porque_puede_faltar_es_riesgo(interprete: InterpreteLocal) -> None:
+    resultado = interprete.interpretar_sincrono(
+        "a quien deberia vigilar xq puede faltar mucho las proximas semanas"
+    )
+    assert resultado is not None and resultado.intencion is Intencion.RIESGO

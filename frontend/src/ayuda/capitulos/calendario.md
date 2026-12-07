@@ -47,3 +47,18 @@ Administrador y auxiliar.
 - **¿Cómo sé si un día hay clases?** Toca ese día en el calendario: el recuadro **¿Hay clases ese
   día?** dice si sí o no y por qué (feriado, vacaciones…), y si el cambio es del aula, del grado o
   de todo el colegio. También puedes preguntárselo al asistente («¿mañana hay clases?»).
+- **¿Cómo registro un feriado?** Nueva excepción con esa fecha, tipo **Día no lectivo**,
+  categoría **Feriado**, alcance **Toda la institución** y el motivo (por ejemplo, «Santa Rosa de
+  Lima»). Ese día no se exige asistencia: no se cierra ni se pone falta.
+- **¿Cómo registro las vacaciones de medio año?** Nueva excepción, **Día no lectivo**, categoría
+  **Vacaciones** y marca **Varios días seguidos** con el primer y el último día.
+- **Mañana no hay clases solo para un grado o un aula (por ejemplo, salen de paseo)**: Nueva
+  excepción con esa fecha, **Día no lectivo**, categoría **Sin clases** y alcance **Grado** o
+  **Aula**. Las demás aulas siguen con clases.
+- **¿Cómo pongo clases un sábado (recuperación)?** Nueva excepción con ese sábado, tipo **Horario
+  especial (hay clases)**. Ese día se exige asistencia como uno normal.
+- **Suspendieron las clases a media mañana (por ejemplo, por lluvia o un corte de luz)**: Nueva
+  excepción, tipo **Interrupción de clases**, con la **hora** en que terminaron. Los ingresos se
+  conservan y quien no llegó recibe falta al cierre, salvo justificación.
+- **Registré un feriado por error**: búscalo en **Excepciones del año** y toca **Eliminar**, con
+  motivo. Si ese día ya tenía registros, se abre un caso en **Registros por revisar**.

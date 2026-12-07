@@ -41,3 +41,15 @@ Administrador.
 
 - **¿Puedo inhabilitar un aula?** Solo si no tiene asignaciones vigentes: primero se resuelven
   (traslados o cambios de aula).
+- **¿Cómo creo una sección nueva (por ejemplo, 1.º C)?** En el año, **Ver aulas** → **Nueva
+  aula**: **Grado** 1 y **Sección** C; **Crear aula**. Después carga sus estudiantes con
+  **Importar nómina** o desde Estudiantes.
+- **¿Cómo preparo el año siguiente?** **Nuevo año escolar** con su inicio y fin, crea sus aulas,
+  importa las nóminas y, cuando todo esté listo, **Activar año**. El año anterior pasa a «en
+  cierre». Nadie pasa de grado solo.
+- **Me equivoqué en la fecha de inicio o fin del año**: **Corregir fechas**, con motivo. Lo ya
+  registrado no cambia.
+- **¿Por qué no puedo cerrar el año?** Porque todos sus meses deben estar cerrados antes (Cerrar
+  el mes).
+- **No me aparece el botón para crear aulas o años**: esta pantalla es solo del
+  **administrador**.

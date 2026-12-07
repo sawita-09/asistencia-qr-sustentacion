@@ -37,4 +37,19 @@ Administrador y auxiliar.
   día ese grado usa su horario y los demás el general. Las **tareas automáticas** (cierre y
   salida) de ese grado corren según su horario: no hay que cerrar nada antes a mano.
 - **¿Y si es solo un aula?** Nueva excepción de horario con ese día, **Un aula** y sus horas. Si
-  solo hace falta más tiempo para registrar, usa una habilitación (Bloqueos y habilitaciones).
+  solo hace falta más tiempo para registrar, el administrador crea una habilitación (Bloqueos y
+  habilitaciones).
+- **¿Cómo cambio la hora de entrada o la tolerancia para todo el año?** **Nueva versión del
+  horario**: escribe las horas nuevas (entrada, tolerancia en minutos, límite del QR, salida…) y
+  **Guardar versión**. Vale desde ese momento; lo registrado antes no cambia.
+- **¿Hasta qué hora es puntual?** Hasta la **entrada** más la **tolerancia**, inclusive (por
+  ejemplo, 7:30 + 10 minutos = puntual hasta las 7:40). Después es tardanza.
+- **¿Por qué a todos les sale tardanza?** Revisa en el **Horario general vigente** la entrada y
+  la tolerancia, y si hoy hay una **excepción de horario** con otra hora. Si el horario estaba
+  mal, crea una nueva versión; las tardanzas ya registradas se corrigen en **Corregir asistencia**.
+- **¿Por qué el escáner no deja marcar después de cierta hora?** Porque pasó el **límite del QR**.
+  Quien llega después se registra en **Registro manual**; si ese día hace falta más tiempo con el
+  QR, el administrador crea una **habilitación** (Bloqueos y habilitaciones).
+- **¿Cómo hago que todo el colegio entre a otra hora un día (por ejemplo, por un desfile o una
+  actuación)?** Nueva excepción de horario con
+  esa fecha, alcance **todo el colegio** y la hora de entrada nueva. Solo vale ese día.

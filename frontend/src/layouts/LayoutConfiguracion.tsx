@@ -57,8 +57,8 @@ export function LayoutConfiguracion() {
           </p>
           <p className="mt-1 text-xs text-texto-suave">
             {esAdmin
-              ? 'Institución y años: solo el administrador. Calendario, horarios y bloqueos: también el auxiliar. Cada cambio queda en la auditoría.'
-              : 'Calendario, horarios y bloqueos: auxiliar y administrador. La institución y los años los configura el administrador.'}
+              ? 'Institución, años y bloqueos: solo el administrador. Calendario, horarios y tareas automáticas: también el auxiliar. Cada cambio queda en la auditoría.'
+              : 'Calendario, horarios y tareas automáticas: auxiliar y administrador. La institución, los años y los bloqueos los configura el administrador (tú los ves).'}
           </p>
         </div>
       </aside>

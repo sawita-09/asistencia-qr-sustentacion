@@ -849,10 +849,16 @@
    "Toca la fila para abrir la ficha (datos, roles, aulas, actividad y auditoría). Desde ahí se cambian roles, Desactivar o Activar."
   ],
   "preguntas": [
-   "¿Puedo quitarme el rol de administrador?"
+   "¿Puedo quitarme el rol de administrador?",
+   "No le llegó el correo de invitación",
+   "¿Cómo le doy permiso de auxiliar a una docente?",
+   "Un auxiliar ya no trabaja aquí"
   ],
   "respuestas": [
-   "No: nadie se desactiva ni se quita su propio rol, y siempre queda al menos un administrador activo."
+   "No: nadie se desactiva ni se quita su propio rol, y siempre queda al menos un administrador activo.",
+   "Reenviar desde la lista. Si el correo estaba mal, Cancelar invitación e invita de nuevo. Mejor un correo de Gmail.",
+   "Abre su ficha y agrega el rol Auxiliar: una cuenta puede tener varios roles.",
+   "abre su ficha y Desactivar. Su historial se conserva."
   ],
   "recorrido": false
  },
@@ -902,10 +908,16 @@
    "Lo mismo se puede hacer desde la ficha del docente."
   ],
   "preguntas": [
-   "El docente no ve su aula"
+   "El docente no ve su aula",
+   "¿Cómo hago tutora de un aula a una docente?",
+   "Cambiaron de profesor a mitad de año",
+   "¿Un docente puede tener varias aulas?"
   ],
   "respuestas": [
-   "revisa que la asignación esté vigente en la fecha y que el aula sea del año activo."
+   "revisa que la asignación esté vigente en la fecha y que el aula sea del año activo.",
+   "Nueva asignación: la docente, tipo Tutoría y el aula. Desde ese momento ve su tutoría (historial, calendario, alertas y apoderados).",
+   "en la asignación del docente que se va, Terminar antes desde la fecha del cambio, y Nueva asignación para el que llega.",
+   "Sí: en Nueva asignación elige varias aulas a la vez."
   ],
   "recorrido": false
  },
@@ -921,7 +933,7 @@
   ],
   "familia": false,
   "para_que": "Reúne la organización del colegio en un solo lugar, con su propio submenú: Institución, Años y aulas, Calendario escolar, Horarios, Bloqueos y habilitaciones y Tareas automáticas. Cada sección tiene su capítulo; este explica el conjunto y el orden para instalar el sistema.",
-  "quien": "Administrador y auxiliar. Institución y Años y aulas: solo el administrador. El cuadro Quién modifica qué lo recuerda en pantalla.",
+  "quien": "Administrador y auxiliar. Institución, Años y aulas y Bloqueos y habilitaciones: solo el administrador (el auxiliar ve los bloqueos). El cuadro Quién modifica qué lo recuerda en pantalla.",
   "pasos": [
    "Institución: nombre, código modular, DRE, UGEL, gestión, nivel, turno y ubicación.",
    "Personal (en Estudiantes y personal): invitar a auxiliares, docentes y otros administradores.",
@@ -935,10 +947,14 @@
    "Probar un día completo: ingreso por QR, registro manual, salida, cierre y relación diaria."
   ],
   "preguntas": [
-   "¿Quién hace la instalación definitiva?"
+   "¿Quién hace la instalación definitiva?",
+   "¿Por dónde empiezo a configurar el sistema?",
+   "¿Qué puede cambiar el auxiliar?"
   ],
   "respuestas": [
-   "La guía técnica de puesta en marcha la sigue quien administre las cuentas de la institución; esta pantalla cubre la parte que se hace dentro del sistema."
+   "La guía técnica de puesta en marcha la sigue quien administre las cuentas de la institución; esta pantalla cubre la parte que se hace dentro del sistema.",
+   "En este orden: Institución, Personal, Años y aulas, Calendario, Horarios, Docentes y sus aulas, nóminas, carnets y, al final, Tareas automáticas.",
+   "Calendario, Horarios y Tareas automáticas. Institución, Años y aulas y Bloqueos y habilitaciones son del administrador."
   ],
   "recorrido": false
  },
@@ -960,10 +976,14 @@
    "Guarda. Los reportes que se generen desde ese momento usan los datos nuevos; las versiones de cierre ya guardadas conservan los que tenían."
   ],
   "preguntas": [
-   "¿Puedo tener dos instituciones?"
+   "¿Puedo tener dos instituciones?",
+   "¿Cómo cambio el nombre del director, el código modular o la UGEL?",
+   "¿Puedo cambiar el logo o escudo?"
   ],
   "respuestas": [
-   "No: el sistema es de una sola institución educativa."
+   "No: el sistema es de una sola institución educativa.",
+   "Corrige el campo en Información institucional, escribe el Motivo del cambio y guarda. Los reportes nuevos salen con el dato nuevo.",
+   "No desde el sistema: lo cambia quien administra la instalación."
   ],
   "recorrido": false
  },
@@ -989,10 +1009,20 @@
    "Un año cerrado tiene Exportar y limpiar: primero se exportan sus reportes definitivos (un ZIP con huella que la institución archiva fuera del sistema) y, cuando la política de conservación lo permite, se limpia: se borran sus registros del día a día y las instantáneas quedan sin nombres; los estudiantes, carnets y vínculos se conservan. No se puede deshacer. En esa misma pantalla el administrador elige qué se conserva en línea: solo el año en curso, también el último año cerrado, o los dos últimos (así empieza). Cambiar la política pide un motivo y no borra nada por sí solo."
   ],
   "preguntas": [
-   "¿Puedo inhabilitar un aula?"
+   "¿Puedo inhabilitar un aula?",
+   "¿Cómo creo una sección nueva (por ejemplo, 1.º C)?",
+   "¿Cómo preparo el año siguiente?",
+   "Me equivoqué en la fecha de inicio o fin del año",
+   "¿Por qué no puedo cerrar el año?",
+   "No me aparece el botón para crear aulas o años"
   ],
   "respuestas": [
-   "Solo si no tiene asignaciones vigentes: primero se resuelven (traslados o cambios de aula)."
+   "Solo si no tiene asignaciones vigentes: primero se resuelven (traslados o cambios de aula).",
+   "En el año, Ver aulas → Nueva aula: Grado 1 y Sección C; Crear aula. Después carga sus estudiantes con Importar nómina o desde Estudiantes.",
+   "Nuevo año escolar con su inicio y fin, crea sus aulas, importa las nóminas y, cuando todo esté listo, Activar año. El año anterior pasa a «en cierre». Nadie pasa de grado solo.",
+   "Corregir fechas, con motivo. Lo ya registrado no cambia.",
+   "Porque todos sus meses deben estar cerrados antes (Cerrar el mes).",
+   "esta pantalla es solo del administrador."
   ],
   "recorrido": false
  },
@@ -1018,12 +1048,24 @@
   "preguntas": [
    "¿Hay bimestres?",
    "¿Cómo pongo varios días sin clases (por ejemplo, una semana)?",
-   "¿Cómo sé si un día hay clases?"
+   "¿Cómo sé si un día hay clases?",
+   "¿Cómo registro un feriado?",
+   "¿Cómo registro las vacaciones de medio año?",
+   "Mañana no hay clases solo para un grado o un aula (por ejemplo, salen de paseo)",
+   "¿Cómo pongo clases un sábado (recuperación)?",
+   "Suspendieron las clases a media mañana (por ejemplo, por lluvia o un corte de luz)",
+   "Registré un feriado por error"
   ],
   "respuestas": [
    "No: el sistema trabaja por días lectivos y meses.",
    "Nueva excepción, tipo Día no lectivo, y marca Varios días seguidos: aparece Hasta y se marcan todos los días de lunes a viernes de ese rango (hasta 31). Los sábados y domingos no se tocan.",
-   "Toca ese día en el calendario: el recuadro ¿Hay clases ese día? dice si sí o no y por qué (feriado, vacaciones…), y si el cambio es del aula, del grado o de todo el colegio. También puedes preguntárselo al asistente («¿mañana hay clases?»)."
+   "Toca ese día en el calendario: el recuadro ¿Hay clases ese día? dice si sí o no y por qué (feriado, vacaciones…), y si el cambio es del aula, del grado o de todo el colegio. También puedes preguntárselo al asistente («¿mañana hay clases?»).",
+   "Nueva excepción con esa fecha, tipo Día no lectivo, categoría Feriado, alcance Toda la institución y el motivo (por ejemplo, «Santa Rosa de Lima»). Ese día no se exige asistencia: no se cierra ni se pone falta.",
+   "Nueva excepción, Día no lectivo, categoría Vacaciones y marca Varios días seguidos con el primer y el último día.",
+   "Nueva excepción con esa fecha, Día no lectivo, categoría Sin clases y alcance Grado o Aula. Las demás aulas siguen con clases.",
+   "Nueva excepción con ese sábado, tipo Horario especial (hay clases). Ese día se exige asistencia como uno normal.",
+   "Nueva excepción, tipo Interrupción de clases, con la hora en que terminaron. Los ingresos se conservan y quien no llegó recibe falta al cierre, salvo justificación.",
+   "búscalo en Excepciones del año y toca Eliminar, con motivo. Si ese día ya tenía registros, se abre un caso en Registros por revisar."
   ],
   "recorrido": false
  },
@@ -1048,11 +1090,21 @@
   ],
   "preguntas": [
    "¿Cómo cambio el horario de un solo grado (primero, segundo…) para que un día entre o salga antes o más tarde? ¿Tengo que cerrar antes?",
-   "¿Y si es solo un aula?"
+   "¿Y si es solo un aula?",
+   "¿Cómo cambio la hora de entrada o la tolerancia para todo el año?",
+   "¿Hasta qué hora es puntual?",
+   "¿Por qué a todos les sale tardanza?",
+   "¿Por qué el escáner no deja marcar después de cierta hora?",
+   "¿Cómo hago que todo el colegio entre a otra hora un día (por ejemplo, por un desfile o una actuación)?"
   ],
   "respuestas": [
    "Nueva excepción de horario con ese día, Un grado (por ejemplo, 1.º) y las horas nuevas. Ese día ese grado usa su horario y los demás el general. Las tareas automáticas (cierre y salida) de ese grado corren según su horario: no hay que cerrar nada antes a mano.",
-   "Nueva excepción de horario con ese día, Un aula y sus horas. Si solo hace falta más tiempo para registrar, usa una habilitación (Bloqueos y habilitaciones)."
+   "Nueva excepción de horario con ese día, Un aula y sus horas. Si solo hace falta más tiempo para registrar, el administrador crea una habilitación (Bloqueos y habilitaciones).",
+   "Nueva versión del horario: escribe las horas nuevas (entrada, tolerancia en minutos, límite del QR, salida…) y Guardar versión. Vale desde ese momento; lo registrado antes no cambia.",
+   "Hasta la entrada más la tolerancia, inclusive (por ejemplo, 7:30 + 10 minutos = puntual hasta las 7:40). Después es tardanza.",
+   "Revisa en el Horario general vigente la entrada y la tolerancia, y si hoy hay una excepción de horario con otra hora. Si el horario estaba mal, crea una nueva versión; las tardanzas ya registradas se corrigen en Corregir asistencia.",
+   "Porque pasó el límite del QR. Quien llega después se registra en Registro manual; si ese día hace falta más tiempo con el QR, el administrador crea una habilitación (Bloqueos y habilitaciones).",
+   "Nueva excepción de horario con esa fecha, alcance todo el colegio y la hora de entrada nueva. Solo vale ese día."
   ],
   "recorrido": false
  },
@@ -1068,7 +1120,7 @@
   ],
   "familia": false,
   "para_que": "Excepciones del registro. Un bloqueo no deja registrar y siempre manda; una habilitación da más tiempo para registrar en un día de clases. Ninguna crea un día de clases: para eso está el calendario.",
-  "quien": "Administrador y auxiliar.",
+  "quien": "Los crea y los termina el administrador. El auxiliar los ve (para saber por qué no se puede registrar), pero no los cambia.",
   "pasos": [
    "Nuevo bloqueo: Operación (ingreso, salida o retorno), Medio (QR, manual o ambos), alcance (institución, grado o aula), Desde (hora de Lima) y, si es programado, hasta cuándo; motivo; Registrar. También frena los procesos automáticos; no bloquea consultas.",
    "Nueva habilitación: motivo, operación, medio, aulas e inicio y fin dentro de un día lectivo; Registrar. Nunca anula un bloqueo.",
@@ -1077,12 +1129,20 @@
   "preguntas": [
    "Hay un bloqueo y una habilitación a la vez",
    "¿Sirve un bloqueo para limitar el registro a un horario diario (por ejemplo, de 7:00 a 15:30)?",
-   "¿Una habilitación sirve para el registro manual?"
+   "¿Una habilitación sirve para el registro manual?",
+   "Hay simulacro de sismo a las 10: ¿cómo evito que marquen?",
+   "¿Cómo dejo que marquen con el QR más tarde un día?",
+   "¿Cómo quito un bloqueo antes de tiempo?",
+   "Un aula no puede marcar con QR porque sus carnets se están reponiendo"
   ],
   "respuestas": [
    "gana el bloqueo.",
    "No: un bloqueo es un intervalo continuo desde una fecha y hora hasta otra; uno «desde hoy» sin fin bloquearía el ingreso para siempre, de día y de noche. La franja de cada día la da Horarios: el escáner solo lee dentro de su ventana y el ingreso manual de hoy solo se acepta de la apertura al fin de la salida.",
-   "Sí: una habilitación de ingreso con medio manual (o QR y manual) permite el ingreso manual de hoy fuera de la franja mientras esté vigente."
+   "Sí: una habilitación de ingreso con medio manual (o QR y manual) permite el ingreso manual de hoy fuera de la franja mientras esté vigente.",
+   "Nuevo bloqueo de la operación (por ejemplo, salida), medio QR y manual, alcance Toda la institución, Desde las 10:00 y Hasta el fin del simulacro, con motivo. Al terminar, el registro vuelve solo.",
+   "Nueva habilitación de ingreso, medio QR, las aulas y el horario de ese día (dentro de un día de clases), con motivo.",
+   "En la lista Bloqueos, Terminar el bloqueo vigente, con motivo.",
+   "un bloqueo de ingreso por QR para esa aula; sus estudiantes entran por Registro manual."
   ],
   "recorrido": false
  },
@@ -1107,11 +1167,19 @@
   ],
   "preguntas": [
    "¿Se pueden poner por grado o por aula?",
-   "¿La salida automática cambia la asistencia?"
+   "¿La salida automática cambia la asistencia?",
+   "¿Cómo activo el cierre automático?",
+   "¿A qué hora corre el cierre automático (a qué hora se cierra el día solo)?",
+   "El cierre automático no se hizo",
+   "¿Cómo desactivo la salida automática?"
   ],
   "respuestas": [
    "No hace falta: cada tarea corre por aula, según el horario de esa aula. Si un día 1.º sale antes, crea en Horarios una excepción de horario para Un grado → 1.º: su cierre y su salida automática correrán a esa hora, y las demás aulas a la suya.",
-   "No: una salida nunca cambia la clasificación del ingreso."
+   "No: una salida nunca cambia la clasificación del ingreso.",
+   "En Cierre automático del día, Cambiar → Activa y Guardar. Desde ese día cierra cada aula sola, a su hora.",
+   "Unos minutos después del límite del QR de cada aula (15 por defecto). Esos minutos se cambian en Cambiar (de 0 a 240).",
+   "revisa que esté Activa, que el día tenga clases y en Últimas ejecuciones si falló. Ejecutar ahora hace lo que ya está vencido, sin repetir lo hecho.",
+   "Cambiar → desmarca Activa → Guardar."
   ],
   "recorrido": false
  },

@@ -1,0 +1,389 @@
+[
+ {
+  "frase": "feriado?",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "calendario"
+  ]
+ },
+ {
+  "frase": "kiero poner q el lunes y martes no ay clases",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "calendario"
+  ]
+ },
+ {
+  "frase": "como se si el 8 de diciembre hay clases",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "calendario"
+  ]
+ },
+ {
+  "frase": "xq el sistema dice q hoy no hay clases si si hay",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "calendario"
+  ]
+ },
+ {
+  "frase": "se interrumpieron las clases a las 11 y se fueron todos a sus casas",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "calendario"
+  ]
+ },
+ {
+  "frase": "hay q recuperar el dia del paro el sabado",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "calendario"
+  ]
+ },
+ {
+  "frase": "calendario escolar donde se ve",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "calendario"
+  ]
+ },
+ {
+  "frase": "xq a todos les sale tardanza",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "horarios"
+  ]
+ },
+ {
+  "frase": "quiero q 1ro salga antes el viernes",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "horarios"
+  ]
+ },
+ {
+  "frase": "a q hora se cierra el registro con qr",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "horarios"
+  ]
+ },
+ {
+  "frase": "desde q hora se puede empezar a escanear",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "horarios"
+  ]
+ },
+ {
+  "frase": "los q llegan 7:46 les sale tarde y deberian ser puntuales",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "horarios"
+  ]
+ },
+ {
+  "frase": "el escaner rechaza a los q llegan 8 y media",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "horarios"
+  ]
+ },
+ {
+  "frase": "3ro sale 1 hora antes hoy",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "horarios"
+  ]
+ },
+ {
+  "frase": "simulacro de sismo a las 10 no quiero q registren nada",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "bloqueos"
+  ]
+ },
+ {
+  "frase": "necesito dar mas tiempo para registrar hoy, llegaron tarde por el paro de transportistas",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "bloqueos"
+  ]
+ },
+ {
+  "frase": "hoy no se debe marcar salida hasta las 2 por la actuacion",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "bloqueos"
+  ]
+ },
+ {
+  "frase": "quiero impedir q marquen entrada todo el dia de hoy",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "bloqueos"
+  ]
+ },
+ {
+  "frase": "los alumnos llegaron tarde x la lluvia y ya no deja escanear, como les doy chance",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "bloqueos"
+  ]
+ },
+ {
+  "frase": "dar plazo extra para registrar la salida hoy",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "bloqueos"
+  ]
+ },
+ {
+  "frase": "como creo el año escolar 2027",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "anios-aulas"
+  ]
+ },
+ {
+  "frase": "como cierro el año escolar",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "anios-aulas"
+  ]
+ },
+ {
+  "frase": "kiero crear aulas pa 1ro A B y C",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "anios-aulas"
+  ]
+ },
+ {
+  "frase": "no me aparece ninguna aula",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "anios-aulas"
+  ]
+ },
+ {
+  "frase": "este año abrieron 5to D como la agrego",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "anios-aulas"
+  ]
+ },
+ {
+  "frase": "se juntaron 3ro B y 3ro C, que hago con la seccion que ya no hay",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "anios-aulas"
+  ]
+ },
+ {
+  "frase": "como activo el cierre automatico del dia",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "tareas-automaticas"
+  ]
+ },
+ {
+  "frase": "quiero apagar la salida automatica",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "tareas-automaticas"
+  ]
+ },
+ {
+  "frase": "los alumnos q no marcaron salida quedan sin salida, se puede poner sola",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "tareas-automaticas"
+  ]
+ },
+ {
+  "frase": "tareas programadas donde",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "tareas-automaticas"
+  ]
+ },
+ {
+  "frase": "komo ago q el sistema ponga las faltas solito",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "tareas-automaticas"
+  ]
+ },
+ {
+  "frase": "codigo modular donde lo pongo",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "institucion"
+  ]
+ },
+ {
+  "frase": "el reporte no dice el numero de la institucion 88021",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "institucion"
+  ]
+ },
+ {
+  "frase": "la direccion del colegio esta mal en los reportes",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "institucion"
+  ]
+ },
+ {
+  "frase": "como asigno un profesor a un aula",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "asignacion-docente"
+  ]
+ },
+ {
+  "frase": "cambiar tutor de 2do A",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "asignacion-docente"
+  ]
+ },
+ {
+  "frase": "un docente nuevo no tiene aulas",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "asignacion-docente"
+  ]
+ },
+ {
+  "frase": "doc. y sus aulas dnd se configura",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "asignacion-docente"
+  ]
+ },
+ {
+  "frase": "desactivar la cuenta de un docente q se fue",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "personal"
+  ]
+ },
+ {
+  "frase": "kiero dar acseso a la nueva auxliar",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "personal"
+  ]
+ },
+ {
+  "frase": "que tengo que configurar primero al iniciar el año",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "configuracion"
+  ]
+ },
+ {
+  "frase": "soy nueva administradora q debo hacer antes de q empiecen las clases",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "configuracion"
+  ]
+ },
+ {
+  "frase": "kmo dejo todo listo pa marzo",
+  "acepta": [
+   "ayuda"
+  ],
+  "capitulo": [
+   "configuracion"
+  ]
+ }
+]

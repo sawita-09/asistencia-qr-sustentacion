@@ -29,3 +29,10 @@ Administrador.
 
 - **El docente no ve su aula**: revisa que la asignación esté vigente en la fecha y que el aula
   sea del año activo.
+- **¿Cómo hago tutora de un aula a una docente?** **Nueva asignación**: la docente, tipo
+  **Tutoría** y el aula. Desde ese momento ve su tutoría (historial, calendario, alertas y
+  apoderados).
+- **Cambiaron de profesor a mitad de año**: en la asignación del docente que se va, **Terminar
+  antes** desde la fecha del cambio, y **Nueva asignación** para el que llega.
+- **¿Un docente puede tener varias aulas?** Sí: en **Nueva asignación** elige varias aulas a la
+  vez.

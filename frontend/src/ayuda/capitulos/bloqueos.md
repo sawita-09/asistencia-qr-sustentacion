@@ -8,7 +8,8 @@ clases: para eso está el calendario.
 
 ## Quién puede usarla
 
-Administrador y auxiliar.
+Los crea y los termina el **administrador**. El auxiliar los ve (para saber por qué no se puede
+registrar), pero no los cambia.
 
 ## Paso a paso
 
@@ -38,3 +39,12 @@ Administrador y auxiliar.
 - **¿Una habilitación sirve para el registro manual?** Sí: una habilitación de **ingreso** con
   medio **manual** (o QR y manual) permite el ingreso manual de hoy fuera de la franja mientras
   esté vigente.
+- **Hay simulacro de sismo a las 10: ¿cómo evito que marquen?** **Nuevo bloqueo** de la operación
+  (por ejemplo, **salida**), medio **QR y manual**, alcance **Toda la institución**, **Desde** las
+  10:00 y **Hasta** el fin del simulacro, con motivo. Al terminar, el registro vuelve solo.
+- **¿Cómo dejo que marquen con el QR más tarde un día?** **Nueva habilitación** de **ingreso**,
+  medio **QR**, las aulas y el horario de ese día (dentro de un día de clases), con motivo.
+- **¿Cómo quito un bloqueo antes de tiempo?** En la lista **Bloqueos**, **Terminar** el bloqueo
+  vigente, con motivo.
+- **Un aula no puede marcar con QR porque sus carnets se están reponiendo**: un bloqueo de
+  **ingreso** por **QR** para esa aula; sus estudiantes entran por **Registro manual**.

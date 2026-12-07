@@ -28,7 +28,14 @@ from app.modules.assistant.clasificador import Clasificador, rasgos
 
 BASE = Path(__file__).resolve().parents[1]
 SALIDA = BASE / "app" / "modules" / "assistant" / "pantallas_modelo.json"
-ETIQUETADAS = ("frases_desarrollo_ayuda.json", "frases_examen_final.json", "frases_usuaria.json")
+ETIQUETADAS = (
+    "frases_desarrollo_ayuda.json",
+    "frases_examen_final.json",
+    "frases_usuaria.json",
+    # Configuración (07-12-2026); frases_config_examen.json NO se usa: es para medir.
+    "frases_config_desarrollo.json",
+    "frases_config_desarrollo_2.json",
+)
 EXAMEN = "frases_examen_ayuda_2.json"
 
 
@@ -66,7 +73,9 @@ def main() -> None:
     vectorizador = DictVectorizer()
     tfidf = TfidfTransformer(sublinear_tf=True, norm="l2", smooth_idf=True)
     x = tfidf.fit_transform(vectorizador.fit_transform(filtradas))
-    modelo = LogisticRegression(C=10.0, max_iter=3000).fit(x, etiquetas)
+    # Cada pantalla pesa igual aunque tenga más ejemplos (07-12-2026: con las 200 frases de
+    # configuración, «¿cómo cierro el mes?» se iba a Calendario).
+    modelo = LogisticRegression(C=10.0, max_iter=3000, class_weight="balanced").fit(x, etiquetas)
     nombres = vectorizador.get_feature_names_out()
     coeficientes = modelo.coef_.T
     exportado = {

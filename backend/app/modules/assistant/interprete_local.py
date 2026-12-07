@@ -212,6 +212,8 @@ _PATRON = re.compile(
 )
 _RIESGO = re.compile(
     r"\briesgo\b|\bpodri\w* (?:acumular|seguir faltando|faltar|dejar)\b"
+    # «¿a quién debería vigilar porque puede faltar mucho?» (examen de IA, 07-12-2026)
+    r"|\bpued\w* (?:faltar|seguir faltando|dejar de venir)\b|\bvigilar\b"
     r"|\bprobab\w* (?:de )?(?:que )?(?:falte|falten|siga|sigan)\b|\bprediccion\b|\bpronostico\b"
     r"|\[estudiante\].*\bsale (?:alto|medio|bajo)\b|\bsale (?:alto|medio|bajo)\b.*\[estudiante\]"
 )

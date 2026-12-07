@@ -29,3 +29,8 @@ Administrador.
 ## Preguntas frecuentes
 
 - **¿Puedo tener dos instituciones?** No: el sistema es de una sola institución educativa.
+- **¿Cómo cambio el nombre del director, el código modular o la UGEL?** Corrige el campo en
+  **Información institucional**, escribe el **Motivo del cambio** y guarda. Los reportes nuevos
+  salen con el dato nuevo.
+- **¿Puedo cambiar el logo o escudo?** No desde el sistema: lo cambia quien administra la
+  instalación.

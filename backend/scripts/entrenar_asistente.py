@@ -53,6 +53,9 @@ PRACTICA = (
     "frases_examen_final.json",
     "frases_examen.json",
     "frases_usuaria.json",
+    # Configuración (07-12-2026): las de práctica; frases_config_examen.json queda para medir.
+    "frases_config_desarrollo.json",
+    "frases_config_desarrollo_2.json",
 )
 
 
