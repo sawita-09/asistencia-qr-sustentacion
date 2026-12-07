@@ -28,6 +28,59 @@ import { fechaLegible, horaCorta, hoyIso, instanteLegible } from './formato'
 import { SelectorAnio } from './SelectorAnio'
 import { useAnioElegido } from './useAnioElegido'
 
+const VERSIONES_A_LA_VISTA = 5
+
+/**
+ * Las versiones anteriores en una tabla compacta, una línea por versión y las más recientes
+ * primero (07-12-2026: con muchos cambios en el año, las tarjetas hacían una fila larguísima).
+ */
+function VersionesAnteriores({ versiones }: { versiones: HorarioVersion[] }) {
+  const [todas, setTodas] = useState(false)
+  const visibles = todas ? versiones : versiones.slice(0, VERSIONES_A_LA_VISTA)
+  return (
+    <details className="mt-3 text-sm">
+      <summary className="cursor-pointer text-primario">
+        Versiones anteriores ({versiones.length})
+      </summary>
+      <div className="mt-2 overflow-x-auto rounded-lg border border-borde">
+        <table className="w-full text-sm">
+          <thead className="bg-fondo text-left text-xs text-texto-suave uppercase">
+            <tr>
+              <th className="px-3 py-2">Versión</th>
+              <th className="px-3 py-2">Desde</th>
+              <th className="px-3 py-2">Entrada</th>
+              <th className="px-3 py-2">Límite QR</th>
+              <th className="px-3 py-2">Salida</th>
+              <th className="px-3 py-2">Motivo</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-borde">
+            {visibles.map((v) => (
+              <tr key={v.id}>
+                <td className="px-3 py-2 font-medium">{v.numero}</td>
+                <td className="px-3 py-2 whitespace-nowrap">{instanteLegible(v.vigente_desde)}</td>
+                <td className="px-3 py-2 whitespace-nowrap">
+                  {horaCorta(v.entrada)} (+{v.tolerancia_minutos} min)
+                </td>
+                <td className="px-3 py-2">{horaCorta(v.limite_qr)}</td>
+                <td className="px-3 py-2 whitespace-nowrap">
+                  {horaCorta(v.salida_regular)} – {horaCorta(v.fin_salida)}
+                </td>
+                <td className="px-3 py-2 text-texto-suave">{v.motivo}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {versiones.length > VERSIONES_A_LA_VISTA ? (
+        <Boton variante="secundario" className="mt-2" onClick={() => setTodas(!todas)}>
+          {todas ? 'Ver solo las recientes' : `Ver todas (${versiones.length})`}
+        </Boton>
+      ) : null}
+    </details>
+  )
+}
+
 function ResumenHorario({ h }: { h: ValoresHorario }) {
   return (
     <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
@@ -128,19 +181,7 @@ export function HorariosPage() {
           </Aviso>
         )}
         {(versiones.datos ?? []).length > 1 ? (
-          <details className="mt-3 text-sm">
-            <summary className="cursor-pointer text-primario">Versiones anteriores</summary>
-            <ul className="mt-2 flex flex-col gap-2">
-              {(versiones.datos ?? []).slice(1).map((v: HorarioVersion) => (
-                <li key={v.id} className="rounded-md border border-borde p-3">
-                  <p className="mb-1 text-xs text-texto-suave">
-                    Versión {v.numero} · desde {instanteLegible(v.vigente_desde)} · {v.motivo}
-                  </p>
-                  <ResumenHorario h={v} />
-                </li>
-              ))}
-            </ul>
-          </details>
+          <VersionesAnteriores versiones={(versiones.datos ?? []).slice(1)} />
         ) : null}
       </section>
 

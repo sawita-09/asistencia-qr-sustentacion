@@ -63,3 +63,28 @@ describe('HorariosPage', () => {
     })
   })
 })
+
+describe('Versiones anteriores (07-12-2026)', () => {
+  test('una línea por versión, las 5 más recientes y «Ver todas»', async () => {
+    vi.spyOn(servicioOrganizacion, 'listarAnios').mockResolvedValue([ANIO_2026])
+    vi.spyOn(servicioOrganizacion, 'listarAulas').mockResolvedValue([AULA_1A])
+    const versiones = [8, 7, 6, 5, 4, 3, 2, 1].map((n) => ({
+      ...VERSION_1,
+      id: `version-${n}`,
+      numero: n,
+      motivo: `Cambio ${n}`,
+    }))
+    vi.spyOn(servicioOrganizacion, 'listarVersionesHorario').mockResolvedValue(versiones)
+    vi.spyOn(servicioOrganizacion, 'listarExcepcionesHorario').mockResolvedValue([])
+    renderizarAutenticado(<HorariosPage />)
+
+    await userEvent.click(await screen.findByText('Versiones anteriores (7)'))
+    const tabla = screen.getByRole('table')
+    // La vigente (8) va arriba; en la tabla, de la 7 a la 3.
+    expect(within(tabla).getAllByRole('row')).toHaveLength(1 + 5)
+    expect(within(tabla).getByText('Cambio 7')).toBeInTheDocument()
+    expect(within(tabla).queryByText('Cambio 2')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Ver todas (7)' }))
+    expect(within(tabla).getAllByRole('row')).toHaveLength(1 + 7)
+  })
+})
