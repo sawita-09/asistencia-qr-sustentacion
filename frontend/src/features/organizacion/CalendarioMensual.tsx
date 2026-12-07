@@ -44,18 +44,28 @@ type Props = {
   anio: { anio: number; inicio: string; fin: string }
   excepciones: ExcepcionCalendario[]
   aulas: Aula[]
-  /** Al tocar un día (por ejemplo, para registrar una excepción con esa fecha). */
+  /** Al tocar un día: se muestra si hay clases ese día (07-12-2026). */
   alElegirDia?: (fecha: string) => void
+  /** El día elegido, marcado en el calendario; si es de otro mes, el calendario va a ese mes. */
+  elegido?: string
 }
 
 /** Mes con cada día pintado según su estado (Base §7.2). Solo presentación. */
-export function CalendarioMensual({ anio, excepciones, aulas, alElegirDia }: Props) {
+export function CalendarioMensual({ anio, excepciones, aulas, alElegirDia, elegido }: Props) {
   const hoy = hoyIso()
-  const inicial = hoy >= anio.inicio && hoy <= anio.fin ? hoy : anio.inicio
+  const inicial = elegido ?? (hoy >= anio.inicio && hoy <= anio.fin ? hoy : anio.inicio)
   const [mes, setMes] = useState({
     anio: Number(inicial.slice(0, 4)),
     mes: Number(inicial.slice(5, 7)),
   })
+  // Si eligen (o escriben) un día de otro mes, el calendario se mueve a ese mes.
+  const [elegidoAntes, setElegidoAntes] = useState(elegido)
+  if (elegido !== elegidoAntes) {
+    setElegidoAntes(elegido)
+    if (elegido && elegido >= anio.inicio && elegido <= anio.fin) {
+      setMes({ anio: Number(elegido.slice(0, 4)), mes: Number(elegido.slice(5, 7)) })
+    }
+  }
   const [aulaId, setAulaId] = useState('')
   const aula = aulas.find((a) => a.id === aulaId)
   const vista: Vista = aula
@@ -134,6 +144,7 @@ export function CalendarioMensual({ anio, excepciones, aulas, alElegirDia }: Pro
               key={d.fecha}
               type="button"
               role="gridcell"
+              aria-selected={d.fecha === elegido}
               onClick={() => alElegirDia?.(d.fecha)}
               disabled={!alElegirDia || d.estado === 'FUERA_DEL_ANIO'}
               title={[
@@ -149,8 +160,8 @@ export function CalendarioMensual({ anio, excepciones, aulas, alElegirDia }: Pro
                 d.excepcion?.motivo ? `, ${d.excepcion.motivo}` : ''
               }${d.otras.length > 0 ? `, con ${plural(d.otras.length, 'regla', 'reglas')} de grado o aula` : ''}`}
               className={`relative flex aspect-square min-h-10 flex-col items-center justify-center rounded-md text-sm font-medium transition-[filter] enabled:hover:brightness-95 disabled:cursor-default ${CLASE_ESTADO_DIA[d.estado]} ${
-                d.fecha === hoy ? 'ring-2 ring-primario ring-offset-1' : ''
-              }`}
+                d.fecha === elegido ? 'ring-2 ring-primario ring-offset-2' : ''
+              } ${d.fecha === hoy ? 'font-bold underline underline-offset-4' : ''}`}
             >
               {d.dia}
               {d.otras.length > 0 ? (

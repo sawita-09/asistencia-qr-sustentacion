@@ -1011,7 +1011,7 @@
   "quien": "Administrador y auxiliar.",
   "pasos": [
    "Nueva excepción: Fecha, Tipo (no lectivo, jornada especial o interrupción), Categoría (feriado, vacaciones o sin clases), Alcance (institución, grado o Aula) y Motivo; toca Registrar. Una interrupción lleva además la Hora de la interrupción. - Varios días sin clases de una vez (por ejemplo, una semana): en un día no lectivo marca Varios días seguidos y elige Desde y Hasta. Se registra cada día de lunes a viernes (los sábados y domingos no se tocan), hasta 31 días seguidos. Si un día ya tiene una regla con el mismo alcance, no se guarda ninguno y el aviso dice qué fecha es: elimínala o cambia las fechas. Después, cada día aparece en la lista y se elimina por separado.",
-   "¿Cómo queda un día?: elige una Fecha y Consultar para ver si es lectivo y por qué.",
+   "¿Hay clases ese día?: toca un día en el calendario (o escribe la fecha) y elige el aula. Dice al momento si sí o no hay clases y por qué (feriado, vacaciones…), y si el cambio es del aula, del grado o de todo el colegio. Agregar un cambio para este día abre la nueva excepción con esa fecha.",
    "Eliminar una excepción registrada por error, con motivo.",
    "El filtro Qué excepciones ver limita la lista por tipo o alcance."
   ],
@@ -1023,7 +1023,7 @@
   "respuestas": [
    "No: el sistema trabaja por días lectivos y meses.",
    "Nueva excepción, tipo Día no lectivo, y marca Varios días seguidos: aparece Hasta y se marcan todos los días de lunes a viernes de ese rango (hasta 31). Los sábados y domingos no se tocan.",
-   "Elige el aula y la fecha en ¿Cómo queda un día? y toca Consultar: dice si hay clases y, si no, por qué (feriado, vacaciones…) y si el cambio es del aula, del grado o de todo el colegio."
+   "Toca ese día en el calendario: el recuadro ¿Hay clases ese día? dice si sí o no y por qué (feriado, vacaciones…), y si el cambio es del aula, del grado o de todo el colegio. También puedes preguntárselo al asistente («¿mañana hay clases?»)."
   ],
   "recorrido": false
  },

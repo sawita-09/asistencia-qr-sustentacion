@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
@@ -58,15 +58,15 @@ describe('CalendarioPage', () => {
     expect(screen.getByText('Toda la institución')).toBeInTheDocument()
 
     await screen.findAllByRole('option', { name: '1.º A' })
-    const consulta = screen.getByRole('button', { name: 'Consultar' }).closest('section')!
+    // «¿Hay clases ese día?» responde sola al cambiar la fecha (07-12-2026), sin «Consultar».
+    const consulta = screen.getByRole('region', { name: '¿Hay clases ese día?' })
     await userEvent.clear(within(consulta).getByLabelText('Fecha'))
     await userEvent.type(within(consulta).getByLabelText('Fecha'), '2026-04-06')
-    await userEvent.click(screen.getByRole('button', { name: 'Consultar' }))
 
-    expect(await screen.findByText(/no hay clases/)).toHaveTextContent(
-      'un cambio registrado para todo el colegio',
-    )
-    expect(consultar.mock.calls[0]!.slice(0, 2)).toEqual(['aula-1a', '2026-04-06'])
+    const respuesta = await within(consulta).findByRole('status')
+    await waitFor(() => expect(respuesta).toHaveTextContent('NO hay clases.'))
+    expect(respuesta).toHaveTextContent('para todo el colegio')
+    expect(consultar.mock.lastCall!.slice(0, 2)).toEqual(['aula-1a', '2026-04-06'])
   })
 
   test('registra una interrupción con hora, alcance de grado y motivo', async () => {
@@ -156,7 +156,7 @@ describe('CalendarioPage', () => {
     })
   })
 
-  test('el mes se ve por colores y tocar un día abre la nueva excepción con esa fecha', async () => {
+  test('el mes se ve por colores; tocar un día lo elige y «Agregar un cambio» usa esa fecha', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-07-15T15:00:00Z'))
     try {
@@ -193,7 +193,14 @@ describe('CalendarioPage', () => {
       ).toBeInTheDocument()
       expect(screen.getByRole('list', { name: 'Leyenda' })).toHaveTextContent('Feriado')
 
+      // Tocar un día lo elige; el formulario se abre desde «Agregar un cambio para este día».
       await userEvent.click(within(mes).getByRole('gridcell', { name: '29 de Julio: Lectivo' }))
+      expect(within(mes).getByRole('gridcell', { name: '29 de Julio: Lectivo' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      )
+      expect(screen.queryByRole('dialog')).toBeNull()
+      await userEvent.click(screen.getByRole('button', { name: 'Agregar un cambio para este día' }))
       const dialogo = screen.getByRole('dialog', { name: 'Nueva excepción del calendario' })
       expect(within(dialogo).getByLabelText('Fecha')).toHaveValue('2026-07-29')
       await userEvent.type(within(dialogo).getByLabelText('Motivo'), 'Feriado de Fiestas Patrias')

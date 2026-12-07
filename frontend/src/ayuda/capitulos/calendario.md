@@ -21,7 +21,10 @@ Administrador y auxiliar.
      viernes (los sábados y domingos no se tocan), hasta 31 días seguidos. Si un día ya tiene una
      regla con el mismo alcance, no se guarda ninguno y el aviso dice qué fecha es: elimínala o
      cambia las fechas. Después, cada día aparece en la lista y se elimina por separado.
-2. **¿Cómo queda un día?**: elige una **Fecha** y **Consultar** para ver si es lectivo y por qué.
+2. **¿Hay clases ese día?**: toca un día en el calendario (o escribe la fecha) y elige el aula.
+   Dice al momento si **sí** o **no** hay clases y por qué (feriado, vacaciones…), y si el cambio es
+   del aula, del grado o de todo el colegio. **Agregar un cambio para este día** abre la nueva
+   excepción con esa fecha.
 3. **Eliminar** una excepción registrada por error, con motivo.
 4. El filtro **Qué excepciones ver** limita la lista por tipo o alcance.
 
@@ -41,6 +44,6 @@ Administrador y auxiliar.
 - **¿Cómo pongo varios días sin clases (por ejemplo, una semana)?** Nueva excepción, tipo **Día no
   lectivo**, y marca **Varios días seguidos**: aparece **Hasta** y se marcan todos los días de
   lunes a viernes de ese rango (hasta 31). Los sábados y domingos no se tocan.
-- **¿Cómo sé si un día hay clases?** Elige el aula y la fecha en **¿Cómo queda un día?** y toca
-  **Consultar**: dice si hay clases y, si no, por qué (feriado, vacaciones…) y si el cambio es del
-  aula, del grado o de todo el colegio.
+- **¿Cómo sé si un día hay clases?** Toca ese día en el calendario: el recuadro **¿Hay clases ese
+  día?** dice si sí o no y por qué (feriado, vacaciones…), y si el cambio es del aula, del grado o
+  de todo el colegio. También puedes preguntárselo al asistente («¿mañana hay clases?»).

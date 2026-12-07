@@ -1,4 +1,4 @@
-import { CalendarX2, Search } from 'lucide-react'
+import { CalendarX2 } from 'lucide-react'
 import { useState } from 'react'
 
 import { Aviso } from '../../components/Aviso'
@@ -60,6 +60,8 @@ export function CalendarioPage() {
   const elegido = anios.elegido
   const [dialogo, setDialogo] = useState<'nueva' | ExcepcionCalendario | null>(null)
   const [fechaNueva, setFechaNueva] = useState(hoyIso())
+  // El día que se mira en «¿Hay clases ese día?» (empieza en hoy; se elige tocando el calendario).
+  const [diaElegido, setDiaElegido] = useState(hoyIso())
   const [filtro, setFiltro] = useState<FiltroExcepciones>({ tipo: 'PROXIMAS' })
   const [cantidad, setCantidad] = useState(POR_TANDA)
   const [exito, setExito] = useState<string | null>(null)
@@ -117,14 +119,8 @@ export function CalendarioPage() {
               // Mientras carga otro año, la consulta conserva los datos anteriores: se descartan.
               excepciones={excepciones.datos.filter((e) => e.anio_id === elegido.id)}
               aulas={aulas.datos ?? []}
-              alElegirDia={
-                elegido.estado !== 'CERRADO'
-                  ? (fecha) => {
-                      setFechaNueva(fecha)
-                      setDialogo('nueva')
-                    }
-                  : undefined
-              }
+              alElegirDia={setDiaElegido}
+              elegido={diaElegido}
             />
           ) : null}
           <h2 className="mt-2 text-sm font-semibold text-texto">Excepciones del año</h2>
@@ -142,7 +138,7 @@ export function CalendarioPage() {
             <Cargando texto="Cargando el calendario…" />
           ) : (excepciones.datos ?? []).length === 0 ? (
             <p className="text-sm text-texto-suave">
-              Sin excepciones: rige el patrón semanal en todo el año.
+              Sin excepciones: hay clases de lunes a viernes en todo el año.
             </p>
           ) : visibles.length === 0 ? (
             <p className="text-sm text-texto-suave">{VACIO[filtro.tipo]}</p>
@@ -229,7 +225,20 @@ export function CalendarioPage() {
           )}
         </section>
 
-        <ConsultaDia aulas={aulas.datos ?? []} />
+        <ConsultaDia
+          aulas={aulas.datos ?? []}
+          excepciones={excepciones.datos ?? []}
+          fecha={diaElegido}
+          alCambiarFecha={setDiaElegido}
+          alAgregar={
+            elegido && elegido.estado !== 'CERRADO'
+              ? () => {
+                  setFechaNueva(diaElegido || hoyIso())
+                  setDialogo('nueva')
+                }
+              : null
+          }
+        />
       </div>
 
       {elegido ? (
@@ -503,26 +512,47 @@ function DialogoNuevaExcepcion({
   )
 }
 
-/** Comprueba cómo queda un día para un aula (la misma regla que usará el escáner). */
-function ConsultaDia({ aulas }: { aulas: { id: string; nombre: string }[] }) {
+/**
+ * «¿Hay clases ese día?» para un aula (la misma regla que usa el escáner). Responde sola al
+ * cambiar el aula o el día, y el día también se elige tocándolo en el calendario (07-12-2026:
+ * antes tenía su propia fecha y un botón «Consultar», y tocar el calendario abría el formulario).
+ */
+function ConsultaDia({
+  aulas,
+  excepciones,
+  fecha,
+  alCambiarFecha,
+  alAgregar,
+}: {
+  aulas: { id: string; nombre: string }[]
+  excepciones: ExcepcionCalendario[]
+  fecha: string
+  alCambiarFecha: (fecha: string) => void
+  alAgregar: (() => void) | null
+}) {
   const [aulaId, setAulaId] = useState('')
-  const [fecha, setFecha] = useState(hoyIso())
-  const [consultar, setConsultar] = useState<{ aulaId: string; fecha: string } | null>(null)
-  const dia = useConsulta(`dia:${consultar?.aulaId ?? ''}:${consultar?.fecha ?? ''}`, (senal) =>
-    consultar
-      ? servicioOrganizacion.consultarDia(consultar.aulaId, consultar.fecha, senal)
+  const aulaEfectiva = aulaId || aulas[0]?.id || ''
+  const dia = useConsulta(`dia:${aulaEfectiva}:${fecha}`, (senal) =>
+    aulaEfectiva && fecha
+      ? servicioOrganizacion.consultarDia(aulaEfectiva, fecha, senal)
       : Promise.resolve(null),
   )
-  const aulaEfectiva = aulaId || aulas[0]?.id || ''
+  const explicado = dia.datos
+    ? explicarDia(
+        dia.datos,
+        excepciones.find((e) => e.id === dia.datos?.excepcion_id),
+      )
+    : null
 
   return (
     <section
       aria-labelledby="titulo-consulta-dia"
-      className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie p-4"
+      className="flex flex-col gap-3 self-start rounded-xl border border-borde bg-superficie p-4"
     >
       <h2 id="titulo-consulta-dia" className="text-base font-semibold text-texto">
-        ¿Cómo queda un día?
+        ¿Hay clases ese día?
       </h2>
+      <p className="text-sm text-texto-suave">Toca un día en el calendario o escribe la fecha.</p>
       <Selector etiqueta="Aula" value={aulaEfectiva} onChange={(e) => setAulaId(e.target.value)}>
         {aulas.length === 0 ? <option value="">Sin aulas</option> : null}
         {aulas.map((a) => (
@@ -535,19 +565,28 @@ function ConsultaDia({ aulas }: { aulas: { id: string; nombre: string }[] }) {
         etiqueta="Fecha"
         type="date"
         value={fecha}
-        onChange={(e) => setFecha(e.target.value)}
+        onChange={(e) => alCambiarFecha(e.target.value)}
       />
-      <Boton
-        variante="secundario"
-        disabled={!aulaEfectiva || !fecha}
-        onClick={() => setConsultar({ aulaId: aulaEfectiva, fecha })}
-      >
-        <Search className="size-4" aria-hidden="true" />
-        Consultar
-      </Boton>
       {dia.error ? <Aviso tipo="error">{dia.error}</Aviso> : null}
-      {dia.datos ? (
-        <Aviso tipo={dia.datos.lectivo ? 'exito' : 'aviso'}>{explicarDia(dia.datos)}</Aviso>
+      {dia.cargando && !dia.datos ? <Cargando texto="Revisando el día…" /> : null}
+      {explicado ? (
+        <div
+          role="status"
+          className={`flex flex-col gap-1 rounded-lg border p-3 text-sm ${
+            explicado.hay
+              ? 'border-exito/40 bg-exito-suave text-texto'
+              : 'border-aviso/40 bg-aviso-suave text-texto'
+          }`}
+        >
+          <p className="font-semibold">{explicado.titular}</p>
+          <p>{explicado.detalle}</p>
+        </div>
+      ) : null}
+      {alAgregar ? (
+        <Boton variante="secundario" onClick={alAgregar} disabled={!fecha}>
+          <CalendarX2 className="size-4" aria-hidden="true" />
+          Agregar un cambio para este día
+        </Boton>
       ) : null}
     </section>
   )
