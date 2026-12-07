@@ -108,8 +108,8 @@ async def test_con_recorrido_guiado_ofrece_mostrarlo_en_la_pantalla() -> None:
 
 async def test_si_el_rol_no_usa_la_pantalla_lo_dice_sin_pasos() -> None:
     r, _ = await _responder("como uso el escaner", {"intencion": "ayuda"}, roles={"DOCENTE"})
-    assert "Tu rol no la usa." in r.texto
-    assert r.lineas == []
+    assert "tu cuenta no tiene ese permiso" in r.texto
+    assert not any(linea[:2].rstrip(".").isdigit() for linea in r.lineas)  # sin pasos
     assert [a.ruta for a in r.atajos] == ["/ayuda/escaner"]
 
 
@@ -551,3 +551,13 @@ async def test_la_duda_de_uso_responde_con_su_pregunta_frecuente() -> None:
 async def test_la_pregunta_general_sigue_con_la_explicacion_de_la_pantalla() -> None:
     r, _ = await _responder("como reviso una alerta", {"intencion": "ayuda"})
     assert r.texto.startswith("«Alertas de asistencia»: ")
+
+
+async def test_que_puedo_hacer_resume_lo_del_rol() -> None:
+    # Prueba de la responsable (07-12-2026): caía en «Docentes y sus aulas».
+    r, consultas = await _responder(
+        "que cosas puedo hacer?", {"intencion": "ayuda"}, roles={"AUXILIAR"}
+    )
+    assert r.texto == "Como auxiliar puedes:"
+    assert any("Escáner QR" in linea for linea in r.lineas)
+    assert consultas.llamadas == []

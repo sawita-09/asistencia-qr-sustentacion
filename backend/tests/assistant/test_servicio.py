@@ -1457,7 +1457,7 @@ async def test_como_hago_una_incidencia_lleva_a_la_ayuda_y_a_la_pantalla() -> No
     )
     # El docente no justifica: se explica, se dice quién lo hace y no se ofrece la pantalla.
     assert [a.ruta for a in r.atajos] == ["/ayuda/justificaciones"]
-    assert "Tu rol no la usa." in r.texto
+    assert "tu cuenta no tiene ese permiso" in r.texto
 
 
 # 02-12-2026: «el martes de la semana pasada» daba la semana entera (HOY es martes 1-12).

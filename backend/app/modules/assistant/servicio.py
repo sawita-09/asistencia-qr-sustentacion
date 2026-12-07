@@ -43,6 +43,7 @@ from app.modules.assistant.ayuda import (
     pregunta_frecuente,
 )
 from app.modules.assistant.ayuda import Capitulo as CapituloAyuda
+from app.modules.assistant.capacidades import pregunta_que_puedo_hacer, que_puedo_hacer
 from app.modules.assistant.explicar import Explicacion, explicar_alerta
 from app.modules.assistant.extraer import aula_y_grado
 from app.modules.assistant.extraer import normalizar as normalizar_texto
@@ -455,6 +456,15 @@ class Asistente:
         # El texto de una alerta pegado se explica aquí, sin el modelo (explicar.py).
         if (explicacion := explicar_alerta(filtrada.texto, contexto.hoy)) is not None:
             return _respuesta_explicacion(explicacion, contexto)
+        if pregunta_que_puedo_hacer(filtrada.texto):
+            titulo, lineas = que_puedo_hacer(contexto.roles)
+            return Respuesta(
+                tipo="respuesta",
+                intencion=Intencion.AYUDA,
+                texto=titulo,
+                lineas=lineas,
+                atajos=[Atajo(texto="Ver la ayuda de cada pantalla", ruta="/ayuda")],
+            )
         try:
             interpretacion = await self._interpretar(
                 filtrada, anterior, con_estudiante=estudiante_id is not None
@@ -814,7 +824,10 @@ def _explicar_pantalla(
         return Respuesta(
             tipo="respuesta",
             intencion=Intencion.AYUDA,
-            texto=f"«{capitulo.titulo}»: {capitulo.para_que} Tu rol no la usa. {capitulo.quien}",
+            # Más claro que «Tu rol no la usa. Administrador.» (07-12-2026).
+            texto=f"Eso se hace en «{capitulo.titulo}» y tu cuenta no tiene ese permiso."
+            f" Quién la usa: {capitulo.quien} Si hace falta, pídeselo al administrador.",
+            lineas=[f"Para qué sirve: {capitulo.para_que}"],
             atajos=[Atajo(texto="Leer en la ayuda", ruta=f"/ayuda/{capitulo.id}")],
         )
     atajos: list[Atajo] = []
