@@ -219,6 +219,27 @@ def test_frases_de_las_frecuentes() -> None:
     assert UUID(USO)
 
 
+def test_las_fechas_de_las_frecuentes_se_leen_en_palabras() -> None:
+    # Antes: «Porcentaje de asistencia el 3/5» (la usuaria no entendió que era el 3 de mayo).
+    assert (
+        frase_de("estadisticas", {"cuando": "fecha:3-5"}) == "Porcentaje de asistencia el 3 de mayo"
+    )
+    assert frase_de("faltas_cuantas", {"cuando": "fecha:12"}) == "¿Cuántos faltaron el día 12?"
+    assert (
+        frase_de("estadisticas", {"cuando": "rango:3-5:9-11"})
+        == "Porcentaje de asistencia del 3 de mayo al 9 de noviembre"
+    )
+    assert (
+        frase_de("estadisticas", {"cuando": "rango:1-5:u-11"})
+        == "Porcentaje de asistencia de mayo a noviembre"
+    )
+    assert (
+        frase_de("faltas_cuantas", {"cuando": "rango:3-5:h"})
+        == "¿Cuántos faltaron del 3 de mayo hasta hoy?"
+    )
+    assert frase_de("faltas_cuantas", {"cuando": "fecha:3-13"}) == "¿Cuántos faltaron?"
+
+
 def test_la_pregunta_anterior_se_valida_y_se_reenvia(
     cliente: TestClient, supabase: SupabaseFalso
 ) -> None:

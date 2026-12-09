@@ -46,8 +46,30 @@ def _cuando(valor: object) -> str:
     if tipo == "mes" and resto.isdigit():
         return f" en {MESES[int(resto) - 1]}"
     if tipo == "fecha":
-        return f" el {resto.replace('-', '/')}"
+        return f" el {_dia(resto)}" if _dia(resto) else ""
+    if tipo == "rango":
+        desde, _, hasta = resto.partition(":")
+        inicio, fin = _dia(desde), _dia(hasta)
+        if desde.startswith("1-") and hasta.startswith("u-") and inicio and fin:
+            return f" de {inicio.split(' de ')[1]} a {fin.split(' de ')[1]}"
+        if inicio and hasta == "h":
+            return f" del {inicio} hasta hoy"
+        if inicio and fin:
+            return f" del {inicio} al {fin}"
     return ""
+
+
+def _dia(texto: str) -> str:
+    """«3-5» → «3 de mayo»; «u-11» (último día) → «fin de noviembre»; «3» (solo el día) →
+    «día 3». Vacío si no se entiende. Antes salía «el 3/5», que no se lee como una fecha."""
+    dia, _, mes = texto.partition("-")
+    if not mes:
+        return f"día {dia}" if dia.isdigit() else ""
+    if not mes.isdigit() or not 1 <= int(mes) <= 12:
+        return ""
+    if dia == "u":
+        return f"fin de {MESES[int(mes) - 1]}"
+    return f"{int(dia)} de {MESES[int(mes) - 1]}" if dia.isdigit() else ""
 
 
 def _donde(parametros: dict[str, Any]) -> str:
