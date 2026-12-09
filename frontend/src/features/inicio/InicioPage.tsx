@@ -96,11 +96,15 @@ export function InicioPage() {
   const hoy = hoyIso(ahora)
   const esAdmin = tieneAlgunRol(cuenta.roles, ['ADMIN'])
   const operaAsistencia = tieneAlgunRol(cuenta.roles, ['ADMIN', 'AUXILIAR'])
+  // Al recargar, las tarjetas muestran su última cifra mientras llega la nueva (08-12-2026).
+  const recordar = `inicio:${cuenta.id}`
 
-  const anios = useConsulta('inicio:anios', (senal) => servicioOrganizacion.listarAnios(senal))
+  const anios = useConsulta('inicio:anios', (senal) => servicioOrganizacion.listarAnios(senal), {
+    recordar,
+  })
   const anio = anioPorDefecto(anios.datos ?? [])
 
-  const matriculados = useMatriculados(anio?.id ?? null)
+  const matriculados = useMatriculados(anio?.id ?? null, recordar)
   // La docente: su aula de tutoría y las aulas donde solo dicta (05-12-2026).
   const misAulas = useMisAulas()
   const aulas = useAulas(anio?.id ?? null)
@@ -117,19 +121,31 @@ export function InicioPage() {
       : null,
   )
 
-  const personal = useConsulta(`inicio:personal:${esAdmin}`, (senal) =>
-    esAdmin ? personalActivo(senal) : Promise.resolve(null),
+  const personal = useConsulta(
+    `inicio:personal:${esAdmin}`,
+    (senal) =>
+      esAdmin
+        ? personalActivo(senal).then((filas) => ({
+            // Solo los conteos: se recuerdan en la pestaña y no deben llevar nombres ni correos.
+            DOCENTE: filas.filter((p) => p.roles.includes('DOCENTE')).length,
+            AUXILIAR: filas.filter((p) => p.roles.includes('AUXILIAR')).length,
+          }))
+        : Promise.resolve(null),
+    { recordar },
   )
   const contar = (rol: 'DOCENTE' | 'AUXILIAR') =>
-    personal.datos ? cifra(personal.datos.filter((p) => p.roles.includes(rol)).length) : null
+    personal.datos ? cifra(personal.datos[rol]) : null
 
   const asistencia = useConsulta(
     `inicio:asistencia:${operaAsistencia}:${hoy}`,
     (senal) =>
       operaAsistencia
-        ? servicioReportes.estadisticas({ desde: hoy, hasta: hoy, alcance: 'SECUNDARIA' }, senal)
+        ? servicioReportes
+            .estadisticas({ desde: hoy, hasta: hoy, alcance: 'SECUNDARIA' }, senal)
+            // Sin la lista de estudiantes: se recuerda en la pestaña y no debe llevar nombres.
+            .then((datos) => ({ ...datos, estudiantes: null }))
         : Promise.resolve(null),
-    { refrescarCadaMs: REFRESCO_AUTOMATICO_MS },
+    { refrescarCadaMs: REFRESCO_AUTOMATICO_MS, recordar },
   )
 
   const calendario = useConsulta(`inicio:calendario:${anio?.id ?? ''}`, (senal) =>
@@ -146,26 +162,32 @@ export function InicioPage() {
     `inicio:suspendidos:${operaAsistencia}:${hoy}`,
     (senal) =>
       operaAsistencia
-        ? servicioCorrecciones.suspensionesVigentes(hoy, senal)
+        ? servicioCorrecciones
+            .suspensionesVigentes(hoy, senal)
+            .then((datos) => ({ total: datos.total }))
         : Promise.resolve(null),
-    { refrescarCadaMs: REFRESCO_AUTOMATICO_MS },
+    { refrescarCadaMs: REFRESCO_AUTOMATICO_MS, recordar },
   )
   const casos = useConsulta(
     `inicio:casos:${operaAsistencia}`,
     (senal) =>
       operaAsistencia
-        ? servicioCorrecciones.casos({ estado: 'ABIERTO', limite: 1, desplazamiento: 0 }, senal)
+        ? servicioCorrecciones
+            .casos({ estado: 'ABIERTO', limite: 1, desplazamiento: 0 }, senal)
+            .then((datos) => ({ abiertos: datos.abiertos }))
         : Promise.resolve(null),
-    { refrescarCadaMs: REFRESCO_AUTOMATICO_MS },
+    { refrescarCadaMs: REFRESCO_AUTOMATICO_MS, recordar },
   )
   // N-205: alertas de asistencia abiertas (solo si hay alguna).
   const alertas = useConsulta(
     `inicio:alertas:${operaAsistencia}`,
     (senal) =>
       operaAsistencia
-        ? servicioAlertas.listar({ estado: 'ABIERTA', limite: 1, desplazamiento: 0 }, senal)
+        ? servicioAlertas
+            .listar({ estado: 'ABIERTA', limite: 1, desplazamiento: 0 }, senal)
+            .then((datos) => ({ abiertas: datos.abiertas }))
         : Promise.resolve(null),
-    { refrescarCadaMs: REFRESCO_AUTOMATICO_MS },
+    { refrescarCadaMs: REFRESCO_AUTOMATICO_MS, recordar },
   )
   const justificaciones = useConsulta(
     `inicio:justificaciones:${operaAsistencia}`,

@@ -12,6 +12,7 @@ import {
 import { supabase } from '../lib/supabase'
 import { configurarApi, ErrorApi } from '../services/api'
 import { olvidarConversaciones } from '../features/asistente/memoria'
+import { olvidarCifras } from '../lib/cifrasRecordadas'
 import { desactivarEsteDispositivo } from '../services/avisos'
 import { servicioSesion } from '../services/sesion'
 import {
@@ -88,6 +89,7 @@ async function cerrarSesionLocal() {
   limpiarActividadCompartida()
   // F17: la conversación con el asistente no queda para quien use el equipo después.
   olvidarConversaciones()
+  olvidarCifras()
   olvidarCuenta()
   await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
 }

@@ -101,3 +101,43 @@ describe('useConsulta · refresco automático (W21)', () => {
     expect(cargar).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('useConsulta · recordar la última cifra (08-12-2026)', () => {
+  afterEach(() => sessionStorage.clear())
+
+  test('al recargar muestra la última cifra mientras llega la nueva', async () => {
+    const primera = renderHook(() =>
+      useConsulta('total', () => Promise.resolve(137), { recordar: 'inicio:cuenta-1' }),
+    )
+    await asentar()
+    expect(primera.result.current.datos).toBe(137)
+    primera.unmount()
+
+    // «Recarga»: la respuesta nueva todavía no llega.
+    let responder: (valor: number) => void = () => {}
+    const segunda = renderHook(() =>
+      useConsulta('total', () => new Promise<number>((r) => (responder = r)), {
+        recordar: 'inicio:cuenta-1',
+      }),
+    )
+    expect(segunda.result.current.cargando).toBe(true)
+    expect(segunda.result.current.datos).toBe(137)
+    responder(140)
+    await asentar()
+    expect(segunda.result.current.datos).toBe(140)
+  })
+
+  test('sin recordar, u otra cuenta, no ve nada mientras carga', async () => {
+    const primera = renderHook(() =>
+      useConsulta('total', () => Promise.resolve(137), { recordar: 'inicio:cuenta-1' }),
+    )
+    await asentar()
+    primera.unmount()
+    const nunca = () => new Promise<number>(() => {})
+    expect(renderHook(() => useConsulta('total', nunca)).result.current.datos).toBeNull()
+    expect(
+      renderHook(() => useConsulta('total', nunca, { recordar: 'inicio:cuenta-2' })).result.current
+        .datos,
+    ).toBeNull()
+  })
+})

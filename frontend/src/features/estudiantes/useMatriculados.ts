@@ -7,16 +7,20 @@ const GRADOS = [1, 2, 3, 4, 5]
  * Matriculados de un año por grado: aula vigente o por empezar (la misma regla
  * del filtro por grado). Al docente, el servidor solo le cuenta sus aulas.
  */
-export function useMatriculados(anioId: string | null) {
-  const consulta = useConsulta(`matriculados:${anioId ?? ''}`, async (senal) => {
-    if (!anioId) return null
-    const conteos = await Promise.all(
-      GRADOS.map((grado) =>
-        servicioEstudiantes.buscar({ anio_id: anioId, grado, limite: 1 }, senal),
-      ),
-    )
-    return conteos.map((c) => c.total)
-  })
+export function useMatriculados(anioId: string | null, recordar?: string) {
+  const consulta = useConsulta(
+    `matriculados:${anioId ?? ''}`,
+    async (senal) => {
+      if (!anioId) return null
+      const conteos = await Promise.all(
+        GRADOS.map((grado) =>
+          servicioEstudiantes.buscar({ anio_id: anioId, grado, limite: 1 }, senal),
+        ),
+      )
+      return conteos.map((c) => c.total)
+    },
+    { recordar },
+  )
   const porGrado = consulta.datos ?? null
   return {
     porGrado,

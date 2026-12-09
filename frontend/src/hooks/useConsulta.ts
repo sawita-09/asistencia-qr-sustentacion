@@ -10,20 +10,29 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { guardarCifra, leerCifra } from '../lib/cifrasRecordadas'
 import { ErrorApi } from '../services/api'
 
 /** Cada cuánto se actualizan solas las bandejas, Inicio y los contadores del menú. */
 export const REFRESCO_AUTOMATICO_MS = 60_000
 
 type Resultado<T> = { clave: string; datos: T | null; error: string | null }
-type Opciones = { refrescarCadaMs?: number }
+type Opciones = {
+  refrescarCadaMs?: number
+  /**
+   * Llave (con la cuenta) para recordar el último resultado en esta pestaña y mostrarlo al
+   * recargar mientras llega el nuevo. Solo para cifras sin datos personales (Inicio).
+   */
+  recordar?: string
+}
 
 export function useConsulta<T>(
   clave: string,
   cargar: (senal: AbortSignal) => Promise<T>,
   opciones: Opciones = {},
 ) {
-  const { refrescarCadaMs } = opciones
+  const { refrescarCadaMs, recordar } = opciones
+  const llave = recordar ? `${recordar}|${clave}` : null
   const [version, setVersion] = useState(0)
   const claveCompleta = `${clave}#${version}`
   const [resultado, setResultado] = useState<Resultado<T>>({
@@ -40,7 +49,10 @@ export function useConsulta<T>(
   useEffect(() => {
     const controlador = new AbortController()
     cargar(controlador.signal).then(
-      (datos) => setResultado({ clave: claveCompleta, datos, error: null }),
+      (datos) => {
+        if (llave) guardarCifra(llave, datos)
+        setResultado({ clave: claveCompleta, datos, error: null })
+      },
       (error: unknown) => {
         if (error instanceof ErrorApi && error.tipo === 'cancelado') {
           return
@@ -69,9 +81,11 @@ export function useConsulta<T>(
       cargarActual.current(controlador.signal).then(
         // Solo si la primera carga de esta clave ya terminó: nunca se adelanta a ella.
         (datos) =>
-          setResultado((previo) =>
-            previo.clave === claveCompleta ? { clave: claveCompleta, datos, error: null } : previo,
-          ),
+          setResultado((previo) => {
+            if (previo.clave !== claveCompleta) return previo
+            if (llave) guardarCifra(llave, datos)
+            return { clave: claveCompleta, datos, error: null }
+          }),
         // Un fallo del refresco no se muestra: quedan los datos que ya había.
         () => undefined,
       )
@@ -89,12 +103,15 @@ export function useConsulta<T>(
       document.removeEventListener('visibilitychange', alVolver)
       controlador?.abort()
     }
+    // `llave` sale de la clave y de `recordar`, fijo para una cuenta.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [claveCompleta, refrescarCadaMs])
 
   const recargar = useCallback(() => setVersion((v) => v + 1), [])
 
   return {
-    datos: resultado.datos,
+    // Mientras carga, lo último que hubo (de esta clave en esta pestaña, si se pidió recordar).
+    datos: resultado.datos ?? (llave ? leerCifra<T>(llave) : null),
     error: resultado.clave === claveCompleta ? resultado.error : null,
     cargando: resultado.clave !== claveCompleta,
     recargar,
