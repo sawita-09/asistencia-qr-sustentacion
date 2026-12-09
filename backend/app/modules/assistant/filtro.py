@@ -72,6 +72,9 @@ class FraseFiltrada:
     """Lo único que se envía al modelo."""
     candidatos: tuple[UUID, ...]
     """Estudiantes que coinciden con el nombre escrito: ninguno, uno o varios (pedir elegir)."""
+    completo: bool = True
+    """False si nadie reúne todas las palabras del nombre escrito («Juan Pérez» y solo hay
+    Juanes y Pérez sueltos): entonces los candidatos son solo parecidos."""
 
     @property
     def menciona_estudiante(self) -> bool:
@@ -231,10 +234,10 @@ def filtrar(
     filtrado = _UNION.sub(MARCA_ESTUDIANTE, "".join(partes))
     # Primero se busca entre todos: «Camila Navarro» es UNA estudiante aunque haya otras Camilas
     # y otros Navarro. Si quien coincide no es visible, no se ofrece a nadie en su lugar.
-    candidatos = _candidatos(list(tapadas.values()))
+    candidatos, completo = _candidatos(list(tapadas.values()))
     if visibles is not None:
         candidatos = tuple(c for c in candidatos if c in visibles)
-    return FraseFiltrada(texto=filtrado, candidatos=candidatos)
+    return FraseFiltrada(texto=filtrado, candidatos=candidatos, completo=completo)
 
 
 def _vecinas(posicion: int, normales: Sequence[str]) -> list[int]:
@@ -249,13 +252,15 @@ def _vecinas(posicion: int, normales: Sequence[str]) -> list[int]:
     return vecinas
 
 
-def _candidatos(menciones: Sequence[set[UUID]]) -> tuple[UUID, ...]:
-    """Quienes reúnen más palabras escritas («Ana Quispe» → Ana Quispe, no toda Ana)."""
+def _candidatos(menciones: Sequence[set[UUID]]) -> tuple[tuple[UUID, ...], bool]:
+    """Quienes reúnen más palabras escritas («Ana Quispe» → Ana Quispe, no toda Ana) y si
+    alguno las reúne todas."""
     if not menciones:
-        return ()
+        return (), True
     cuenta: dict[UUID, int] = {}
     for ids in menciones:
         for estudiante_id in ids:
             cuenta[estudiante_id] = cuenta.get(estudiante_id, 0) + 1
     mejor = max(cuenta.values())
-    return tuple(sorted((i for i, n in cuenta.items() if n == mejor), key=str))
+    elegidos = tuple(sorted((i for i, n in cuenta.items() if n == mejor), key=str))
+    return elegidos, mejor >= len(menciones)

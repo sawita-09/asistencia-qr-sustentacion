@@ -843,6 +843,33 @@ async def test_dos_estudiantes_con_el_mismo_apellido_pide_elegir() -> None:
     assert consultas.llamadas == []
 
 
+async def test_nombre_completo_que_no_existe_ofrece_los_parecidos() -> None:
+    # Lo vio un compañero de la usuaria: «Juan Pérez» no existía y el asistente decía «hay más
+    # de un estudiante con ese nombre» mezclando a los Juan y a los Pérez.
+    r, _, consultas = await preguntar("Juan Mamani vino hoy?", {"intencion": "estudiante_dia"})
+    assert r.tipo == "elegir_estudiante"
+    assert r.texto.startswith("No encontré a ningún estudiante con ese nombre completo.")
+    assert "parecido" in r.texto
+    assert [c.id for c in r.candidatos] == [JUAN.id, LUIS.id]  # por nombre: García, Mamani
+    assert consultas.llamadas == []
+
+
+async def test_nombre_completo_que_existe_responde_sin_preguntar() -> None:
+    r, _, consultas = await preguntar("Juan Garcia vino hoy?", {"intencion": "estudiante_dia"})
+    assert r.tipo == "respuesta"
+    assert consultas.llamadas[0][1] == JUAN.id
+
+
+async def test_parecidos_solo_entre_los_que_puede_ver() -> None:
+    r, _, _ = await preguntar(
+        "Juan Mamani vino hoy?", {"intencion": "estudiante_dia"}, visibles={LUIS.id}
+    )
+    assert r.texto.startswith(
+        "No encontré a ningún estudiante con ese nombre completo entre los que puedes ver."
+    )
+    assert [c.id for c in r.candidatos] == [LUIS.id]
+
+
 async def test_con_el_estudiante_elegido_responde() -> None:
     r, _, consultas = await preguntar(
         "garcia vino hoy?", {"intencion": "estudiante_dia"}, estudiante_id=ANA.id

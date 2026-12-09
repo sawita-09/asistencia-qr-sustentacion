@@ -110,3 +110,15 @@ def test_el_nombre_completo_manda_sobre_las_coincidencias_sueltas() -> None:
     # «Rosa Garcia» es Rosa; si no es visible, no se ofrece a Juan García en su lugar.
     filtrada = filtrar("Rosa Garcia vino?", INDICE, visibles=frozenset({JUAN.id}))
     assert filtrada.candidatos == ()
+
+
+def test_sabe_si_alguien_reune_el_nombre_completo() -> None:
+    completo = filtrar("Juan Garcia vino?", INDICE)
+    assert completo.candidatos == (JUAN.id,) and completo.completo
+    # Nadie se llama Juan Mamani: los dos son solo parecidos.
+    parecidos = filtrar("Juan Mamani vino?", INDICE)
+    assert parecidos.texto == "[ESTUDIANTE] vino?"
+    assert set(parecidos.candidatos) == {JUAN.id, LUIS.id}
+    assert not parecidos.completo
+    # Un solo nombre con varios que lo llevan sigue siendo «elegir entre homónimos».
+    assert filtrar("Garcia vino?", INDICE).completo

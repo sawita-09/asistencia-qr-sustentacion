@@ -532,7 +532,9 @@ class Asistente:
         if intencion is Intencion.ALERTAS:
             # Las alertas de un estudiante si hay uno elegido o nombrado; si no, todas.
             elegido = estudiante_id or (
-                filtrada.candidatos[0] if len(filtrada.candidatos) == 1 else None
+                filtrada.candidatos[0]
+                if len(filtrada.candidatos) == 1 and filtrada.completo
+                else None
             )
         # «¿Qué mes faltó más?» es de un estudiante si hay uno elegido o nombrado; si no, general.
         sobre_uno = intencion in (
@@ -886,6 +888,9 @@ def _explicar_de_familia(capitulo: CapituloAyuda, roles: frozenset[str]) -> Resp
     )
 
 
+_MAX_PARECIDOS = 10
+
+
 def _estudiante(
     intencion: Intencion,
     filtrada: FraseFiltrada,
@@ -912,6 +917,29 @@ def _estudiante(
             )
             if en_esa:
                 candidatos = en_esa
+    if candidatos and not filtrada.completo:
+        # «Juan Pérez» cuando no hay ninguno: no se elige a un Juan cualquiera ni se dice que
+        # «hay más de uno»; se ofrecen los parecidos, ordenados por nombre.
+        parecidos = sorted(candidatos, key=lambda i: contexto.nombres.get(i, ""))
+        return None, Respuesta(
+            tipo="elegir_estudiante",
+            intencion=intencion,
+            texto=(
+                "No encontré a ningún estudiante con ese nombre completo"
+                + (" entre los que puedes ver" if contexto.visibles is not None else "")
+                + ". Estos tienen un nombre o apellido parecido: ¿es alguno de ellos?"
+                + (
+                    f" (te muestro {_MAX_PARECIDOS} de {len(parecidos)}; escribe el nombre"
+                    " completo para afinar)"
+                    if len(parecidos) > _MAX_PARECIDOS
+                    else ""
+                )
+            ),
+            candidatos=[
+                Candidato(id=i, nombre=contexto.nombres.get(i, "Estudiante"))
+                for i in parecidos[:_MAX_PARECIDOS]
+            ],
+        )
     if len(candidatos) == 1:
         return candidatos[0], None
     if len(candidatos) > 1:
