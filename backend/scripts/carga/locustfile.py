@@ -1,3 +1,5 @@
+# Locust no trae tipos: sus decoradores y HttpUser llegan como Any.
+# mypy: disable-error-code="untyped-decorator,misc"
 """Prueba de carga de la DEMO de la sustentación (RNF-07, 08-12-2026): personas abriendo el sistema.
 
 Cada «persona» simulada es una cuenta del personal (administración, auxiliar o docente, por
@@ -8,24 +10,24 @@ Solo LEE: no cambia ningún dato.
 NUNCA contra el piloto: se niega si el host no es el sitio de la demo.
 
 Uso (desde backend/; abre http://localhost:8089 con gráficos en vivo):
-    uvx --from locust locust -f scripts/carga/locustfile.py
+    uvx --from locust --with httpx locust -f scripts/carga/locustfile.py
 Sin ventana, con informe HTML:
-    uvx --from locust locust -f scripts/carga/locustfile.py --headless -u 25 -r 5 -t 2m \
-        --html /tmp/carga_25.html
+    uvx --from locust --with httpx locust -f scripts/carga/locustfile.py \
+        --headless -u 25 -r 5 -t 2m --html /tmp/carga_25.html
 
 Claves y cuentas: ~/.config/asistencia-qr/sustentacion.env y sustentacion_cuentas.txt (600);
 nunca se imprimen.
 """
 
 import itertools
-import json
 import os
-import random
-import urllib.request
+import secrets
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 from zoneinfo import ZoneInfo
 
+import httpx
 from locust import HttpUser, between, events, task
 
 SITIO = "https://asistencia-qr-demo.pages.dev"
@@ -37,7 +39,7 @@ _tokens: dict[str, str] = {}
 _anio: dict[str, str] = {}
 _aulas: list[str] = []
 _turno = itertools.cycle(ROLES)
-# Cloudflare rechaza (403) el identificador por defecto de urllib.
+# Cloudflare rechaza (403) el identificador por defecto de Python (urllib).
 AGENTE = "prueba-carga-demo/1.0"
 
 
@@ -50,27 +52,26 @@ def _leer_env(ruta: Path) -> dict[str, str]:
     return valores
 
 
-def _post_json(url: str, cuerpo: dict[str, str], cabeceras: dict[str, str]) -> dict:
-    pedido = urllib.request.Request(
-        url,
-        data=json.dumps(cuerpo).encode(),
-        headers={"Content-Type": "application/json", "User-Agent": AGENTE, **cabeceras},
-        method="POST",
+def _post_json(url: str, cuerpo: dict[str, str], cabeceras: dict[str, str]) -> Any:
+    respuesta = httpx.post(
+        url, json=cuerpo, headers={"User-Agent": AGENTE, **cabeceras}, timeout=30
     )
-    with urllib.request.urlopen(pedido, timeout=30) as respuesta:
-        return json.load(respuesta)
+    respuesta.raise_for_status()
+    return respuesta.json()
 
 
-def _get_json(ruta: str, token: str) -> object:
-    pedido = urllib.request.Request(
-        f"{SITIO}/api/v1{ruta}", headers={"Authorization": f"Bearer {token}", "User-Agent": AGENTE}
+def _get_json(ruta: str, token: str) -> Any:
+    respuesta = httpx.get(
+        f"{SITIO}/api/v1{ruta}",
+        headers={"Authorization": f"Bearer {token}", "User-Agent": AGENTE},
+        timeout=60,
     )
-    with urllib.request.urlopen(pedido, timeout=60) as respuesta:
-        return json.load(respuesta)
+    respuesta.raise_for_status()
+    return respuesta.json()
 
 
 @events.test_start.add_listener
-def _ingresar(environment, **_: object) -> None:
+def _ingresar(environment: Any, **_: object) -> None:
     """Una sola vez: ingresa con las 3 cuentas (Auth limita los ingresos seguidos)."""
     if environment.host and environment.host.rstrip("/") != SITIO:
         raise SystemExit(f"Solo contra la demo ({SITIO}); nunca contra el piloto.")
@@ -92,11 +93,13 @@ def _ingresar(environment, **_: object) -> None:
         )
         _tokens[rol] = datos["access_token"]
     anios = _get_json("/anios", _tokens["admin"])
-    assert isinstance(anios, list) and anios
+    if not isinstance(anios, list) or not anios:
+        raise SystemExit("La demo no tiene años escolares.")
     activo = next((a for a in anios if a.get("estado") == "ACTIVO"), anios[0])
     _anio["id"] = activo["id"]
     aulas = _get_json(f"/anios/{activo['id']}/aulas", _tokens["admin"])
-    assert isinstance(aulas, list)
+    if not isinstance(aulas, list):
+        raise SystemExit("No se pudieron leer las aulas de la demo.")
     _aulas.extend(a["id"] for a in aulas)
 
 
@@ -165,7 +168,7 @@ class PersonaDelPersonal(HttpUser):
             "/asistencia/relacion",
             "Asistencia del día · un aula",
             fecha=hoy,
-            aula_id=random.choice(_aulas),
+            aula_id=secrets.choice(_aulas),
         )
 
 

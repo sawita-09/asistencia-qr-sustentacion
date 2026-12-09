@@ -50,9 +50,10 @@ python_version = "3.13"
 strict = true
 plugins = ["pydantic.mypy"]
 
-# scikit-learn y numpy solo se usan al entrenar (uv run --with scikit-learn), no en la API.
+# scikit-learn y numpy solo se usan al entrenar (uv run --with scikit-learn), no en la API;
+# locust, solo en la prueba de carga (uvx --from locust).
 [[tool.mypy.overrides]]
-module = ["numpy", "sklearn.*", "psycopg"]
+module = ["numpy", "sklearn.*", "psycopg", "locust"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
