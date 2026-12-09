@@ -19,19 +19,20 @@ ENLAZADO="$(cat "$RAIZ/supabase/.temp/project-ref" 2>/dev/null || true)"
 [[ "$ENLAZADO" == "$REF" ]] || { echo "La carpeta está enlazada a «$ENLAZADO», no a $REF."; exit 1; }
 [[ "$(stat -c '%a' "$CLAVES")" == 600 ]] || { echo "$CLAVES debe tener permisos 600."; exit 1; }
 set -a; . "$CLAVES"; set +a
-: "${SUPABASE_SECRET_KEY:?}"
+: "${SUPABASE_DB_PASSWORD:?}"
+IMAGEN="public.ecr.aws/supabase/postgres:17.11.0.004"
+POOLER="${POOLER:-aws-1-sa-east-1.pooler.supabase.com}"
 
-echo "== Borrando las cuentas de Auth de $REF…"
-while :; do
-  IDS="$(curl -sS "https://$REF.supabase.co/auth/v1/admin/users?per_page=200" \
-    -H "apikey: $SUPABASE_SECRET_KEY" -H "Authorization: Bearer $SUPABASE_SECRET_KEY" \
-    | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{const j=JSON.parse(d);if(!Array.isArray(j.users)){console.error("respuesta inesperada");process.exit(1)}console.log(j.users.map(u=>u.id).join(" "))})')"
-  [[ -n "$IDS" ]] || break
-  for id in $IDS; do
-    curl -sS -o /dev/null -w '' -X DELETE "https://$REF.supabase.co/auth/v1/admin/users/$id" \
-      -H "apikey: $SUPABASE_SECRET_KEY" -H "Authorization: Bearer $SUPABASE_SECRET_KEY"
-  done
-done
+# Orden: primero los datos (sus tablas apuntan a auth.users y Auth no deja borrar cuentas en
+# uso), después las cuentas (las migraciones F18/F19 abortan con cuentas que no son de prueba) y
+# al final las migraciones desde cero.
+echo "== Borrando datos y cuentas de $REF…"
+docker run --rm -i -e PGPASSWORD="$SUPABASE_DB_PASSWORD" "$IMAGEN" psql \
+  "host=$POOLER port=5432 user=postgres.$REF dbname=postgres sslmode=require" -X -q -v ON_ERROR_STOP=1 <<'SQL'
+drop schema if exists app, api, simulacion cascade;
+delete from auth.users;
+select 'cuentas que quedan: ' || count(*) from auth.users;
+SQL
 
 echo "== Reaplicando las migraciones (borra todos los datos)…"
 cd "$RAIZ"

@@ -67,9 +67,12 @@ done
 echo "== 4 cuentas creadas; correos y contraseñas en $CUENTAS"
 
 (umask 077
+ # La nube corta las consultas largas (statement_timeout): con ~650 estudiantes, la historia y
+ # las alertas tardan varios minutos. Solo para esta sesión de siembra.
+ echo "set statement_timeout = 0;" > "$TRABAJO/semilla.sql"
  (cd "$RAIZ/backend" && uv run --quiet python scripts/simulacion_asistencia.py demo \
     --fin-anio "$FIN_ANIO" --secciones "$SECCIONES" --verdad "$TRABAJO/verdad.json") \
-    > "$TRABAJO/semilla.sql"
+    >> "$TRABAJO/semilla.sql"
  cat "$RAIZ/supabase/demo/semilla_demo.sql" >> "$TRABAJO/semilla.sql")
 
 echo "== Sembrando (unos minutos)…"
