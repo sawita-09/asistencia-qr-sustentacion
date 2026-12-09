@@ -10,6 +10,10 @@
 #   - Las contraseñas se generan y quedan en ~/.config/asistencia-qr/sustentacion_cuentas.txt (600).
 #   - FIN_ANIO (por defecto 31-12 del año) alarga el año escolar para que la sustentación caiga
 #     en un día lectivo.
+#   - SECCIONES (por defecto 4): 1.º a 5.º con secciones A a D, ~650 estudiantes (las 5 aulas del
+#     guion quedan iguales). SECCIONES=0: solo las 5 aulas (137).
+#   - DEMO_TOKEN_BASE (en el archivo de claves; se crea si falta): de ella salen los códigos de
+#     los carnets, para que la prueba de carga del escáner pueda «leerlos».
 # Se niega a seguir si el proyecto ya tiene usuarios de Auth (protege al piloto y a una demo ya
 # sembrada). Requiere Docker (psql del contenedor de Supabase), curl, Node y uv.
 set -euo pipefail
@@ -22,10 +26,15 @@ RAIZ="$(cd "$(dirname "$0")/../.." && pwd)"
 IMAGEN="public.ecr.aws/supabase/postgres:17.11.0.004"
 POOLER="${POOLER:-aws-1-sa-east-1.pooler.supabase.com}"
 FIN_ANIO="${FIN_ANIO:-$(TZ=America/Lima date +%Y)-12-31}"
+SECCIONES="${SECCIONES:-4}"
 
 [[ "$(stat -c '%a' "$CLAVES")" == 600 ]] || { echo "$CLAVES debe tener permisos 600."; exit 1; }
 set -a; . "$CLAVES"; set +a
 : "${SUPABASE_DB_PASSWORD:?}" "${SUPABASE_SECRET_KEY:?}"
+if [[ -z "${DEMO_TOKEN_BASE:-}" ]]; then
+  DEMO_TOKEN_BASE="$(openssl rand -hex 16)"
+  printf '\nDEMO_TOKEN_BASE=%s\n' "$DEMO_TOKEN_BASE" >> "$CLAVES"
+fi
 
 psql_nube() {
   docker run --rm -i -e PGPASSWORD="$SUPABASE_DB_PASSWORD" "$IMAGEN" psql \
@@ -59,7 +68,8 @@ echo "== 4 cuentas creadas; correos y contraseñas en $CUENTAS"
 
 (umask 077
  (cd "$RAIZ/backend" && uv run --quiet python scripts/simulacion_asistencia.py demo \
-    --fin-anio "$FIN_ANIO" --verdad "$TRABAJO/verdad.json") > "$TRABAJO/semilla.sql"
+    --fin-anio "$FIN_ANIO" --secciones "$SECCIONES" --verdad "$TRABAJO/verdad.json") \
+    > "$TRABAJO/semilla.sql"
  cat "$RAIZ/supabase/demo/semilla_demo.sql" >> "$TRABAJO/semilla.sql")
 
 echo "== Sembrando (unos minutos)…"
@@ -68,6 +78,7 @@ psql_nube -q -v ON_ERROR_STOP=1 -At \
   -v token_qr=E2EQRTOKENABCDEFGHJKLMN01 -v token_qr_2=E2EQRTOKENPQRSTUVWXYZ2345 \
   -v token_qr_3=E2EQRTOKENSINREDSOFIA0003 -v token_qr_4=E2EQRTOKENSINREDTOMAS0004 \
   -v token_qr_5=E2EQRTOKENSINREDLUCIA0005 -v fecha_demo= -v hora_demo= \
+  -v token_base="$DEMO_TOKEN_BASE" \
   -f - < "$TRABAJO/semilla.sql"
 psql_nube -q -At -c "notify pgrst, 'reload schema'"
 

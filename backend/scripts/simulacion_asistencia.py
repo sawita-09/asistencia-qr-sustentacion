@@ -453,34 +453,56 @@ PREVALENCIAS: tuple[tuple[str, float], ...] = (
 def poblacion_aleatoria(semilla: int, aulas: int, por_aula: int = 28) -> list[Estudiante]:
     """Población de `aulas` aulas (1.º a 5.º, secciones A, B, C…) con perfiles al azar."""
     rng = _rng(semilla, "poblacion")
-    nombres, pesos = zip(*PREVALENCIAS, strict=True)
     estudiantes: list[Estudiante] = []
     for k in range(aulas):
         grado, seccion = 1 + k % 5, chr(ord("A") + k // 5)
-        perfiles = rng.choices(nombres, weights=pesos, k=por_aula)
-        # Las parejas van de a dos: si queda una sola, pasa a ESTABLE.
-        idx_pareja = [i for i, p in enumerate(perfiles) if p == "PAREJA"]
-        if len(idx_pareja) % 2:
-            perfiles[idx_pareja.pop()] = "ESTABLE"
-        companero = {}
-        for a, b in zip(idx_pareja[::2], idx_pareja[1::2], strict=True):
-            companero[a], companero[b] = b, a
-        for i, perfil in enumerate(perfiles):
-            intensidad = (
-                rng.choice(["FUERTE", "DEBIL"])
-                if perfil in ("FALTA_DIA", "TARDE_DIA", "PAREJA")
-                else None
-            )
-            extra = Extra()
-            if perfil in ("FALTA_DIA", "TARDE_DIA"):
-                extra["dia"] = rng.choice([1, 1, 5, 5, 3])
-            if perfil == "PAREJA":
-                j = companero[i]
-                extra["grupo"] = f"{grado}{seccion}-p{min(i, j) + 1}"
-                extra["companeros"] = [f"{grado}{seccion}-{j + 1:02d}"]
-            estudiantes.append(
-                _estudiante(semilla, grado, seccion, i + 1, perfil, intensidad, extra)
-            )
+        estudiantes += _aula_al_azar(rng, semilla, grado, seccion, por_aula)
+    return estudiantes
+
+
+def _aula_al_azar(
+    rng: random.Random, semilla: int, grado: int, seccion: str, n: int
+) -> list[Estudiante]:
+    """Un aula de `n` estudiantes con perfiles según PREVALENCIAS."""
+    nombres, pesos = zip(*PREVALENCIAS, strict=True)
+    perfiles = rng.choices(nombres, weights=pesos, k=n)
+    # Las parejas van de a dos: si queda una sola, pasa a ESTABLE.
+    idx_pareja = [i for i, p in enumerate(perfiles) if p == "PAREJA"]
+    if len(idx_pareja) % 2:
+        perfiles[idx_pareja.pop()] = "ESTABLE"
+    companero = {}
+    for a, b in zip(idx_pareja[::2], idx_pareja[1::2], strict=True):
+        companero[a], companero[b] = b, a
+    estudiantes: list[Estudiante] = []
+    for i, perfil in enumerate(perfiles):
+        intensidad = (
+            rng.choice(["FUERTE", "DEBIL"])
+            if perfil in ("FALTA_DIA", "TARDE_DIA", "PAREJA")
+            else None
+        )
+        extra = Extra()
+        if perfil in ("FALTA_DIA", "TARDE_DIA"):
+            extra["dia"] = rng.choice([1, 1, 5, 5, 3])
+        if perfil == "PAREJA":
+            j = companero[i]
+            extra["grupo"] = f"{grado}{seccion}-p{min(i, j) + 1}"
+            extra["companeros"] = [f"{grado}{seccion}-{j + 1:02d}"]
+        estudiantes.append(_estudiante(semilla, grado, seccion, i + 1, perfil, intensidad, extra))
+    return estudiantes
+
+
+def aulas_extra(semilla: int, secciones: int) -> list[Estudiante]:
+    """Para la demo de la sustentación (09-12-2026, ~650 estudiantes): completa 1.º a 5.º hasta
+    `secciones` secciones por grado con aulas de 31 a 37 estudiantes al azar. Las 5 aulas del
+    guion no cambian y van primero (sus nombres y carnets siguen iguales)."""
+    rng = _rng(semilla, "aulas_extra")
+    estudiantes: list[Estudiante] = []
+    for grado in range(1, 6):
+        for k in range(secciones):
+            seccion = chr(ord("A") + k)
+            if (grado, seccion) in COMPOSICION_DEMO:
+                continue
+            estudiantes += _aula_al_azar(rng, semilla, grado, seccion, rng.randint(31, 37))
     return estudiantes
 
 
@@ -637,7 +659,8 @@ def simular(estudiantes: Sequence[Estudiante], cal: Calendario, semilla: int) ->
         tuple(estudiantes),
         tuple(registros),
         tuple(sorted(paros)),
-        tuple(sorted(aulas.values())),
+        # En el orden de la población: las 5 aulas del guion primero (`orden` de demo_aula).
+        tuple(aulas.values()),
     )
 
 
@@ -691,8 +714,13 @@ def sql_demo(sim: Simulacion) -> str:
         "create temp table demo_calendario"
         " (fecha date primary key, categoria text, motivo text);\n",
         _copy("demo_calendario", "fecha, categoria, motivo", cal.no_lectivos),
-        "create temp table demo_aula (grado int, seccion text, n int);\n",
-        _copy("demo_aula", "grado, seccion, n", sim.aulas),
+        # `orden`: las aulas del guion primero, para que sus nombres no cambien al sumar aulas.
+        "create temp table demo_aula (grado int, seccion text, n int, orden int);\n",
+        _copy(
+            "demo_aula",
+            "grado, seccion, n, orden",
+            [(g, sec, n, k) for k, (g, sec, n) in enumerate(sim.aulas, start=1)],
+        ),
         "create temp table demo_plan (clave text, fecha date, clasificacion text, hora time,"
         " primary key (clave, fecha));\n",
         _copy(
@@ -761,6 +789,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     d.add_argument("--semilla", type=int, default=SEMILLA_DEMO)
     d.add_argument("--verdad", type=Path, default=None, help="además, la verdad en JSON")
     d.add_argument("--fin-anio", type=date.fromisoformat, default=None, help="fin del año escolar")
+    d.add_argument(
+        "--secciones",
+        type=int,
+        default=0,
+        help="completa 1.º a 5.º hasta N secciones por grado (sustentación: 4, ~650 estudiantes)",
+    )
     c = sub.add_parser("csv", help="población al azar en CSV (entrenamiento de F19)")
     c.add_argument("--fecha", type=date.fromisoformat, default=date(2026, 12, 7))
     c.add_argument("--semilla", type=int, default=SEMILLA_DEMO + 1)
@@ -771,7 +805,10 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.orden == "demo":
         cal = calendario_demo(args.fecha or _hoy_lima(), args.fin_anio)
-        sim = simular(poblacion_demo(args.semilla), cal, args.semilla)
+        estudiantes = poblacion_demo(args.semilla)
+        if args.secciones:
+            estudiantes += aulas_extra(args.semilla, args.secciones)
+        sim = simular(estudiantes, cal, args.semilla)
         sys.stdout.write(sql_demo(sim))
         if args.verdad:
             args.verdad.write_text(

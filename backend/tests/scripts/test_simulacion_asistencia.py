@@ -11,6 +11,7 @@ from scripts.simulacion_asistencia import (
     SEMILLA_DEMO,
     Registro,
     Simulacion,
+    aulas_extra,
     calendario_demo,
     main,
     poblacion_aleatoria,
@@ -257,3 +258,18 @@ def test_linea_de_ordenes(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
     assert main(["csv", "--aulas", "2", "--salida", str(tmp_path / "csv")]) == 0
     lineas = (tmp_path / "csv" / "registros.csv").read_text(encoding="utf-8").splitlines()
     assert lineas[0] == "clave,fecha,clasificacion,hora" and len(lineas) == 1 + 56 * 175
+
+
+def test_aulas_extra_para_la_sustentacion() -> None:
+    # 09-12-2026: la demo en la nube pasa a 1.º-5.º con secciones A-D (~650 estudiantes).
+    guion = poblacion_demo()
+    extra = aulas_extra(SEMILLA_DEMO, 4)
+    aulas = {e.aula for e in guion + extra}
+    assert len(aulas) == 20
+    assert 600 <= len(guion) + len(extra) <= 700
+    # Las aulas del guion no se repiten ni cambian.
+    assert not {e.aula for e in guion} & {e.aula for e in extra}
+    assert poblacion_demo() == guion
+    assert aulas_extra(SEMILLA_DEMO, 4) == extra
+    sim = simular(guion + extra, calendario_demo(FECHA), SEMILLA_DEMO)
+    assert sim.aulas[:5] == simular(guion, calendario_demo(FECHA), SEMILLA_DEMO).aulas

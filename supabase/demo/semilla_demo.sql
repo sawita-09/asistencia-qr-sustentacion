@@ -32,6 +32,13 @@ select set_config('demo.aux', :'aux', false);
 select set_config('demo.doc', :'doc', false);
 select set_config('demo.fam', :'fam', false);
 select set_config('demo.tokens', concat_ws(',', :'token_qr', :'token_qr_2', :'token_qr_3', :'token_qr_4', :'token_qr_5'), false);
+-- Demo en la nube (prueba de carga del escáner): con `token_base`, los carnets sin token fijo
+-- tienen uno derivado de esa clave secreta y de la clave del estudiante; vacía, al azar.
+\if :{?token_base}
+\else
+  \set token_base ''
+\endif
+select set_config('demo.token_base', :'token_base', false);
 select set_config('demo.fecha', :'fecha_demo', false);
 select set_config('demo.hora', :'hora_demo', false);
 
@@ -154,7 +161,7 @@ begin
   for r in
     select x.id, x.grado, x.seccion, a.n
       from app.aula x join demo_aula a on (a.grado, a.seccion) = (x.grado, x.seccion)
-     where x.anio_id = v_anio_id order by x.grado, x.seccion
+     where x.anio_id = v_anio_id order by a.orden
   loop
     k := k + 1;
     insert into app.lote_credencial (tipo, aula_id, cantidad, huella_lote, emitido_por, emitido_en)
@@ -182,6 +189,10 @@ begin
         when r.grado = 2 and r.seccion = 'A' and i = 1 then v_tokens[3]
         when r.grado = 1 and r.seccion = 'A' and i = 3 then v_tokens[4]
         when r.grado = 1 and r.seccion = 'A' and i = 6 then v_tokens[5]
+        when current_setting('demo.token_base') <> '' then
+          'CARGA' || upper(substr(encode(sha256(convert_to(
+            current_setting('demo.token_base') || ':' || r.grado || r.seccion || '-' || lpad(i::text, 2, '0'),
+            'UTF8')), 'hex'), 1, 24))
         else gen_random_uuid()::text end;
       insert into app.credencial (estudiante_id, token_hash, lote_id, emitida_por, emitida_en)
       values (v_est, encode(sha256(convert_to(v_token, 'UTF8')), 'hex'), v_lote, v_admin, v_emision)
