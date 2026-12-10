@@ -1593,3 +1593,32 @@ async def test_porcentaje_sin_decir_cuando_es_del_anio() -> None:
     llamada = next(c for c in consultas.llamadas if c[0] == "estadisticas")
     assert llamada[1:3] == (date(2026, 1, 1), HOY)
     assert "en lo que va del año" in r.texto
+
+
+async def test_un_nombre_que_no_es_de_ningun_estudiante_no_responde_por_todos() -> None:
+    # Informe de la IA (10-12-2026): «faltas de Pedro Ramírez» (nadie se llama así ni parecido)
+    # respondía con las faltas de toda la secundaria.
+    r, _, consultas = await preguntar(
+        "cuantas faltas tiene Pedro Ramírez este mes",
+        {"intencion": "faltas_cuantas", "cuando": "este_mes"},
+    )
+    assert r.texto.startswith("No encontré a ningún estudiante con ese nombre.")
+    assert [a.ruta for a in r.atajos] == ["/estudiantes"]
+    assert consultas.llamadas == []
+
+
+async def test_una_pregunta_general_sin_nombre_sigue_respondiendo() -> None:
+    r, _, consultas = await preguntar(
+        "Cuantos alumnos faltaron hoy?", {"intencion": "faltas_cuantas", "cuando": "hoy"}
+    )
+    assert r.tipo == "respuesta"
+    assert consultas.llamadas
+
+
+async def test_el_docente_que_pregunta_quienes_faltan_juntos_sabe_por_que_no_lo_ve() -> None:
+    # Informe de la IA (10-12-2026): recibía «Sin patrones», como si no hubiera ninguno.
+    r, _, consultas = await preguntar(
+        "que alumnos faltan juntos", {"intencion": "patrones"}, roles={"DOCENTE"}
+    )
+    assert r.texto.startswith("Quiénes faltan juntos solo lo ven la dirección y el auxiliar")
+    assert consultas.llamadas == []

@@ -198,3 +198,19 @@ def test_dekgadi_galvez_junto_a_un_apellido_reconocido() -> None:
 )
 def test_rango_de_fechas(frase: str, cuando: str | None) -> None:
     assert _p(frase).cuando == cuando
+
+
+@pytest.mark.parametrize(
+    ("frase", "aula"),
+    [
+        # Informe de la IA (10-12-2026): «en 1A el 4 de diciembre» perdía el aula.
+        ("cuantos faltaron en 1A el 4 de diciembre", "1A"),
+        ("quienes faltaron en 5to A el martes", "5A"),
+        ("faltas del 1a la semana pasada", "1A"),
+        # «a» como preposición sigue sin ser sección.
+        ("de 5 a las 8", None),
+        ("del 3 a la fecha", None),
+    ],
+)
+def test_seccion_seguida_de_un_articulo(frase: str, aula: str | None) -> None:
+    assert _p(frase).aula == aula

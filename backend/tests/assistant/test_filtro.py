@@ -122,3 +122,20 @@ def test_sabe_si_alguien_reune_el_nombre_completo() -> None:
     assert not parecidos.completo
     # Un solo nombre con varios que lo llevan sigue siendo «elegir entre homónimos».
     assert filtrar("Garcia vino?", INDICE).completo
+
+
+@pytest.mark.parametrize(
+    ("frase", "desconocido"),
+    [
+        # Informe de la IA (10-12-2026): un nombre que no es de nadie se trataba como si no
+        # hubiera nombre y la respuesta era de toda la secundaria.
+        ("faltas de Pedro Ramírez", False),  # Pedro existe: se tapa, no es desconocido
+        ("cuantas faltas tiene Kevin Ramírez", True),
+        ("el alumno kevin ramirez falto?", True),
+        ("cuantos faltaron hoy", False),
+        ("aulas del profe Kevin Ramírez", False),  # personal, no estudiante
+        ("Cuantos Faltaron Hoy En Quinto", False),
+    ],
+)
+def test_avisa_si_parece_un_nombre_que_no_es_de_nadie(frase: str, desconocido: bool) -> None:
+    assert filtrar(frase, INDICE).nombre_desconocido is desconocido

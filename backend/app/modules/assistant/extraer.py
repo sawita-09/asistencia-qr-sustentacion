@@ -129,7 +129,16 @@ def _es_preposicion(texto: str, coincide: re.Match[str]) -> bool:
     despues = texto[coincide.end() :].lstrip()
     if re.match(r"^(?:" + "|".join(MESES) + r"|set|setiembre)\b", despues):
         return True
-    if re.match(r"^(?:[0-9]|la\b|las\b|los\b|el\b|un\b|una\b|que\b|ver\b|las\b)", despues):
+    if re.match(r"^[0-9]", despues):
+        return True
+    # «1A el 4 de diciembre», «5to A la semana pasada»: pegada al número o con ordinal, la «a» es
+    # la sección aunque siga un artículo (10-12-2026). Solo «5 a la…», «de 3 a los…» es preposición.
+    pegada = (
+        re.fullmatch(r"[1-5](?:\s*(?:ro|do|er|to|vo|o|°|º|\.º|\.o)\.?\s*)?a", coincide.group(0))
+        is not None
+        and re.fullmatch(r"[1-5]\s+a", coincide.group(0)) is None
+    )
+    if not pegada and re.match(r"^(?:la\b|las\b|los\b|el\b|un\b|una\b|que\b|ver\b)", despues):
         return True
     return bool(re.match(r"^(?:" + "|".join(GRADOS_PALABRA) + r")\b", despues))
 

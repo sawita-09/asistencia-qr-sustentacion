@@ -75,6 +75,9 @@ class FraseFiltrada:
     completo: bool = True
     """False si nadie reúne todas las palabras del nombre escrito («Juan Pérez» y solo hay
     Juanes y Pérez sueltos): entonces los candidatos son solo parecidos."""
+    nombre_desconocido: bool = False
+    """True si la frase parece nombrar a alguien que no está en la institución («faltas de Juan
+    Pérez» sin ningún Juan ni Pérez): mejor decirlo que responder por toda la secundaria."""
 
     @property
     def menciona_estudiante(self) -> bool:
@@ -237,7 +240,67 @@ def filtrar(
     candidatos, completo = _candidatos(list(tapadas.values()))
     if visibles is not None:
         candidatos = tuple(c for c in candidatos if c in visibles)
-    return FraseFiltrada(texto=filtrado, candidatos=candidatos, completo=completo)
+    return FraseFiltrada(
+        texto=filtrado,
+        candidatos=candidatos,
+        completo=completo,
+        nombre_desconocido=not tapadas and _parece_un_nombre([p.group(0) for p in palabras]),
+    )
+
+
+# Antes de un nombre de estudiante, aunque esté en minúsculas («la alumna juana perez»).
+_ANTES_DE_ESTUDIANTE = frozenset({"alumno", "alumna", "estudiante", "hijo", "hija"})
+# Antes de un nombre del personal: «aulas del profe Juan Pérez» no es un estudiante.
+_ANTES_DE_PERSONAL = frozenset(
+    {
+        "profe",
+        "profesor",
+        "profesora",
+        "docente",
+        "auxiliar",
+        "tutor",
+        "tutora",
+        "director",
+        "directora",
+        "senor",
+        "senora",
+        "sr",
+        "sra",
+        "srta",
+        "miss",
+        "lic",
+        "licenciado",
+        "licenciada",
+        "coordinador",
+        "coordinadora",
+        "personal",
+    }
+)
+
+
+def _desconocida(palabra: str) -> bool:
+    return (
+        palabra.isalpha()
+        and len(palabra) >= 3
+        and palabra not in VOCABULARIO
+        and palabra not in _PARTICULAS
+        and palabra not in _ANTES_DE_PERSONAL
+    )
+
+
+def _parece_un_nombre(originales: Sequence[str]) -> bool:
+    """Dos palabras seguidas que no son del vocabulario y escritas como nombre propio (con
+    mayúscula, no al empezar la frase), o después de «alumno», «alumna»…"""
+    normales = [normalizar(p) for p in originales]
+    for i in range(1, len(normales) - 1):
+        if not (_desconocida(normales[i]) and _desconocida(normales[i + 1])):
+            continue
+        if normales[i - 1] in _ANTES_DE_PERSONAL:
+            continue
+        mayusculas = originales[i][:1].isupper() and originales[i + 1][:1].isupper()
+        if mayusculas or normales[i - 1] in _ANTES_DE_ESTUDIANTE:
+            return True
+    return False
 
 
 def _vecinas(posicion: int, normales: Sequence[str]) -> list[int]:

@@ -38,6 +38,7 @@ from app.modules.assistant.ayuda import (
     buscador,
     es_duda_clara,
     es_pregunta_sobre_el_sistema,
+    habla_de_su_familia,
     letra_preguntada,
     pantalla_probable,
     pregunta_frecuente,
@@ -489,6 +490,21 @@ class Asistente:
                 return _explicar_pantalla(pantalla, contexto.roles, filtrada.texto)
             return Respuesta(tipo="no_entendida", texto=NO_ENTENDIDA)
         if (
+            filtrada.nombre_desconocido
+            and estudiante_id is None
+            and interpretacion.intencion in _SOBRE_UN_ESTUDIANTE
+        ):
+            # «Faltas de Juan Pérez» sin ningún Juan ni Pérez: antes respondía por toda la
+            # secundaria (10-12-2026).
+            return Respuesta(
+                tipo="respuesta",
+                intencion=interpretacion.intencion,
+                texto="No encontré a ningún estudiante con ese nombre"
+                + (" entre los que puedes ver" if contexto.visibles is not None else "")
+                + ". Revisa cómo se escribe o búscalo en «Estudiantes».",
+                atajos=[Atajo(texto="Buscar en «Estudiantes»", ruta="/estudiantes")],
+            )
+        if (
             interpretacion.intencion is not Intencion.AYUDA
             # «¿Cómo abro la ficha de Ana?» es sobre ella, no sobre la pantalla.
             and not filtrada.menciona_estudiante
@@ -788,6 +804,8 @@ def _ayuda(
         buscado, _ = pantalla_probable(texto)
         if buscado is None:
             buscado = buscador().buscar(texto, MINIMO_AYUDA)
+        if buscado is not None and buscado.de_familia and not habla_de_su_familia(texto):
+            buscado = None
     if buscado is None and interpretacion.tema in CAPITULOS:
         identificador_tema = CAPITULOS[interpretacion.tema][0]
         buscado = next((c for c in buscador().capitulos if c.id == identificador_tema), None)
@@ -889,6 +907,30 @@ def _explicar_de_familia(capitulo: CapituloAyuda, roles: frozenset[str]) -> Resp
 
 
 _MAX_PARECIDOS = 10
+# Lo que se puede preguntar de un estudiante concreto: si la frase nombra a alguien que no
+# existe, se dice en lugar de responder por todos.
+_SOBRE_UN_ESTUDIANTE = frozenset(
+    {
+        Intencion.FALTAS_CUANTAS,
+        Intencion.FALTAS_QUIENES,
+        Intencion.TARDANZAS_QUIENES,
+        Intencion.SIN_REGISTRO,
+        Intencion.JUSTIFICACIONES,
+        Intencion.ESTADISTICAS,
+        Intencion.ESTUDIANTE_MES,
+        Intencion.ESTUDIANTE_DIA,
+        Intencion.ESTUDIANTE_SITUACION,
+        Intencion.ESTUDIANTE_FICHA,
+        Intencion.ESTUDIANTE_DIAS,
+        Intencion.ESTUDIANTE_ULTIMA,
+        Intencion.COMPARAR_PERIODOS,
+        Intencion.FALTAS_POR_MES,
+        Intencion.RIESGO,
+        Intencion.PATRONES,
+        Intencion.ALERTAS,
+        Intencion.SUSPENSIONES,
+    }
+)
 
 
 def _estudiante(
@@ -1192,6 +1234,18 @@ async def _consultar(
         return _alertas(bandeja, estudiante_id, aula)
     if intencion is Intencion.PATRONES:
         tipos = _tipos_patron(texto)
+        if tipos == ("FALTAN_JUNTOS",) and not contexto.roles & {"ADMIN", "AUXILIAR"}:
+            # La base no le muestra «faltan juntos» al tutor (N-235): decir «nadie falta junto»
+            # sería falso (10-12-2026).
+            return Respuesta(
+                tipo="respuesta",
+                intencion=intencion,
+                texto="Quiénes faltan juntos solo lo ven la dirección y el auxiliar: cruza datos"
+                " de dos estudiantes. Puedes preguntar quién falta siempre el mismo día.",
+                atajos=[
+                    Atajo(texto="Abrir «Alertas de asistencia» en la ayuda", ruta="/ayuda/alertas")
+                ],
+            )
         por_tipo = await consultas.patrones(estudiante_id, aula.id if aula else None, tipos)
         companeros: dict[UUID, list[str]] = {}
         if estudiante_id is not None:

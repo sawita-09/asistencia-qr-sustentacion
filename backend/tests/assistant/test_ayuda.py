@@ -561,3 +561,18 @@ async def test_que_puedo_hacer_resume_lo_del_rol() -> None:
     assert r.texto == "Como auxiliar puedes:"
     assert any("Escáner QR" in linea for linea in r.lineas)
     assert consultas.llamadas == []
+
+
+async def test_como_justifico_una_falta_no_lleva_a_la_pantalla_de_la_familia() -> None:
+    # Informe de la IA (10-12-2026): el botón frecuente «¿Cómo justifico una falta?» respondía
+    # con «Asistencia de mi hijo». Al personal le toca su pantalla de justificaciones.
+    r, _ = await _responder(
+        "¿Cómo justifico una falta?", {"intencion": "ayuda", "tema": "justificar"}
+    )
+    assert "mi hijo" not in r.texto.lower()
+    assert "/ayuda/justificaciones" in [a.ruta for a in r.atajos]
+
+
+async def test_si_habla_de_su_hijo_si_lleva_a_la_pantalla_de_la_familia() -> None:
+    r, _ = await _responder("¿cómo veo la asistencia de mi hijo?", {"intencion": "ayuda"})
+    assert "mi hijo" in r.texto.lower()

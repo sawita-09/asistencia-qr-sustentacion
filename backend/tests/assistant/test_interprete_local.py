@@ -350,3 +350,12 @@ def test_a_quien_vigilar_porque_puede_faltar_es_riesgo(interprete: InterpreteLoc
         "a quien deberia vigilar xq puede faltar mucho las proximas semanas"
     )
     assert resultado is not None and resultado.intencion is Intencion.RIESGO
+
+
+def test_la_continuacion_con_signo_de_pregunta_tambien_continua(
+    interprete: InterpreteLocal,
+) -> None:
+    # Informe de la IA (10-12-2026): «¿y en 2B?» (con «¿») no continuaba la anterior.
+    anterior = Interpretacion(intencion=Intencion.FALTAS_CUANTAS, cuando="hoy", aula="5A")
+    resultado = interprete.interpretar_sincrono("¿y en 2B?", anterior)
+    assert resultado == Interpretacion(intencion=Intencion.FALTAS_CUANTAS, cuando="hoy", aula="2B")

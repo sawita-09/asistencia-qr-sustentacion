@@ -348,6 +348,8 @@ def _un_dia(cuando: str | None) -> bool:
 
 
 def _continua(texto: str) -> bool:
+    # Sin los signos de apertura: «¿y en 2B?» continúa igual que «y en 2B» (10-12-2026).
+    texto = texto.lstrip("¿¡ \t\"'«(")
     return bool(_CONTINUACION.match(texto)) and len(texto.split()) <= 8
 
 

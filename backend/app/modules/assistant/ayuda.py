@@ -29,6 +29,18 @@ FAMILIA_DEL_PERSONAL = frozenset({"mi-familia", "asistencia-hijo", "avisos-celul
 # Los de familia que se leen sin perfil de apoderado, en la guía pública /ayuda/familias
 # (frontend/src/ayuda/indice.ts, «publico»).
 FAMILIA_PUBLICOS = frozenset({"registro-familia", "mi-familia", "avisos-celular"})
+# Palabras con las que alguien habla de su propia familia. Sin ellas, una pantalla de familia no
+# es la respuesta: «¿cómo justifico una falta?» elegía «Asistencia de mi hijo» (10-12-2026).
+_SU_FAMILIA = re.compile(
+    r"\b(?:hij[oa]s?|mi familia|apoderad[oa]s?|vincul\w*|padre|madre|papa|mama|mi nin[oa]"
+    r"|mis nin[oa]s|familiar(?:es)?|celular|avisos?|notificaci\w*)\b"
+)
+
+
+def habla_de_su_familia(frase: str) -> bool:
+    """Si la duda es sobre la familia de quien pregunta (sus hijos, vincularse, sus avisos)."""
+    return _SU_FAMILIA.search(normalizar(frase)) is not None
+
 
 # Cómo llama el personal a cada pantalla, además de su título.
 SINONIMOS: dict[str, str] = {
