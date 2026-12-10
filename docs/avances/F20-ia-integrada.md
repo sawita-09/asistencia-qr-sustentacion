@@ -113,3 +113,25 @@ los bloqueos y habilitaciones, los años y aulas y el resto de la configuración
 - Modelo de pantallas con `class_weight="balanced"` (las 200 frases de configuración lo inclinaban
   hacia esas pantallas). Bancos anteriores: intención 1388/1409 sin cambio; pantalla correcta en
   el examen de ayuda 88 → 86/124 y en la escritura sucia 62 → 65/75. pytest 750.
+
+## Fallos hallados al preparar el informe de la IA (10-12-2026)
+
+Al escribir el informe para estudiar la IA se probaron 33 preguntas en la demo de la nube y
+aparecieron cinco fallos, todos corregidos:
+- «¿Cómo justifico una falta?» (botón frecuente) llevaba a «Asistencia de mi hijo»: los
+  capítulos de la familia solo se eligen si la frase habla de su hijo, su familia o sus avisos.
+- «¿y en 2B?» no continuaba la pregunta anterior (el «¿» inicial lo impedía).
+- «en 1A el 4 de diciembre» perdía el aula (la «a» seguida de un artículo se leía como
+  preposición; ahora solo si no está pegada al número ni lleva ordinal).
+- «faltas de Kevin Ramírez» sin nadie parecido respondía por toda la secundaria: ahora dice que
+  no lo encontró y ofrece buscar en «Estudiantes». La docente que pregunta quiénes faltan juntos
+  sabe que eso solo lo ven la dirección y el auxiliar (antes, «Sin patrones»).
+- **F14, también en producción:** la frase de la alerta decía «Con su ritmo habitual» aunque la
+  cifra fuera la del ritmo del aula. Migración `20261211100000` (solo en esta rama): la frase
+  nombra la comparación de la cifra y la otra va entre paréntesis. Para producción hace falta un
+  PR propio desde `main`.
+
+Verificado: pytest 785, ruff, mypy, bancos del asistente sin cambio (1635/1659 en todos los
+bancos), 2474 pgTAP en 91 archivos + lint SQL + concurrencia; mutaciones 7/7 (asistente) y 1/1
+(SQL). Tras publicar: `db push` de la migración **solo** en la demo y «Recalcular ahora» para que
+las alertas abiertas tomen la frase nueva.
