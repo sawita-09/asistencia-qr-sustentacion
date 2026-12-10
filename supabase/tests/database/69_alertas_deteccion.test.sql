@@ -172,8 +172,11 @@ select is((pg_temp.alerta('FALTAS', :'sube')).cifras ->> 'base', 'PROPIA', 'Sube
 select is(((pg_temp.alerta('FALTAS', :'sube')).cifras -> 'aula' ->> 'dias')::int, 40, 'Sube: la línea base del aula son 40 días');
 select alike((pg_temp.alerta('FALTAS', :'sube')).explicacion, 'Faltó 4 de sus últimos 10 días evaluables (%', 'Sube: la explicación empieza por lo reciente');
 select alike((pg_temp.alerta('FALTAS', :'sube')).explicacion, '%Lo habitual en este estudiante es 1 de cada 40 (1 de 40 días%', 'Sube: y dice lo habitual en él');
-select alike((pg_temp.alerta('FALTAS', :'sube')).explicacion, '%Con su ritmo habitual, 4 faltas o más en 10 días pasarían por azar alrededor de 1 vez de cada %',
-  'Sube: y cuántas veces pasaría por azar');
+-- La cifra que se muestra es la menor de las dos comparaciones: aquí la del aula (1 de cada
+-- 32781 frente a 1 de cada 23351 con su ritmo). Antes la frase la atribuía a «su ritmo
+-- habitual» (corregido en 20261211100000).
+select alike((pg_temp.alerta('FALTAS', :'sube')).explicacion, '%Con el ritmo de su aula, 4 faltas o más en 10 días pasarían por azar alrededor de 1 vez de cada % (con su propio ritmo, alrededor de 1 vez de cada %).',
+  'Sube: y cuántas veces pasaría por azar, con la comparación de la que sale cada cifra');
 select is(pg_temp.n_alertas(:'sube', 'RACHA_FALTAS'), 0, 'Sube: sin racha (faltas no seguidas)');
 
 select is((pg_temp.alerta('RACHA_FALTAS', :'racha')).nivel, 'MEDIA', 'Racha: racha de 3 (MEDIA)');
