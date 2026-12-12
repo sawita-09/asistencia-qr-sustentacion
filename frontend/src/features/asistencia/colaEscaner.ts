@@ -42,6 +42,11 @@ export function alCambiarCola(oyente: () => void): () => void {
 function avisarCambio() {
   for (const oyente of oyentes) oyente()
 }
+
+/** Para quien cambia algo que afecta a los conteos sin tocar lo guardado (lecturas en vuelo). */
+export function avisarCambioCola(): void {
+  avisarCambio()
+}
 const DIA_LIMA = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' })
 
 /** Día escolar (AAAA-MM-DD) de un instante, en la hora de Lima. */
@@ -70,26 +75,46 @@ function leerClave(clave: string): ElementoCola[] {
   }
 }
 
-function guardar(cuentaId: string, cola: ElementoCola[]) {
+/** Devuelve si quedó guardado: sin almacenamiento (modo privado estricto, sin espacio) no. */
+function guardar(cuentaId: string, cola: ElementoCola[]): boolean {
+  let guardado = true
   try {
     if (cola.length === 0) localStorage.removeItem(PREFIJO + cuentaId)
     else localStorage.setItem(PREFIJO + cuentaId, JSON.stringify(cola))
   } catch {
-    // Sin almacenamiento (modo privado estricto): la lectura queda solo en pantalla.
+    guardado = false
   }
   avisarCambio()
+  return guardado
 }
 
 export function leerCola(cuentaId: string): ElementoCola[] {
   return leerClave(PREFIJO + cuentaId)
 }
 
-/** Agrega al final; un carnet ya pendiente con el mismo modo no se repite. */
-export function encolar(cuentaId: string, elemento: ElementoCola): boolean {
-  const cola = leerCola(cuentaId)
-  if (cola.some((e) => e.token === elemento.token && e.modo === elemento.modo)) return false
-  guardar(cuentaId, [...cola, elemento])
-  return true
+/**
+ * Qué pasó al encolar: «guardada»; «repetida» (ese carnet ya estaba pendiente con el mismo modo
+ * ese día); o «sin_guardar» (el equipo no dejó escribir: la lectura NO queda a salvo).
+ */
+export type ResultadoEncolar = 'guardada' | 'repetida' | 'sin_guardar'
+
+/** La lectura de ese carnet, con ese modo y de ese día, que ya espera en la cola. */
+export function pendienteDe(
+  cuentaId: string,
+  token: string,
+  modo: ModoEscaner,
+  fecha: string,
+): ElementoCola | undefined {
+  return leerCola(cuentaId).find((e) => e.token === token && e.modo === modo && e.fecha === fecha)
+}
+
+/**
+ * Agrega al final; un carnet ya pendiente con el mismo modo y del mismo día no se repite. (Una
+ * lectura vencida de otro día no cuenta: antes impedía guardar la de hoy del mismo carnet.)
+ */
+export function encolar(cuentaId: string, elemento: ElementoCola): ResultadoEncolar {
+  if (pendienteDe(cuentaId, elemento.token, elemento.modo, elemento.fecha)) return 'repetida'
+  return guardar(cuentaId, [...leerCola(cuentaId), elemento]) ? 'guardada' : 'sin_guardar'
 }
 
 export function quitarDeCola(cuentaId: string, id: string): void {

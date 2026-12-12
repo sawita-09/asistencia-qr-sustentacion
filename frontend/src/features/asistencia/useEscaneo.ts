@@ -17,6 +17,7 @@ import {
   fechaEscolar,
   leerCola,
   leerRechazadas,
+  pendienteDe,
   pendientesDeOtrasCuentas,
   quitarDeCola,
   quitarRechazada,
@@ -29,6 +30,9 @@ import {
   enLinea,
   enviarCola as enviarColaCompartida,
   esRechazoDefinitivo,
+  marcarEnVuelo,
+  porEnviarDe,
+  soltarEnVuelo,
 } from './envioCola'
 import { esRepeticion } from './escaneo'
 
@@ -50,6 +54,10 @@ export type Escaneo = {
 export const MENSAJE_PENDIENTE =
   'Sigue escaneando: se enviará sola al volver la conexión. Todavía no está registrada.'
 
+/** El equipo no dejó guardar (navegación privada estricta, sin espacio): no prometer el envío. */
+export const MENSAJE_SIN_GUARDAR =
+  'No se pudo enviar ni guardar en este equipo. Vuelve a leer el carnet o regístralo a mano.'
+
 /** Intento periódico de envío mientras haya lecturas en la cola (N-195). */
 const INTERVALO_ENVIO_MS = 30_000
 
@@ -64,10 +72,21 @@ function desdeCola(e: ElementoCola): Escaneo {
   }
 }
 
+function elementoDe(escaneo: Escaneo): ElementoCola {
+  return {
+    id: escaneo.id,
+    token: escaneo.token,
+    modo: escaneo.modo,
+    hora: escaneo.hora,
+    fecha: fechaEscolar(new Date(escaneo.hora)),
+  }
+}
+
 function estadoCola(cuentaId: string) {
   const { vigentes, vencidos } = separarVencidos(leerCola(cuentaId), fechaEscolar(new Date()))
   return {
     vigentes,
+    porEnviar: porEnviarDe(cuentaId).length,
     vencidos,
     otrasCuentas: pendientesDeOtrasCuentas(cuentaId),
     rechazadas: leerRechazadas(cuentaId),
@@ -89,14 +108,12 @@ export function useEscaneo(modo: ModoEscaner | null, cuentaId: string) {
 
   const aLaCola = useCallback(
     (escaneo: Escaneo) => {
-      encolar(cuentaId, {
-        id: escaneo.id,
-        token: escaneo.token,
-        modo: escaneo.modo,
-        hora: escaneo.hora,
-        fecha: fechaEscolar(new Date(escaneo.hora)),
-      })
-      actualizar(escaneo.id, { fase: 'pendiente', mensaje: MENSAJE_PENDIENTE })
+      // Si ya se guardó antes de enviar, «repetida»: sigue en la cola y basta con decirlo.
+      if (encolar(cuentaId, elementoDe(escaneo)) === 'sin_guardar') {
+        actualizar(escaneo.id, { fase: 'rechazado', mensaje: MENSAJE_SIN_GUARDAR })
+      } else {
+        actualizar(escaneo.id, { fase: 'pendiente', mensaje: MENSAJE_PENDIENTE })
+      }
       refrescar()
     },
     [cuentaId, actualizar, refrescar],
@@ -109,12 +126,14 @@ export function useEscaneo(modo: ModoEscaner | null, cuentaId: string) {
         escaneo.modo === 'INGRESO' ? servicioAsistencia.ingresoQr : servicioAsistencia.salidaQr
       try {
         const resultado = await enviar(escaneo.id, escaneo.token)
+        quitarDeCola(cuentaId, escaneo.id)
         actualizar(escaneo.id, { fase: 'ok', resultado })
         return
       } catch (error) {
         // Solo un rechazo del servidor es definitivo. Un fallo de red, de plazo o no previsto no
         // demuestra nada: el escaneo pudo confirmarse (invariante 12).
         if (esRechazoDefinitivo(error)) {
+          quitarDeCola(cuentaId, escaneo.id)
           actualizar(escaneo.id, { fase: 'rechazado', mensaje: error.message })
           return
         }
@@ -122,6 +141,7 @@ export function useEscaneo(modo: ModoEscaner | null, cuentaId: string) {
       try {
         const consulta = await servicioOperaciones.consultar(escaneo.id)
         if (consulta.confirmada) {
+          quitarDeCola(cuentaId, escaneo.id)
           actualizar(escaneo.id, {
             fase: 'ok',
             resultado: consulta.resultado as unknown as ResultadoAsistencia,
@@ -133,7 +153,7 @@ export function useEscaneo(modo: ModoEscaner | null, cuentaId: string) {
       }
       aLaCola(escaneo)
     },
-    [actualizar, aLaCola],
+    [cuentaId, actualizar, aLaCola],
   )
 
   /**
@@ -188,6 +208,18 @@ export function useEscaneo(modo: ModoEscaner | null, cuentaId: string) {
       if (!modo) return false
       if (esRepeticion(token, ahora, ultimos.current)) return false
       ultimos.current.set(token, ahora)
+      // Ese carnet ya espera en la cola con este modo: no se abre otra operación (su tarjeta
+      // quedaba «pendiente» para siempre); se muestra la que hay y, con red, se intenta enviar.
+      const previa = pendienteDe(cuentaId, token, modo, fechaEscolar(new Date()))
+      if (previa) {
+        setEscaneos((lista) =>
+          lista.some((e) => e.id === previa.id)
+            ? lista
+            : [desdeCola(previa), ...lista].slice(0, 12),
+        )
+        if (enLinea()) void enviarCola()
+        return true
+      }
       const escaneo: Escaneo = {
         id: nuevoOperationId(),
         token,
@@ -197,11 +229,17 @@ export function useEscaneo(modo: ModoEscaner | null, cuentaId: string) {
         estado: { fase: 'enviando' },
       }
       setEscaneos((lista) => [escaneo, ...lista].slice(0, 12))
-      if (enLinea()) void ejecutar(escaneo)
-      else aLaCola(escaneo)
+      if (enLinea()) {
+        // Primero al equipo y después a la red: con «wifi sin internet» la lectura quedaba solo
+        // en memoria hasta un minuto, y recargar la pestaña la perdía. Si el equipo no deja
+        // guardar, se envía igual.
+        marcarEnVuelo(escaneo.id)
+        encolar(cuentaId, elementoDe(escaneo))
+        void ejecutar(escaneo).finally(() => soltarEnVuelo(escaneo.id))
+      } else aLaCola(escaneo)
       return true
     },
-    [modo, ejecutar, aLaCola],
+    [modo, cuentaId, ejecutar, aLaCola, enviarCola],
   )
 
   const descartarVencido = useCallback(
@@ -226,7 +264,7 @@ export function useEscaneo(modo: ModoEscaner | null, cuentaId: string) {
     escaneos,
     escanear,
     limpiar: () => setEscaneos((lista) => lista.filter((e) => e.estado.fase === 'pendiente')),
-    pendientes: cola.vigentes.length,
+    pendientes: cola.porEnviar,
     vencidos: cola.vencidos,
     rechazadas: cola.rechazadas,
     otrasCuentas: cola.otrasCuentas,

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import {
   encolar,
@@ -27,9 +27,9 @@ describe('cola local del escáner (N-195, N-197)', () => {
   })
 
   test('cada cuenta tiene su propia cola, guardada en el equipo y en orden', () => {
-    expect(encolar('cuenta-1', UNO)).toBe(true)
+    expect(encolar('cuenta-1', UNO)).toBe('guardada')
     expect(encolar('cuenta-1', { ...UNO, id: 'op-2', token: 'TOKENBBBBBBBBBBBBBBBBBBBB' })).toBe(
-      true,
+      'guardada',
     )
     expect(leerCola('cuenta-1').map((e) => e.id)).toEqual(['op-1', 'op-2'])
     expect(leerCola('cuenta-2')).toEqual([])
@@ -39,9 +39,25 @@ describe('cola local del escáner (N-195, N-197)', () => {
 
   test('un carnet ya pendiente con el mismo modo no se vuelve a encolar; con el otro modo sí', () => {
     encolar('cuenta-1', UNO)
-    expect(encolar('cuenta-1', { ...UNO, id: 'op-3' })).toBe(false)
-    expect(encolar('cuenta-1', { ...UNO, id: 'op-4', modo: 'SALIDA' })).toBe(true)
+    expect(encolar('cuenta-1', { ...UNO, id: 'op-3' })).toBe('repetida')
+    expect(encolar('cuenta-1', { ...UNO, id: 'op-4', modo: 'SALIDA' })).toBe('guardada')
     expect(leerCola('cuenta-1')).toHaveLength(2)
+  })
+
+  test('una lectura vencida de otro día no impide guardar la de hoy del mismo carnet', () => {
+    encolar('cuenta-1', UNO)
+    const otroDia = { ...UNO, id: 'op-5', fecha: '2031-01-02', hora: '2031-01-02T12:00:00.000Z' }
+    expect(encolar('cuenta-1', otroDia)).toBe('guardada')
+    expect(leerCola('cuenta-1').map((e) => e.id)).toEqual(['op-1', 'op-5'])
+  })
+
+  test('si el equipo no deja guardar, lo dice: la lectura no queda a salvo', () => {
+    const escribir = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('QuotaExceededError')
+    })
+    expect(encolar('cuenta-1', UNO)).toBe('sin_guardar')
+    escribir.mockRestore()
+    expect(leerCola('cuenta-1')).toEqual([])
   })
 
   test('se quita un elemento por su clave', () => {

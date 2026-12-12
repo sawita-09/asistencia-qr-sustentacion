@@ -6,7 +6,7 @@ import { servicioAsistencia } from '../../services/asistencia'
 import { servicioOperaciones } from '../../services/operaciones'
 import type { ResultadoAsistencia } from '../../types/asistencia'
 import { leerCola, leerRechazadas } from './colaEscaner'
-import { MENSAJE_PENDIENTE, useEscaneo } from './useEscaneo'
+import { MENSAJE_PENDIENTE, MENSAJE_SIN_GUARDAR, useEscaneo } from './useEscaneo'
 
 const TOKEN = 'ABCDEFGHIJKLMNOPQRSTUVWXY'
 const CUENTA = 'cuenta-1'
@@ -298,5 +298,162 @@ describe('useEscaneo', () => {
       result.current.escanear(TOKEN, 1_000)
     })
     expect(result.current.escaneos[0]!.estado.fase).toBe('ok')
+    expect(leerCola(CUENTA)).toEqual([])
+  })
+
+  // Revisión del 12-12-2026: lo que aún podía perder una lectura.
+  test('con conexión, la lectura se guarda en el equipo antes de enviarla y sale al confirmarse', async () => {
+    let confirmar: (r: ResultadoAsistencia) => void = () => {}
+    const ingreso = vi
+      .spyOn(servicioAsistencia, 'ingresoQr')
+      .mockReturnValue(new Promise((resolver) => (confirmar = resolver)))
+    const { result } = renderHook(() => useEscaneo('INGRESO', CUENTA))
+    await act(async () => {
+      result.current.escanear(TOKEN, 1_000)
+    })
+    // «Wifi sin internet»: el envío sigue en el aire. Recargar la pestaña ya no la pierde…
+    expect(leerCola(CUENTA).map((e) => e.token)).toEqual([TOKEN])
+    expect(leerCola(CUENTA)[0]!.id).toBe(ingreso.mock.calls[0]![0])
+    // …pero todavía no cuenta como pendiente ni la toma el envío de la cola (no va dos veces).
+    expect(result.current.pendientes).toBe(0)
+    await act(async () => {
+      await result.current.enviarAhora()
+    })
+    expect(ingreso).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      confirmar(OK)
+    })
+    expect(result.current.escaneos[0]!.estado.fase).toBe('ok')
+    expect(leerCola(CUENTA)).toEqual([])
+  })
+
+  test('un rechazo de negocio en el primer intento también la saca del equipo', async () => {
+    vi.spyOn(servicioAsistencia, 'ingresoQr').mockRejectedValue(
+      new ErrorApi({ tipo: 'http', estado: 409, codigo: 'fuera_de_ventana', mensaje: 'Fuera.' }),
+    )
+    const { result } = renderHook(() => useEscaneo('INGRESO', CUENTA))
+    await act(async () => {
+      result.current.escanear(TOKEN, 1_000)
+    })
+    expect(result.current.escaneos[0]!.estado.fase).toBe('rechazado')
+    expect(leerCola(CUENTA)).toEqual([])
+  })
+
+  test('un 403 que no viene de la API (sin código) no es un rechazo: la lectura se conserva', async () => {
+    // Cloudflare o Render responden HTML: eso no dice nada de la lectura.
+    const ajeno = () =>
+      new ErrorApi({ tipo: 'http', estado: 403, codigo: 'error_desconocido', mensaje: 'No.' })
+    const ingreso = vi.spyOn(servicioAsistencia, 'ingresoQr').mockRejectedValue(ajeno())
+    sinConfirmar()
+    const { result } = renderHook(() => useEscaneo('INGRESO', CUENTA))
+    await act(async () => {
+      result.current.escanear(TOKEN, 1_000)
+    })
+    expect(result.current.escaneos[0]!.estado.fase).toBe('pendiente')
+    expect(result.current.pendientes).toBe(1)
+    // Y desde la cola tampoco: ni se borra ni queda anotada como rechazada.
+    await act(async () => {
+      await result.current.enviarAhora()
+    })
+    expect(ingreso).toHaveBeenCalledTimes(2)
+    expect(leerCola(CUENTA).map((e) => e.token)).toEqual([TOKEN])
+    expect(leerRechazadas(CUENTA)).toEqual([])
+  })
+
+  test('una lectura con la que la API falla no detiene a las que van detrás', async () => {
+    enLinea(false)
+    const ingreso = vi.spyOn(servicioAsistencia, 'ingresoQr')
+    const salida = vi.spyOn(servicioAsistencia, 'salidaQr')
+    const { result, rerender } = renderHook(({ modo }) => useEscaneo(modo, CUENTA), {
+      initialProps: { modo: 'INGRESO' as 'INGRESO' | 'SALIDA' },
+    })
+    await act(async () => {
+      result.current.escanear('A' + TOKEN, 1_000)
+      result.current.escanear('B' + TOKEN, 9_000)
+    })
+    rerender({ modo: 'SALIDA' })
+    await act(async () => {
+      result.current.escanear('A' + TOKEN, 19_000)
+    })
+    enLinea(true)
+    const interno = () =>
+      new ErrorApi({ tipo: 'http', estado: 500, codigo: 'error_interno', mensaje: 'Falló.' })
+    ingreso.mockRejectedValueOnce(interno()).mockResolvedValueOnce(OK)
+    await act(async () => {
+      await result.current.enviarAhora()
+    })
+    // A falla; B se envía igual; la salida de A espera a su ingreso.
+    expect(ingreso.mock.calls.map((c) => c[1])).toEqual(['A' + TOKEN, 'B' + TOKEN])
+    expect(salida).not.toHaveBeenCalled()
+    expect(leerCola(CUENTA).map((e) => `${e.modo}:${e.token[0]}`)).toEqual([
+      'INGRESO:A',
+      'SALIDA:A',
+    ])
+    expect(leerRechazadas(CUENTA)).toEqual([])
+  })
+
+  test('si la API falla con todas, se detiene al tercer fallo seguido; dormida, al primero', async () => {
+    enLinea(false)
+    const ingreso = vi.spyOn(servicioAsistencia, 'ingresoQr')
+    const { result } = renderHook(() => useEscaneo('INGRESO', CUENTA))
+    await act(async () => {
+      for (const [i, letra] of ['A', 'B', 'C', 'D', 'E'].entries())
+        result.current.escanear(letra + TOKEN, 1_000 + i * 9_000)
+    })
+    enLinea(true)
+    ingreso.mockRejectedValue(
+      new ErrorApi({ tipo: 'http', estado: 500, codigo: 'error_interno', mensaje: 'Falló.' }),
+    )
+    await act(async () => {
+      await result.current.enviarAhora()
+    })
+    expect(ingreso).toHaveBeenCalledTimes(3)
+    ingreso.mockClear()
+    ingreso.mockRejectedValue(
+      new ErrorApi({ tipo: 'http', estado: 502, codigo: 'api_no_disponible', mensaje: 'Dormida.' }),
+    )
+    await act(async () => {
+      await result.current.enviarAhora()
+    })
+    expect(ingreso).toHaveBeenCalledTimes(1)
+    expect(leerCola(CUENTA)).toHaveLength(5)
+  })
+
+  test('leer otra vez un carnet que ya espera no abre otra operación ni deja una tarjeta colgada', async () => {
+    enLinea(false)
+    const { result } = renderHook(() => useEscaneo('INGRESO', CUENTA))
+    await act(async () => {
+      result.current.escanear(TOKEN, 1_000)
+      result.current.escanear(TOKEN, 60_000)
+    })
+    expect(leerCola(CUENTA)).toHaveLength(1)
+    expect(result.current.escaneos).toHaveLength(1)
+    expect(result.current.escaneos[0]!.id).toBe(leerCola(CUENTA)[0]!.id)
+    // Con red, volver a leerlo dispara el envío de la que esperaba.
+    enLinea(true)
+    const ingreso = vi.spyOn(servicioAsistencia, 'ingresoQr').mockResolvedValue(OK)
+    await act(async () => {
+      result.current.escanear(TOKEN, 120_000)
+    })
+    expect(ingreso).toHaveBeenCalledTimes(1)
+    expect(ingreso.mock.calls[0]![0]).toBe(result.current.escaneos[0]!.id)
+    expect(result.current.escaneos[0]!.estado.fase).toBe('ok')
+    expect(leerCola(CUENTA)).toEqual([])
+  })
+
+  test('sin conexión y sin poder guardar en el equipo, no promete que se enviará', async () => {
+    enLinea(false)
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('QuotaExceededError')
+    })
+    const { result } = renderHook(() => useEscaneo('INGRESO', CUENTA))
+    await act(async () => {
+      result.current.escanear(TOKEN, 1_000)
+    })
+    expect(result.current.escaneos[0]!.estado).toEqual({
+      fase: 'rechazado',
+      mensaje: MENSAJE_SIN_GUARDAR,
+    })
+    expect(result.current.pendientes).toBe(0)
   })
 })

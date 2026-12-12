@@ -6,12 +6,12 @@
 import { useEffect, useState } from 'react'
 
 import { alCambiarCola, leerRechazadas } from './colaEscaner'
-import { enviarCola, vigentesDe } from './envioCola'
+import { enviarCola, porEnviarDe } from './envioCola'
 
 const INTERVALO_ENVIO_MS = 30_000
 
 function contar(cuentaId: string) {
-  return { porEnviar: vigentesDe(cuentaId).length, rechazadas: leerRechazadas(cuentaId).length }
+  return { porEnviar: porEnviarDe(cuentaId).length, rechazadas: leerRechazadas(cuentaId).length }
 }
 
 export function usePendientesEscaner(cuentaId: string) {
@@ -22,7 +22,7 @@ export function usePendientesEscaner(cuentaId: string) {
     refrescar()
     const dejarDeOir = alCambiarCola(refrescar)
     const intentar = () => {
-      if (vigentesDe(cuentaId).length > 0) void enviarCola(cuentaId)
+      if (porEnviarDe(cuentaId).length > 0) void enviarCola(cuentaId)
     }
     intentar()
     window.addEventListener('online', intentar)
