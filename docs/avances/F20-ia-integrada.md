@@ -155,3 +155,27 @@ Verificado: 2476 pgTAP en 91 archivos + lint SQL + concurrencia, Vitest 727, lin
 y build; mutaciones 4/4 (frontend) y 1/1 (SQL). pytest sin cambios (785 antes de estas
 correcciones; el backend no se tocó). Playwright no se corrió. Tras publicar: `db push` de la
 migración **solo** en la demo. La ayuda del escáner y el mapa del código no se actualizaron.
+
+### Segundo grupo: el asistente (12-12-2026)
+
+Cuatro correcciones, solo en el backend (sin migraciones ni cambios de frontend):
+
+- **Cifras de un estudiante por semana o rango:** «¿cuántas faltas tiene Ana esta semana?» daba el
+  total del mes con el rótulo de la semana. Ahora, si el periodo no es un mes entero ni el año, se
+  cuentan los días del periodo; sin fecha responde por el mes y lo dice. De paso, «¿qué días faltó
+  este año?» y «última falta» ya no piden meses anteriores al inicio del año escolar, y comparar
+  dos semanas del mismo mes ya no da «igual».
+- **«¿Quién corrigió?»:** revisaba solo las 100 filas más recientes de la auditoría. Ahora pide
+  las páginas siguientes (tope de 1000) y avisa si quedan cambios sin revisar. Al auxiliar, que
+  solo ve sus propios cambios, ya no se le dice «nadie corrigió».
+- **Docente en un aula que no es su tutoría:** al preguntar por alertas, patrones, riesgo o
+  apoderados de un aula donde solo dicta, se le explica que de esa aula ve solo la asistencia de
+  hoy (antes: «no hay alertas»).
+- **Preguntas por grado:** alertas, patrones, rachas y justificaciones se consultan aula por aula
+  del grado (las consultas de la base no aceptan el grado y la lista llegaba cortada o con cifras
+  de toda la secundaria); los estudiantes fuera se filtran por grado.
+
+Verificado: ruff, formato, mypy y pytest 797 (785 antes); mutaciones 12/12. Los modelos y los
+bancos de frases no cambian (no se tocó el intérprete). No se probó en la demo en el navegador.
+Queda sin corregir del asistente: fechas con guiones («03-12-2026») tapadas como documento y
+frases confirmadas con «Está bien» guardadas sin su contexto (hallazgos 19 y 20).
