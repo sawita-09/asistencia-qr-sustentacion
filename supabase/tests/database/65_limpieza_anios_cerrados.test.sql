@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 \ir ../ayudantes/autenticacion.psql
-select plan(54);
+select plan(63);
 
 select pg_temp.crear_personal('admin@prueba.local', array['ADMIN']) as admin \gset
 select pg_temp.crear_sesion(:'admin') as s_admin \gset
@@ -47,8 +47,15 @@ select (api.estudiante_registrar(gen_random_uuid(), 'Aguilar', 'Prueba', '2012-0
         -> 'estudiante' ->> 'id') as e1 \gset
 select (api.estudiante_registrar(gen_random_uuid(), 'Benites', 'Prueba', '2012-06-01', 'DNI', '77000002', :'a1a', :'mes1')
         -> 'estudiante' ->> 'id') as e2 \gset
+-- Una excepción de horario para el día del ingreso: el ingreso y su día quedan apuntando a ella.
+select api.horario_excepcion_crear(gen_random_uuid(), :'anio', :'d1', 'INSTITUCION', null, null,
+  '00:00', '00:00', 0, '23:58', '23:58', '23:59', 'Jornada especial') ->> 'id' as exc \gset
 select api.asistencia_ingreso_manual(gen_random_uuid(), :'e1', :'d1', 'PUNTUAL');
 select pg_temp.cerrar_dias(:'a1a', :'mes1', :'fin');
+-- Datos que tiene cualquier año real y que hacían fallar la limpieza (revisión del 12-12-2026):
+-- una regularización (el estado del día apunta a ella), una salida con su autorización (el
+-- hecho apunta a la autorización) y una incidencia con historial (protegido por un disparador).
+select api.asistencia_regularizar(gen_random_uuid(), :'e1', :'d2', 'PUNTUAL', 'Sí asistió', 'Parte del aula') is not null;
 select api.justificacion_registrar(gen_random_uuid(), :'e2', array[:'d1'::date], 'FALTA', 'Oficio 001') -> 'justificacion' ->> 'id' as j1 \gset
 select api.suspension_registrar(gen_random_uuid(), :'e2', :'d2', :'d2', 'Acta 7', 'Prueba de suspensión') -> 'suspension' ->> 'id' as s1 \gset
 select pg_temp.actuar_como_postgres();
@@ -56,9 +63,20 @@ insert into app.autorizacion_movimiento (id, tipo, fecha, motivo, autoriza, regi
 values ('cccccccc-0000-0000-0000-000000000001', 'SALIDA_ANTICIPADA', :'d1', 'Cita médica', 'Madre', :'aux');
 insert into app.autorizacion_movimiento_estudiante (autorizacion_id, estudiante_id)
 values ('cccccccc-0000-0000-0000-000000000001', :'e1');
+insert into app.hecho_asistencia (estudiante_id, fecha, tipo, origen, actor_id, operation_id, asignacion_id, aula_id, autorizacion_id)
+select s.estudiante_id, :'d1', 'SALIDA_ANTICIPADA', 'MANUAL', :'aux', gen_random_uuid(), s.id, s.aula_id,
+       'cccccccc-0000-0000-0000-000000000001'
+  from app.asignacion_estudiante s where s.estudiante_id = :'e1';
+insert into app.incidencia (id, aula_id, autor_id, curso, fecha, hora, observacion)
+values ('bbbbbbbb-0000-0000-0000-000000000001', :'a1a', :'aux', 'Matemática', :'d1', '09:00', 'Prueba de incidencia');
+insert into app.incidencia_evento (incidencia_id, tipo, actor_id) values ('bbbbbbbb-0000-0000-0000-000000000001', 'CREADA', :'aux');
+insert into app.incidencia_estudiante (incidencia_id, estudiante_id) values ('bbbbbbbb-0000-0000-0000-000000000001', :'e1');
 insert into app.caso_revision (tipo, estado, estudiante_id, aula_id, desde, hasta, referencias)
 values ('CONFLICTO_CIERRE', 'ABIERTO', :'e1', :'a1a', :'d1', :'d1', '{}');
 select pg_temp.actuar_como(:'aux', :'s_aux');
+-- Una excepción de horario ya usada no se elimina: error de negocio, no un fallo (antes, 502).
+select throws_ok(format($$ select api.horario_excepcion_eliminar(gen_random_uuid(), %L, 'Ya no aplica') $$, :'exc'), 'PT409',
+  'Este horario especial ya se usó para registrar asistencia y no se puede eliminar.', 'una excepción de horario ya usada no se elimina');
 select is(pg_temp.cerrar_mes(:'mes1', :'a1a'), 'CERRADO', 'el primer mes se cierra');
 select is(pg_temp.cerrar_mes(:'mes2', :'a1a'), 'CERRADO', 'el segundo mes se cierra');
 select pg_temp.actuar_como(:'admin', :'s_admin');
@@ -69,6 +87,10 @@ select pg_temp.actuar_como_postgres();
 select cmp_ok(pg_temp.n(format('select count(*) from app.hecho_asistencia where aula_id = %L', :'a1a')), '>', 0, 'hay hechos del año');
 select cmp_ok(pg_temp.n(format('select count(*) from app.cierre_mensual_fila f join app.cierre_mensual c on c.id = f.cierre_id where c.aula_id = %L and f.apellidos <> ''''', :'a1a')), '>', 0,
   'las instantáneas tienen nombres antes de limpiar');
+
+select pg_temp.actuar_como_postgres();
+select throws_ok($$ delete from app.incidencia_evento where incidencia_id = 'bbbbbbbb-0000-0000-0000-000000000001' $$, 'PT403', null,
+  'el historial de una incidencia sigue sin poder borrarse a mano');
 
 -- Permisos ------------------------------------------------------------------------------------
 select pg_temp.actuar_como(:'aux', :'s_aux');
@@ -143,6 +165,14 @@ select is(pg_temp.n(format('select count(*) from app.justificacion where id = %L
 select is(pg_temp.n(format('select count(*) from app.suspension where id = %L', :'s1')), 0, 'sin suspensiones del año');
 select is(pg_temp.n('select count(*) from app.autorizacion_movimiento where id = ''cccccccc-0000-0000-0000-000000000001'''), 0, 'sin movimientos del año');
 select is(pg_temp.n(format('select count(*) from app.caso_revision where aula_id = %L', :'a1a')), 0, 'sin casos en revisión del año');
+select is(pg_temp.n(format('select count(*) from app.regularizacion where estudiante_id = %L', :'e1')), 0, 'sin regularizaciones del año');
+select is(pg_temp.n(format('select count(*) from app.incidencia where aula_id = %L', :'a1a')), 0, 'sin incidencias del año');
+select is(pg_temp.n('select count(*) from app.incidencia_evento where incidencia_id = ''bbbbbbbb-0000-0000-0000-000000000001'''), 0,
+  'ni su historial (solo la limpieza del año puede borrarlo)');
+select is(((:'lim'::jsonb) -> 'borrado' ->> 'incidencias')::int, 1, 'el resultado informa las incidencias borradas');
+select is(((:'lim'::jsonb) -> 'borrado' ->> 'regularizaciones')::int, 1, 'y las regularizaciones');
+select is(((:'lim'::jsonb) -> 'borrado' ->> 'movimientos')::int, 1, 'y las autorizaciones de movimiento');
+select is(pg_temp.n(format('select count(*) from app.horario_excepcion where id = %L', :'exc')), 1, 'el horario especial del año se conserva');
 select is(pg_temp.n(format('select count(*) from app.cierre_mensual where aula_id = %L', :'a1a')), 2, 'los cierres mensuales se conservan');
 select is(pg_temp.n(format('select count(*) from app.cierre_mensual_fila f join app.cierre_mensual c on c.id = f.cierre_id where c.aula_id = %L and (f.apellidos <> '''' or f.nombres <> '''' or f.documento is not null)', :'a1a')), 0,
   'las filas de las instantáneas quedan seudonimizadas');
@@ -151,7 +181,7 @@ select cmp_ok(pg_temp.n(format('select count(*) from app.cierre_mensual_fila f j
 select is(pg_temp.n(format('select count(*) from app.estudiante where id in (%L, %L)', :'e1', :'e2')), 2, 'los estudiantes se conservan');
 select is(pg_temp.n(format('select count(*) from app.asignacion_estudiante where aula_id = %L', :'a1a')), 2, 'las asignaciones se conservan');
 select is(pg_temp.n(format('select count(*) from app.resumen_anio_aula_mes where aula_id = %L', :'a1a')), 2, 'queda un resumen agregado por aula y mes');
-select is(pg_temp.n(format('select sum(puntuales) from app.resumen_anio_aula_mes where aula_id = %L', :'a1a')), 1, 'el resumen agregado conserva los conteos');
+select is(pg_temp.n(format('select sum(puntuales) from app.resumen_anio_aula_mes where aula_id = %L', :'a1a')), 2, 'el resumen agregado conserva los conteos (el ingreso y la regularización)');
 select is((select count(*)::int from app.auditoria where accion = 'anio.limpiar' and entidad_id = :'anio' and motivo is not null), 1, 'la limpieza queda auditada con motivo');
 
 -- Aviso del límite (N-192) -------------------------------------------------------------------------

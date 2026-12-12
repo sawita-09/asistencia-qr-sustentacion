@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 \ir ../ayudantes/autenticacion.psql
-select plan(30);
+select plan(34);
 
 select pg_temp.crear_personal('admin@prueba.local', array['ADMIN']) as admin \gset
 select pg_temp.crear_sesion(:'admin') as s_admin \gset
@@ -57,6 +57,8 @@ select pg_temp.importar(:'x5c', 'C', '[["83000005", "CERRADO", "Cuatro"]]') as l
 select pg_temp.importar(:'x5a', 'A', '[["83000006", "INGRESO", "Cinco"]]') as l4 \gset
 select pg_temp.importar(:'x5a', 'A', '[["83000007", "MOVIDO", "Seis"]]') as l5 \gset
 select api.estudiante_cambiar_aula(gen_random_uuid(), pg_temp.estudiante('83000007'), :'x5b', '2042-05-04', 'Pedido del apoderado') is not null;
+-- L6 en 5.º A: un ingreso registrado por error y después anulado.
+select pg_temp.importar(:'x5a', 'A', '[["83000008", "ANULADO", "Siete"]]') as l6 \gset
 
 select pg_temp.actuar_como_postgres();
 -- F derivada del cierre para «NUEVO Uno» (no bloquea).
@@ -66,6 +68,12 @@ select app.recalcular_estado_diario(pg_temp.estudiante('83000002'), '2042-03-17'
 insert into app.hecho_asistencia (estudiante_id, fecha, tipo, origen, clasificacion, actor_id, operation_id, asignacion_id, aula_id)
 select s.estudiante_id, '2042-03-18', 'INGRESO', 'MANUAL', 'PUNTUAL', :'aux', gen_random_uuid(), s.id, s.aula_id
   from app.asignacion_estudiante s where s.estudiante_id = pg_temp.estudiante('83000006');
+-- Ingreso anulado de «ANULADO Siete»: ya no cuenta como asistencia, pero el registro queda.
+insert into app.hecho_asistencia (estudiante_id, fecha, tipo, origen, clasificacion, actor_id, operation_id, asignacion_id, aula_id,
+  anulado_en, anulado_por, motivo_anulacion)
+select s.estudiante_id, '2042-03-18', 'INGRESO', 'MANUAL', 'PUNTUAL', :'aux', gen_random_uuid(), s.id, s.aula_id,
+  now(), :'aux', 'Se marcó al estudiante equivocado'
+  from app.asignacion_estudiante s where s.estudiante_id = pg_temp.estudiante('83000008');
 -- Mes de abril cerrado para 5.º C después de L3 (instantánea mínima).
 insert into app.cierre_mensual (aula_id, mes, version, dias, resumen, cerrado_por)
 values (:'x5c', '2042-04-01', 1, '[]', '{}', :'admin');
@@ -80,7 +88,7 @@ select throws_ok(format($$ select api.lote_compensar(gen_random_uuid(), %L, 'Aul
 -- Listado y vista previa -----------------------------------------------------------------------------
 select pg_temp.actuar_como(:'admin', :'s_admin');
 select api.lotes_importacion_listar(:'a42') as lista \gset
-select is((:'lista'::jsonb) ->> 'total', '5', 'el administrador ve los lotes del año');
+select is((:'lista'::jsonb) ->> 'total', '6', 'el administrador ve los lotes del año');
 select is((select f ->> 'registradas' || '/' || (f ->> 'incorporadas') from jsonb_array_elements((:'lista'::jsonb) -> 'filas') f
             where f ->> 'id' = :'l1'), '2/1', 'con sus conteos por resultado');
 
@@ -98,6 +106,12 @@ select is(pg_temp.fila(api.lote_compensacion_vista_previa(:'l3'), 1) -> 'depende
 select is(pg_temp.fila(api.lote_compensacion_vista_previa(:'l4'), 1) -> 'dependencias' ->> 'ingresos', '1', 'un ingreso bloquea');
 select is(pg_temp.fila(api.lote_compensacion_vista_previa(:'l5'), 1) -> 'dependencias' ->> 'movimiento_posterior', 'true',
   'un cambio de aula posterior bloquea');
+-- Un ingreso anulado sigue guardado y apunta a la asignación: también bloquea (antes, 502).
+select is(pg_temp.fila(api.lote_compensacion_vista_previa(:'l6'), 1) -> 'dependencias' ->> 'ingresos', '0', 'un ingreso anulado no cuenta como ingreso…');
+select is(pg_temp.fila(api.lote_compensacion_vista_previa(:'l6'), 1) -> 'dependencias' ->> 'ingresos_anulados', '1', '…pero se informa aparte');
+select is(api.lote_compensacion_vista_previa(:'l6') ->> 'compensable', 'false', 'y bloquea el lote');
+select throws_ok(format($$ select api.lote_compensar(gen_random_uuid(), %L, 'Aula equivocada') $$, :'l6'), 'PT409', null,
+  'deshacer ese lote da un error de negocio, no un fallo');
 select throws_like(format($$ select api.lote_compensar(gen_random_uuid(), %L, 'Aula equivocada') $$, :'l2'),
   'No se puede compensar: 1 fila(s)%', 'con dependencias no se compensa nada (todo o nada)');
 select throws_ok(format($$ select api.lote_compensar(gen_random_uuid(), %L, '') $$, :'l1'), 'PT422', null, 'exige motivo');

@@ -111,6 +111,8 @@ export type PaginaLotes = {
 
 export type DependenciasAsignacion = {
   ingresos: number
+  /** Registros anulados: siguen guardados y también impiden deshacer la importación. */
+  ingresos_anulados?: number
   regularizaciones: number
   justificaciones: number
   meses_cerrados: string[]

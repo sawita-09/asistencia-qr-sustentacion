@@ -138,6 +138,9 @@ class PaginaLotes(BaseModel):
 
 class DependenciasAsignacion(BaseModel):
     ingresos: int
+    # Registros anulados que siguen guardados: también impiden deshacer (por defecto 0 mientras
+    # la base no tenga la migración 20261213100000).
+    ingresos_anulados: int = 0
     regularizaciones: int
     justificaciones: int
     meses_cerrados: list[str]

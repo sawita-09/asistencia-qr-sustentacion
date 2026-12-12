@@ -5,6 +5,11 @@ import type { DependenciasAsignacion } from '../../types/importaciones'
 export function motivosBloqueo(d: DependenciasAsignacion): string[] {
   const motivos: string[] = []
   if (d.ingresos > 0) motivos.push(plural(d.ingresos, 'ingreso o salida', 'ingresos o salidas'))
+  const anulados = d.ingresos_anulados ?? 0
+  if (anulados > 0)
+    motivos.push(
+      plural(anulados, 'registro de asistencia anulado', 'registros de asistencia anulados'),
+    )
   if (d.regularizaciones > 0)
     motivos.push(
       plural(d.regularizaciones, 'corrección de asistencia', 'correcciones de asistencia'),
