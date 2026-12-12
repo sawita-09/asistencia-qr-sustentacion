@@ -10,7 +10,8 @@ Qué hace: arma, para cada estudiante y cada 5 días evaluables, las caracterís
 `riesgo_caracteristicas.py` y el objetivo (3 o más faltas sin justificar en los 20 días
 evaluables siguientes); separa por TIEMPO (entrena con los puntos de marzo a agosto y evalúa con
 los de septiembre a noviembre); ajusta una regresión logística; la compara con la regla simple
-«faltó 2 o más en las últimas 4 semanas» (D6); informa AUC, precisión, exhaustividad y
+«faltó 2 o más en las últimas 4 semanas» (D6) y con ordenar solo por el número de faltas (la
+comparación justa del AUC: la regla es un sí/no); informa AUC, precisión, exhaustividad y
 calibración, y guarda los coeficientes ya desescalados (sobre las características crudas) para
 que SQL puntúe con la misma fórmula. El JSON lleva la etiqueta «datos simulados» (D7).
 """
@@ -127,8 +128,10 @@ def main() -> None:
     )
     ap.add_argument("carpeta", type=Path, help="salida de `simulacion_asistencia.py csv`")
     ap.add_argument("--salida", type=Path, default=Path("scripts/riesgo_modelo.json"))
-    ap.add_argument("--umbral-alto", type=float, default=0.5)
-    ap.add_argument("--umbral-medio", type=float, default=0.25)
+    # Los umbrales del modelo vigente (N-240): con otros valores por defecto, repetir el
+    # entrenamiento no reproducía el archivo guardado.
+    ap.add_argument("--umbral-alto", type=float, default=0.4)
+    ap.add_argument("--umbral-medio", type=float, default=0.2)
     args = ap.parse_args()
 
     secuencias = cargar(args.carpeta)
@@ -163,6 +166,13 @@ def main() -> None:
         "marcados": int(sum(regla)),
         "auc": float(roc_auc_score(y_te, [1.0 if r else 0.0 for r in regla])),
     }
+    # La regla simple es un sí/no y su AUC queda por debajo del de cualquier puntaje graduado:
+    # la comparación justa del modelo es con el mismo dato usado como conteo (cuántas faltas
+    # tuvo), que ordena a los estudiantes igual que lo haría una lista «de más a menos faltas».
+    conteos = {
+        nombre: round(float(roc_auc_score(y_te, [q["x"][nombre] for q in prueba])), 3)
+        for nombre in ("f10", "f20", "f40")
+    }
     resultado = {
         "version": "1",
         "origen_datos": "SIMULADOS",
@@ -194,6 +204,7 @@ def main() -> None:
             "umbral_alto": metricas(y_te, p_te, args.umbral_alto),
             "umbral_medio": metricas(y_te, p_te, args.umbral_medio),
             "regla_simple": regla_m,
+            "auc_por_conteo": conteos,
             "calibracion": calibracion(y_te, p_te),
         },
     }
@@ -207,6 +218,10 @@ def main() -> None:
         f" {len(prueba)} de evaluación (prevalencia {m['evaluacion']['prevalencia']:.1%})."
     )
     print(f"AUC: {auc:.3f} (regla simple: {regla_m['auc']:.3f})")
+    print(
+        "AUC ordenando solo por el número de faltas:",
+        ", ".join(f"{nombre} {valor:.3f}" for nombre, valor in conteos.items()),
+    )
     print("| Umbral | Precisión | Exhaustividad | Marcados |")
     print("|---|---|---|---|")
     for fila in m["por_umbral"]:
