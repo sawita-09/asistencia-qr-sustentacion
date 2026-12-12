@@ -179,3 +179,18 @@ Verificado: ruff, formato, mypy y pytest 797 (785 antes); mutaciones 12/12. Los 
 bancos de frases no cambian (no se tocó el intérprete). No se probó en la demo en el navegador.
 Queda sin corregir del asistente: fechas con guiones («03-12-2026») tapadas como documento y
 frases confirmadas con «Está bien» guardadas sin su contexto (hallazgos 19 y 20).
+
+### Tercer grupo: la importación (12-12-2026)
+
+- **Sesión antes del PDF:** `POST /importaciones/vista-previa` y `POST /importaciones` consultan
+  primero `mi_cuenta` (sesión válida y rol de administrador o auxiliar) y solo después abren el
+  archivo. Antes bastaba un texto con forma de token para hacer leer el PDF.
+- **Tope de lo descomprimido:** el lector no deja que un PDF ocupe más de 32 MiB al abrirlo
+  (`MAX_DESCOMPRIMIDO`); un PDF de 255 KiB preparado a propósito llegaba a más de 600 MiB (el
+  servidor gratuito tiene 512 MB). Se hace cambiando el `zlib` que usa pdfminer por uno con tope;
+  los filtros LZW, RunLength y CCITT se rechazan (las nóminas reales solo usan Flate y DCT y
+  ocupan menos de 5 MiB). Si se actualiza pdfminer, las pruebas «bomba» avisan si deja de pasar
+  por ahí.
+
+Verificado: ruff, formato, mypy, pytest 806; mutaciones 9/9; las cinco nóminas reales se leen
+igual que antes (solo se contó cuántas). Sin migraciones. No probado en el navegador.
