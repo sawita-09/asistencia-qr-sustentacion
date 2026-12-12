@@ -141,3 +141,75 @@ describe('useConsulta · recordar la última cifra (08-12-2026)', () => {
     ).toBeNull()
   })
 })
+
+describe('useConsulta · solo los datos de esta clave (revisión del 12-12-2026)', () => {
+  /** Una carga que se resuelve o falla cuando la prueba lo decide. */
+  function pendiente<T>() {
+    let resolver!: (valor: T) => void
+    let rechazar!: (error: unknown) => void
+    const promesa = new Promise<T>((si, no) => {
+      resolver = si
+      rechazar = no
+    })
+    return { promesa, resolver, rechazar }
+  }
+
+  test('mientras llega otro filtro no entrega los datos del anterior', async () => {
+    const segunda = pendiente<string>()
+    const cargar = vi.fn((clave: string) =>
+      clave === 'a' ? Promise.resolve('lista de A') : segunda.promesa,
+    )
+    const { result, rerender } = renderHook(
+      ({ clave }) => useConsulta(clave, () => cargar(clave), { soloDeEstaClave: true }),
+      { initialProps: { clave: 'a' } },
+    )
+    await asentar()
+    expect(result.current.datos).toBe('lista de A')
+
+    rerender({ clave: 'b' })
+    expect(result.current.cargando).toBe(true)
+    expect(result.current.datos).toBeNull()
+
+    await act(async () => segunda.resolver('lista de B'))
+    expect(result.current.datos).toBe('lista de B')
+  })
+
+  test('si la carga del filtro nuevo falla, tampoco quedan a la vista los del anterior', async () => {
+    const cargar = vi.fn((clave: string) =>
+      clave === 'a' ? Promise.resolve('lista de A') : Promise.reject(new Error('sin red')),
+    )
+    const { result, rerender } = renderHook(
+      ({ clave }) => useConsulta(clave, () => cargar(clave), { soloDeEstaClave: true }),
+      { initialProps: { clave: 'a' } },
+    )
+    await asentar()
+    rerender({ clave: 'b' })
+    await asentar()
+    expect(result.current.error).toBe('No se pudo cargar la información.')
+    expect(result.current.datos).toBeNull()
+  })
+
+  test('al recargar la misma clave conserva lo que había', async () => {
+    const otra = pendiente<string>()
+    const cargar = vi.fn().mockResolvedValueOnce('lista').mockReturnValueOnce(otra.promesa)
+    const { result } = renderHook(() => useConsulta('a', cargar, { soloDeEstaClave: true }))
+    await asentar()
+    act(() => result.current.recargar())
+    expect(result.current.cargando).toBe(true)
+    expect(result.current.datos).toBe('lista')
+  })
+
+  test('sin la opción sigue mostrando lo anterior mientras carga (listas y páginas)', async () => {
+    const segunda = pendiente<string>()
+    const cargar = vi.fn((clave: string) =>
+      clave === 'a' ? Promise.resolve('página 1') : segunda.promesa,
+    )
+    const { result, rerender } = renderHook(
+      ({ clave }) => useConsulta(clave, () => cargar(clave)),
+      { initialProps: { clave: 'a' } },
+    )
+    await asentar()
+    rerender({ clave: 'b' })
+    expect(result.current.datos).toBe('página 1')
+  })
+})

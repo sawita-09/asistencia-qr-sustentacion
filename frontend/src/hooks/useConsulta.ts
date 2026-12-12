@@ -16,7 +16,8 @@ import { ErrorApi } from '../services/api'
 /** Cada cuánto se actualizan solas las bandejas, Inicio y los contadores del menú. */
 export const REFRESCO_AUTOMATICO_MS = 60_000
 
-type Resultado<T> = { clave: string; datos: T | null; error: string | null }
+/** `de`: la clave (sin la versión de recarga) para la que se cargaron los datos. */
+type Resultado<T> = { clave: string; de: string; datos: T | null; error: string | null }
 type Opciones = {
   refrescarCadaMs?: number
   /**
@@ -24,6 +25,14 @@ type Opciones = {
    * recargar mientras llega el nuevo. Solo para cifras sin datos personales (Inicio).
    */
   recordar?: string
+  /**
+   * No entregar los datos de OTRA clave mientras llegan los de la actual ni si su carga falla.
+   * Para pantallas donde se actúa sobre lo que se ve (cerrar el mes o el día, registrar a mano,
+   * la ficha de otra persona): con los datos del filtro anterior a la vista se podía confirmar
+   * una lista y enviar otro alcance (revisión del 12-12-2026). Recargar la misma clave sí
+   * conserva lo que había.
+   */
+  soloDeEstaClave?: boolean
 }
 
 export function useConsulta<T>(
@@ -31,12 +40,13 @@ export function useConsulta<T>(
   cargar: (senal: AbortSignal) => Promise<T>,
   opciones: Opciones = {},
 ) {
-  const { refrescarCadaMs, recordar } = opciones
+  const { refrescarCadaMs, recordar, soloDeEstaClave } = opciones
   const llave = recordar ? `${recordar}|${clave}` : null
   const [version, setVersion] = useState(0)
   const claveCompleta = `${clave}#${version}`
   const [resultado, setResultado] = useState<Resultado<T>>({
     clave: '',
+    de: '',
     datos: null,
     error: null,
   })
@@ -51,7 +61,7 @@ export function useConsulta<T>(
     cargar(controlador.signal).then(
       (datos) => {
         if (llave) guardarCifra(llave, datos)
-        setResultado({ clave: claveCompleta, datos, error: null })
+        setResultado({ clave: claveCompleta, de: clave, datos, error: null })
       },
       (error: unknown) => {
         if (error instanceof ErrorApi && error.tipo === 'cancelado') {
@@ -59,6 +69,7 @@ export function useConsulta<T>(
         }
         setResultado((previo) => ({
           clave: claveCompleta,
+          de: previo.de,
           datos: previo.datos,
           error: error instanceof ErrorApi ? error.message : 'No se pudo cargar la información.',
         }))
@@ -84,7 +95,7 @@ export function useConsulta<T>(
           setResultado((previo) => {
             if (previo.clave !== claveCompleta) return previo
             if (llave) guardarCifra(llave, datos)
-            return { clave: claveCompleta, datos, error: null }
+            return { clave: claveCompleta, de: clave, datos, error: null }
           }),
         // Un fallo del refresco no se muestra: quedan los datos que ya había.
         () => undefined,
@@ -109,9 +120,13 @@ export function useConsulta<T>(
 
   const recargar = useCallback(() => setVersion((v) => v + 1), [])
 
+  const deOtraClave = resultado.datos !== null && resultado.de !== clave
   return {
     // Mientras carga, lo último que hubo (de esta clave en esta pestaña, si se pidió recordar).
-    datos: resultado.datos ?? (llave ? leerCifra<T>(llave) : null),
+    datos:
+      soloDeEstaClave && deOtraClave
+        ? null
+        : (resultado.datos ?? (llave ? leerCifra<T>(llave) : null)),
     error: resultado.clave === claveCompleta ? resultado.error : null,
     cargando: resultado.clave !== claveCompleta,
     recargar,

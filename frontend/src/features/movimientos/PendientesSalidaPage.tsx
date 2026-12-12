@@ -67,8 +67,10 @@ export function PendientesSalidaPage() {
     aula_id: aulaId || undefined,
     grado: !aulaId && grado ? Number(grado) : undefined,
   }
-  const pendientes = useConsulta(`pendientes-salida:${JSON.stringify(filtros)}`, (senal) =>
-    fecha ? servicioMovimientos.pendientes(filtros, senal) : Promise.resolve(null),
+  const pendientes = useConsulta(
+    `pendientes-salida:${JSON.stringify(filtros)}`,
+    (senal) => (fecha ? servicioMovimientos.pendientes(filtros, senal) : Promise.resolve(null)),
+    { soloDeEstaClave: true },
   )
   const todas = pendientes.datos?.filas ?? []
   const [buscar, setBuscar] = useState('')

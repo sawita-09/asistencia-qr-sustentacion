@@ -108,6 +108,20 @@ describe('CierreMensualPage', () => {
     expect(await screen.findByText(/1 aula cerrada/)).toBeInTheDocument()
   })
 
+  test('al cambiar el alcance no deja cerrar con la lista del alcance anterior', async () => {
+    // Antes la lista de «Toda la secundaria» seguía a la vista mientras cargaba la del grado:
+    // se podía confirmar «1 aula» y enviar el cierre de otro alcance (revisión del 12-12-2026).
+    const vista = preparar()
+    renderizarAutenticado(<CierreMensualPage />, { ...ADMIN, roles: ['AUXILIAR'] })
+    expect(await screen.findByRole('button', { name: 'Cerrar 1 aula' })).toBeEnabled()
+
+    vista.mockReturnValue(new Promise(() => undefined)) // la consulta del grado no termina
+    await userEvent.selectOptions(screen.getByLabelText('Alcance'), 'GRADO')
+
+    expect(screen.queryByRole('button', { name: 'Cerrar 1 aula' })).toBeNull()
+    expect(screen.queryByText('Días sin cerrar: 14, 15.', { exact: false })).toBeNull()
+  })
+
   test('el administrador reabre un mes cerrado con motivo', async () => {
     preparar()
     const reabrir = vi

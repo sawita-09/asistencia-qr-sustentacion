@@ -72,8 +72,10 @@ export function RegistroManualPage() {
     aula_id: aulaId || undefined,
     grado: !aulaId && grado ? Number(grado) : undefined,
   }
-  const relacion = useConsulta(`manual:${JSON.stringify(filtros)}`, (senal) =>
-    fecha ? servicioAsistencia.relacion(filtros, senal) : Promise.resolve(null),
+  const relacion = useConsulta(
+    `manual:${JSON.stringify(filtros)}`,
+    (senal) => (fecha ? servicioAsistencia.relacion(filtros, senal) : Promise.resolve(null)),
+    { soloDeEstaClave: true },
   )
   const visibles = filtrarFilas(relacion.datos?.filas ?? [], { modo, mostrar, texto })
   const grupos = agruparPorAula(visibles)

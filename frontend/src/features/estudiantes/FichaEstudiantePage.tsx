@@ -72,8 +72,10 @@ export function FichaEstudiantePage() {
   const asistente = useAsistenteOpcional()
   // N-210: la tutora ve y revoca los apoderados de los estudiantes de su aula.
   const tutorias = useMisTutorias()
-  const consulta = useConsulta(`estudiante-${id}`, (senal) =>
-    servicioEstudiantes.obtener(id, senal),
+  const consulta = useConsulta(
+    `estudiante-${id}`,
+    (senal) => servicioEstudiantes.obtener(id, senal),
+    { soloDeEstaClave: true },
   )
   const [accion, setAccion] = useState<Accion>(null)
   const [aviso, setAviso] = useState<{ exito: string; advertencias: Advertencia[] } | null>(null)

@@ -53,8 +53,11 @@ export function ReporteMensualPage() {
       }
     : null
   const listo = filtros !== null && (alcance !== 'AULA' || Boolean(aulaId))
-  const reporte = useConsulta(`reporte:${JSON.stringify(filtros)}`, (senal) =>
-    listo && filtros ? servicioReportes.mensual(filtros, senal) : Promise.resolve(null),
+  const reporte = useConsulta(
+    `reporte:${JSON.stringify(filtros)}`,
+    (senal) =>
+      listo && filtros ? servicioReportes.mensual(filtros, senal) : Promise.resolve(null),
+    { soloDeEstaClave: true },
   )
   const preliminar = reporte.datos?.aulas.some((a) => a.tipo === 'PRELIMINAR') ?? false
 

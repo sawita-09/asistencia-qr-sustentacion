@@ -83,8 +83,10 @@ export function CierreMensualPage() {
       }
     : null
   const listo = datos !== null && (alcance !== 'AULA' || Boolean(aulaId))
-  const vista = useConsulta(`mensual:${JSON.stringify(datos)}`, (senal) =>
-    listo && datos ? servicioMensual.vistaPrevia(datos, senal) : Promise.resolve(null),
+  const vista = useConsulta(
+    `mensual:${JSON.stringify(datos)}`,
+    (senal) => (listo && datos ? servicioMensual.vistaPrevia(datos, senal) : Promise.resolve(null)),
+    { soloDeEstaClave: true },
   )
   const pendientes = useConsulta('meses-pendientes', (senal) => servicioMensual.pendientes(senal))
   const historial = useConsulta(`historial-mensual:${anio?.id ?? ''}:${mes ?? ''}`, (senal) =>

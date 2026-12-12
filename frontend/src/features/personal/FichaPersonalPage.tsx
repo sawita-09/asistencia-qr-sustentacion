@@ -66,8 +66,10 @@ export function FichaPersonalPage() {
   const cuenta = useCuenta()
   const esAdmin = cuenta.roles.includes('ADMIN')
   const esPropia = id === cuenta.id
-  const consulta = useConsulta(`ficha-personal:${id}`, (senal) =>
-    servicioPersonal.obtener(id, senal),
+  const consulta = useConsulta(
+    `ficha-personal:${id}`,
+    (senal) => servicioPersonal.obtener(id, senal),
+    { soloDeEstaClave: true },
   )
   const [pestana, setPestana] = useState<Pestana>('datos')
   const [exito, setExito] = useState<string | null>(null)

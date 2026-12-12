@@ -51,8 +51,11 @@ export function CorreccionPage() {
   const [abierto, setAbierto] = useState<Abierto>(null)
   const [mensaje, setMensaje] = useState<string | null>(null)
 
-  const dia = useConsulta(`dia:${elegido?.id ?? ''}|${fecha}`, (senal) =>
-    elegido && fecha ? servicioCorrecciones.dia(elegido.id, fecha, senal) : Promise.resolve(null),
+  const dia = useConsulta(
+    `dia:${elegido?.id ?? ''}|${fecha}`,
+    (senal) =>
+      elegido && fecha ? servicioCorrecciones.dia(elegido.id, fecha, senal) : Promise.resolve(null),
+    { soloDeEstaClave: true },
   )
 
   function completar(texto: string) {
@@ -169,8 +172,10 @@ function ListaDelDia({
     aula_id: filtro.startsWith('a:') ? filtro.slice(2) : undefined,
     grado: filtro.startsWith('g:') ? Number(filtro.slice(2)) : undefined,
   }
-  const relacion = useConsulta(`correccion-lista:${JSON.stringify(consulta)}`, (senal) =>
-    fecha ? servicioAsistencia.relacion(consulta, senal) : Promise.resolve(null),
+  const relacion = useConsulta(
+    `correccion-lista:${JSON.stringify(consulta)}`,
+    (senal) => (fecha ? servicioAsistencia.relacion(consulta, senal) : Promise.resolve(null)),
+    { soloDeEstaClave: true },
   )
   const todas = relacion.datos?.filas ?? []
   const filas = filtrarPorEstado(todas, estado)

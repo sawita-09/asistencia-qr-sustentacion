@@ -49,8 +49,10 @@ export function CierrePage() {
   // La vista previa de toda la secundaria ya informa cada aula (lista, ya cerrada, antes de hora…).
   const datos: DatosCierre = { alcance: 'SECUNDARIA', fecha }
   const listo = Boolean(fecha)
-  const vista = useConsulta(`cierre:${JSON.stringify(datos)}`, (senal) =>
-    listo ? servicioAsistencia.vistaPreviaCierre(datos, senal) : Promise.resolve(null),
+  const vista = useConsulta(
+    `cierre:${JSON.stringify(datos)}`,
+    (senal) => (listo ? servicioAsistencia.vistaPreviaCierre(datos, senal) : Promise.resolve(null)),
+    { soloDeEstaClave: true },
   )
   const pendientes = useConsulta('cierres-pendientes', (senal) =>
     servicioAsistencia.pendientes(undefined, senal),
