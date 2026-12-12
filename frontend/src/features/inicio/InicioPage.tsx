@@ -230,6 +230,12 @@ export function InicioPage() {
       conteoHoy.pendientes
     : 0
   const sinRegistrarHoy = Math.max(0, (matriculados.total ?? 0) - registradosHoy)
+  // Las faltas nacen al cerrar el día: antes, el porcentaje solo cuenta a quienes llegaron y da
+  // «100,0 %» con media aula sin registrar. Mientras falte cerrar, se dice cuántos llegaron.
+  const hoySinCerrar = (asistencia.datos?.dias_sin_cerrar ?? 0) > 0
+  const llegaronHoy = conteoHoy
+    ? conteoHoy.puntuales + conteoHoy.tardanzas + conteoHoy.tardanzas_justificadas
+    : 0
 
   const tarjetas: Tarjeta[] = [
     {
@@ -346,7 +352,11 @@ export function InicioPage() {
               asistencia.datos
                 ? porcentaje === null || porcentaje === undefined
                   ? '—'
-                  : porcentajeLegible(porcentaje)
+                  : hoySinCerrar
+                    ? matriculados.total
+                      ? `${cifra(llegaronHoy)} de ${cifra(matriculados.total)}`
+                      : cifra(llegaronHoy)
+                    : porcentajeLegible(porcentaje)
                 : sinDato(asistencia.error)
             }
             detalle={
@@ -355,11 +365,13 @@ export function InicioPage() {
                   ? hoyLectivo && (matriculados.total ?? 0) > 0
                     ? `Aún sin registros · ${cifra(sinRegistrarHoy)} sin registrar`
                     : 'Hoy no hay clases que evaluar.'
-                  : `${plural(conteoHoy.puntuales, 'puntual', 'puntuales')} · ${plural(
-                      conteoHoy.tardanzas,
-                      'tardanza',
-                      'tardanzas',
-                    )} · ${cifra(sinRegistrarHoy)} sin registrar`
+                  : `${hoySinCerrar ? 'Llegaron hasta ahora · ' : ''}${plural(
+                      conteoHoy.puntuales,
+                      'puntual',
+                      'puntuales',
+                    )} · ${plural(conteoHoy.tardanzas, 'tardanza', 'tardanzas')} · ${cifra(
+                      sinRegistrarHoy,
+                    )} sin registrar${hoySinCerrar ? '. El porcentaje sale al cerrar el día.' : ''}`
                 : undefined
             }
           />

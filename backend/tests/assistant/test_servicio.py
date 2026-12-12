@@ -120,6 +120,7 @@ class ConsultasFalsas:
         self.llamadas: list[tuple[Any, ...]] = []
         self.prohibido = prohibido
         self.sin_personal = False
+        self.dias_sin_cerrar = 0
 
     def _revisar(self) -> None:
         if self.prohibido:
@@ -256,6 +257,7 @@ class ConsultasFalsas:
                     {**_conteo(6, porcentaje=80.0), "aula_id": str(A4B.id), "aula": "4.º B"},
                 ],
                 "estudiantes": None,
+                "dias_sin_cerrar": self.dias_sin_cerrar,
             }
         )
 
@@ -1267,6 +1269,30 @@ async def test_porcentaje_de_faltas_de_la_secundaria() -> None:
     assert "% de faltas (" in r.texto
     assert "Sin justificar:" in r.texto
     assert r.lineas and all(" %" in linea for linea in r.lineas)
+
+
+async def test_avisa_si_el_periodo_tiene_dias_sin_cerrar() -> None:
+    # Las faltas nacen al cerrar el día: sin el cierre, el porcentaje solo cuenta a quienes
+    # llegaron (revisión del 12-12-2026).
+    consultas = ConsultasFalsas()
+    consultas.dias_sin_cerrar = 2
+    pregunta = "porcentaje de asistencia de secundaria del año completo"
+    interpretado = {"intencion": "estadisticas", "cuando": "este_anio", "indicador": "asistencia"}
+    r, _, _ = await preguntar(pregunta, interpretado, consultas)
+    assert "2 días siguen sin cerrar" in r.texto
+    assert "puede bajar" in r.texto
+    # Sin pedir porcentaje (el resumen) también; y con todo cerrado no se dice nada.
+    r, _, _ = await preguntar(
+        "estadísticas de secundaria del año",
+        {"intencion": "estadisticas", "cuando": "este_anio"},
+        consultas,
+    )
+    assert "2 días siguen sin cerrar" in r.texto
+    consultas.dias_sin_cerrar = 1
+    r, _, _ = await preguntar(pregunta, interpretado, consultas)
+    assert "1 día sigue sin cerrar" in r.texto
+    r, _, _ = await preguntar(pregunta, interpretado)
+    assert "sin cerrar" not in r.texto
 
 
 async def test_con_la_ficha_abierta_la_secundaria_es_de_todos() -> None:

@@ -223,6 +223,40 @@ describe('InicioPage', () => {
     await within(tarjeta).findByText('120 puntuales · 8 tardanzas · 0 sin registrar')
   })
 
+  test('con el día sin cerrar dice cuántos llegaron, no un porcentaje que aún no cuenta faltas', async () => {
+    // Antes del cierre nadie tiene falta: (P+T)/(P+T+F) da 100 % con 42 sin registrar.
+    vi.mocked(servicioReportes.estadisticas).mockResolvedValue({
+      ...ESTADISTICAS,
+      total: {
+        ...ESTADISTICAS.total,
+        puntuales: 100,
+        tardanzas: 8,
+        tardanzas_justificadas: 0,
+        faltas: 0,
+        justificadas: 0,
+        pendientes: 0,
+        porcentaje: 100,
+      },
+      dias_sin_cerrar: 1,
+    })
+    renderizarAutenticado(<InicioPage />)
+    const tarjeta = await screen.findByRole('link', { name: /Asistencia de hoy\s*108 de 150/ })
+    await within(tarjeta).findByText(
+      'Llegaron hasta ahora · 100 puntuales · 8 tardanzas · 42 sin registrar. El porcentaje sale al cerrar el día.',
+    )
+    expect(within(tarjeta).queryByText(/%/)).toBeNull()
+  })
+
+  test('con el día ya cerrado vuelve el porcentaje', async () => {
+    vi.mocked(servicioReportes.estadisticas).mockResolvedValue({
+      ...ESTADISTICAS,
+      dias_sin_cerrar: 0,
+    })
+    renderizarAutenticado(<InicioPage />)
+    const tarjeta = await screen.findByRole('link', { name: /Asistencia de hoy\s*94,5 %/ })
+    expect(within(tarjeta).queryByText(/Llegaron hasta ahora/)).toBeNull()
+  })
+
   test('con un solo puntual y una sola tardanza, el detalle va en singular', async () => {
     vi.mocked(servicioReportes.estadisticas).mockResolvedValue({
       ...ESTADISTICAS,

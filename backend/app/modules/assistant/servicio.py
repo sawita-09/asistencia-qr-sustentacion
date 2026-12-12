@@ -2344,6 +2344,18 @@ def _por_ciento(parte: int, total: int) -> str:
     return f"{100 * parte / total:.1f}".replace(".", ",") + " %"
 
 
+def _aviso_sin_cerrar(datos: "Estadisticas") -> str:
+    """Las faltas nacen al cerrar el día: con días sin cerrar, la cifra aún puede cambiar."""
+    dias = datos.dias_sin_cerrar
+    if not dias:
+        return ""
+    cuales = "1 día sigue sin cerrar" if dias == 1 else f"{dias} días siguen sin cerrar"
+    return (
+        f" Ojo: {cuales} en ese periodo; ahí todavía no hay faltas, así que la asistencia"
+        " puede bajar cuando se cierren."
+    )
+
+
 def _porcentaje(
     intencion: Intencion,
     datos: "Estadisticas",
@@ -2370,6 +2382,7 @@ def _porcentaje(
     )
     if indicador is Indicador.FALTAS:
         texto += f" Sin justificar: {_por_ciento(datos.total.faltas, total)}."
+    texto += _aviso_sin_cerrar(datos)
     lineas = []
     if aula is None:
         aulas = [a for a in datos.aulas if _registros(a)]
@@ -2430,7 +2443,9 @@ async def _estadisticas(
     return Respuesta(
         tipo="respuesta",
         intencion=intencion,
-        texto=f"{donde}, {periodo.texto}: {_resumen(datos.total)}.{aviso}",
+        texto=(
+            f"{donde}, {periodo.texto}: {_resumen(datos.total)}.{aviso}{_aviso_sin_cerrar(datos)}"
+        ),
         lineas=lineas,
         atajos=[Atajo(texto="Ver estadísticas", ruta=_ruta_estadisticas(periodo, aula, grado))],
     )

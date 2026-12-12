@@ -466,6 +466,15 @@ export function EstadisticasPage() {
             />
           </section>
 
+          {(e.dias_sin_cerrar ?? 0) > 0 ? (
+            <Aviso tipo="aviso">
+              {e.dias_sin_cerrar === 1
+                ? 'Este periodo incluye 1 día que sigue sin cerrar.'
+                : `Este periodo incluye ${e.dias_sin_cerrar} días que siguen sin cerrar.`}{' '}
+              En esos días todavía no hay faltas, así que el porcentaje puede bajar cuando se
+              cierren.
+            </Aviso>
+          ) : null}
           {e.total.pendientes > 0 ? (
             <Aviso tipo="aviso">
               {plural(e.total.pendientes, 'día', 'días')} con puntualidad pendiente:{' '}

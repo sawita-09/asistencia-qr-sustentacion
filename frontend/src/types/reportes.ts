@@ -70,6 +70,11 @@ export type Estadisticas = {
   estudiantes:
     | (Conteo & { estudiante_id: string; codigo: string; apellidos: string; nombres: string })[]
     | null
+  /**
+   * Días del periodo con ingresos en algún aula que aún no cerró: ahí todavía no hay faltas y
+   * el porcentaje solo cuenta a quienes llegaron. Ausente si la base aún no lo informa.
+   */
+  dias_sin_cerrar?: number
 }
 
 export type ActividadPersona = {

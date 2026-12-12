@@ -105,6 +105,9 @@ class Estadisticas(BaseModel):
     grados: list[ConteoGrado]
     aulas: list[ConteoAula]
     estudiantes: list[ConteoEstudiante] | None
+    # Días del periodo con ingresos en algún aula que aún no cerró: ahí todavía no hay faltas
+    # y el porcentaje solo cuenta a quienes llegaron.
+    dias_sin_cerrar: int = 0
 
 
 class ActividadPersona(BaseModel):

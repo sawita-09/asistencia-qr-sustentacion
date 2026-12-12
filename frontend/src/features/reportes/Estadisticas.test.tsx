@@ -49,6 +49,34 @@ describe('EstadisticasPage', () => {
     expect(screen.getAllByText('Sin días evaluables')).toHaveLength(1)
     expect(screen.queryByRole('region', { name: 'Resumen comparativo por aula' })).toBeNull()
     expect(screen.getByText(/1 día con puntualidad pendiente/)).toBeInTheDocument()
+    expect(screen.queryByText(/sin cerrar/)).toBeNull()
+  })
+
+  test('avisa si el periodo incluye días sin cerrar: ahí todavía no hay faltas', async () => {
+    const datos = {
+      desde: '2026-09-01',
+      hasta: '2026-09-30',
+      alcance: 'SECUNDARIA' as const,
+      total: C,
+      grados: [{ ...C, grado: 1 }],
+      aulas: [{ ...C, aula_id: 'a', aula: '1.º A' }],
+      estudiantes: null,
+    }
+    const est = vi
+      .spyOn(servicioReportes, 'estadisticas')
+      .mockResolvedValue({ ...datos, dias_sin_cerrar: 2 })
+    const { unmount } = renderizarAutenticado(<EstadisticasPage />)
+    expect(
+      await screen.findByText(
+        /Este periodo incluye 2 días que siguen sin cerrar\. En esos días todavía no hay faltas, así que el porcentaje puede bajar/,
+      ),
+    ).toBeInTheDocument()
+    unmount()
+    est.mockResolvedValue({ ...datos, dias_sin_cerrar: 1 })
+    renderizarAutenticado(<EstadisticasPage />)
+    expect(
+      await screen.findByText(/Este periodo incluye 1 día que sigue sin cerrar\./),
+    ).toBeInTheDocument()
   })
 
   test('al cambiar el periodo no muestra los datos anteriores mientras carga', async () => {

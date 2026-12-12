@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 \ir ../ayudantes/autenticacion.psql
-select plan(22);
+select plan(27);
 
 select pg_temp.crear_personal('admin@prueba.local', array['ADMIN']) as admin \gset
 select pg_temp.crear_sesion(:'admin') as s_admin \gset
@@ -72,6 +72,26 @@ select is((:'est'::jsonb) -> 'total' ->> 'porcentaje', '78.6', 'la secundaria ta
 select is(api.estadisticas(:'desde', :'hasta', 'SECUNDARIA') -> 'estudiantes', 'null'::jsonb, 'por estudiante solo en la vista de un aula');
 select is(jsonb_array_length(api.estadisticas(:'desde', :'hasta', 'AULA', :'a1a') -> 'estudiantes'), 1, 'en un aula, una fila por estudiante');
 select throws_ok(format($$ select api.estadisticas(%L, %L, 'SECUNDARIA') $$, :'hasta', :'desde'), 'PT422', null, 'el rango se valida');
+
+-- Días sin cerrar: las faltas nacen con el cierre, así que el porcentaje de esos días solo cuenta a quienes llegaron.
+select is((api.estadisticas(:'desde', :'hasta', 'SECUNDARIA') ->> 'dias_sin_cerrar')::int, 10,
+  'sin ningún cierre, cuentan los 10 días con ingresos (los de solo faltas, justificadas o pendientes no)');
+select pg_temp.actuar_como_postgres();
+insert into app.cierre_diario (aula_id, fecha, modalidad, responsable_id)
+select :'a1a', (:'desde')::date + i, 'MANUAL', :'admin' from generate_series(0, 9) i;
+select pg_temp.actuar_como(:'aux', :'s_aux');
+select is((api.estadisticas(:'desde', :'hasta', 'AULA', :'a1a') ->> 'dias_sin_cerrar')::int, 0, 'un aula con todos sus días cerrados: ninguno');
+select is((api.estadisticas(:'desde', :'hasta', 'SECUNDARIA') ->> 'dias_sin_cerrar')::int, 1,
+  'basta un aula sin cerrar (1.º B, el primer día) para que el día cuente');
+select pg_temp.actuar_como_postgres();
+insert into app.cierre_diario (aula_id, fecha, modalidad, responsable_id) values (:'a1b', :'desde', 'MANUAL', :'admin');
+select pg_temp.actuar_como(:'aux', :'s_aux');
+select is((api.estadisticas(:'desde', :'hasta', 'SECUNDARIA') ->> 'dias_sin_cerrar')::int, 0, 'con todo cerrado: ninguno');
+select pg_temp.actuar_como_postgres();
+update app.cierre_diario set deshecho_en = clock_timestamp(), deshecho_por = :'admin', motivo_deshacer = 'Prueba'
+ where aula_id = :'a1b' and fecha = :'desde';
+select pg_temp.actuar_como(:'aux', :'s_aux');
+select is((api.estadisticas(:'desde', :'hasta', 'SECUNDARIA') ->> 'dias_sin_cerrar')::int, 1, 'un cierre deshecho vuelve a contar como sin cerrar');
 
 -- Matriz §5: el tutor ve solo su tutoría; el auxiliar no ve años cerrados --------------------------------------------
 select pg_temp.actuar_como(:'tutor', :'s_tutor');
