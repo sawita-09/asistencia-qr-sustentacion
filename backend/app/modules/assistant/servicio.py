@@ -84,6 +84,9 @@ from app.modules.students.schemas import (
     MesEstudiante,
     PaginaEstudiantes,
 )
+from app.modules.students.schemas import (
+    DiaCalendario as DiaEstudiante,
+)
 
 logger = logging.getLogger(__name__)
 Alcance = Literal["AULA", "GRADO", "SECUNDARIA"]
@@ -1206,6 +1209,19 @@ async def _consultar(
     if intencion in (Intencion.ESTUDIANTE_MES, Intencion.ESTUDIANTE_DIA):
         assert estudiante_id is not None  # noqa: S101 — lo garantiza _estudiante
         anual = interpretacion.cuando == "este_anio"
+        if intencion is Intencion.ESTUDIANTE_MES and not anual:
+            # Sin fecha, «¿cuántas faltas tiene?» es del mes en curso (antes se rotulaba «hoy»
+            # con la cifra del mes). Una semana, un rango o un día se cuentan día por día: el
+            # resumen del mes solo vale para un mes entero (revisión del 12-12-2026).
+            if interpretacion.cuando is None:
+                periodo = resolver("este_mes", contexto.hoy)
+            if not _es_un_mes(periodo, contexto.hoy):
+                actual, dias = await _dias_en(
+                    estudiante_id, periodo.desde, periodo.hasta, contexto.hoy, consultas
+                )
+                return _mes_estudiante(
+                    actual, interpretacion.indicador, periodo, conteo=_conteo_de(dias)
+                )
         # El calendario del mes trae también el resumen del año escolar (api.estudiante_mes).
         pedido = contexto.hoy if anual else periodo.desde
         mes = await consultas.estudiante_mes(estudiante_id, pedido.replace(day=1))
@@ -2343,11 +2359,63 @@ async def _estadisticas(
     )
 
 
+def _es_un_mes(periodo: Periodo, hoy: date) -> bool:
+    """El periodo es un mes de calendario entero (o el mes en curso hasta hoy)."""
+    fin = date(
+        periodo.desde.year, periodo.desde.month, monthrange(*periodo.desde.timetuple()[:2])[1]
+    )
+    return (
+        periodo.desde.day == 1
+        and (periodo.hasta.year, periodo.hasta.month) == (periodo.desde.year, periodo.desde.month)
+        and (periodo.hasta == fin or periodo.hasta == hoy)
+    )
+
+
+async def _dias_en(
+    estudiante_id: UUID, desde: date, hasta: date, hoy: date, consultas: Consultas
+) -> tuple[MesEstudiante, list[DiaEstudiante]]:
+    """Los días del estudiante entre dos fechas, sin salir del año escolar ni pasar de hoy
+    (la base rechaza un mes de fuera del año: «¿qué días faltó este año?» fallaba por eso).
+    Devuelve también el mes actual, que trae el nombre y los límites del año."""
+    actual = await consultas.estudiante_mes(estudiante_id, hoy.replace(day=1))
+    desde = max(desde, actual.anio.inicio)
+    hasta = min(hasta, hoy, actual.anio.fin)
+    if desde > hasta:
+        return actual, []
+    meses = _meses_entre(desde, hasta)
+    otros = await asyncio.gather(
+        *(consultas.estudiante_mes(estudiante_id, m) for m in meses if m != hoy.replace(day=1))
+    )
+    por_mes = {m.mes.replace(day=1): m for m in [*otros, actual]}
+    dias = [d for m in meses for d in por_mes[m].dias if desde <= d.fecha <= hasta]
+    return actual, dias
+
+
+def _conteo_de(dias: list[DiaEstudiante]) -> ConteoCalendario:
+    """El mismo conteo que hace la base (app.conteo_asistencia), sobre unos días concretos."""
+    estados = Counter(d.estado for d in dias)
+    presentes = estados["PUNTUAL"] + estados["TARDANZA"] + estados["TARDANZA_JUSTIFICADA"]
+    evaluables = presentes + estados["FALTA"]
+    return ConteoCalendario(
+        puntuales=estados["PUNTUAL"],
+        tardanzas=estados["TARDANZA"],
+        tardanzas_justificadas=estados["TARDANZA_JUSTIFICADA"],
+        faltas=estados["FALTA"],
+        justificadas=estados["JUSTIFICADA"],
+        pendientes=estados["ASISTIO"],
+        porcentaje=round(100 * presentes / evaluables, 1) if evaluables else None,
+    )
+
+
 def _mes_estudiante(
-    mes: MesEstudiante, indicador: Indicador | None, periodo: Periodo, anual: bool = False
+    mes: MesEstudiante,
+    indicador: Indicador | None,
+    periodo: Periodo,
+    anual: bool = False,
+    conteo: ConteoCalendario | None = None,
 ) -> Respuesta:
     nombre = f"{mes.estudiante.apellidos}, {mes.estudiante.nombres}"
-    r = mes.resumen_anio if anual else mes.resumen_mes
+    r = conteo or (mes.resumen_anio if anual else mes.resumen_mes)
     detalle = {
         Indicador.FALTAS: f"{r.faltas} falta{'s' if r.faltas != 1 else ''} sin justificar",
         Indicador.TARDANZAS: _cuantas(r.tardanzas + r.tardanzas_justificadas, "tardanza"),
@@ -2991,17 +3059,11 @@ async def _dias_del_estudiante(
     )
     if interpretacion.cuando is None:
         periodo = Periodo(hoy.replace(day=1), hoy, "este mes")
-    hasta = min(periodo.hasta, hoy)
-    meses = await asyncio.gather(
-        *(consultas.estudiante_mes(estudiante_id, m) for m in _meses_entre(periodo.desde, hasta))
+    actual, del_periodo = await _dias_en(
+        estudiante_id, periodo.desde, periodo.hasta, hoy, consultas
     )
-    dias = [
-        d
-        for mes in meses
-        for d in mes.dias
-        if periodo.desde <= d.fecha <= hasta and d.estado in _ESTADOS_DE[indicador]
-    ]
-    nombre = f"{meses[0].estudiante.apellidos}, {meses[0].estudiante.nombres}" if meses else ""
+    dias = [d for d in del_periodo if d.estado in _ESTADOS_DE[indicador]]
+    nombre = f"{actual.estudiante.apellidos}, {actual.estudiante.nombres}"
     verbo = _VERBO_DE[indicador]
     if not dias:
         texto = f"{nombre}, {periodo.texto}: no {verbo} ningún día."
@@ -3028,14 +3090,12 @@ async def _dias_del_estudiante(
 async def _ultima_falta(estudiante_id: UUID, hoy: date, consultas: Consultas) -> Respuesta:
     """«¿Cuándo faltó por última vez?», «¿lleva varios días sin venir?»."""
     desde = (hoy.replace(day=1) - timedelta(days=62)).replace(day=1)
-    meses = await asyncio.gather(
-        *(consultas.estudiante_mes(estudiante_id, m) for m in _meses_entre(desde, hoy))
-    )
-    dias = sorted((d for mes in meses for d in mes.dias if d.fecha <= hoy), key=lambda d: d.fecha)
+    actual, del_periodo = await _dias_en(estudiante_id, desde, hoy, hoy, consultas)
+    dias = sorted(del_periodo, key=lambda d: d.fecha)
     lectivos = [
         d for d in dias if d.estado not in ("SIN_CLASES", "FUTURO", "SIN_AULA", "OTRA_AULA")
     ]
-    nombre = f"{meses[-1].estudiante.apellidos}, {meses[-1].estudiante.nombres}"
+    nombre = f"{actual.estudiante.apellidos}, {actual.estudiante.nombres}"
     faltas = [d for d in lectivos if d.estado in ("FALTA", "JUSTIFICADA")]
     # Días seguidos sin venir, contando desde el último día con clases (hoy sin registro cuenta
     # solo si el día ya terminó: aquí no se cuenta).
@@ -3356,10 +3416,15 @@ async def _comparar(
     actual, anterior = _dos_periodos(interpretacion.cuando, texto, contexto.hoy)
     plural, _ = _PALABRA_INDICADOR[indicador]
     if estudiante_id is not None:
-        mes_a = await consultas.estudiante_mes(estudiante_id, actual.desde.replace(day=1))
-        mes_b = await consultas.estudiante_mes(estudiante_id, anterior.desde.replace(day=1))
+        # Día por día: dos semanas del mismo mes no son «igual» por compartir el total del mes.
+        mes_a, dias_a = await _dias_en(
+            estudiante_id, actual.desde, actual.hasta, contexto.hoy, consultas
+        )
+        _, dias_b = await _dias_en(
+            estudiante_id, anterior.desde, anterior.hasta, contexto.hoy, consultas
+        )
         quien = f"{mes_a.estudiante.apellidos}, {mes_a.estudiante.nombres}"
-        a, b = (_cuenta_indicador(m.resumen_mes, indicador) for m in (mes_a, mes_b))
+        a, b = (_cuenta_indicador(_conteo_de(d), indicador) for d in (dias_a, dias_b))
     else:
         alcance: Alcance = "AULA" if aula else "GRADO" if grado else "SECUNDARIA"
         datos_a, datos_b = await asyncio.gather(
