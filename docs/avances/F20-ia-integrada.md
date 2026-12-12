@@ -194,3 +194,22 @@ frases confirmadas con «Está bien» guardadas sin su contexto (hallazgos 19 y 
 
 Verificado: ruff, formato, mypy, pytest 806; mutaciones 9/9; las cinco nóminas reales se leen
 igual que antes (solo se contó cuántas). Sin migraciones. No probado en el navegador.
+
+### Cuarto grupo: operaciones que daban error interno (12-12-2026)
+
+Migración **`20261213100000_operaciones_que_fallaban.sql`** (solo en esta rama):
+
+- **Limpiar año** (`api.anio_limpiar`) fallaba siempre con un año real. Ahora marca el año
+  primero y borra en el orden de las referencias (estados → regularizaciones; hechos →
+  autorizaciones de movimiento). El disparador del historial de incidencias deja borrar solo
+  cuando el año de la incidencia ya está marcado como limpiado; a mano sigue prohibido.
+- **Eliminar un horario especial ya usado** (`api.horario_excepcion_eliminar`): responde 409
+  `excepcion_en_uso` con un mensaje claro (antes, 502). No cambia qué se puede eliminar.
+- **Deshacer importación** con un ingreso anulado: `app.dependencias_asignacion` informa
+  `ingresos_anulados` y bloquea el lote (antes pasaba la revisión y fallaba al borrar). La
+  pantalla lo muestra como «registro de asistencia anulado».
+
+Verificado: batería SQL completa (2489 pgTAP en 91 archivos, lint, concurrencia), pytest 806,
+Vitest 729, lint, formato, tipos y build; mutaciones SQL 4/4 (cada una reproduce el fallo
+original). Tras publicar: `db push` **solo** en la demo (junto con la `20261212100000`).
+Playwright no se corrió.
