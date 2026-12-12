@@ -5,8 +5,10 @@ import hashlib
 import json
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 
+from app.core.errors import ApiError
 from tests.conftest import CABECERAS, SupabaseFalso
 from tests.imports.nomina_sintetica import ANA, IVAN, LUIS, generar
 
@@ -23,6 +25,12 @@ AULA = {
     "estado": "ACTIVA",
     "creada_en": "2026-10-19T20:00:00+00:00",
 }
+
+
+@pytest.fixture(autouse=True)
+def _sesion_de_administrador(supabase: SupabaseFalso) -> None:
+    # Antes de leer el PDF la API comprueba la sesión y el rol con «mi_cuenta».
+    supabase.respuestas["mi_cuenta"] = {"roles": ["ADMIN"]}
 
 
 def _vista(parametros: dict[str, Any]) -> dict[str, Any]:
@@ -80,7 +88,7 @@ def test_vista_previa_lee_el_pdf_y_envia_filas_y_encabezado(
         "repetidas": 0,
         "paginas": 1,
     }
-    nombre, parametros, _ = supabase.llamadas[0]
+    nombre, parametros, _ = supabase.llamadas[1]
     assert nombre == "importacion_previsualizar"
     assert parametros["p_aula_id"] == AULA_ID
     assert parametros["p_encabezado"]["grado"] == "5"
@@ -100,7 +108,7 @@ def test_un_archivo_que_no_es_pdf_se_rechaza_sin_llamar_a_la_base(
 
     assert respuesta.status_code == 422
     assert respuesta.json()["error"]["codigo"] == "formato_no_admitido"
-    assert supabase.llamadas == []
+    assert supabase.nombres_llamados() == ["mi_cuenta"]
 
 
 def test_conteo_distinto_del_resumen_no_llega_a_la_base(
@@ -112,7 +120,7 @@ def test_conteo_distinto_del_resumen_no_llega_a_la_base(
 
     assert respuesta.status_code == 422
     assert respuesta.json()["error"]["codigo"] == "conteo_no_coincide"
-    assert supabase.llamadas == []
+    assert supabase.nombres_llamados() == ["mi_cuenta"]
 
 
 def test_archivo_de_mas_de_5_mib(cliente: TestClient, supabase: SupabaseFalso) -> None:
@@ -121,7 +129,7 @@ def test_archivo_de_mas_de_5_mib(cliente: TestClient, supabase: SupabaseFalso) -
     )
 
     assert respuesta.status_code == 413
-    assert supabase.llamadas == []
+    assert supabase.nombres_llamados() == ["mi_cuenta"]
 
 
 def test_confirmar_vuelve_a_leer_el_pdf_y_envia_la_seleccion(
@@ -159,7 +167,7 @@ def test_confirmar_vuelve_a_leer_el_pdf_y_envia_la_seleccion(
 
     assert respuesta.status_code == 201
     assert respuesta.json()["resumen"]["registradas"] == 1
-    nombre, parametros, _ = supabase.llamadas[0]
+    nombre, parametros, _ = supabase.llamadas[1]
     assert nombre == "importacion_confirmar"
     assert parametros["p_operation_id"] == OP
     assert parametros["p_huella"] == hashlib.sha256(pdf).hexdigest()
@@ -180,7 +188,7 @@ def test_seleccion_mal_formada_no_lee_ni_llama(
     )
 
     assert respuesta.status_code == 422
-    assert supabase.llamadas == []
+    assert supabase.nombres_llamados() == ["mi_cuenta"]
 
 
 def test_sin_token_no_se_procesa(cliente: TestClient, supabase: SupabaseFalso) -> None:
@@ -339,3 +347,38 @@ def test_listar_lotes_reenvia_el_anio_y_la_pagina(
         "lotes_importacion_listar",
         {"p_anio_id": anio, "p_limite": 20, "p_desplazamiento": 0},
     )
+
+
+# --- La sesión y el rol se comprueban antes de abrir el PDF (revisión del 12-12-2026) ------------
+
+
+def _no_debe_leerse(_: bytes) -> None:
+    raise AssertionError("el PDF se leyó antes de comprobar la sesión")
+
+
+@pytest.mark.parametrize("ruta", ["/api/v1/importaciones/vista-previa", "/api/v1/importaciones"])
+def test_con_un_token_que_la_base_rechaza_el_pdf_no_se_lee(
+    ruta: str, cliente: TestClient, supabase: SupabaseFalso, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("app.modules.imports.router.leer_nomina", _no_debe_leerse)
+    supabase.respuestas["mi_cuenta"] = ApiError(401, "sesion_invalida", "Inicia sesión.")
+
+    respuesta = _subir(cliente, ruta, generar([ANA]), operation_id=OP, seleccion="[]")
+
+    assert respuesta.status_code == 401
+    assert supabase.nombres_llamados() == ["mi_cuenta"]
+
+
+@pytest.mark.parametrize("roles", [[], ["DOCENTE"]])
+def test_una_cuenta_que_no_importa_no_hace_leer_el_pdf(
+    roles: list[str], cliente: TestClient, supabase: SupabaseFalso, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Una cuenta de familia (sin roles) o un docente tienen sesión válida, pero no importan.
+    monkeypatch.setattr("app.modules.imports.router.leer_nomina", _no_debe_leerse)
+    supabase.respuestas["mi_cuenta"] = {"roles": roles}
+
+    respuesta = _subir(cliente, "/api/v1/importaciones/vista-previa", generar([ANA]))
+
+    assert respuesta.status_code == 403
+    assert respuesta.json()["error"]["codigo"] == "permiso_denegado"
+    assert supabase.nombres_llamados() == ["mi_cuenta"]

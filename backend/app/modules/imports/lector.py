@@ -21,18 +21,25 @@ disco ni registra datos personales.
 
 import io
 import re
+import threading
+import zlib
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 
+import pdfminer.pdftypes
 import pdfplumber
 from pdfminer.pdfdocument import PDFEncryptionError, PDFPasswordIncorrect
 from pdfminer.pdfparser import PDFSyntaxError
 from pdfplumber.utils.exceptions import PdfminerException
 
 MAX_PAGINAS = 20
+# Tope de lo que un PDF puede ocupar ya descomprimido. Las nóminas reales no pasan de 5 MiB
+# (medido el 12-12-2026: solo usan Flate y DCT); un PDF de 255 KiB preparado a propósito se
+# expandía a más de 600 MiB y el servidor gratuito tiene 512.
+MAX_DESCOMPRIMIDO = 32 * 1024 * 1024
 MAX_FILAS = 1000
 DESPLAZAMIENTO = 29
 MARCA = "MINISTERIO"
@@ -347,7 +354,86 @@ def _clave(fila: FilaNomina) -> tuple[Any, ...]:
 # --- Lectura completa -------------------------------------------------------------------------
 
 
+class _Presupuesto(threading.local):
+    """Bytes que la lectura en curso todavía puede descomprimir (None: sin lectura en curso)."""
+
+    restante: int | None = None
+
+
+_presupuesto = _Presupuesto()
+
+
+def _pdf_demasiado_grande() -> "NominaRechazadaError":
+    return NominaRechazadaError(
+        "pdf_demasiado_grande", "El PDF ocupa demasiado al abrirlo. No parece una nómina de SIAGIE."
+    )
+
+
+class _ZlibConTope:
+    """Lo que pdfminer usa de `zlib`, pero sin descomprimir más de lo que queda del tope."""
+
+    error = zlib.error
+
+    @staticmethod
+    def decompress(datos: bytes) -> bytes:
+        if _presupuesto.restante is None:
+            return zlib.decompress(datos)
+        descompresor = zlib.decompressobj()
+        salida = descompresor.decompress(datos, _presupuesto.restante + 1)
+        if len(salida) > _presupuesto.restante:
+            raise _pdf_demasiado_grande()
+        _presupuesto.restante -= len(salida)
+        return salida
+
+    def __getattr__(self, nombre: str) -> Any:
+        return getattr(zlib, nombre)
+
+
+def _descomprimir_danado(datos: bytes) -> bytes:
+    """Como `decompress_corrupted` de pdfminer (conserva lo leído si falla la suma final),
+    pero por trozos y con el mismo tope."""
+    restante = _presupuesto.restante
+    descompresor = zlib.decompressobj()
+    salida = bytearray()
+    try:
+        for inicio in range(0, len(datos), 4096):
+            trozo = datos[inicio : inicio + 4096]
+            while trozo:
+                tope = 0 if restante is None else restante - len(salida) + 1
+                salida += descompresor.decompress(trozo, tope)
+                if restante is not None and len(salida) > restante:
+                    raise _pdf_demasiado_grande()
+                trozo = descompresor.unconsumed_tail
+    except zlib.error:
+        pass
+    if restante is not None:
+        _presupuesto.restante = restante - len(salida)
+    return bytes(salida)
+
+
+def _filtro_no_admitido(*_: Any, **__: Any) -> bytes:
+    # LZW, RunLength y CCITT también expanden y las nóminas no los usan: se rechazan.
+    raise _pdf_demasiado_grande()
+
+
+# pdfminer descomprime cada flujo entero y sin tope: se le cambia `zlib` por la versión con
+# tope y se rechazan los otros filtros que expanden. La prueba «bomba» falla si una versión
+# nueva de pdfminer deja de pasar por aquí.
+setattr(pdfminer.pdftypes, "zlib", _ZlibConTope())  # noqa: B010 (mypy no admite asignarlo)
+setattr(pdfminer.pdftypes, "decompress_corrupted", _descomprimir_danado)  # noqa: B010
+for _nombre in ("lzwdecode", "rldecode", "ccittfaxdecode"):
+    setattr(pdfminer.pdftypes, _nombre, _filtro_no_admitido)
+
+
 def leer_nomina(contenido: bytes) -> Nomina:
+    _presupuesto.restante = MAX_DESCOMPRIMIDO
+    try:
+        return _leer_nomina(contenido)
+    finally:
+        _presupuesto.restante = None
+
+
+def _leer_nomina(contenido: bytes) -> Nomina:
     if not contenido.startswith(b"%PDF-"):
         raise NominaRechazadaError(
             "formato_no_admitido",
@@ -362,6 +448,8 @@ def leer_nomina(contenido: bytes) -> Nomina:
             paginas = [list(p.chars) for p in pdf.pages]
     except PdfminerException as exc:
         causa = exc.args[0] if exc.args else None
+        if isinstance(causa, NominaRechazadaError):
+            raise causa from exc
         if isinstance(causa, (PDFPasswordIncorrect, PDFEncryptionError)):
             raise NominaRechazadaError(
                 "pdf_protegido", "El PDF está protegido con contraseña."

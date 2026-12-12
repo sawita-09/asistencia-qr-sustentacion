@@ -6,7 +6,9 @@ import pytest
 from fpdf import FPDF
 
 from app.modules.imports.lector import (
+    MAX_DESCOMPRIMIDO,
     NominaRechazadaError,
+    _presupuesto,
     fuentes_desplazadas,
     leer_nomina,
     normalizar_caracteres,
@@ -169,3 +171,77 @@ def test_glifo_sin_mapear_se_recupera_o_se_marca_ilegible() -> None:
 
     assert (recuperado["text"], recuperado["ilegible"]) == ("A", False)
     assert ilegible["ilegible"] is True
+
+
+# --- Tope de lo descomprimido (revisión del 12-12-2026) ------------------------------------------
+
+
+def _pdf_con_flujo(*flujos: bytes, filtro: str = "/FlateDecode") -> bytes:
+    """Un PDF mínimo de una página cuyo contenido son los flujos dados."""
+    contenidos = b" ".join(b"%d 0 R" % n for n in range(4, 4 + len(flujos)))
+    objetos = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Contents [%s] >>" % contenidos,
+        *(
+            b"<< /Length %d /Filter %s >>\nstream\n" % (len(flujo), filtro.encode())
+            + flujo
+            + b"\nendstream"
+            for flujo in flujos
+        ),
+    ]
+    salida = bytearray(b"%PDF-1.4\n")
+    posiciones = []
+    for numero, cuerpo in enumerate(objetos, start=1):
+        posiciones.append(len(salida))
+        salida += b"%d 0 obj\n" % numero + cuerpo + b"\nendobj\n"
+    inicio = len(salida)
+    salida += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objetos) + 1)
+    for posicion in posiciones:
+        salida += b"%010d 00000 n \n" % posicion
+    salida += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (
+        len(objetos) + 1,
+        inicio,
+    )
+    return bytes(salida)
+
+
+def test_un_pdf_pequeno_que_se_expande_demasiado_se_rechaza_sin_ocupar_la_memoria() -> None:
+    import tracemalloc
+    import zlib
+
+    bomba = _pdf_con_flujo(zlib.compress(b" " * (256 * 1024 * 1024), 9))
+    assert len(bomba) < 300 * 1024  # 256 MiB en menos de 300 KiB
+
+    tracemalloc.start()
+    try:
+        assert _rechazo(bomba) == "pdf_demasiado_grande"
+        _, pico = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    # Sin el tope el pico pasa de 256 MiB; con él queda cerca del doble del tope (64 MiB).
+    assert pico < 3 * MAX_DESCOMPRIMIDO
+
+
+def test_un_flujo_danado_tampoco_pasa_del_tope() -> None:
+    import zlib
+
+    # Cada flujo (20 MiB, con la suma final rota) cabe solo en el tope; los dos juntos, no.
+    # pdfminer los vuelve a descomprimir por otro camino, que también debe descontar.
+    comprimido = zlib.compress(b" " * (20 * 1024 * 1024), 9)
+    danado = comprimido[:-4] + b"\0\0\0\0"
+    assert _rechazo(_pdf_con_flujo(danado)) != "pdf_demasiado_grande"
+    assert _rechazo(_pdf_con_flujo(danado, danado)) == "pdf_demasiado_grande"
+
+
+@pytest.mark.parametrize("filtro", ["/LZWDecode", "/RunLengthDecode"])
+def test_los_filtros_que_las_nominas_no_usan_se_rechazan(filtro: str) -> None:
+    assert _rechazo(_pdf_con_flujo(b"\x80\x0b\x60\x50", filtro=filtro)) == "pdf_demasiado_grande"
+
+
+def test_despues_de_un_rechazo_una_nomina_normal_se_sigue_leyendo() -> None:
+    import zlib
+
+    _rechazo(_pdf_con_flujo(zlib.compress(b" " * (64 * 1024 * 1024), 9)))
+    assert _presupuesto.restante is None  # el tope no queda puesto fuera de una lectura
+    assert len(leer_nomina(generar([ANA, LUIS])).filas) == 2

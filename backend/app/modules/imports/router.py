@@ -39,6 +39,17 @@ PLAZO_SEGUNDOS = 30.0
 _seleccion = TypeAdapter(list[FilaElegida])
 
 
+async def _exigir_quien_importa(cliente: SupabaseClient, token: str, request_id: str) -> None:
+    """Antes de abrir el PDF se comprueba, con una consulta barata, que la sesión es válida y
+    que la cuenta puede importar. Leer el PDF es lo más caro de la API (memoria y CPU) y antes
+    se hacía con cualquier texto con forma de token: alguien sin cuenta podía agotar la memoria
+    del servidor (revisión del 12-12-2026). La base vuelve a decidir el permiso después."""
+    cuenta = await cliente.rpc("mi_cuenta", {}, token, request_id)
+    roles = cuenta.get("roles") if isinstance(cuenta, dict) else None
+    if not roles or not {"ADMIN", "AUXILIAR"} & set(roles):
+        raise ApiError(403, "permiso_denegado", "No tienes permiso para realizar esta operación.")
+
+
 async def _leer(archivo: UploadFile, request_id: str) -> tuple[Nomina, str]:
     contenido = await archivo.read(MAX_BYTES + 1)
     await archivo.close()
@@ -86,6 +97,7 @@ async def previsualizar(
     aula_id: Annotated[UUID, Form()],
     archivo: Annotated[UploadFile, File()],
 ) -> VistaPrevia:
+    await _exigir_quien_importa(cliente, token, request_id)
     nomina, huella = await _leer(archivo, request_id)
     vista = await cliente.rpc(
         "importacion_previsualizar",
@@ -113,6 +125,7 @@ async def confirmar(
     seleccion: Annotated[str, Form(max_length=100_000)],
     archivo: Annotated[UploadFile, File()],
 ) -> ResultadoImportacion:
+    await _exigir_quien_importa(cliente, token, request_id)
     try:
         elegidas = _seleccion.validate_json(seleccion)
     except ValidationError as exc:
