@@ -194,6 +194,9 @@ export const ACCIONES: Record<string, Accion> = {
   'estado_diario.recalcular_sin_asignacion': {
     frase: 'recalculó los días sin aula (mantenimiento)',
   },
+  'estado_diario.recalcular_aula_vigente': {
+    frase: 'pasó al aula vigente los días de un cambio de aula (mantenimiento)',
+  },
   // Justificaciones y casos
   'justificacion.registrar': { frase: 'registró una justificación', sobre: 'para' },
   'justificacion.anular': { frase: 'anuló una justificación', sobre: DE },
