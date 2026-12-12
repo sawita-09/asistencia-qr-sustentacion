@@ -213,3 +213,16 @@ Verificado: batería SQL completa (2489 pgTAP en 91 archivos, lint, concurrencia
 Vitest 729, lint, formato, tipos y build; mutaciones SQL 4/4 (cada una reproduce el fallo
 original). Tras publicar: `db push` **solo** en la demo (junto con la `20261212100000`).
 Playwright no se corrió.
+
+### Quinto grupo: datos del filtro anterior (12-12-2026)
+
+`useConsulta` entregaba los datos de la clave anterior mientras cargaba la nueva y los dejaba
+puestos si esa carga fallaba. En «Cerrar el mes» se podía confirmar la lista de un alcance y
+enviar el cierre de otro. El hook tiene ahora la opción `soloDeEstaClave` (no entrega datos de
+otra clave; recargar la misma sí conserva lo que había) y la usan Cerrar el mes, Cerrar el día,
+Registro manual, Sin salida registrada, Corregir el día, Reporte mensual y las fichas del
+estudiante y del personal. Las listas con páginas no cambian. «Salidas y regresos» queda igual:
+su clave incluye un contador de recarga y la opción la dejaría en blanco tras cada acción.
+
+Verificado: lint, formato, tipos, build y Vitest 734 (729 antes); mutaciones 4/4. Solo frontend.
+Playwright no se corrió ni se probó en el navegador.
