@@ -36,7 +36,38 @@ const TEXTOS: Record<
   },
 }
 
-/** Canjea el código del enlace por una sesión; null si no había código. */
+/**
+ * Marca, solo en esta pestaña, de que aquí se canjeó un enlace de este tipo. Sin ella la
+ * sesión guardada no basta: si no, cualquiera frente a una sesión abierta podría escribir
+ * `/restablecer` y cambiar la contraseña sin enlace ni contraseña actual.
+ */
+const MARCA_CANJE = 'acceso.enlace-canjeado:'
+
+function recordarCanje(variante: Variante) {
+  try {
+    sessionStorage.setItem(MARCA_CANJE + variante, '1')
+  } catch {
+    // Sin almacenamiento: al recargar habrá que pedir un enlace nuevo.
+  }
+}
+
+function huboCanje(variante: Variante): boolean {
+  try {
+    return sessionStorage.getItem(MARCA_CANJE + variante) === '1'
+  } catch {
+    return false
+  }
+}
+
+function olvidarCanje(variante: Variante) {
+  try {
+    sessionStorage.removeItem(MARCA_CANJE + variante)
+  } catch {
+    // Nada que olvidar.
+  }
+}
+
+/** Canjea el código del enlace por una sesión; null si se canjeó, 'sin-enlace' si no había código. */
 async function canjearEnlace(variante: Variante): Promise<string | null | 'sin-enlace'> {
   const enlace = datosDelEnlace(
     window.location.search,
@@ -51,7 +82,11 @@ async function canjearEnlace(variante: Variante): Promise<string | null | 'sin-e
     token_hash: enlace.tokenHash,
     type: enlace.tipo,
   })
-  return error || !data.session ? errorDeVerificacion(error) : null
+  if (error || !data.session) {
+    return errorDeVerificacion(error)
+  }
+  recordarCanje(variante)
+  return null
 }
 
 /**
@@ -85,7 +120,14 @@ export function NuevaContrasenaPage({ variante }: { variante: Variante }) {
         }
         return
       }
-      // Canjeado ahora o en una visita anterior (recarga de la página): vale la sesión guardada.
+      // Canjeado ahora, o antes en esta misma pestaña (recarga de la página): vale la sesión
+      // guardada. Una sesión abierta sin haber canjeado un enlace aquí no da paso.
+      if (!huboCanje(variante)) {
+        if (vigente) {
+          setHayEnlace(false)
+        }
+        return
+      }
       const { data } = await supabase.auth.getSession()
       if (vigente) {
         setHayEnlace(Boolean(data.session))
@@ -116,6 +158,7 @@ export function NuevaContrasenaPage({ variante }: { variante: Variante }) {
       )
       return
     }
+    olvidarCanje(variante)
     try {
       await completarIngreso()
       navegar('/', { replace: true })

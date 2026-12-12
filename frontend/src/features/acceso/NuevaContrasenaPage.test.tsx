@@ -31,6 +31,7 @@ function montar(url: string) {
 
 afterEach(() => {
   vi.restoreAllMocks()
+  sessionStorage.clear()
   window.history.replaceState(null, '', '/')
 })
 
@@ -82,5 +83,40 @@ describe('NuevaContrasenaPage (D03: el enlace no trae la sesión)', () => {
       await screen.findByText(/Abre esta página desde el enlace de invitación/),
     ).toBeInTheDocument()
     expect(canjear).not.toHaveBeenCalled()
+  })
+
+  test('una sesión abierta sin haber canjeado un enlace no da paso al formulario', async () => {
+    const canjear = vi.spyOn(supabase.auth, 'verifyOtp')
+    const sesion = vi.spyOn(supabase.auth, 'getSession').mockResolvedValue({
+      data: { session: {} },
+      error: null,
+    } as never)
+
+    montar('/activar')
+
+    expect(
+      await screen.findByText(/Abre esta página desde el enlace de invitación/),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Activar cuenta' })).toBeNull()
+    expect(canjear).not.toHaveBeenCalled()
+    expect(sesion).not.toHaveBeenCalled()
+  })
+
+  test('al recargar después de canjear el enlace, el formulario sigue disponible', async () => {
+    vi.spyOn(supabase.auth, 'verifyOtp').mockResolvedValue({
+      data: { session: {}, user: {} },
+      error: null,
+    } as never)
+    vi.spyOn(supabase.auth, 'getSession').mockResolvedValue({
+      data: { session: {} },
+      error: null,
+    } as never)
+
+    const primera = montar(`/activar?token_hash=${CODIGO}&type=invite`)
+    expect(await screen.findByRole('button', { name: 'Activar cuenta' })).toBeInTheDocument()
+    primera.unmount()
+
+    montar('/activar')
+    expect(await screen.findByRole('button', { name: 'Activar cuenta' })).toBeInTheDocument()
   })
 })
