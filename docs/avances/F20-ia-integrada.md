@@ -244,3 +244,36 @@ Verificado: batería SQL completa (lint, 2494 pgTAP en 91 archivos, concurrencia
 ruff, mypy, Vitest 737, lint, tipos y build; mutaciones SQL 4/4, backend 1/1, frontend 4/4.
 Playwright no se corrió ni se probó en el navegador. Pendiente: `db push` de `20261214100000`
 solo en la demo (102 de 102).
+
+### Séptimo grupo: la IA para la defensa (12-12-2026)
+
+- **El cálculo cortado por tiempo deja registro** (migración `20261215100000`):
+  `app.alertas_ejecutar` atrapaba los fallos con `when others`, que no incluye el corte por
+  tiempo; con muchos estudiantes el cálculo se perdía sin ejecución fallida ni aviso. Ahora
+  queda como FALLO («El cálculo se cortó porque superó el tiempo permitido.») y avisa al
+  administrador. La tarea nocturna tiene su propio plazo de 20 minutos (`set statement_timeout`
+  dentro de la orden de `pg_cron`; comprobado en la base de pruebas que `pg_cron` lo respeta).
+  «Recalcular ahora» conserva el plazo de la API (8 s): en la demo grande sigue sin alcanzar,
+  pero ahora lo dice.
+- **Un recálculo fallido se mostraba en verde** en la bandeja de alertas: ahora es un error.
+- **AUC del modelo de riesgo:** el script informa también el AUC de ordenar solo por el número
+  de faltas (`f40` 0,797 frente a 0,799 del modelo). Detalle en `F19-prediccion.md`. Los
+  umbrales por defecto del script pasan a 0,4 y 0,2, los del modelo guardado; repetir el
+  entrenamiento reproduce el archivo.
+
+Sin cambio de código, para saber responder (la regla de las alertas es una decisión del
+producto y no se tocó):
+
+- La alerta por tasas (F14) pide que la subida sea difícil de explicar por azar (umbral 0,02).
+  En la práctica eso se cumple casi siempre con **3 faltas en los últimos 10 días** cuando el
+  ritmo de referencia es de hasta un 6 % de faltas, y basta cumplirlo frente al aula. Es
+  correcto decir que es una regla estadística; no conviene presentarla como más fina que eso.
+- «Pasaría por azar 1 vez de cada N» vale para una ventana. Como el cálculo corre cada día,
+  a lo largo de un año un estudiante sin ningún cambio real tiene alrededor de un 9 % de
+  probabilidad de recibir alguna alerta (con p = 0,03).
+
+Verificado: batería SQL completa (lint, 2502 pgTAP en 91 archivos, concurrencia), pytest 807,
+ruff, mypy, Vitest 738, lint, tipos y build; mutaciones: SQL 1/1 (con la función anterior la
+prueba nueva falla), frontend 1/1. Playwright no se corrió. Pendiente: `db push` solo en la demo
+de `20261214100000` y `20261215100000` (103 de 103). **La tesis cita «0,80 frente a 0,72»:
+revisarlo en la sesión de tesis.**

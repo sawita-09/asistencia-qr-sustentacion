@@ -51,6 +51,17 @@ lo enciende.
 | Modelo, riesgo alto (≥ 0,4) | 0,80 | 66 % | 20 % | 281 |
 | Modelo, riesgo medio o alto (≥ 0,2) | 0,80 | 50 % | 45 % | 825 |
 | Regla simple (`f20 ≥ 2`) | 0,72 | 35 % | 62 % | 1668 |
+| Ordenar solo por las faltas de 20 días (`f20`) | 0,76 | — | — | — |
+| Ordenar solo por las faltas de 40 días (`f40`) | 0,80 | — | — | — |
+
+**Cómo leer el AUC (revisión del 12-12-2026).** La regla simple es un sí/no, y un sí/no siempre
+saca menos AUC que un puntaje graduado: «0,80 frente a 0,72» no mide cuánto aporta el modelo.
+La comparación justa es con el mismo dato usado como lista ordenada: por las faltas de 40 días
+el AUC es 0,797 y el del modelo, 0,799. Es decir, **para ordenar a los estudiantes el modelo
+rinde igual que contar sus faltas de los últimos 40 días**. Lo que el modelo sí agrega es una
+probabilidad (con su calibración), umbrales con precisión conocida (66 % en riesgo alto frente
+a 35 % de la regla) y los tres factores que explican cada caso. `entrenar_riesgo.py` informa
+ahora estas cifras (`auc_por_conteo` en `riesgo_modelo.json`).
 
 Calibración (probabilidad prevista → observada): 0,06 → 0,09; 0,28 → 0,42; 0,48 → 0,60;
 0,69 → 0,70; 0,92 → 0,87. El modelo **subestima** entre 0,2 y 0,6: un «riesgo medio» ocurre más
