@@ -300,3 +300,33 @@ dice (`encolar` devuelve `guardada`, `repetida` o `sin_guardar`).
 Verificado: lint, formato, tipos, build y Vitest 747 (738 antes); mutaciones 11/11. Playwright
 no se corrió ni se probó en un celular: **probar el escáner en la demo antes del 21-12** (leer
 con red, leer sin red y volver, recargar a mitad de una lectura).
+
+### Noveno grupo: cambio de aula con fecha pasada (12-12-2026)
+
+El hallazgo salió de leer el código; primero se reprodujo en la base de pruebas. Un estudiante
+de 1.º A con ingresos los días 5 y 6 pasa a 1.º B «desde el día 5», informado tarde:
+
+- los dos días seguían con el aula anterior: en el reporte de 1.º A salían «Trasladado» (sin la
+  marca) y en el de 1.º B en blanco; las estadísticas los contaban en 1.º A;
+- el cierre mensual de 1.º B quedaba en «sin clasificar» por esos días **sin forma de
+  resolverlo**: regularizar el día tampoco lo movía, porque el estado copiaba el aula del ingreso.
+
+Causas: `app.recalcular_estado_diario` prefería el aula del ingreso a la de la asignación, y el
+disparador de asignaciones recalculaba al acortar la anterior (antes de existir la nueva) y no
+al crearla. Migración **`20261216100000`**:
+
+- el día lleva el aula de la asignación vigente en esa fecha (N-30: en el aula nueva desde la
+  fecha del cambio); el aula del ingreso solo se usa si ya no hay asignación (retiro con fecha
+  pasada, invariante 8);
+- el disparador también recalcula, al **crear** una asignación, los días que ya tienen estado
+  (cambio de aula e incorporación). No se inventan presencias ni faltas (RF-EST-08, N-16): los
+  días sin registros siguen «sin clasificar» y los resuelve el auxiliar (N-61);
+- el ingreso conserva el aula y el horario con que se registró;
+- los días que ya estaban mal se recalculan en la migración, solo en meses abiertos, y queda
+  en la auditoría (`estado_diario.recalcular_aula_vigente`, con su frase en la interfaz).
+
+Verificado: pgTAP 91 nueva (21; 11 fallaban antes de la migración), batería completa **2523
+pgTAP en 92 archivos**, lint SQL y concurrencia; lint, formato, tipos, build y Vitest 747;
+mutaciones SQL 4/4; el recálculo de días ya guardados se comprobó a mano en la base de pruebas
+(2 días). No se probó en el navegador. También pasa en producción: va con los arreglos de base
+de los grupos 1, 4, 6 y 7 en un PR a `main` después del 21-12.
