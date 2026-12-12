@@ -5,7 +5,7 @@ import { ErrorApi } from '../../services/api'
 import { servicioAsistencia } from '../../services/asistencia'
 import { servicioOperaciones } from '../../services/operaciones'
 import type { ResultadoAsistencia } from '../../types/asistencia'
-import { leerCola } from './colaEscaner'
+import { leerCola, leerRechazadas } from './colaEscaner'
 import { MENSAJE_PENDIENTE, useEscaneo } from './useEscaneo'
 
 const TOKEN = 'ABCDEFGHIJKLMNOPQRSTUVWXY'
@@ -185,6 +185,42 @@ describe('useEscaneo', () => {
       mensaje: 'Hora no creíble.',
     })
     expect(leerCola(CUENTA)).toEqual([])
+    // No se pierde: queda anotada en el equipo con el motivo, también si se recarga la página.
+    expect(result.current.rechazadas).toHaveLength(1)
+    expect(leerRechazadas(CUENTA)[0]).toMatchObject({
+      token: TOKEN,
+      modo: 'INGRESO',
+      mensaje: 'Hora no creíble.',
+    })
+    const otra = renderHook(() => useEscaneo('INGRESO', CUENTA))
+    expect(otra.result.current.rechazadas).toHaveLength(1)
+  })
+
+  test('una lectura rechazada se puede reintentar con su misma clave o descartar', async () => {
+    enLinea(false)
+    const ingreso = vi.spyOn(servicioAsistencia, 'ingresoQr')
+    const { result } = renderHook(() => useEscaneo('INGRESO', CUENTA))
+    await act(async () => {
+      result.current.escanear(TOKEN, 1_000)
+    })
+    const clave = leerCola(CUENTA)[0]!.id
+    enLinea(true)
+    ingreso.mockRejectedValueOnce(
+      new ErrorApi({ tipo: 'http', estado: 409, codigo: 'bloqueado', mensaje: 'Bloqueado.' }),
+    )
+    await act(async () => {
+      await result.current.enviarAhora()
+    })
+    expect(result.current.rechazadas).toHaveLength(1)
+
+    ingreso.mockResolvedValueOnce(OK)
+    await act(async () => {
+      result.current.reintentarRechazo(clave)
+    })
+    expect(ingreso).toHaveBeenLastCalledWith(clave, TOKEN, expect.any(String))
+    expect(result.current.rechazadas).toEqual([])
+    expect(leerCola(CUENTA)).toEqual([])
+    expect(result.current.escaneos[0]!.estado).toEqual({ fase: 'ok', resultado: OK })
   })
 
   test('si la sesión venció, la cola se conserva para enviarla al volver a ingresar', async () => {

@@ -7,6 +7,7 @@ import { ContextoSesion, type ValorSesion } from '../auth/contexto'
 import { REFRESCO_AUTOMATICO_MS } from '../hooks/useConsulta'
 import type { RolPersonal } from '../types/acceso'
 import type { AsignacionDocente } from '../types/organizacion'
+import { encolar, fechaEscolar } from '../features/asistencia/colaEscaner'
 import { ADMIN } from '../features/organizacion/pruebas'
 import { servicioAlertas } from '../services/alertas'
 import { servicioCorrecciones } from '../services/correcciones'
@@ -563,6 +564,58 @@ describe('LayoutAutenticado', () => {
     expect(
       within(screen.getByRole('dialog')).getByRole('heading', { name: 'Estudiantes' }),
     ).toBeInTheDocument()
+  })
+
+  test('con lecturas del escáner sin enviar lo avisa en cualquier pantalla y pregunta antes de cerrar sesión', async () => {
+    Object.defineProperty(navigator, 'onLine', { value: false, configurable: true })
+    const hora = new Date().toISOString()
+    encolar(ADMIN.id, {
+      id: 'op-1',
+      token: 'A'.repeat(25),
+      modo: 'INGRESO',
+      hora,
+      fecha: fechaEscolar(new Date(hora)),
+    })
+    const cerrarSesion = vi.fn().mockResolvedValue(undefined)
+    const valor: ValorSesion = {
+      sesion: { estado: 'autenticado', cuenta: { ...ADMIN, roles: ['AUXILIAR'] } },
+      ingresar: vi.fn(),
+      completarIngreso: vi.fn(),
+      cerrarSesion,
+      reintentar: vi.fn(),
+    }
+    try {
+      render(
+        <ContextoSesion.Provider value={valor}>
+          <MemoryRouter initialEntries={['/estudiantes']}>
+            <Routes>
+              <Route element={<LayoutAutenticado />}>
+                <Route path="*" element={<p>Contenido</p>} />
+              </Route>
+            </Routes>
+          </MemoryRouter>
+        </ContextoSesion.Provider>,
+      )
+
+      expect(
+        screen.getByText(/1 lectura del escáner sigue en este equipo sin enviar/),
+      ).toBeVisible()
+      expect(screen.getByRole('link', { name: 'Abrir el escáner' })).toHaveAttribute(
+        'href',
+        '/asistencia/escaner',
+      )
+
+      await userEvent.click(
+        screen.getByRole('button', { name: /Cerrar sesión \/ cambiar operador/ }),
+      )
+      expect(await screen.findByText('Hay lecturas sin enviar')).toBeInTheDocument()
+      expect(cerrarSesion).not.toHaveBeenCalled()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Cerrar sesión de todos modos' }))
+      await waitFor(() => expect(cerrarSesion).toHaveBeenCalledTimes(1))
+    } finally {
+      Object.defineProperty(navigator, 'onLine', { value: true, configurable: true })
+    }
   })
 
   test('el escudo lleva al inicio', () => {

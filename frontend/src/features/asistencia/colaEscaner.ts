@@ -19,7 +19,29 @@ export type ElementoCola = {
   fecha: string
 }
 
+/**
+ * Lectura de la cola que el servidor rechazó al enviarla (reloj del equipo mal puesto, bloqueo,
+ * sin horario…). No se borra: queda anotada en el equipo hasta que la persona la reintente o la
+ * descarte, para que un rechazo que llega cuando ya nadie mira la pantalla no se pierda.
+ */
+export type LecturaRechazada = ElementoCola & { mensaje: string }
+
 const PREFIJO = 'escaner.cola.'
+const PREFIJO_RECHAZADAS = 'escaner.rechazadas.'
+
+const oyentes = new Set<() => void>()
+
+/** Avisa cuando cambia lo guardado en este equipo (cola o rechazadas). Devuelve cómo dejar de oír. */
+export function alCambiarCola(oyente: () => void): () => void {
+  oyentes.add(oyente)
+  return () => {
+    oyentes.delete(oyente)
+  }
+}
+
+function avisarCambio() {
+  for (const oyente of oyentes) oyente()
+}
 const DIA_LIMA = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' })
 
 /** Día escolar (AAAA-MM-DD) de un instante, en la hora de Lima. */
@@ -55,6 +77,7 @@ function guardar(cuentaId: string, cola: ElementoCola[]) {
   } catch {
     // Sin almacenamiento (modo privado estricto): la lectura queda solo en pantalla.
   }
+  avisarCambio()
 }
 
 export function leerCola(cuentaId: string): ElementoCola[] {
@@ -97,4 +120,53 @@ export function pendientesDeOtrasCuentas(cuentaId: string): number {
     return 0
   }
   return total
+}
+
+function esRechazada(valor: unknown): valor is LecturaRechazada {
+  return esElemento(valor) && typeof (valor as Record<string, unknown>).mensaje === 'string'
+}
+
+export function leerRechazadas(cuentaId: string): LecturaRechazada[] {
+  try {
+    const valor: unknown = JSON.parse(localStorage.getItem(PREFIJO_RECHAZADAS + cuentaId) ?? '[]')
+    return Array.isArray(valor) ? valor.filter(esRechazada) : []
+  } catch {
+    return []
+  }
+}
+
+function guardarRechazadas(cuentaId: string, lista: LecturaRechazada[]) {
+  try {
+    if (lista.length === 0) localStorage.removeItem(PREFIJO_RECHAZADAS + cuentaId)
+    else localStorage.setItem(PREFIJO_RECHAZADAS + cuentaId, JSON.stringify(lista))
+  } catch {
+    // Sin almacenamiento: el rechazo queda solo en la tarjeta de la pantalla.
+  }
+  avisarCambio()
+}
+
+/** Anota el rechazo (una vez por lectura) con el motivo que dio el servidor. */
+export function anotarRechazada(cuentaId: string, elemento: ElementoCola, mensaje: string): void {
+  const lista = leerRechazadas(cuentaId)
+  if (lista.some((e) => e.id === elemento.id)) return
+  guardarRechazadas(cuentaId, [...lista, { ...elemento, mensaje }])
+}
+
+export function quitarRechazada(cuentaId: string, id: string): void {
+  guardarRechazadas(
+    cuentaId,
+    leerRechazadas(cuentaId).filter((e) => e.id !== id),
+  )
+}
+
+/**
+ * Devuelve una lectura rechazada a la cola para enviarla otra vez (sirve si la causa ya se
+ * arregló: se quitó el bloqueo, se creó el horario). Conserva su clave: el servidor no duplica.
+ */
+export function reintentarRechazada(cuentaId: string, id: string): void {
+  const rechazada = leerRechazadas(cuentaId).find((e) => e.id === id)
+  if (!rechazada) return
+  const { id: clave, token, modo, hora, fecha } = rechazada
+  quitarRechazada(cuentaId, id)
+  encolar(cuentaId, { id: clave, token, modo, hora, fecha })
 }

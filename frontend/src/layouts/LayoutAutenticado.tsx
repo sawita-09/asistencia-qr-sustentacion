@@ -10,6 +10,11 @@ import { ProveedorAsistente } from '../features/asistente/ContextoAsistente'
 import { tieneAlgunRol, useCuenta, useSesion, useSinConexion } from '../auth/contexto'
 import { BotonAyuda } from '../ayuda/BotonAyuda'
 import { Aviso } from '../components/Aviso'
+import { Boton } from '../components/Boton'
+import { Dialogo } from '../components/Dialogo'
+import { enviarCola, vigentesDe } from '../features/asistencia/envioCola'
+import { usePendientesEscaner } from '../features/asistencia/usePendientesEscaner'
+import { plural } from '../lib/plural'
 import { RecorridosDeCuenta } from '../ayuda/RecorridosDeCuenta'
 import { Escudo } from '../components/Escudo'
 import { REFRESCO_AUTOMATICO_MS, useConsulta } from '../hooks/useConsulta'
@@ -44,6 +49,9 @@ export function LayoutAutenticado() {
   const navegar = useNavigate()
   const ubicacion = useLocation()
   const [cerrando, setCerrando] = useState(false)
+  // La cola del escáner se envía desde cualquier pantalla, y se avisa de lo que quede en el equipo.
+  const escaner = usePendientesEscaner(cuenta.id)
+  const [avisoPendientes, setAvisoPendientes] = useState<number | null>(null)
   const [menuAbierto, setMenuAbierto] = useState(false)
   // En la computadora el menú se puede contraer a solo iconos; se recuerda en este equipo.
   const [contraido, setContraido] = useState(leerContraido)
@@ -134,10 +142,26 @@ export function LayoutAutenticado() {
     }
   }
 
-  async function cambiarOperador() {
+  async function salir() {
+    setAvisoPendientes(null)
     setCerrando(true)
     await cerrarSesion()
     navegar('/ingresar', { replace: true })
+  }
+
+  /** Antes de cerrar sesión intenta enviar lo pendiente; si algo queda, pregunta. */
+  async function cambiarOperador() {
+    if (vigentesDe(cuenta.id).length > 0) {
+      setCerrando(true)
+      await enviarCola(cuenta.id)
+      const quedan = vigentesDe(cuenta.id).length
+      if (quedan > 0) {
+        setCerrando(false)
+        setAvisoPendientes(quedan)
+        return
+      }
+    }
+    await salir()
   }
 
   const roles = cuenta.roles.map((rol) => ETIQUETA_ROL[rol]).join(' · ')
@@ -345,8 +369,48 @@ export function LayoutAutenticado() {
                 </Aviso>
               </div>
             ) : null}
+            {escaner.porEnviar + escaner.rechazadas > 0 &&
+            ubicacion.pathname !== '/asistencia/escaner' ? (
+              <div className="mb-4">
+                <Aviso tipo={escaner.rechazadas > 0 ? 'error' : 'aviso'}>
+                  {escaner.porEnviar > 0
+                    ? `${plural(escaner.porEnviar, 'lectura del escáner sigue', 'lecturas del escáner siguen')} en este equipo sin enviar. `
+                    : ''}
+                  {escaner.rechazadas > 0
+                    ? `${plural(escaner.rechazadas, 'lectura no se registró', 'lecturas no se registraron')}. `
+                    : ''}
+                  <Link to="/asistencia/escaner" className="font-semibold underline">
+                    Abrir el escáner
+                  </Link>
+                </Aviso>
+              </div>
+            ) : null}
             <Outlet />
           </main>
+          <Dialogo
+            abierto={avisoPendientes !== null}
+            titulo="Hay lecturas sin enviar"
+            alCerrar={() => setAvisoPendientes(null)}
+          >
+            <p className="text-sm text-texto">
+              {plural(
+                avisoPendientes ?? 0,
+                'lectura del escáner sigue guardada',
+                'lecturas del escáner siguen guardadas',
+              )}{' '}
+              en este equipo y todavía no está en el sistema. Solo se envían con tu cuenta, hoy y
+              con conexión. Si cierras sesión ahora, tendrás que volver a ingresar hoy en este
+              equipo para que se envíen.
+            </p>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Boton variante="secundario" onClick={() => setAvisoPendientes(null)}>
+                Seguir aquí
+              </Boton>
+              <Boton variante="peligro" onClick={() => void salir()}>
+                Cerrar sesión de todos modos
+              </Boton>
+            </div>
+          </Dialogo>
           {/* Recorrido guiado al primer ingreso (N-188); en el celular abre el menú para señalarlo. */}
           <RecorridosDeCuenta cuenta={cuenta} rutaInicio="/" alNecesitarMenu={alNecesitarMenu} />
 

@@ -7,19 +7,29 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { CODIGOS_SESION_TERMINADA, ErrorApi, nuevoOperationId } from '../../services/api'
+import { nuevoOperationId } from '../../services/api'
 import { servicioAsistencia } from '../../services/asistencia'
 import { servicioOperaciones } from '../../services/operaciones'
 import type { ModoEscaner, ResultadoAsistencia } from '../../types/asistencia'
 import {
+  alCambiarCola,
   encolar,
   fechaEscolar,
   leerCola,
+  leerRechazadas,
   pendientesDeOtrasCuentas,
   quitarDeCola,
+  quitarRechazada,
+  reintentarRechazada,
   separarVencidos,
   type ElementoCola,
 } from './colaEscaner'
+import {
+  alEnviarCola,
+  enLinea,
+  enviarCola as enviarColaCompartida,
+  esRechazoDefinitivo,
+} from './envioCola'
 import { esRepeticion } from './escaneo'
 
 export type Escaneo = {
@@ -43,20 +53,6 @@ export const MENSAJE_PENDIENTE =
 /** Intento periódico de envío mientras haya lecturas en la cola (N-195). */
 const INTERVALO_ENVIO_MS = 30_000
 
-function enLinea(): boolean {
-  return typeof navigator === 'undefined' || navigator.onLine !== false
-}
-
-/** Rechazo del servidor que no cambiará al reintentar (la sesión vencida no lo es). */
-function esRechazoDefinitivo(error: unknown): error is ErrorApi {
-  return (
-    error instanceof ErrorApi &&
-    !error.resultadoIncierto &&
-    error.estado !== 401 &&
-    !CODIGOS_SESION_TERMINADA.has(error.codigo)
-  )
-}
-
 function desdeCola(e: ElementoCola): Escaneo {
   return {
     id: e.id,
@@ -70,7 +66,12 @@ function desdeCola(e: ElementoCola): Escaneo {
 
 function estadoCola(cuentaId: string) {
   const { vigentes, vencidos } = separarVencidos(leerCola(cuentaId), fechaEscolar(new Date()))
-  return { vigentes, vencidos, otrasCuentas: pendientesDeOtrasCuentas(cuentaId) }
+  return {
+    vigentes,
+    vencidos,
+    otrasCuentas: pendientesDeOtrasCuentas(cuentaId),
+    rechazadas: leerRechazadas(cuentaId),
+  }
 }
 
 export function useEscaneo(modo: ModoEscaner | null, cuentaId: string) {
@@ -79,7 +80,6 @@ export function useEscaneo(modo: ModoEscaner | null, cuentaId: string) {
     [...cola.vigentes].reverse().slice(0, 12).map(desdeCola),
   )
   const ultimos = useRef(new Map<string, number>())
-  const enviandoCola = useRef(false)
 
   const refrescar = useCallback(() => setCola(estadoCola(cuentaId)), [cuentaId])
 
@@ -136,40 +136,37 @@ export function useEscaneo(modo: ModoEscaner | null, cuentaId: string) {
     [actualizar, aLaCola],
   )
 
-  /** Envía la cola en orden, con la misma clave y la hora del dispositivo (N-195, N-196). */
-  const enviarCola = useCallback(async () => {
-    if (enviandoCola.current || !enLinea()) return
-    enviandoCola.current = true
-    try {
-      for (const elemento of estadoCola(cuentaId).vigentes) {
+  /**
+   * Envía la cola (N-195, N-196). El envío es compartido con el marco de la aplicación
+   * (`envioCola.ts`): aquí solo se pintan sus pasos en las tarjetas.
+   */
+  const enviarCola = useCallback(() => enviarColaCompartida(cuentaId), [cuentaId])
+
+  useEffect(() => {
+    const dejarEnvio = alEnviarCola((evento) => {
+      const { elemento } = evento
+      if (evento.tipo === 'enviando') {
         const enviando: Escaneo['estado'] = { fase: 'enviando' }
         setEscaneos((lista) =>
           lista.some((e) => e.id === elemento.id)
             ? lista.map((e) => (e.id === elemento.id ? { ...e, estado: enviando } : e))
             : [{ ...desdeCola(elemento), estado: enviando }, ...lista].slice(0, 12),
         )
-        const enviar =
-          elemento.modo === 'INGRESO' ? servicioAsistencia.ingresoQr : servicioAsistencia.salidaQr
-        try {
-          const resultado = await enviar(elemento.id, elemento.token, elemento.hora)
-          quitarDeCola(cuentaId, elemento.id)
-          actualizar(elemento.id, { fase: 'ok', resultado })
-        } catch (error) {
-          if (esRechazoDefinitivo(error)) {
-            quitarDeCola(cuentaId, elemento.id)
-            actualizar(elemento.id, { fase: 'rechazado', mensaje: error.message })
-            continue
-          }
-          // Sin red otra vez, plazo o sesión vencida: lo pendiente se conserva, en orden.
-          actualizar(elemento.id, { fase: 'pendiente', mensaje: MENSAJE_PENDIENTE })
-          break
-        }
+      } else if (evento.tipo === 'ok') {
+        actualizar(elemento.id, { fase: 'ok', resultado: evento.resultado })
+      } else if (evento.tipo === 'rechazado') {
+        actualizar(elemento.id, { fase: 'rechazado', mensaje: evento.mensaje })
+      } else {
+        // Sin red otra vez, plazo o sesión vencida: lo pendiente se conserva, en orden.
+        actualizar(elemento.id, { fase: 'pendiente', mensaje: MENSAJE_PENDIENTE })
       }
-    } finally {
-      enviandoCola.current = false
-      refrescar()
+    })
+    const dejarCola = alCambiarCola(refrescar)
+    return () => {
+      dejarEnvio()
+      dejarCola()
     }
-  }, [cuentaId, actualizar, refrescar])
+  }, [actualizar, refrescar])
 
   // Al abrir (o al volver a ingresar con la misma cuenta), al volver la red y cada 30 s.
   useEffect(() => {
@@ -215,14 +212,27 @@ export function useEscaneo(modo: ModoEscaner | null, cuentaId: string) {
     [cuentaId, refrescar],
   )
 
+  const descartarRechazada = useCallback((id: string) => quitarRechazada(cuentaId, id), [cuentaId])
+
+  const reintentarRechazo = useCallback(
+    (id: string) => {
+      reintentarRechazada(cuentaId, id)
+      void enviarCola()
+    },
+    [cuentaId, enviarCola],
+  )
+
   return {
     escaneos,
     escanear,
     limpiar: () => setEscaneos((lista) => lista.filter((e) => e.estado.fase === 'pendiente')),
     pendientes: cola.vigentes.length,
     vencidos: cola.vencidos,
+    rechazadas: cola.rechazadas,
     otrasCuentas: cola.otrasCuentas,
     enviarAhora: enviarCola,
     descartarVencido,
+    descartarRechazada,
+    reintentarRechazo,
   }
 }

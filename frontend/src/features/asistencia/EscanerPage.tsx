@@ -32,7 +32,7 @@ import {
   tonoDeResultado,
 } from './escaneo'
 import { useCamara, useCamarasDisponibles, type LadoCamara } from './useCamara'
-import type { ElementoCola } from './colaEscaner'
+import type { ElementoCola, LecturaRechazada } from './colaEscaner'
 import { useEnLinea } from './useEnLinea'
 import { useEscaneo, type Escaneo } from './useEscaneo'
 
@@ -83,6 +83,9 @@ export function EscanerPage() {
     otrasCuentas,
     enviarAhora,
     descartarVencido,
+    rechazadas,
+    descartarRechazada,
+    reintentarRechazo,
   } = useEscaneo(modo, cuenta.id)
   const [ignorado, setIgnorado] = useState<string | null>(null)
   const recibirRef = useRef<(texto: string) => void>(() => {})
@@ -171,6 +174,13 @@ export function EscanerPage() {
           pendientes={pendientes}
           otrasCuentas={otrasCuentas}
           alEnviar={() => void enviarAhora()}
+        />
+      ) : null}
+      {rechazadas.length > 0 ? (
+        <LecturasRechazadas
+          rechazadas={rechazadas}
+          alReintentar={reintentarRechazo}
+          alDescartar={descartarRechazada}
         />
       ) : null}
       {vencidos.length > 0 ? (
@@ -418,6 +428,65 @@ function EstadoSinConexion({
           Enviar ahora
         </Boton>
       ) : null}
+    </section>
+  )
+}
+
+/**
+ * Lecturas guardadas sin conexión que el servidor no aceptó al enviarlas. Quedan aquí hasta que
+ * la persona las reintenta o las descarta: el rechazo puede llegar cuando ya nadie mira la tarjeta.
+ */
+function LecturasRechazadas({
+  rechazadas,
+  alReintentar,
+  alDescartar,
+}: {
+  rechazadas: LecturaRechazada[]
+  alReintentar: (id: string) => void
+  alDescartar: (id: string) => void
+}) {
+  return (
+    <section
+      aria-label="Lecturas rechazadas"
+      className="flex flex-col gap-2 rounded-lg border border-peligro bg-superficie p-4 text-sm"
+    >
+      <p className="font-semibold text-texto">
+        {plural(
+          rechazadas.length,
+          'lectura guardada sin conexión no se registró',
+          'lecturas guardadas sin conexión no se registraron',
+        )}
+      </p>
+      <p className="text-xs text-texto-suave">
+        El sistema las rechazó al enviarlas. Vuelve a pasar el carnet de esos estudiantes o
+        regístralos en Registro manual. Si ya se arregló la causa, pulsa «Reintentar».
+      </p>
+      <ul className="divide-y divide-borde">
+        {rechazadas.map((e) => (
+          <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 py-1">
+            <span>
+              {e.modo === 'INGRESO' ? 'Ingreso' : 'Salida'} · {HORA.format(new Date(e.hora))} ·{' '}
+              <span className="text-texto-suave">{e.mensaje}</span>
+            </span>
+            <span className="flex gap-1">
+              <Boton
+                variante="texto"
+                className="min-h-8 px-2 text-xs"
+                onClick={() => alReintentar(e.id)}
+              >
+                Reintentar
+              </Boton>
+              <Boton
+                variante="texto"
+                className="min-h-8 px-2 text-xs"
+                onClick={() => alDescartar(e.id)}
+              >
+                Descartar
+              </Boton>
+            </span>
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }
