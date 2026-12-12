@@ -54,7 +54,10 @@ export function describirCierre(a: Alerta): string | null {
 
 export function resumenRecalculo(r: ResultadoRecalculo): string {
   if (r.estado === 'OMITIDA') return 'Las alertas están desactivadas: no se calculó nada.'
-  if (r.estado === 'FALLO') return `El cálculo falló: ${r.error ?? 'error desconocido'}.`
+  if (r.estado === 'FALLO') {
+    const causa = (r.error ?? 'error desconocido').replace(/\.$/, '')
+    return `El cálculo no terminó y las alertas quedan como estaban: ${causa}.`
+  }
   return `Cálculo hecho: ${plural(r.nuevas, 'alerta nueva', 'alertas nuevas')}, ${plural(
     r.actualizadas,
     'actualizada',

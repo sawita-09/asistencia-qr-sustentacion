@@ -77,6 +77,7 @@ export function AlertasPage() {
   const [pagina, setPagina] = useState(0)
   const [accion, setAccion] = useState<Accion | null>(null)
   const [mensaje, setMensaje] = useState<string | null>(null)
+  const [fallo, setFallo] = useState<string | null>(null)
   const anios = useAnioElegido()
   const misAulas = useMisAulas()
   const aulas = useAulas(anios.elegido?.id ?? null, { soloTutoria: true })
@@ -115,7 +116,14 @@ export function AlertasPage() {
     const resultado = await recalculo.enviar(undefined)
     if (resultado) {
       recalculo.reiniciar()
-      hecho(resumenRecalculo(resultado))
+      // Un cálculo fallido responde 200 con estado FALLO: no es un «hecho» (salía en verde).
+      if (resultado.estado === 'FALLO') {
+        setMensaje(null)
+        setFallo(resumenRecalculo(resultado))
+      } else {
+        setFallo(null)
+        hecho(resumenRecalculo(resultado))
+      }
       calculo.recargar()
     }
   }
@@ -264,6 +272,7 @@ export function AlertasPage() {
       ) : null}
 
       {mensaje ? <Aviso tipo="exito">{mensaje}</Aviso> : null}
+      {fallo ? <Aviso tipo="error">{fallo}</Aviso> : null}
       {bandeja.error ? <Aviso tipo="error">{bandeja.error}</Aviso> : null}
       {bandeja.cargando && !bandeja.datos ? <Cargando texto="Cargando alertas…" /> : null}
       {bandeja.datos ? (

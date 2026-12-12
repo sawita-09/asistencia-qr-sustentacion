@@ -132,6 +132,31 @@ describe('AlertasPage', () => {
     expect(servicioAlertas.listar).toHaveBeenCalledTimes(2)
   })
 
+  test('un cálculo que falla se muestra como error, no como hecho', async () => {
+    vi.spyOn(servicioAlertas, 'recalcular').mockResolvedValue({
+      ejecucion_id: 'ej-3',
+      estado: 'FALLO',
+      fecha: '2026-10-29',
+      estudiantes: 0,
+      aulas: 0,
+      nuevas: 0,
+      actualizadas: 0,
+      caducadas: 0,
+      altas: 0,
+      error: 'El cálculo se cortó porque superó el tiempo permitido.',
+    })
+    renderizarAutenticado(<AlertasPage />, { ...ADMIN, roles: ['AUXILIAR'] })
+    await userEvent.click(await screen.findByRole('button', { name: 'Recalcular ahora' }))
+    const aviso = await screen.findByText(
+      'El cálculo no terminó y las alertas quedan como estaban: El cálculo se cortó porque superó el tiempo permitido.',
+    )
+    expect(aviso.closest('[role="alert"]')).not.toBeNull()
+    expect(screen.queryByText(/Cálculo hecho/)).toBeNull()
+    // La bandeja no se recarga (nada cambió); el estado del último cálculo sí.
+    expect(servicioAlertas.listar).toHaveBeenCalledTimes(1)
+    expect(servicioAlertas.estado).toHaveBeenCalledTimes(2)
+  })
+
   test('solo el administrador apaga las alertas, con motivo', async () => {
     const configurar = vi.spyOn(servicioAlertas, 'configurar').mockResolvedValue({
       activa: false,

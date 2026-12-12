@@ -11,7 +11,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 \ir ../ayudantes/autenticacion.psql
 \ir ../ayudantes/alertas_datos.psql
-select plan(91);
+select plan(99);
 
 select pg_temp.crear_personal('admin@prueba.local', array['ADMIN']) as admin \gset
 select pg_temp.crear_sesion(:'admin') as s_admin \gset
@@ -267,6 +267,24 @@ select is((pg_temp.alerta('RACHA_FALTAS', :'racha', 'CADUCADA')).motivo_caducida
 select is((pg_temp.alerta('FALTAS', :'sube')).desde, pg_temp.d(50), 'la ventana de Sube retrocede un día');
 select is((pg_temp.alerta('FALTAS', :'sube')).hasta, pg_temp.d(59), 'y termina en D59');
 
+-- Un cálculo cortado por tiempo también se registra y avisa («when others» no atrapa ese corte) -------------
+select (select count(*) from app.alerta_asistencia where estado = 'ABIERTA') as abiertas_corte \gset
+create or replace function app.alerta_frase_azar(p_cola numeric) returns text language plpgsql immutable set search_path = '' as $$
+begin perform pg_catalog.pg_sleep(5); return ''; end; $$;
+set local statement_timeout = '1s';
+select pg_temp.ejecutar() as r8c \gset
+set local statement_timeout = 0;
+select is((:'r8c'::jsonb) ->> 'estado', 'FALLO', 'un cálculo que supera el plazo informa el fallo en vez de perderse');
+select alike((:'r8c'::jsonb) ->> 'error', 'El cálculo se cortó porque superó el tiempo permitido%', 'y dice que fue por tiempo');
+select is((select count(*)::int from app.alerta_ejecucion where estado = 'FALLO'), 1, 'queda registrado como fallido');
+select alike((select error from app.alerta_ejecucion where estado = 'FALLO'), '%superó el tiempo permitido%', 'con su causa guardada');
+select is((select count(*)::int from app.aviso_interno where tipo = 'ALERTAS_FALLO' and destinatario_id = :'admin'), 1, 'avisa al administrador');
+select is((select count(*) from app.alerta_asistencia where estado = 'ABIERTA')::int, :abiertas_corte, 'las alertas quedan como estaban');
+-- La tarea nocturna tiene su propio plazo: el general de la nube (2 min) no alcanza con unas 20 aulas.
+select is((select command from cron.job where jobname = 'asistencia-qr-alertas'),
+  $$set statement_timeout = '20min'; select app.alertas_cron()$$, 'la tarea nocturna amplía su plazo antes de calcular');
+select is((select schedule from cron.job where jobname = 'asistencia-qr-alertas'), '30 1 * * *', 'y sigue a las 20:30 de Lima');
+
 -- Un fallo se registra y avisa sin dejar nada a medias ------------------------------------------------------
 select (select count(*) from app.alerta_asistencia where estado = 'ABIERTA') as abiertas_antes \gset
 create or replace function app.alerta_frase_azar(p_cola numeric) returns text language plpgsql immutable set search_path = '' as $$
@@ -274,8 +292,8 @@ begin raise exception 'Fallo simulado'; end; $$;
 select pg_temp.ejecutar() as r9 \gset
 select is((:'r9'::jsonb) ->> 'estado', 'FALLO', 'la ejecución informa el fallo');
 select alike((:'r9'::jsonb) ->> 'error', '%Fallo simulado%', 'con su causa');
-select is((select count(*)::int from app.alerta_ejecucion where estado = 'FALLO'), 1, 'queda registrada como fallida');
-select is((select count(*)::int from app.aviso_interno where tipo = 'ALERTAS_FALLO' and destinatario_id = :'admin'), 1, 'avisa al administrador');
+select is((select count(*)::int from app.alerta_ejecucion where estado = 'FALLO'), 2, 'queda registrada como fallida');
+select is((select count(*)::int from app.aviso_interno where tipo = 'ALERTAS_FALLO' and destinatario_id = :'admin'), 2, 'avisa al administrador');
 select is((select count(*)::int from app.aviso_interno where tipo = 'ALERTAS_FALLO' and destinatario_id = :'aux'), 0, 'no al auxiliar');
 select is((select count(*) from app.alerta_asistencia where estado = 'ABIERTA')::int, :abiertas_antes, 'las alertas quedan como estaban');
 
