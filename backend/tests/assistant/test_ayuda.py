@@ -610,3 +610,21 @@ async def test_si_la_auditoria_no_entro_completa_la_respuesta_lo_dice() -> None:
         "quien corrigio la asistencia de Ana Quispe", contexto(), Recortada()
     )
     assert resultado.lineas[-1].startswith("Se revisaron los 2 cambios más recientes de 1500")
+
+
+async def test_la_docente_que_solo_dicta_en_un_aula_no_recibe_un_no_hay_falso() -> None:
+    # En 4.º B dicta un curso y de 5.º A es tutora: la base solo le da las alertas de su tutoría.
+    for intencion in ("alertas", "patrones", "riesgo", "sin_apoderado"):
+        r, consultas = await _responder(
+            f"{intencion} de 4B", {"intencion": intencion, "aula": "4B"}, roles={"DOCENTE"}
+        )
+        assert r.texto.startswith("En 4.º B dictas un curso, pero no eres su tutora o tutor")
+        assert consultas.llamadas == [("mis_asignaciones",)]
+    r, consultas = await _responder(
+        "alertas de 5A", {"intencion": "alertas", "aula": "5A"}, roles={"DOCENTE"}
+    )
+    assert not r.texto.startswith("En 5.º A dictas")
+    assert any(ll[0] == "alertas" for ll in consultas.llamadas)
+    # Al auxiliar no se le pregunta por sus asignaciones: ve todas las aulas.
+    r, consultas = await _responder("alertas de 4B", {"intencion": "alertas", "aula": "4B"})
+    assert ("mis_asignaciones",) not in consultas.llamadas

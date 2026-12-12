@@ -1104,6 +1104,22 @@ async def _consultar(
         )
     if intencion is Intencion.ESTUDIANTE_ULTIMA and estudiante_id is not None:
         return await _ultima_falta(estudiante_id, contexto.hoy, consultas)
+    if (
+        aula is not None
+        and intencion in _SOLO_TUTORIA
+        and not contexto.roles & {"ADMIN", "AUXILIAR"}
+        and not _es_tutoria(aula, await consultas.mis_asignaciones())
+    ):
+        # La base solo le entrega esto a la tutora del aula: en un aula donde solo dicta la
+        # lista llega vacía y «no hay alertas» sería falso (revisión del 12-12-2026).
+        return Respuesta(
+            tipo="respuesta",
+            intencion=intencion,
+            texto=f"En {aula.nombre} dictas un curso, pero no eres su tutora o tutor: solo ves"
+            " la asistencia de hoy. Las alertas, el riesgo y los apoderados de esa aula los ven"
+            " su tutora o tutor, el auxiliar y la dirección.",
+            atajos=[Atajo(texto="Ver la asistencia de hoy", ruta="/asistencia/relacion")],
+        )
     if intencion is Intencion.SIN_APODERADO:
         return await _sin_apoderado(texto, aula, grado, consultas, propias)
     if intencion is Intencion.QUIEN_CAMBIO and estudiante_id is not None:
@@ -1852,6 +1868,19 @@ def _situacion(situacion: SituacionEstudiante, estudiante_id: UUID, hoy: date) -
 
 
 _TIPO_ASIGNACION = {"TUTORIA": "tutor", "CURSO": "docente de curso"}
+
+
+# Lo que la docente solo ve de su tutoría (Base §5): en un aula de curso, solo el día de hoy.
+_SOLO_TUTORIA = frozenset(
+    {Intencion.ALERTAS, Intencion.PATRONES, Intencion.RIESGO, Intencion.SIN_APODERADO}
+)
+
+
+def _es_tutoria(aula: AulaVisible, asignaciones: list[AsignacionDocente]) -> bool:
+    return any(
+        a.aula.id == aula.id and a.tipo == "TUTORIA" and (a.vigente or a.vigente_al_empezar)
+        for a in asignaciones
+    )
 
 
 def _mis_aulas(asignaciones: list[AsignacionDocente], contexto: Contexto) -> Respuesta:
