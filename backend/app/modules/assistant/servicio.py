@@ -15,7 +15,7 @@ import re
 import time
 from calendar import monthrange
 from collections import Counter
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Any, Literal, Protocol
@@ -1127,7 +1127,7 @@ async def _consultar(
     if intencion is Intencion.QUIEN_CAMBIO:
         return await _cambios_recientes(interpretacion, periodo, contexto, consultas, texto)
     if intencion in _CON_RACHA and estudiante_id is None and _RACHA.search(normalizar_texto(texto)):
-        return await _rachas(texto, aula, grado, consultas)
+        return await _rachas(texto, aula, grado, contexto, consultas)
     if intencion is Intencion.COMPARAR_PERIODOS:
         return await _comparar(
             interpretacion, texto, aula, grado, estudiante_id, contexto, consultas, propias
@@ -1185,9 +1185,8 @@ async def _consultar(
         if pide_vigentes:
             # «¿Cuántas justificaciones hay activas?»: las que cubren hoy o días que vienen.
             periodo = Periodo(contexto.hoy, contexto.hoy + timedelta(days=90), "de hoy en adelante")
-        pagina = await consultas.justificaciones(
-            periodo.desde, periodo.hasta, aula.id if aula else None
-        )
+        aulas = _aulas_de(aula, grado, contexto)
+        pagina = await _justificaciones_de(periodo.desde, periodo.hasta, aulas, consultas)
         lineas = [
             f"{j.estudiante.apellidos}, {j.estudiante.nombres}"
             + (f" — {j.estudiante.aula}" if j.estudiante.aula else "")
@@ -1206,10 +1205,11 @@ async def _consultar(
         )
         if pide_vigentes and not pagina.total:
             # Para que «no hay» no parezca que no se registra nada: las que ya pasaron.
-            antes = await consultas.justificaciones(
+            antes = await _justificaciones_de(
                 contexto.hoy - timedelta(days=30),
                 contexto.hoy - timedelta(days=1),
-                aula.id if aula else None,
+                aulas,
+                consultas,
             )
             texto_respuesta += (
                 f" En los últimos 30 días hubo {_cuantas(antes.total, 'justificación')}"
@@ -1262,8 +1262,10 @@ async def _consultar(
         situacion = await consultas.situacion(estudiante_id)
         return _situacion(situacion, estudiante_id, contexto.hoy)
     if intencion is Intencion.ALERTAS:
-        bandeja = await consultas.alertas(estudiante_id, aula.id if aula else None)
-        return _alertas(bandeja, estudiante_id, aula)
+        # De un estudiante se pregunta sin grado: sus alertas, esté donde esté.
+        sus_aulas = _aulas_de(aula, None if estudiante_id else grado, contexto)
+        bandejas = await asyncio.gather(*(consultas.alertas(estudiante_id, a) for a in sus_aulas))
+        return _alertas(_unir_bandejas(bandejas), estudiante_id, aula, grado)
     if intencion is Intencion.PATRONES:
         tipos = _tipos_patron(texto)
         if tipos == ("FALTAN_JUNTOS",) and not contexto.roles & {"ADMIN", "AUXILIAR"}:
@@ -1278,7 +1280,14 @@ async def _consultar(
                     Atajo(texto="Abrir «Alertas de asistencia» en la ayuda", ruta="/ayuda/alertas")
                 ],
             )
-        por_tipo = await consultas.patrones(estudiante_id, aula.id if aula else None, tipos)
+        sus_aulas = _aulas_de(aula, None if estudiante_id else grado, contexto)
+        de_cada_aula = await asyncio.gather(
+            *(consultas.patrones(estudiante_id, a, tipos) for a in sus_aulas)
+        )
+        por_tipo = {
+            t: _unir_bandejas([p[t] for p in de_cada_aula if t in p] or [_BANDEJA_VACIA])
+            for t in tipos
+        }
         companeros: dict[UUID, list[str]] = {}
         if estudiante_id is not None:
             # «¿Con quién falta?»: los compañeros solo vienen en el detalle (admin y auxiliar).
@@ -1518,7 +1527,9 @@ _TIPOS_ALERTA = {
 }
 
 
-def _alertas(bandeja: Bandeja, estudiante_id: UUID | None, aula: AulaVisible | None) -> Respuesta:
+def _alertas(
+    bandeja: Bandeja, estudiante_id: UUID | None, aula: AulaVisible | None, grado: int | None = None
+) -> Respuesta:
     atajos = [Atajo(texto="Ver alertas de asistencia", ruta="/asistencia/alertas")]
     if estudiante_id is not None:
         if not bandeja.filas:
@@ -1543,7 +1554,7 @@ def _alertas(bandeja: Bandeja, estudiante_id: UUID | None, aula: AulaVisible | N
             lineas=lineas,
             atajos=atajos,
         )
-    donde = f" en {aula.nombre}" if aula else ""
+    donde = f" en {aula.nombre}" if aula else f" en {grado}.º" if grado else ""
     if bandeja.total == 0:
         return Respuesta(
             tipo="respuesta",
@@ -1603,6 +1614,43 @@ def _tipos_patron(texto: str) -> tuple[str, ...]:
     return ("DIA_FALTAS", "DIA_TARDANZAS", "FALTAN_JUNTOS")
 
 
+def _aulas_de(aula: AulaVisible | None, grado: int | None, contexto: Contexto) -> list[UUID | None]:
+    """Con qué aulas se pregunta a la base. Varias consultas no aceptan el grado (alertas,
+    justificaciones): antes se pedía toda la secundaria y se filtraba una lista ya cortada
+    (10 patrones por tipo, 50 rachas), o el grado se ignoraba. Ahora se pide aula por aula."""
+    if aula is not None:
+        return [aula.id]
+    if grado is None:
+        return [None]
+    return [a.id for a in contexto.aulas if a.grado == grado]
+
+
+def _unir_bandejas(bandejas: Sequence[Bandeja]) -> Bandeja:
+    if len(bandejas) == 1:
+        return bandejas[0]
+    return Bandeja(
+        total=sum(b.total for b in bandejas),
+        abiertas=sum(b.abiertas for b in bandejas),
+        limite=sum(b.limite for b in bandejas),
+        desplazamiento=0,
+        filas=[a for b in bandejas for a in b.filas],
+    )
+
+
+async def _justificaciones_de(
+    desde: date, hasta: date, aulas: list[UUID | None], consultas: Consultas
+) -> PaginaJustificaciones:
+    paginas = await asyncio.gather(*(consultas.justificaciones(desde, hasta, a) for a in aulas))
+    if len(paginas) == 1:
+        return paginas[0]
+    return PaginaJustificaciones(
+        total=sum(p.total for p in paginas),
+        limite=sum(p.limite for p in paginas),
+        desplazamiento=0,
+        filas=[j for p in paginas for j in p.filas],
+    )
+
+
 def _del_grado(nombre_aula: str, grado: int | None) -> bool:
     return grado is None or nombre_aula.startswith(f"{grado}.º")
 
@@ -1619,7 +1667,7 @@ def _patrones(
         Atajo(texto="Abrir «Alertas de asistencia» en la ayuda", ruta="/ayuda/alertas"),
     ]
     filas = [a for b in por_tipo.values() for a in b.filas if _del_grado(a.aula.nombre, grado)]
-    total = sum(b.total for b in por_tipo.values()) if grado is None else len(filas)
+    total = sum(b.total for b in por_tipo.values())
     solo = list(por_tipo)
     que = (
         "nadie falta junto con otro compañero de forma repetida"
@@ -2717,9 +2765,11 @@ def _salidas(
     dia = "hoy, " + fecha_larga(fecha) if fecha == hoy else fecha_larga(fecha)
     donde = _alcance_texto(aula, grado, propias)
     sin_salida = [f for f in pendientes.filas if f.categoria == "SIN_SALIDA"]
+    # La consulta de «fuera ahora» no filtra por grado (la de pendientes sí).
+    estan_fuera = [f for f in fuera.filas if _del_grado(f.aula, grado)]
     partes = []
-    if fuera.filas:
-        partes.append(f"{_cuantas(len(fuera.filas), 'estudiante')} fuera sin volver")
+    if estan_fuera:
+        partes.append(f"{_cuantas(len(estan_fuera), 'estudiante')} fuera sin volver")
     if sin_salida:
         partes.append(f"{_cuantas(len(sin_salida), 'estudiante')} sin salida registrada")
     if not partes:
@@ -2729,7 +2779,7 @@ def _salidas(
     lineas = [
         f"{f.apellidos}, {f.nombres} — {f.aula}: fuera (volvía a las "
         f"{f.hora_prevista_retorno.strftime('%H:%M')})"
-        for f in fuera.filas[:10]
+        for f in estan_fuera[:10]
     ] + [f"{f.apellidos}, {f.nombres} — {f.aula}: sin salida" for f in sin_salida[:20]]
     return Respuesta(
         tipo="respuesta",
@@ -3388,9 +3438,15 @@ def _minimo_racha(pregunta: str) -> int:
 
 
 async def _rachas(
-    pregunta: str, aula: AulaVisible | None, grado: int | None, consultas: Consultas
+    pregunta: str,
+    aula: AulaVisible | None,
+    grado: int | None,
+    contexto: Contexto,
+    consultas: Consultas,
 ) -> Respuesta:
-    bandeja = await consultas.rachas(aula.id if aula else None)
+    bandeja = _unir_bandejas(
+        await asyncio.gather(*(consultas.rachas(a) for a in _aulas_de(aula, grado, contexto)))
+    )
     minimo = _minimo_racha(pregunta)
     filas = []
     for alerta in bandeja.filas:

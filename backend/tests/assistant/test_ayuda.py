@@ -9,7 +9,7 @@ import pytest
 
 from app.modules.assistant.ayuda import ARCHIVO, buscador, es_pregunta_sobre_el_sistema
 from app.modules.assistant.servicio import Asistente
-from tests.assistant.test_servicio import ConsultasFalsas, ModeloFalso, contexto
+from tests.assistant.test_servicio import A5A, A5B, ConsultasFalsas, ModeloFalso, contexto
 
 SCRIPT = Path(__file__).parents[2] / "scripts" / "exportar_ayuda_asistente.py"
 CAPITULOS_FRONTEND = Path(__file__).parents[3] / "frontend" / "src" / "ayuda" / "capitulos"
@@ -628,3 +628,41 @@ async def test_la_docente_que_solo_dicta_en_un_aula_no_recibe_un_no_hay_falso() 
     # Al auxiliar no se le pregunta por sus asignaciones: ve todas las aulas.
     r, consultas = await _responder("alertas de 4B", {"intencion": "alertas", "aula": "4B"})
     assert ("mis_asignaciones",) not in consultas.llamadas
+
+
+async def test_por_grado_se_pregunta_aula_por_aula_y_no_se_filtra_una_lista_cortada() -> None:
+    # Las consultas de alertas y justificaciones no aceptan el grado: antes se pedía toda la
+    # secundaria (con tope) y se filtraba después, o el grado se ignoraba.
+    quinto = {A5A.id, A5B.id}
+    r, consultas = await _responder(
+        "quienes tienen faltas seguidas en quinto", {"intencion": "alertas", "grado": "5"}
+    )
+    assert {ll[1] for ll in consultas.llamadas if ll[0] == "rachas"} == quinto
+    assert r.texto.startswith("5.º grado: 1 estudiante con una racha actual")
+
+    r, consultas = await _responder(
+        "justificaciones de quinto este mes",
+        {"intencion": "justificaciones", "grado": "5", "cuando": "este_mes"},
+    )
+    assert {ll[3] for ll in consultas.llamadas if ll[0] == "justificaciones"} == quinto
+
+    r, consultas = await _responder("alertas de quinto", {"intencion": "alertas", "grado": "5"})
+    assert {ll[2] for ll in consultas.llamadas if ll[0] == "alertas"} == quinto
+    assert r.texto.startswith("Necesitan seguimiento en 5.º: 4 alertas abiertas")
+
+    # Sin grado ni aula, una sola consulta a toda la secundaria, como antes.
+    r, consultas = await _responder("que alertas hay", {"intencion": "alertas"})
+    assert [ll[2] for ll in consultas.llamadas if ll[0] == "alertas"] == [None]
+
+
+async def test_los_que_estan_fuera_tambien_se_filtran_por_grado() -> None:
+    # El que está fuera es de 4.º B: al preguntar por quinto no debe contarse.
+    r, _ = await _responder(
+        "quienes estan fuera en quinto", {"intencion": "salidas_fuera", "grado": "5"}
+    )
+    assert "fuera sin volver" not in r.texto
+    assert "1 estudiante sin salida registrada" in r.texto
+    r, _ = await _responder(
+        "quienes estan fuera en cuarto", {"intencion": "salidas_fuera", "grado": "4"}
+    )
+    assert "1 estudiante fuera sin volver" in r.texto
