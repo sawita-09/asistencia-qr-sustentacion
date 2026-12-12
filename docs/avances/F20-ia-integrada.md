@@ -277,3 +277,26 @@ ruff, mypy, Vitest 738, lint, tipos y build; mutaciones: SQL 1/1 (con la funció
 prueba nueva falla), frontend 1/1. Playwright no se corrió. Pendiente: `db push` solo en la demo
 de `20261214100000` y `20261215100000` (103 de 103). **La tesis cita «0,80 frente a 0,72»:
 revisarlo en la sesión de tesis.**
+
+### Octavo grupo: el escáner, segunda parte (12-12-2026)
+
+Tres caminos por los que todavía se podía perder o retener una lectura (solo frontend):
+
+- **Guardar antes de enviar.** Con conexión, la lectura vivía solo en memoria hasta casi un
+  minuto con «wifi sin internet»; recargar la pestaña la perdía. Ahora se guarda en el equipo
+  antes del primer envío y sale al confirmarse o al rechazarla la API (`useEscaneo.ts`;
+  `enVuelo` en `envioCola.ts` evita contarla como pendiente o enviarla dos veces).
+- **Un rechazo solo es rechazo si lo dice la API.** Un 403 o 429 sin código (HTML de Cloudflare
+  o Render) sacaba la lectura de la cola; ahora se conserva y se reintenta.
+- **Una lectura con fallo no detiene a las demás.** Si la API responde 5xx con su código a una
+  lectura, esa se queda y siguen las otras; las del mismo carnet esperan y al tercer fallo
+  seguido se deja para el próximo intento. Sin red, con la API dormida o con la sesión vencida
+  se detiene como antes.
+
+De paso: leer otra vez un carnet que ya espera muestra su tarjeta en vez de dejar otra colgada;
+una lectura vencida no impide guardar la de hoy; sin almacenamiento en el equipo, la tarjeta lo
+dice (`encolar` devuelve `guardada`, `repetida` o `sin_guardar`).
+
+Verificado: lint, formato, tipos, build y Vitest 747 (738 antes); mutaciones 11/11. Playwright
+no se corrió ni se probó en un celular: **probar el escáner en la demo antes del 21-12** (leer
+con red, leer sin red y volver, recargar a mitad de una lectura).
