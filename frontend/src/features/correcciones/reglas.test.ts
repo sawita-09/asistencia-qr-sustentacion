@@ -177,4 +177,25 @@ test('describirCaso explica cada tipo con sus referencias', () => {
   ).toBe(
     'Se eliminó «día sin clases» para el 10-20 y ya había registros en 1.º A, 1.º B. No se recalculó nada.',
   )
+  // La salida automática que el sistema no se atrevió a registrar: el día y el porqué.
+  expect(
+    describirCaso(
+      {
+        ...base,
+        tipo: 'SALIDA_AUTOMATICA_INCIERTA',
+        desde: '2026-10-20',
+        hasta: '2026-10-20',
+        referencias: {
+          hora_prevista: '2026-10-20T18:00:00Z',
+          motivo: 'Tiene registros hechos después de la hora prevista.',
+        },
+      },
+      legible,
+    ),
+  ).toBe(
+    'No se le registró la salida automática del 10-20. Tiene registros hechos después de la hora prevista. Revisa sus registros de ese día y registra la salida si corresponde.',
+  )
+  expect(
+    describirCaso({ ...base, tipo: 'SALIDA_AUTOMATICA_INCIERTA', referencias: {} }, legible),
+  ).toMatch(/^No se le registró la salida automática del 10-01\. Revisa/)
 })

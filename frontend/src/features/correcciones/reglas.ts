@@ -144,6 +144,11 @@ export function describirCaso(caso: CasoRevision, legible: (f: string) => string
       const tipo = TIPO_EXCEPCION[excepcion.tipo ?? ''] ?? excepcion.tipo ?? 'una excepción'
       return `${accion} «${tipo}» para el ${excepcion.fecha ? legible(excepcion.fecha) : '—'} y ya había registros en ${aulas.map((a) => a.aula).join(', ')}. No se recalculó nada.`
     }
+    case 'SALIDA_AUTOMATICA_INCIERTA': {
+      // Sin el día y el motivo, quien revisa no sabe qué mirar (revisión del 12-12-2026).
+      const motivo = typeof ref.motivo === 'string' ? ` ${ref.motivo}` : ''
+      return `No se le registró la salida automática del ${caso.desde ? legible(caso.desde) : '—'}.${motivo} Revisa sus registros de ese día y registra la salida si corresponde.`
+    }
     default:
       return ''
   }
