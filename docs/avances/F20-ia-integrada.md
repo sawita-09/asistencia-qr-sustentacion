@@ -135,3 +135,23 @@ Verificado: pytest 785, ruff, mypy, bancos del asistente sin cambio (1635/1659 e
 bancos), 2474 pgTAP en 91 archivos + lint SQL + concurrencia; mutaciones 7/7 (asistente) y 1/1
 (SQL). Tras publicar: `db push` de la migración **solo** en la demo y «Recalcular ahora» para que
 las alertas abiertas tomen la frase nueva.
+
+## Revisión completa del código (11 y 12-12-2026)
+
+Revisión de solo lectura de toda la rama (`5581ad0`), por áreas. Sin fugas graves entre roles ni
+entre familias; los defectos hallados son de corrección. Primeras cuatro correcciones:
+
+- **Relación diaria, también en producción:** el docente recibía la salida del estudiante (hora,
+  tipo y motivo escrito). Migración `20261212100000` (solo en esta rama): «salida» va en null para
+  quien no es administrador ni auxiliar (Base §5, N-58, N-95). Para producción hace falta un PR
+  propio desde `main`.
+- **Escáner sin conexión:** la cola solo se enviaba con «Escáner» abierto; ahora la envía el marco
+  desde cualquier pantalla, avisa de lo pendiente y pregunta antes de cerrar sesión. Una lectura
+  rechazada al enviarla ya no se borra: queda anotada con su motivo hasta reintentarla o descartarla.
+- **Cambio de contraseña:** `/restablecer` y `/activar` solo muestran el formulario si en esa
+  pestaña se canjeó un enlace; antes bastaba una sesión abierta.
+
+Verificado: 2476 pgTAP en 91 archivos + lint SQL + concurrencia, Vitest 727, lint, formato, tipos
+y build; mutaciones 4/4 (frontend) y 1/1 (SQL). pytest sin cambios (785 antes de estas
+correcciones; el backend no se tocó). Playwright no se corrió. Tras publicar: `db push` de la
+migración **solo** en la demo. La ayuda del escáner y el mapa del código no se actualizaron.
