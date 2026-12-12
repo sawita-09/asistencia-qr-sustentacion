@@ -330,7 +330,7 @@ async def test_estudiantes_sin_apoderado() -> None:
 
 async def test_quien_cambio_la_asistencia() -> None:
     r, _ = await _responder(
-        "quien corrigio la asistencia de Ana Quispe", {"intencion": "quien_cambio"}
+        "quien corrigio la asistencia de Ana Quispe", {"intencion": "quien_cambio"}, roles={"ADMIN"}
     )
     assert "1 cambio en su asistencia" in r.texto
     assert r.lineas == [
@@ -512,7 +512,7 @@ async def test_el_ultimo_ingreso_se_dice_en_hora_de_lima() -> None:
 
 async def test_que_auxiliar_hizo_un_cambio_ultimamente() -> None:
     r, consultas = await _responder(
-        "que auxiliar hizo un cambio ultimamente", {"intencion": "quien_cambio"}
+        "que auxiliar hizo un cambio ultimamente", {"intencion": "quien_cambio"}, roles={"ADMIN"}
     )
     assert r.texto == (
         "Cambios en la asistencia en los últimos 7 días: 1 cambio (Jorge Mendoza Ríos, 1 cambio)."
@@ -523,13 +523,17 @@ async def test_que_auxiliar_hizo_un_cambio_ultimamente() -> None:
     ]
     assert ("auditoria", date(2026, 11, 24), date(2026, 12, 1)) in consultas.llamadas
     # Sin decir el rol, los cambios de todos.
-    r, _ = await _responder("quien hizo cambios esta semana", {"intencion": "quien_cambio"})
+    r, _ = await _responder(
+        "quien hizo cambios esta semana", {"intencion": "quien_cambio"}, roles={"ADMIN"}
+    )
     assert r.texto.endswith("2 cambios (Otra Persona, 1 cambio; Jorge Mendoza Ríos, 1 cambio).")
     assert r.lineas[0].startswith("27/11 10:00: Otra Persona corrigió la asistencia")
 
 
 async def test_un_docente_no_hizo_cambios() -> None:
-    r, _ = await _responder("algun docente cambio algo esta semana", {"intencion": "quien_cambio"})
+    r, _ = await _responder(
+        "algun docente cambio algo esta semana", {"intencion": "quien_cambio"}, roles={"ADMIN"}
+    )
     assert r.texto == (
         "En los últimos 7 días, ningún docente corrigió, justificó ni anuló asistencias."
     )
@@ -576,3 +580,33 @@ async def test_como_justifico_una_falta_no_lleva_a_la_pantalla_de_la_familia() -
 async def test_si_habla_de_su_hijo_si_lleva_a_la_pantalla_de_la_familia() -> None:
     r, _ = await _responder("¿cómo veo la asistencia de mi hijo?", {"intencion": "ayuda"})
     assert "mi hijo" in r.texto.lower()
+
+
+async def test_el_auxiliar_sabe_que_solo_se_miraron_sus_propios_cambios() -> None:
+    # La base solo le entrega al auxiliar lo que hizo él: «nadie corrigió» era falso.
+    r, _ = await _responder(
+        "algun docente cambio algo esta semana", {"intencion": "quien_cambio"}, roles={"AUXILIAR"}
+    )
+    assert r.texto == "En los últimos 7 días no corregiste, justificaste ni anulaste asistencias."
+    assert r.lineas == [
+        "Solo se ven tus propios cambios; los de otras personas los ve el administrador."
+    ]
+    r, _ = await _responder(
+        "quien corrigio la asistencia de Ana Quispe",
+        {"intencion": "quien_cambio"},
+        roles={"AUXILIAR"},
+    )
+    assert r.lineas[-1].startswith("Solo se ven tus propios cambios")
+
+
+async def test_si_la_auditoria_no_entro_completa_la_respuesta_lo_dice() -> None:
+    class Recortada(ConsultasFalsas):
+        async def auditoria(self, desde: date, hasta: date):  # type: ignore[no-untyped-def]
+            pagina = await super().auditoria(desde, hasta)
+            assert pagina is not None
+            return pagina.model_copy(update={"total": 1500})
+
+    resultado = await Asistente(ModeloFalso({"intencion": "quien_cambio"})).responder(
+        "quien corrigio la asistencia de Ana Quispe", contexto(), Recortada()
+    )
+    assert resultado.lineas[-1].startswith("Se revisaron los 2 cambios más recientes de 1500")

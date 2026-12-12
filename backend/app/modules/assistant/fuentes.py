@@ -156,6 +156,10 @@ _PARENTESCOS = {
 }
 
 
+# Filas de auditoría que el asistente revisa como máximo por pregunta (10 llamadas de 100).
+_TOPE_AUDITORIA = 1000
+
+
 class ConsultasSupabase:
     """Las RPC de lectura que ya existen, con el JWT de la persona."""
 
@@ -485,19 +489,31 @@ class ConsultasSupabase:
 
     async def auditoria(self, desde: date, hasta: date) -> PaginaAuditoria | None:
         """Cambios de asistencia y justificaciones registrados en el periodo (admin y auxiliar;
-        la base decide el alcance). Solo esos temas: los cierres del día llenarían las 100 filas
-        (en la demostración hay cientos) y las correcciones no aparecerían."""
-        resultado = await self._si_puede(
-            "auditoria_consultar",
-            {
-                "p_desde": _iso(desde),
-                "p_hasta": _iso(hasta),
-                "p_temas": ["asistencia", "justificacion"],
-                "p_limite": 100,
-                "p_desplazamiento": 0,
-            },
-        )
-        return None if resultado is None else PaginaAuditoria.model_validate(resultado)
+        la base decide el alcance). Solo esos temas: los cierres del día llenarían las filas
+        (en la demostración hay cientos) y las correcciones no aparecerían. La base entrega
+        100 filas por vez: se piden las siguientes hasta tenerlas todas o llegar al tope; si
+        quedan fuera, `total` es mayor que las filas y la respuesta lo avisa."""
+        filas: list[Any] = []
+        total = 0
+        while len(filas) < _TOPE_AUDITORIA:
+            resultado = await self._si_puede(
+                "auditoria_consultar",
+                {
+                    "p_desde": _iso(desde),
+                    "p_hasta": _iso(hasta),
+                    "p_temas": ["asistencia", "justificacion"],
+                    "p_limite": 100,
+                    "p_desplazamiento": len(filas),
+                },
+            )
+            if resultado is None:
+                return None
+            pagina = PaginaAuditoria.model_validate(resultado)
+            filas.extend(pagina.filas)
+            total = pagina.total
+            if not pagina.filas or len(filas) >= total:
+                break
+        return PaginaAuditoria(total=total, limite=len(filas), desplazamiento=0, filas=filas)
 
     async def _si_puede(self, nombre: str, parametros: dict[str, Any]) -> Any:
         """None si el rol no tiene permiso (el tutor no ve suspensiones ni carnets)."""

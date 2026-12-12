@@ -3205,8 +3205,13 @@ async def _quien_cambio(
             or (f.objeto or "").lower().startswith(apellidos)
         )
     ]
+    propios = _solo_cambios_propios(contexto)
     if not filas:
-        texto = f"{nombre}, {periodo.texto}: nadie corrigió, justificó ni anuló su asistencia."
+        texto = (
+            f"{nombre}, {periodo.texto}: no corregiste, justificaste ni anulaste su asistencia."
+            if propios
+            else f"{nombre}, {periodo.texto}: nadie corrigió, justificó ni anuló su asistencia."
+        )
     else:
         texto = f"{nombre}, {periodo.texto}: {_cuantas(len(filas), 'cambio')} en su asistencia."
     lineas = [
@@ -3218,9 +3223,29 @@ async def _quien_cambio(
         tipo="respuesta",
         intencion=Intencion.QUIEN_CAMBIO,
         texto=texto,
-        lineas=lineas,
+        lineas=lineas + _avisos_auditoria(pagina, propios),
         atajos=[Atajo(texto="Abrir la auditoría", ruta="/reportes/auditoria")],
     )
+
+
+def _solo_cambios_propios(contexto: Contexto) -> bool:
+    """El auxiliar solo ve en la auditoría lo que hizo él (lo decide la base): la respuesta
+    no puede decir «nadie» cuando solo se miraron sus propios cambios."""
+    return "ADMIN" not in contexto.roles
+
+
+def _avisos_auditoria(pagina: "PaginaAuditoria", propios: bool) -> list[str]:
+    avisos = []
+    if propios:
+        avisos.append(
+            "Solo se ven tus propios cambios; los de otras personas los ve el administrador."
+        )
+    if pagina.total > len(pagina.filas):
+        avisos.append(
+            f"Se revisaron los {len(pagina.filas)} cambios más recientes de {pagina.total}:"
+            " para los anteriores, pregunta por menos días o abre la auditoría."
+        )
+    return avisos
 
 
 async def _cambios_recientes(
@@ -3257,10 +3282,21 @@ async def _cambios_recientes(
             quienes = {"ADMIN": "ningún administrador", "AUXILIAR": "ningún auxiliar"}.get(
                 rol, "ningún docente"
             )
+    propios = _solo_cambios_propios(contexto)
+    avisos = _avisos_auditoria(pagina, propios)
     if not filas:
-        texto = f"{periodo.texto.capitalize()}, {quienes} corrigió, justificó ni anuló asistencias."
+        texto = (
+            f"{periodo.texto.capitalize()} no corregiste, justificaste ni anulaste asistencias."
+            if propios
+            else f"{periodo.texto.capitalize()}, {quienes} corrigió, justificó ni anuló"
+            " asistencias."
+        )
         return Respuesta(
-            tipo="respuesta", intencion=Intencion.QUIEN_CAMBIO, texto=texto, atajos=atajos
+            tipo="respuesta",
+            intencion=Intencion.QUIEN_CAMBIO,
+            texto=texto,
+            lineas=avisos,
+            atajos=atajos,
         )
     filas.sort(key=lambda f: f.ocurrido_en, reverse=True)
     # «¿Qué auxiliar…?»: primero quién, con cuántos cambios cada uno.
@@ -3281,7 +3317,7 @@ async def _cambios_recientes(
         tipo="respuesta",
         intencion=Intencion.QUIEN_CAMBIO,
         texto=texto,
-        lineas=lineas,
+        lineas=lineas + avisos,
         atajos=atajos,
     )
 
