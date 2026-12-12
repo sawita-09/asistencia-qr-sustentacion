@@ -226,3 +226,21 @@ su clave incluye un contador de recarga y la opción la dejaría en blanco tras 
 
 Verificado: lint, formato, tipos, build y Vitest 734 (729 antes); mutaciones 4/4. Solo frontend.
 Playwright no se corrió ni se probó en el navegador.
+
+### Sexto grupo: días sin cerrar y casos de salida automática (12-12-2026)
+
+Las faltas nacen al cerrar el día. Antes del cierre, el porcentaje de asistencia solo cuenta a
+quienes llegaron: Inicio mostraba «Asistencia de hoy 100,0 %» con gente sin registrar y
+Estadísticas daba periodos inflados cuando quedaban días sin cerrar. La fórmula no cambia:
+`api.estadisticas` informa ahora `dias_sin_cerrar` (migración `20261214100000`: días del
+periodo, hasta hoy, con ingresos en un aula sin cierre vigente) y las pantallas lo dicen. Inicio
+muestra «llegaron N de M» mientras el día no esté cerrado; Estadísticas y el asistente avisan
+de que el porcentaje puede bajar.
+
+Los casos «Salida automática incierta» aparecían solo con el título y el estudiante. Ahora
+dicen el día y el motivo que la base ya guardaba.
+
+Verificado: batería SQL completa (lint, 2494 pgTAP en 91 archivos, concurrencia), pytest 807,
+ruff, mypy, Vitest 737, lint, tipos y build; mutaciones SQL 4/4, backend 1/1, frontend 4/4.
+Playwright no se corrió ni se probó en el navegador. Pendiente: `db push` de `20261214100000`
+solo en la demo (102 de 102).
