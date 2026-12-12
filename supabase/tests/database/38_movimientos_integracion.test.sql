@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 \ir ../ayudantes/autenticacion.psql
-select plan(28);
+select plan(30);
 
 select pg_temp.crear_personal('admin@prueba.local', array['ADMIN']) as admin \gset
 select pg_temp.crear_sesion(:'admin') as s_admin \gset
@@ -112,6 +112,10 @@ select throws_ok($$ select api.movimientos_fuera(pg_temp.hoy() + 1) $$, 'PT422',
 select pg_temp.actuar_como(:'doc', :'s_doc');
 select is(pg_temp.fila(api.relacion_diaria(pg_temp.hoy(), :'a1a'), :'e4') -> 'permanencia', 'null'::jsonb,
   'el docente no ve la permanencia (N-58)');
+select is(pg_temp.fila(api.relacion_diaria(pg_temp.hoy(), :'a1a'), :'e1') -> 'salida', 'null'::jsonb,
+  'el docente no recibe la salida ni su motivo (N-95)');
+select isnt(pg_temp.fila(api.relacion_diaria(pg_temp.hoy(), :'a1a'), :'e1') -> 'ingreso', 'null'::jsonb,
+  '…pero sí el ingreso de hoy');
 select throws_ok($$ select api.movimientos_fuera() $$, 'PT403', null, 'el docente no consulta «Fuera ahora» (N-58)');
 select pg_temp.actuar_como(:'aux', :'s_aux');
 
