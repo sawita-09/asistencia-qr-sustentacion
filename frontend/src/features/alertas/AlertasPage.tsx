@@ -262,6 +262,12 @@ export function AlertasPage() {
           />
         </div>
       </BarraFiltros>
+      {!estudianteId && estado !== 'ABIERTA' && estado !== 'CADUCADA' ? (
+        <p className="text-xs text-texto-suave">
+          Las revisadas o descartadas hace más de 30 días ya no salen aquí: se ven en la ficha del
+          estudiante.
+        </p>
+      ) : null}
       {estudianteId ? (
         <p className="text-sm text-texto-suave">
           Solo las alertas de un estudiante.{' '}

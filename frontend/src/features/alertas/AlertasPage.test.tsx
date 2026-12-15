@@ -88,7 +88,11 @@ describe('AlertasPage', () => {
     expect(screen.queryByRole('button', { name: 'Recalcular ahora' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Desactivar las alertas' })).toBeNull()
 
+    const aviso30 = /hace más de 30 días ya no salen aquí/
+    expect(screen.queryByText(aviso30)).toBeNull()
     await userEvent.selectOptions(screen.getByLabelText('Estado'), 'TODAS')
+    // Revisión del 12-12-2026: la bandeja oculta las revisadas o descartadas viejas y lo dice.
+    expect(screen.getByText(aviso30)).toBeInTheDocument()
     await userEvent.selectOptions(screen.getByLabelText('Tipo'), 'RACHA_FALTAS')
     await userEvent.selectOptions(screen.getByLabelText('Nivel'), 'ALTA')
     await userEvent.click(

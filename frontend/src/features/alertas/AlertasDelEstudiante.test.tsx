@@ -48,7 +48,7 @@ describe('AlertasDelEstudiante', () => {
     })
   })
 
-  test('sin alertas abiertas no aparece nada', async () => {
+  test('sin alertas abiertas solo ofrece ver las anteriores', async () => {
     vi.spyOn(servicioAlertas, 'listar').mockResolvedValue({
       total: 0,
       abiertas: 0,
@@ -56,8 +56,14 @@ describe('AlertasDelEstudiante', () => {
       desplazamiento: 0,
       filas: [],
     })
-    const { container } = renderizarAutenticado(<Bloque estudianteId="e-1" />)
+    renderizarAutenticado(<Bloque estudianteId="e-1" />)
     await vi.waitFor(() => expect(servicioAlertas.listar).toHaveBeenCalled())
-    expect(container).toBeEmptyDOMElement()
+    await new Promise((r) => setTimeout(r, 0))
+    // Mientras carga no se muestra nada; ya cargado, solo el enlace a las anteriores.
+    expect(await screen.findByRole('link', { name: 'Ver sus alertas anteriores' })).toHaveAttribute(
+      'href',
+      '/asistencia/alertas?estudiante=e-1&estado=TODAS',
+    )
+    expect(screen.queryByRole('region', { name: 'Alertas de asistencia' })).not.toBeInTheDocument()
   })
 })

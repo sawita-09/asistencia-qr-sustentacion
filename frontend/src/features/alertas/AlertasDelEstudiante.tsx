@@ -24,7 +24,7 @@ export type ConsultaAlertas = {
 
 /**
  * Alertas abiertas de un estudiante, en su ficha (N-205): se ven, se revisan y se
- * descartan ahí mismo. Sin alertas abiertas, la sección no aparece. La consulta la hace la
+ * descartan ahí mismo. Sin alertas abiertas, solo queda el enlace a las anteriores. La consulta la hace la
  * ficha (F18): así el calendario marca los días de los patrones con la misma petición.
  */
 export function AlertasDelEstudiante({
@@ -41,7 +41,22 @@ export function AlertasDelEstudiante({
   const [mensaje, setMensaje] = useState<string | null>(null)
   const filas = alertas.datos?.filas ?? []
   if (alertas.error) return <Aviso tipo="error">{alertas.error}</Aviso>
-  if (filas.length === 0 && !mensaje) return null
+  if (filas.length === 0 && !mensaje) {
+    // Sin abiertas, solo el enlace a las anteriores: la bandeja oculta las revisadas o
+    // descartadas hace más de 30 días, y aquí siguen a mano (revisión del 12-12-2026).
+    if (!alertas.datos) return null
+    return (
+      <p className="text-sm text-texto-suave">
+        No tiene alertas abiertas.{' '}
+        <Link
+          to={`/asistencia/alertas?estudiante=${encodeURIComponent(estudianteId)}&estado=TODAS`}
+          className="font-medium text-primario hover:underline"
+        >
+          Ver sus alertas anteriores
+        </Link>
+      </p>
+    )
+  }
 
   return (
     <section
