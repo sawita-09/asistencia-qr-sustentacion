@@ -110,3 +110,44 @@ test('si el servidor no lo permite, dice por qué', async () => {
   render(<CalendarioEstudiante estudianteId="est-1" />)
   expect(await screen.findByText('Solo se consulta el año escolar actual.')).toBeInTheDocument()
 })
+
+test('en vacaciones (enero) muestra el último mes del año escolar que terminó', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2027-01-15T15:00:00Z'))
+  try {
+    const mes = vi.spyOn(servicioEstudiantes, 'mes').mockImplementation(async (_id, pedido) => {
+      if (pedido > '2026-12-01')
+        throw new ErrorApi({
+          tipo: 'http',
+          estado: 422,
+          codigo: 'fuera_del_anio',
+          mensaje: 'Solo se consulta el año escolar actual.',
+        })
+      return {
+        ...mesCon(
+          [
+            { fecha: `${pedido.slice(0, 8)}18`, estado: 'PUNTUAL', hora_ingreso: '07:40' },
+            { fecha: `${pedido.slice(0, 8)}31`, estado: 'SIN_CLASES' },
+          ],
+          pedido,
+        ),
+        anio: { anio: 2026, inicio: '2026-03-01', fin: '2026-12-31' },
+      }
+    })
+    render(<CalendarioEstudiante estudianteId="est-1" />)
+
+    expect(await screen.findByText(/Qué pasó cada día de diciembre de 2026/)).toBeInTheDocument()
+    expect(mes).toHaveBeenNthCalledWith(1, 'est-1', '2027-01-01', expect.anything())
+    expect(mes).toHaveBeenNthCalledWith(2, 'est-1', '2026-12-01', expect.anything())
+    expect(screen.queryByText('Solo se consulta el año escolar actual.')).toBeNull()
+    // No se puede ir a enero, pero sí volver a noviembre.
+    expect(screen.getByRole('button', { name: 'Mes siguiente' })).toBeDisabled()
+    // El detalle abierto es el último día del año.
+    expect(screen.getByRole('region', { name: 'Detalle del día' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Mes anterior' }))
+    expect(mes).toHaveBeenLastCalledWith('est-1', '2026-11-01', expect.anything())
+    expect(await screen.findByText(/Qué pasó cada día de noviembre de 2026/)).toBeInTheDocument()
+  } finally {
+    vi.useRealTimers()
+  }
+})

@@ -146,6 +146,46 @@ describe('AsistenciaHijoPage', () => {
   })
 })
 
+describe('AsistenciaHijoPage en vacaciones', () => {
+  test('en enero muestra el último mes del año escolar que terminó', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2027-01-15T15:00:00Z'))
+    try {
+      const mes = vi.spyOn(servicioFamilia, 'mes').mockImplementation(async (_id, pedido) => {
+        if (pedido > '2026-12-01')
+          throw new ErrorApi({
+            tipo: 'http',
+            estado: 422,
+            codigo: 'fuera_del_anio',
+            mensaje: 'Solo se consulta el año escolar actual.',
+          })
+        return {
+          ...MES_DATOS,
+          anio: { anio: 2026, inicio: '2026-03-01', fin: '2026-12-31' },
+          mes: pedido,
+          dias: [
+            { fecha: '2026-12-18', estado: 'FALTA' },
+            { fecha: '2026-12-31', estado: 'SIN_CLASES' },
+          ],
+        }
+      })
+      renderizar()
+
+      expect(await screen.findByRole('heading', { name: 'Quispe, Ana' })).toBeInTheDocument()
+      expect(mes).toHaveBeenNthCalledWith(1, 'e-1', '2027-01-01', expect.anything())
+      expect(mes).toHaveBeenLastCalledWith('e-1', '2026-12-01', expect.anything())
+      expect(
+        screen.getByRole('region', { name: 'Resumen de diciembre de 2026' }),
+      ).toBeInTheDocument()
+      expect(screen.queryByText('Solo se consulta el año escolar actual.')).toBeNull()
+      expect(screen.getByRole('button', { name: 'Mes siguiente' })).toBeDisabled()
+      expect(screen.getByRole('button', { name: 'Mes anterior' })).toBeEnabled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
 describe('MiFamiliaPage: hijos de hoy (N-141)', () => {
   test('cada hijo aprobado muestra su estado de hoy y lleva a su asistencia', async () => {
     vi.spyOn(servicioFamilia, 'resumen').mockResolvedValue({ apoderado: null, solicitudes: [] })

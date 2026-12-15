@@ -9,6 +9,7 @@ import { servicioFamilia } from '../../services/familia'
 import type { Conteo, DiaFamilia } from '../../types/familia'
 import { fechaLegible, hoyIso } from '../organizacion/formato'
 import { CalendarioMes, DetalleDia } from './CalendarioMes'
+import { pedirMesConsultable } from './mesConsultable'
 import { CLASES_TONO, ESTADO_DIA, iniciales, moverMes, nombreMes, resumenDia } from './presentacion'
 
 /** Estados que aparecen en el historial del mes (los demás no son días con registro). */
@@ -72,19 +73,26 @@ export function AsistenciaHijoPage() {
   const inicial = /^\d{4}-\d{2}-\d{2}$/.test(fechaAviso) && fechaAviso <= hoy ? fechaAviso : hoy
   const [mes, setMes] = useState(`${inicial.slice(0, 7)}-01`)
   const [elegido, setElegido] = useState<string>(inicial)
+  // En vacaciones el mes de hoy no es del año escolar: se muestra el último mes del año.
   const consulta = useConsulta(`familia-mes:${id}:${mes}`, (senal) =>
-    servicioFamilia.mes(id, mes, senal),
+    pedirMesConsultable(mes, (m) => servicioFamilia.mes(id, m, senal)),
   )
-  const datos = consulta.cargando ? null : consulta.datos
-  const dia = datos?.dias.find((d) => d.fecha === elegido) ?? null
-  const puedeAtras = datos ? moverMes(mes, -1) >= datos.anio.inicio.slice(0, 7) + '-01' : false
-  const puedeAdelante = datos ? moverMes(mes, 1) <= datos.anio.fin : false
+  const datos = consulta.cargando ? null : (consulta.datos?.datos ?? null)
+  // La cabecera conserva al estudiante mientras carga otro mes.
+  const cabecera = consulta.datos?.datos ?? null
+  // El mes que de verdad se muestra (puede ser anterior al pedido, en vacaciones).
+  const mesVisto = (!consulta.cargando && consulta.datos?.mes) || mes
+  const dia =
+    datos?.dias.find((d) => d.fecha === elegido) ??
+    (datos && mesVisto !== mes ? (datos.dias.at(-1) ?? null) : null)
+  const puedeAtras = datos ? moverMes(mesVisto, -1) >= datos.anio.inicio.slice(0, 7) + '-01' : false
+  const puedeAdelante = datos ? moverMes(mesVisto, 1) <= datos.anio.fin : false
   const historial = datos
     ? datos.dias.filter((d) => d.fecha <= hoy && CON_REGISTRO.has(d.estado)).reverse()
     : []
 
   function cambiarMes(n: number) {
-    const nuevo = moverMes(mes, n)
+    const nuevo = moverMes(mesVisto, n)
     setMes(nuevo)
     setElegido(nuevo.slice(0, 7) === hoy.slice(0, 7) ? hoy : nuevo)
   }
@@ -100,21 +108,21 @@ export function AsistenciaHijoPage() {
       </Link>
       {consulta.error ? <Aviso tipo="error">{consulta.error}</Aviso> : null}
 
-      {consulta.datos ? (
+      {cabecera ? (
         <div className="flex items-center gap-4 rounded-lg border border-borde bg-superficie p-4">
           <span
             aria-hidden="true"
             className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-primario-suave text-base font-bold text-primario"
           >
-            {iniciales(consulta.datos.estudiante.nombres, consulta.datos.estudiante.apellidos)}
+            {iniciales(cabecera.estudiante.nombres, cabecera.estudiante.apellidos)}
           </span>
           <div className="min-w-0">
             <h1 className="truncate text-xl font-semibold text-texto">
-              {consulta.datos.estudiante.apellidos}, {consulta.datos.estudiante.nombres}
+              {cabecera.estudiante.apellidos}, {cabecera.estudiante.nombres}
             </h1>
             <p className="text-sm text-texto-suave">
-              {consulta.datos.estudiante.codigo} · {consulta.datos.aula ?? 'Sin aula vigente'} · Año{' '}
-              {consulta.datos.anio.anio}
+              {cabecera.estudiante.codigo} · {cabecera.aula ?? 'Sin aula vigente'} · Año{' '}
+              {cabecera.anio.anio}
             </p>
           </div>
         </div>
@@ -125,15 +133,15 @@ export function AsistenciaHijoPage() {
       {datos ? (
         <>
           <Indicadores
-            titulo={`Resumen de ${nombreMes(mes).toLowerCase()}`}
+            titulo={`Resumen de ${nombreMes(mesVisto).toLowerCase()}`}
             conteo={datos.resumen_mes}
           />
 
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
             <CalendarioMes
-              mes={mes}
+              mes={mesVisto}
               dias={datos.dias}
-              elegido={elegido}
+              elegido={dia?.fecha ?? elegido}
               elegir={setElegido}
               cambiarMes={cambiarMes}
               puedeAtras={puedeAtras}
@@ -147,7 +155,12 @@ export function AsistenciaHijoPage() {
             </div>
           </div>
 
-          <Historial filas={historial} elegido={elegido} elegir={setElegido} mes={nombreMes(mes)} />
+          <Historial
+            filas={historial}
+            elegido={dia?.fecha ?? elegido}
+            elegir={setElegido}
+            mes={nombreMes(mesVisto)}
+          />
 
           <p className="text-xs text-texto-suave">
             Se muestra el estado actual de cada día: puede cambiar si la institución registra una
