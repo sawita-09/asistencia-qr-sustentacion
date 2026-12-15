@@ -47,7 +47,8 @@ select pg_temp.actuar_como(:'aux', :'s_aux');
 -- Salida regular estando fuera (N-51) y antes de la ventana (N-50) -----------------------------------------------------
 select api.asistencia_ingreso_qr(gen_random_uuid(), 'TOKENMVE1QQQQQQQQQQQQQQQQ');
 select api.movimiento_salida_temporal(gen_random_uuid(), :'e1', null, 'Cita médica', 'Subdirectora', '23:57') as t1 \gset
-select throws_ok(format($$ select api.asistencia_salida_manual(gen_random_uuid(), %L, pg_temp.hoy(), '23:58:30', null) $$, :'e1'),
+-- Sin hora (= ahora): una hora futura ya se rechaza antes por sí sola (hallazgo 33).
+select throws_ok(format($$ select api.asistencia_salida_manual(gen_random_uuid(), %L, pg_temp.hoy(), null, null) $$, :'e1'),
   'PT409', 'El estudiante está fuera con una salida temporal: registra primero su retorno o conviértela en definitiva.',
   'estando fuera, la salida manual se rechaza (N-51)');
 select throws_ok($$ select api.asistencia_salida_qr(gen_random_uuid(), 'TOKENMVE1QQQQQQQQQQQQQQQQ') $$,

@@ -303,8 +303,8 @@ function DialogoSalidaPendiente({
         onChange={(e) => setHora(e.target.value)}
         ayuda={
           esHoy
-            ? 'Vacía = ahora. Escríbela si salió antes.'
-            : 'Si no se conoce, déjala vacía e indica el motivo (carga de contingencia).'
+            ? 'Vacía = ahora. Escríbela si salió antes (no puede ser antes de la hora en que llegó).'
+            : 'No puede ser antes de la hora en que llegó. Si no se conoce, déjala vacía e indica el motivo (carga de contingencia).'
         }
       />
       <Campo
