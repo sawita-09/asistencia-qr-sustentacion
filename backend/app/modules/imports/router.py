@@ -1,9 +1,9 @@
 """Rutas de importación de nóminas PDF (Base §6.4, RF-IMP-01 a 11).
 
-El PDF se procesa en memoria y nunca se guarda (RF-IMP-07): ni en disco ni en la
-base, que solo recibe su huella SHA-256. La confirmación vuelve a recibir el
-archivo y lo vuelve a leer, de modo que las filas que se aplican salen del PDF y
-no de datos editables por el navegador. Las reglas las decide SQL.
+El PDF se procesa en memoria y nunca se guarda (RF-IMP-07): ni en disco (ni siquiera el
+temporal de Starlette, ver `MAX_CUERPO`) ni en la base, que solo recibe su huella SHA-256. La
+confirmación vuelve a recibir el archivo y lo vuelve a leer, de modo que las filas que se
+aplican salen del PDF y no de datos editables por el navegador. Las reglas las decide SQL.
 """
 
 import asyncio
@@ -16,6 +16,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
 from pydantic import TypeAdapter, ValidationError
+from starlette.formparsers import MultiPartParser
 
 from app.core.errors import ApiError
 from app.core.security import RequestId, Token
@@ -35,6 +36,15 @@ Cliente = Annotated[SupabaseClient, Depends(get_supabase)]
 logger = logging.getLogger(__name__)
 
 MAX_BYTES = 5 * 1024 * 1024
+MENSAJE_DEMASIADO_GRANDE = "El archivo supera los 5 MiB."
+# Tope del cuerpo entero (lo aplica `LimiteCuerpoMiddleware` antes de recibirlo): el PDF más el
+# resto del formulario («seleccion» admite hasta 100 000 caracteres) y los separadores.
+MAX_CUERPO = MAX_BYTES + 256 * 1024
+# Starlette pasa a un temporal en disco cada archivo de más de 1 MiB (`spool_max_size`), y la
+# nómina no debe tocar el disco (RF-IMP-07). Con el cuerpo ya limitado a MAX_CUERPO, se queda en
+# memoria: es lo mismo que `_leer` ocupa después al leerlo. Las rutas de importación son las
+# únicas de la API que reciben archivos (es un atributo de clase: vale para toda la API).
+MultiPartParser.spool_max_size = MAX_CUERPO
 PLAZO_SEGUNDOS = 30.0
 _seleccion = TypeAdapter(list[FilaElegida])
 
@@ -54,7 +64,7 @@ async def _leer(archivo: UploadFile, request_id: str) -> tuple[Nomina, str]:
     contenido = await archivo.read(MAX_BYTES + 1)
     await archivo.close()
     if len(contenido) > MAX_BYTES:
-        raise ApiError(413, "archivo_demasiado_grande", "El archivo supera los 5 MiB.")
+        raise ApiError(413, "archivo_demasiado_grande", MENSAJE_DEMASIADO_GRANDE)
     try:
         # El hilo no se puede interrumpir: si vence el plazo se responde y el
         # resultado se descarta (el contenido sigue solo en memoria).

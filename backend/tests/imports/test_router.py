@@ -3,12 +3,15 @@ y huella. Las reglas se prueban con pgTAP (17_importacion_de_nominas)."""
 
 import hashlib
 import json
+import tempfile
+from collections.abc import Iterator
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
 from app.core.errors import ApiError
+from app.modules.imports.router import MAX_CUERPO
 from tests.conftest import CABECERAS, SupabaseFalso
 from tests.imports.nomina_sintetica import ANA, IVAN, LUIS, generar
 
@@ -123,6 +126,18 @@ def test_conteo_distinto_del_resumen_no_llega_a_la_base(
     assert supabase.nombres_llamados() == ["mi_cuenta"]
 
 
+def test_un_pdf_con_forma_rara_da_422_y_no_500(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    rara = generar([ANA, LUIS], extras=((19, 251.0, "X"),))
+
+    respuesta = _subir(cliente, "/api/v1/importaciones/vista-previa", rara)
+
+    assert respuesta.status_code == 422
+    assert respuesta.json()["error"]["codigo"] == "nomina_incompatible"
+    assert supabase.nombres_llamados() == ["mi_cuenta"]
+
+
 def test_archivo_de_mas_de_5_mib(cliente: TestClient, supabase: SupabaseFalso) -> None:
     respuesta = _subir(
         cliente, "/api/v1/importaciones/vista-previa", b"%PDF-" + b"0" * (5 * 1024 * 1024)
@@ -130,6 +145,62 @@ def test_archivo_de_mas_de_5_mib(cliente: TestClient, supabase: SupabaseFalso) -
 
     assert respuesta.status_code == 413
     assert supabase.nombres_llamados() == ["mi_cuenta"]
+
+
+def test_un_content_length_de_mas_se_rechaza_sin_recibir_el_cuerpo(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    # El cuerpo real es pequeño: si se leyera, daría otro error. Solo cuenta la cabecera.
+    respuesta = cliente.post(
+        "/api/v1/importaciones/vista-previa",
+        headers={**CABECERAS, "Content-Length": str(MAX_CUERPO + 1)},
+        content=b"x" * 10,
+    )
+
+    assert respuesta.status_code == 413
+    assert respuesta.json()["error"]["codigo"] == "archivo_demasiado_grande"
+    assert respuesta.headers["X-Request-ID"]
+    assert supabase.nombres_llamados() == []  # ni siquiera se comprobó la sesión
+
+
+def test_un_envio_por_trozos_de_mas_se_corta_al_pasar_el_tope(
+    cliente: TestClient, supabase: SupabaseFalso
+) -> None:
+    def trozos() -> Iterator[bytes]:
+        for _ in range(7):
+            yield b"0" * (1024 * 1024)
+
+    respuesta = cliente.post(
+        "/api/v1/importaciones/vista-previa",
+        headers={**CABECERAS, "Content-Type": "multipart/form-data; boundary=xyz"},
+        content=trozos(),
+    )
+
+    assert respuesta.status_code == 413
+    assert respuesta.json()["error"]["codigo"] == "archivo_demasiado_grande"
+    assert supabase.nombres_llamados() == []
+
+
+def test_el_tope_no_toca_otras_rutas(cliente: TestClient) -> None:
+    respuesta = cliente.get("/api/v1/health", headers={"Content-Length": str(MAX_CUERPO + 1)})
+
+    assert respuesta.status_code != 413
+
+
+def test_una_nomina_de_mas_de_1_mib_no_pasa_por_un_temporal_en_disco(
+    cliente: TestClient, supabase: SupabaseFalso, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def a_disco(self: object) -> None:
+        raise AssertionError("el archivo pasó a un temporal en disco")
+
+    monkeypatch.setattr(tempfile.SpooledTemporaryFile, "rollover", a_disco)
+    # 3 MiB con forma de PDF (dañado): se recibe entero en memoria y se rechaza al leerlo.
+    respuesta = _subir(
+        cliente, "/api/v1/importaciones/vista-previa", b"%PDF-1.4\n" + b"0" * (3 * 1024 * 1024)
+    )
+
+    assert respuesta.status_code == 422
+    assert respuesta.json()["error"]["codigo"] == "pdf_danado"
 
 
 def test_confirmar_vuelve_a_leer_el_pdf_y_envia_la_seleccion(

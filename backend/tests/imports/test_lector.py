@@ -245,3 +245,49 @@ def test_despues_de_un_rechazo_una_nomina_normal_se_sigue_leyendo() -> None:
     _rechazo(_pdf_con_flujo(zlib.compress(b" " * (64 * 1024 * 1024), 9)))
     assert _presupuesto.restante is None  # el tope no queda puesto fuera de una lectura
     assert len(leer_nomina(generar([ANA, LUIS])).filas) == 2
+
+
+# --- PDF con forma rara: 422 con mensaje, nunca 500 (revisión del 12-12-2026) ----------------
+
+
+def test_un_texto_suelto_junto_al_numero_de_orden_rechaza_la_nomina() -> None:
+    # La «X» queda a la altura de la fila 1, en la columna del orden: «1 X» no es un número.
+    with pytest.raises(NominaRechazadaError) as exc:
+        leer_nomina(generar([ANA, LUIS], extras=((19, 251.0, "X"),)))
+    assert exc.value.codigo == "nomina_incompatible"
+    assert "número de orden" in exc.value.mensaje
+
+
+def test_un_superindice_en_el_resumen_no_rompe_la_lectura() -> None:
+    # «0²»: `isdigit()` lo aceptaba y `int()` fallaba.
+    assert _rechazo(generar([ANA, LUIS], extras=((83, 506, "²"),))) == "nomina_sin_resumen"
+
+
+def test_un_valueerror_o_indexerror_del_analisis_es_nomina_incompatible(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    from app.modules.imports import lector
+
+    for error in (ValueError("QUISPE ROJAS"), IndexError("fuera de rango")):
+
+        def fallar(_: object, error: Exception = error) -> None:
+            raise error
+
+        monkeypatch.setattr(lector, "_analizar", fallar)
+        assert _rechazo(generar([ANA])) == "nomina_incompatible"
+    # El registro no lleva el texto de la excepción (podría traer nombres de la nómina).
+    assert "Nómina con forma no prevista: ValueError" in caplog.text
+    assert "QUISPE" not in caplog.text
+
+
+def test_un_error_del_programa_no_se_disfraza_de_nomina_rechazada(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.modules.imports import lector
+
+    def fallar(_: object) -> None:
+        raise TypeError("error del programa")
+
+    monkeypatch.setattr(lector, "_analizar", fallar)
+    with pytest.raises(TypeError):
+        leer_nomina(generar([ANA]))

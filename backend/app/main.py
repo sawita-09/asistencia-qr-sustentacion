@@ -10,6 +10,7 @@ from fastapi import FastAPI
 from app.core.config import get_settings
 from app.core.errors import registrar_manejadores
 from app.core.health import router as health_router
+from app.core.limite_cuerpo import LimiteCuerpoMiddleware
 from app.core.registro import configurar_registro
 from app.core.request_id import RequestIdMiddleware
 from app.modules.access.router import router as access_router
@@ -21,6 +22,7 @@ from app.modules.credentials.router import router as credentials_router
 from app.modules.family.avisos_router import router as avisos_router
 from app.modules.family.router import router as family_router
 from app.modules.family.vinculos_router import router as vinculos_router
+from app.modules.imports.router import MAX_CUERPO, MENSAJE_DEMASIADO_GRANDE
 from app.modules.imports.router import router as imports_router
 from app.modules.incidents.router import router as incidents_router
 from app.modules.monthly.router import router as monthly_router
@@ -79,6 +81,13 @@ def create_app() -> FastAPI:
         docs_url=None if settings.app_env == "production" else f"{API_PREFIX}/docs",
         redoc_url=None,
         openapi_url=None if settings.app_env == "production" else f"{API_PREFIX}/openapi.json",
+    )
+    # Interior al de X-Request-ID (se agrega antes): su 413 lleva el identificador.
+    app.add_middleware(
+        LimiteCuerpoMiddleware,
+        prefijo=f"{API_PREFIX}/importaciones",
+        maximo=MAX_CUERPO,
+        mensaje=MENSAJE_DEMASIADO_GRANDE,
     )
     app.add_middleware(RequestIdMiddleware)
     registrar_manejadores(app)

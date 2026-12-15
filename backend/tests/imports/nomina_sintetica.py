@@ -65,7 +65,9 @@ def generar(
     filas_vacias: int = 3,
     desplazada: bool = False,
     con_resumen: bool = True,
+    extras: tuple[tuple[float, float, str], ...] = (),
 ) -> bytes:
+    """`extras`: textos sueltos (x, y, texto) en la primera página, para armar nóminas raras."""
     pdf = _Nomina(desplazada)
     hombres = sum(1 for a in alumnos if a.sexo == "H")
     total = len({a.documento for a in alumnos})
@@ -100,6 +102,8 @@ def generar(
             )
             pdf.escribir(167, 171, "Modalidad (2) EBR Nombre Sección (Solo Inicial)")
             cabecera, y = 199.0, 248.0
+            for x_extra, y_extra, texto_extra in extras:
+                pdf.escribir(x_extra, y_extra, texto_extra)
         else:
             cabecera, y = 60.0, 152.0
         pdf.escribir(211, cabecera, "Apellidos y Nombres", 6, True)

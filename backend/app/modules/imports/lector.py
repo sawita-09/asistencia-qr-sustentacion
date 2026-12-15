@@ -20,6 +20,7 @@ disco ni registra datos personales.
 """
 
 import io
+import logging
 import re
 import threading
 import zlib
@@ -34,6 +35,8 @@ import pdfplumber
 from pdfminer.pdfdocument import PDFEncryptionError, PDFPasswordIncorrect
 from pdfminer.pdfparser import PDFSyntaxError
 from pdfplumber.utils.exceptions import PdfminerException
+
+logger = logging.getLogger(__name__)
 
 MAX_PAGINAS = 20
 # Tope de lo que un PDF puede ocupar ya descomprimido. Las nóminas reales no pasan de 5 MiB
@@ -277,7 +280,16 @@ def _filas_de_pagina(caracteres: list[Caracter]) -> list[list[Caracter]]:
 
 
 def _leer_fila(caracteres: list[Caracter]) -> FilaNomina | None:
-    orden = int(_unir(_en(caracteres, COL_ORDEN)))
+    # La fila toma todo lo que está a la altura del número de orden: un texto suelto en esa
+    # columna («12 X», «3²») rompía `int()` y la API respondía 500 (revisión del 12-12-2026).
+    texto_orden = _unir(_en(caracteres, COL_ORDEN))
+    if not (texto_orden.isdecimal() and len(texto_orden) <= 4):
+        raise NominaRechazadaError(
+            "nomina_incompatible",
+            "Hay una fila cuyo número de orden no se puede leer. "
+            "Descarga otra vez la nómina original de SIAGIE.",
+        )
+    orden = int(texto_orden)
     documento = _en(caracteres, COL_DOCUMENTO)
     nombre = _en(caracteres, COL_NOMBRE)
     if not documento and not nombre:
@@ -331,7 +343,7 @@ def _leer_resumen(lineas: Iterable[list[Caracter]]) -> Resumen | None:
         if (
             len(palabras) >= 2
             and palabras[0] in ("Hombres", "Mujeres", "Total")
-            and palabras[1].isdigit()
+            and palabras[1].isdecimal()  # «isdigit» acepta «²», que `int()` no convierte
         ):
             valores.setdefault(palabras[0], int(palabras[1]))
     if set(valores) != {"Hombres", "Mujeres", "Total"}:
@@ -463,6 +475,29 @@ def _leer_nomina(contenido: bytes) -> Nomina:
             "pdf_escaneado",
             "El PDF no tiene texto (parece escaneado). Descarga la nómina original de SIAGIE.",
         )
+    try:
+        return _analizar(paginas)
+    except (ValueError, IndexError) as exc:
+        # Red de seguridad: convertir o indexar el texto de un PDF con forma rara. Solo estos
+        # dos tipos (los que produce el contenido); un TypeError, KeyError o AttributeError es
+        # un error del programa y sigue saliendo como 500. El mensaje de la excepción puede
+        # traer texto de la nómina (nombres): al registro va solo el tipo y la línea.
+        marco = exc.__traceback__
+        while marco is not None and marco.tb_next is not None:
+            marco = marco.tb_next
+        logger.warning(
+            "Nómina con forma no prevista: %s en %s:%s",
+            type(exc).__name__,
+            marco.tb_frame.f_code.co_filename.rsplit("/", 1)[-1] if marco else "?",
+            marco.tb_lineno if marco else "?",
+        )
+        raise NominaRechazadaError(
+            "nomina_incompatible",
+            "El PDF no tiene la estructura de la Nómina de Matrícula de SIAGIE.",
+        ) from exc
+
+
+def _analizar(paginas: list[list[Caracter]]) -> Nomina:
     desplazadas = fuentes_desplazadas(c for p in paginas for c in p)
     paginas = [normalizar_caracteres(p, desplazadas) for p in paginas]
 
