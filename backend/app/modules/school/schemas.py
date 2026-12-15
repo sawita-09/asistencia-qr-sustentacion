@@ -360,6 +360,13 @@ class TerminarAsignacionEntrada(_Entrada):
     motivo: Motivo
 
 
+class AnularAsignacionEntrada(_Entrada):
+    """Hallazgo 9: retirar una asignación registrada por error (aún sin actividad)."""
+
+    operation_id: UUID
+    motivo: Motivo
+
+
 # --- Limpieza de años cerrados (RF-DAT-01, §11.4, N-191) y almacenamiento (N-192) -------
 
 

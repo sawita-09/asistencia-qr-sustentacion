@@ -157,4 +157,53 @@ describe('DocentesPage', () => {
       { fin: '2026-04-30', motivo: 'Cambio de carga horaria' },
     ])
   })
+
+  test('«Anular» solo aparece si la asignación no empezó y exige motivo (hallazgo 9)', async () => {
+    const futura: AsignacionDocente = {
+      ...ASIGNACION,
+      id: 'asig-futura',
+      inicio: '2999-03-01',
+      fin: '2999-12-18',
+      vigente: false,
+    }
+    vi.spyOn(servicioOrganizacion, 'listarAnios').mockResolvedValue([ANIO_2026])
+    vi.spyOn(servicioOrganizacion, 'listarAulas').mockResolvedValue([AULA_1A])
+    const listar = vi
+      .spyOn(servicioOrganizacion, 'listarAsignacionesDocentes')
+      .mockResolvedValue([ASIGNACION, futura])
+    vi.spyOn(servicioPersonal, 'listar').mockResolvedValue({
+      total: 0,
+      limite: 100,
+      desplazamiento: 0,
+      por_rol: { ADMIN: 0, AUXILIAR: 0, DOCENTE: 0 },
+      filas: [],
+    })
+    const anular = vi
+      .spyOn(servicioOrganizacion, 'anularAsignacionDocente')
+      .mockResolvedValue(futura)
+    renderizarAutenticado(<DocentesPage />)
+
+    const botones = await screen.findAllByRole('button', {
+      name: 'Anular la asignación de Ana Ruiz en 1.º A',
+    })
+    // Solo la que todavía no empezó (la de marzo de 2026 ya empezó: se termina, no se anula).
+    expect(botones).toHaveLength(1)
+    await userEvent.click(botones[0]!)
+    const dialogo = screen.getByRole('dialog')
+    expect(dialogo).toHaveTextContent('queda anotada en la auditoría')
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Anular asignación' }))
+    expect(
+      within(dialogo).getByText('Indica el motivo (al menos 3 caracteres).'),
+    ).toBeInTheDocument()
+    expect(anular).not.toHaveBeenCalled()
+
+    await userEvent.type(within(dialogo).getByLabelText('Motivo'), 'Era para otro docente')
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Anular asignación' }))
+    expect(await screen.findByText('Asignación de Ana Ruiz en 1.º A anulada.')).toBeInTheDocument()
+    expect(anular.mock.calls[0]!.slice(1)).toEqual([
+      'asig-futura',
+      { motivo: 'Era para otro docente' },
+    ])
+    expect(listar.mock.calls.length).toBeGreaterThan(1)
+  })
 })

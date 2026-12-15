@@ -218,4 +218,11 @@ export const servicioOrganizacion = {
       `/asignaciones-docentes/${id}/terminar`,
       conOperacion(operationId, datos),
     ),
+  /** Hallazgo 9: elimina una asignación que no empezó (o empezó hoy sin actividad). */
+  anularAsignacionDocente: (operationId: string, id: string, datos: { motivo: string }) =>
+    solicitar<AsignacionDocente>(
+      'POST',
+      `/asignaciones-docentes/${id}/anular`,
+      conOperacion(operationId, datos),
+    ),
 }

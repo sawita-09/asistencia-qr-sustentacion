@@ -17,6 +17,7 @@ from app.modules.school.schemas import (
     Almacenamiento,
     Anio,
     AnioEntrada,
+    AnularAsignacionEntrada,
     AsignacionDocente,
     AsignacionDocenteEntrada,
     AsignacionesCreadas,
@@ -632,6 +633,28 @@ async def crear_asignaciones_docentes(
         request_id,
     )
     return AsignacionesCreadas.model_validate(resultado)
+
+
+@router.post("/asignaciones-docentes/{asignacion_id}/anular", tags=["docentes"])
+async def anular_asignacion_docente(
+    asignacion_id: UUID,
+    datos: AnularAsignacionEntrada,
+    cliente: Cliente,
+    token: Token,
+    request_id: RequestId,
+) -> AsignacionDocente:
+    """Hallazgo 9: la asignación se elimina (queda en la auditoría); se devuelve cómo era."""
+    resultado = await cliente.rpc(
+        "asignacion_docente_anular",
+        _parametros(
+            p_operation_id=datos.operation_id,
+            p_asignacion_id=asignacion_id,
+            p_motivo=datos.motivo,
+        ),
+        token,
+        request_id,
+    )
+    return AsignacionDocente.model_validate(resultado)
 
 
 @router.post("/asignaciones-docentes/{asignacion_id}/terminar", tags=["docentes"])

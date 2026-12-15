@@ -10,8 +10,8 @@ import { useConsulta } from '../../hooks/useConsulta'
 import { servicioOrganizacion } from '../../services/organizacion'
 import { servicioPersonal } from '../../services/personal'
 import { ETIQUETA_TIPO_ASIGNACION, type AsignacionDocente } from '../../types/organizacion'
-import { DialogoNuevaAsignacion, DialogoTerminar } from './DialogoAsignacion'
-import { fechaLegible, mensajeAsignadas } from './formato'
+import { DialogoAnular, DialogoNuevaAsignacion, DialogoTerminar } from './DialogoAsignacion'
+import { fechaLegible, hoyIso, mensajeAsignadas } from './formato'
 import { SelectorAnio } from './SelectorAnio'
 import { useAnioElegido } from './useAnioElegido'
 
@@ -21,6 +21,8 @@ export function DocentesPage() {
   const elegido = anios.elegido
   const [aulaId, setAulaId] = useState('')
   const [dialogo, setDialogo] = useState<'nueva' | AsignacionDocente | null>(null)
+  const [anulando, setAnulando] = useState<AsignacionDocente | null>(null)
+  const hoy = hoyIso()
   const [exito, setExito] = useState<string | null>(null)
 
   const aulas = useConsulta(`aulas:${elegido?.id ?? ''}`, (senal) =>
@@ -135,7 +137,18 @@ export function DocentesPage() {
                       <p className="text-xs">Terminada: {a.motivo_termino}</p>
                     ) : null}
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-4 py-3 text-right whitespace-nowrap">
+                    {/* Hallazgo 9: la que todavía no empezó (o empieza hoy) se puede anular. */}
+                    {elegido?.estado !== 'CERRADO' && a.inicio >= hoy ? (
+                      <button
+                        type="button"
+                        className="rounded-md px-2 py-1 text-xs font-medium text-peligro hover:bg-peligro-suave"
+                        onClick={() => setAnulando(a)}
+                        aria-label={`Anular la asignación de ${a.cuenta.nombres} ${a.cuenta.apellidos} en ${a.aula.nombre}`}
+                      >
+                        Anular
+                      </button>
+                    ) : null}
                     {elegido?.estado !== 'CERRADO' ? (
                       <button
                         type="button"
@@ -168,6 +181,15 @@ export function DocentesPage() {
         asignacion={dialogo && dialogo !== 'nueva' ? dialogo : null}
         alCerrar={() => setDialogo(null)}
         alCompletar={(a) => completado(`Asignación en ${a.aula.nombre} terminada.`)}
+      />
+      <DialogoAnular
+        asignacion={anulando}
+        alCerrar={() => setAnulando(null)}
+        alCompletar={(a) =>
+          completado(
+            `Asignación de ${a.cuenta.nombres} ${a.cuenta.apellidos} en ${a.aula.nombre} anulada.`,
+          )
+        }
       />
     </div>
   )

@@ -252,3 +252,41 @@ export function DialogoTerminar({
     </DialogoMotivo>
   )
 }
+
+/**
+ * Hallazgo 9: anular una asignación registrada por error. Solo si todavía no empezó, o si
+ * empezó hoy y el docente no registró nada en esa aula (lo decide el servidor). Se elimina y
+ * queda en la auditoría con el motivo.
+ */
+export function DialogoAnular({
+  asignacion,
+  alCerrar,
+  alCompletar,
+}: {
+  asignacion: AsignacionDocente | null
+  alCerrar: () => void
+  alCompletar: (a: AsignacionDocente) => void
+}) {
+  return (
+    <DialogoMotivo
+      abierto={asignacion !== null}
+      titulo={
+        asignacion
+          ? `Anular la asignación de ${asignacion.cuenta.nombres} ${asignacion.cuenta.apellidos}`
+          : ''
+      }
+      descripcion={
+        asignacion
+          ? `${asignacion.aula.nombre} · ${ETIQUETA_TIPO_ASIGNACION[asignacion.tipo]} · desde ${fechaLegible(asignacion.inicio)}. Úsalo si se registró por error: la asignación se borra (queda anotada en la auditoría). Si ya empezó y el docente trabajó en el aula, usa «Terminar antes».`
+          : undefined
+      }
+      textoBoton="Anular asignación"
+      peligro
+      ejecutar={(operationId, motivo) =>
+        servicioOrganizacion.anularAsignacionDocente(operationId, asignacion?.id ?? '', { motivo })
+      }
+      alCerrar={alCerrar}
+      alCompletar={alCompletar}
+    />
+  )
+}

@@ -547,6 +547,35 @@ def test_terminar_asignacion_y_listados(cliente: TestClient, supabase: SupabaseF
     assert mias.json() == []
 
 
+def test_anular_asignacion_docente(cliente: TestClient, supabase: SupabaseFalso) -> None:
+    # Hallazgo 9: se elimina y se devuelve cómo era; el motivo es obligatorio.
+    supabase.respuestas["asignacion_docente_anular"] = ASIGNACION
+
+    anulada = cliente.post(
+        f"/api/v1/asignaciones-docentes/{ASIGNACION['id']}/anular",
+        headers=CABECERAS,
+        json={"operation_id": OP, "motivo": "Era para otro docente"},
+    )
+    assert anulada.status_code == 200
+    assert anulada.json()["id"] == ASIGNACION["id"]
+    assert supabase.llamadas[0][:2] == (
+        "asignacion_docente_anular",
+        {
+            "p_operation_id": OP,
+            "p_asignacion_id": ASIGNACION["id"],
+            "p_motivo": "Era para otro docente",
+        },
+    )
+
+    sin_motivo = cliente.post(
+        f"/api/v1/asignaciones-docentes/{ASIGNACION['id']}/anular",
+        headers=CABECERAS,
+        json={"operation_id": OP},
+    )
+    assert sin_motivo.status_code == 422
+    assert len(supabase.llamadas) == 1
+
+
 def test_mis_asignaciones_dicen_si_rigen_al_empezar(
     cliente: TestClient, supabase: SupabaseFalso
 ) -> None:

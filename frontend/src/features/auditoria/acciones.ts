@@ -162,6 +162,7 @@ export const ACCIONES: Record<string, Accion> = {
   'sesion.cierre': { frase: 'cerró sesión' },
   'asignacion_docente.crear': { frase: 'asignó un aula a un docente' },
   'asignacion_docente.terminar': { frase: 'terminó la asignación de un docente' },
+  'asignacion_docente.anular': { frase: 'anuló una asignación docente registrada por error' },
   // Asistencia y movimientos
   'asistencia.ingreso': { frase: 'registró el ingreso con QR', sobre: DE },
   'asistencia.ingreso_manual': { frase: 'registró el ingreso manual', sobre: DE },
