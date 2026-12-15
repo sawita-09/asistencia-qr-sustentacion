@@ -408,6 +408,13 @@ class ConsultasSupabase:
         anios = await self._rpc("anios_listar", {})
         return next((a for a in anios or [] if a.get("estado") == "ACTIVO"), None)
 
+    async def anio_escolar(self) -> tuple[date, date] | None:
+        """Inicio y fin del año escolar activo (api.anios_listar la puede leer todo el personal)."""
+        activo = await self._anio_activo()
+        if activo is None or not activo.get("inicio") or not activo.get("fin"):
+            return None
+        return date.fromisoformat(str(activo["inicio"])), date.fromisoformat(str(activo["fin"]))
+
     async def meses_abiertos(self) -> list[dict[str, Any]] | None:
         """Meses del año activo con aulas sin cierre mensual (admin y auxiliar)."""
         activo = await self._anio_activo()

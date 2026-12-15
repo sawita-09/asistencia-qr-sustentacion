@@ -46,7 +46,11 @@ def _cuando(valor: object) -> str:
     if tipo == "mes" and resto.isdigit():
         return f" en {MESES[int(resto) - 1]}"
     if tipo == "fecha":
-        return f" el {_dia(resto)}" if _dia(resto) else ""
+        # «8-11-2025»: con el año escrito (hallazgo 19).
+        dia_mes, _, anio = resto.rpartition("-") if resto.count("-") == 2 else (resto, "", "")
+        if not _dia(dia_mes):
+            return ""
+        return f" el {_dia(dia_mes)}" + (f" de {anio}" if anio.isdigit() else "")
     if tipo == "rango":
         desde, _, hasta = resto.partition(":")
         inicio, fin = _dia(desde), _dia(hasta)

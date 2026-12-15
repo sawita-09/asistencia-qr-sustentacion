@@ -152,7 +152,31 @@ def _mes_de(palabra: str) -> int | None:
     return _MES_ABREV.get(palabra)
 
 
-_FECHA_NUMERICA = re.compile(r"\b([0-3]?\d)\s*[/\-]\s*(1[0-2]|0?[1-9])(?:\s*[/\-]\s*\d{2,4})?\b")
+_FECHA_NUMERICA = re.compile(
+    r"\b([0-3]?\d)\s*([/\-])\s*(1[0-2]|0?[1-9])(?:\s*\2\s*(\d{4}|\d{2}))?\b(?![/\-.]?\d)"
+)
+# Con puntos: «08.11.2026» o «8.11» (8 de noviembre; antes daba el 8 del mes en curso). No es
+# fecha un decimal de porcentaje («10.5 %», «± 4.3»).
+_FECHA_PUNTOS = re.compile(
+    r"(?<![\d.±])(?<!± )(?<!las )([0-3]?\d)\.(1[0-2]|0?[1-9])(?:\.(\d{4}|\d{2}))?(?!\d|\.\d|\s*%)"
+)
+# Año primero: «2026-11-08», «2026/11/08» (antes «2026/11/08» daba el 11 de agosto).
+_FECHA_ISO = re.compile(r"(?<![\d.\-/])(\d{4})([/\-.])(1[0-2]|0?[1-9])\2([0-3]?\d)(?![\d])")
+
+
+def _anio(texto: str | None) -> int | None:
+    """El año escrito: «2025» o «25» (= 2025)."""
+    if not texto:
+        return None
+    return int(texto) if len(texto) == 4 else 2000 + int(texto)
+
+
+def _fecha_simbolica(dia: int, mes: int, anio: int | None) -> str | None:
+    if not 1 <= dia <= 31:
+        return None
+    return f"fecha:{dia}-{mes}" + (f"-{anio}" if anio else "")
+
+
 _FECHA_CON_MES = re.compile(
     r"\b([0-3]?\d)\s+(?:de\s+|d\s+|del\s+)?(" + "|".join(list(MESES) + list(_MES_ABREV)) + r")\b"
 )
@@ -334,11 +358,25 @@ def cuando(texto: str) -> str | None:
     entre = rango(t)
     if entre is not None:
         return entre
+    iso = _FECHA_ISO.search(t)
+    if iso and (
+        simbolica := _fecha_simbolica(int(iso.group(4)), int(iso.group(3)), _anio(iso.group(1)))
+    ):
+        return simbolica
     coincide = _FECHA_NUMERICA.search(t)
     if coincide and not re.search(r"\d\s*:\s*\d", coincide.group(0)):
-        dia, mes = int(coincide.group(1)), int(coincide.group(2))
-        if 1 <= dia <= 31:
-            return f"fecha:{dia}-{mes}"
+        simbolica = _fecha_simbolica(
+            int(coincide.group(1)), int(coincide.group(3)), _anio(coincide.group(4))
+        )
+        if simbolica:
+            return simbolica
+    puntos = _FECHA_PUNTOS.search(t)
+    if puntos and (
+        simbolica := _fecha_simbolica(
+            int(puntos.group(1)), int(puntos.group(2)), _anio(puntos.group(3))
+        )
+    ):
+        return simbolica
     con_mes = _FECHA_CON_MES.search(t)
     if con_mes:
         numero, nombrado = int(con_mes.group(1)), _mes_de(con_mes.group(2))

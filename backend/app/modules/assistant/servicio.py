@@ -9,6 +9,8 @@
 """
 
 import asyncio
+import functools
+import inspect
 import json
 import logging
 import re
@@ -18,7 +20,7 @@ from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
-from typing import Any, Literal, Protocol
+from typing import Any, Literal, Protocol, cast
 from urllib.parse import urlencode
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -26,6 +28,7 @@ from zoneinfo import ZoneInfo
 from pydantic import BaseModel
 
 from app.core.errors import ApiError
+from app.core.supabase import BaseSaturadaError
 from app.modules.access.schemas import Personal
 from app.modules.alerts.schemas import Alerta, Bandeja
 from app.modules.assistant.ayuda import (
@@ -155,6 +158,10 @@ class Consultas(Protocol):
     async def incidencias_lista(self) -> "list[dict[str, Any]]": ...
 
     async def estudiante_mes(self, estudiante_id: UUID, mes: date) -> MesEstudiante: ...
+
+    async def anio_escolar(self) -> "tuple[date, date] | None":
+        """Inicio y fin del año escolar activo (None si no hay uno activo)."""
+        ...
 
     async def justificaciones(
         self, desde: date, hasta: date, aula_id: UUID | None
@@ -362,6 +369,10 @@ NO_PERMITIDA = (
     "No puedo responder eso. El sistema no guarda notas, conducta ni causas de las faltas, y los "
     "datos personales se consultan en la ficha, si tienes permiso."
 )
+DE_QUE_ESTUDIANTE = (
+    "¿De qué estudiante? Escribe su nombre completo; solo puedo responder por los estudiantes"
+    " de tus aulas."
+)
 SALUDO = (
     "¡Hola! Muy bien, gracias. Estoy listo para ayudarte con las consultas de asistencia: "
     "faltas, tardanzas, justificaciones, alertas o cómo usar el sistema. ¿Qué necesitas saber?"
@@ -377,10 +388,36 @@ SIN_CUPO = (
     "Por hoy se agotó el cupo gratuito del asistente. Vuelve a estar disponible mañana. "
     "Mientras tanto, usa estas preguntas frecuentes o abre la pantalla directamente."
 )
+MUCHAS_CONSULTAS = "Hay muchas consultas en este momento. Espera unos minutos y vuelve a preguntar."
+# Consultas a la base a la vez por pregunta: «¿qué mes faltó más?» por aula o la comparación de
+# dos periodos lanzaban decenas de RPC juntas (hallazgo 24, 12-12-2026).
+MAX_CONSULTAS_SIMULTANEAS = 4
 SIN_SERVICIO = (
     "El asistente no está disponible en este momento. Puedes usar estas preguntas frecuentes o "
     "abrir la pantalla directamente."
 )
+
+
+class _ConsultasLimitadas:
+    """Las mismas consultas, con a lo más `limite` RPC a la vez en toda la pregunta (también
+    las de un asyncio.gather dentro de otro). El semáforo envuelve solo cada llamada a la base,
+    nunca un grupo de llamadas: así un gather anidado no puede quedarse esperando a sí mismo."""
+
+    def __init__(self, consultas: Consultas, limite: int) -> None:
+        self._consultas = consultas
+        self._semaforo = asyncio.Semaphore(limite)
+
+    def __getattr__(self, nombre: str) -> Any:
+        atributo = getattr(self._consultas, nombre)
+        if not inspect.iscoroutinefunction(atributo):
+            return atributo
+
+        @functools.wraps(atributo)
+        async def limitada(*args: Any, **kwargs: Any) -> Any:
+            async with self._semaforo:
+                return await atributo(*args, **kwargs)
+
+        return limitada
 
 
 class Asistente:
@@ -431,6 +468,23 @@ class Asistente:
         """anterior: lo que se entendió de la pregunta previa (sin frase ni estudiante), para
         entender «¿y en noviembre?». Dos preguntas en una frase («¿cuántos faltaron y quiénes
         llegaron tarde?») se responden las dos; la segunda continúa a la primera."""
+        limitadas = cast(Consultas, _ConsultasLimitadas(consultas, MAX_CONSULTAS_SIMULTANEAS))
+        try:
+            return await self._responder(frase, contexto, limitadas, estudiante_id, anterior)
+        except BaseSaturadaError as error:
+            # La base no dio abasto (tiempo de espera, conexiones): se avisa siempre, con un
+            # texto amable, en lugar del error genérico (decisión de la responsable, 15-12-2026).
+            logger.warning("Asistente sin respuesta de la base por saturación: %s", error.codigo)
+            return Respuesta(tipo="sin_servicio", texto=MUCHAS_CONSULTAS)
+
+    async def _responder(
+        self,
+        frase: str,
+        contexto: Contexto,
+        consultas: Consultas,
+        estudiante_id: UUID | None,
+        anterior: Interpretacion | None,
+    ) -> Respuesta:
         partes = dividir_preguntas(frase)
         # Un texto de alerta pegado («¿qué significa esto? En 5.º A faltó…») no se divide.
         if len(partes) > 1 and explicar_alerta(frase, contexto.hoy) is not None:
@@ -590,6 +644,12 @@ class Asistente:
                 )
         except FechaInvalidaError as error:
             return Respuesta(tipo="respuesta", intencion=intencion, texto=str(error))
+        if _CON_ANIO.match(interpretacion.cuando or ""):
+            # Con el año escrito («8/11/2025») se dice si cae fuera del año escolar en lugar de
+            # responder por otra fecha (hallazgo 19, 12-12-2026).
+            fuera = await _fuera_del_anio_escolar(periodo, consultas)
+            if fuera is not None:
+                return Respuesta(tipo="respuesta", intencion=intencion, texto=fuera)
         aula = _aula(interpretacion.aula, contexto.aulas)
         if interpretacion.aula and aula is None:
             return Respuesta(
@@ -622,6 +682,32 @@ class Asistente:
             if error.status_code in (404, 409, 422):
                 return Respuesta(tipo="respuesta", intencion=intencion, texto=error.mensaje)
             raise
+
+
+_CON_ANIO = re.compile(r"^fecha:\d+-\d+-\d{4}$")
+
+
+async def _fuera_del_anio_escolar(periodo: Periodo, consultas: Consultas) -> str | None:
+    """El aviso si el día pedido no es del año escolar actual; None si lo es (o si no se
+    pudo saber: entonces responde la consulta de siempre)."""
+    try:
+        limites = await consultas.anio_escolar()
+    except BaseSaturadaError:
+        raise
+    except ApiError as error:
+        logger.warning("Sin el año escolar para revisar la fecha: %s", error.codigo)
+        return None
+    if limites is None:
+        return None
+    inicio, fin = limites
+    if inicio <= periodo.desde and periodo.hasta <= fin:
+        return None
+    pedido = periodo.desde
+    return (
+        f"Solo se consulta el año escolar actual (del {fecha_larga(inicio)} al"
+        f" {fecha_larga(fin)} de {fin.year}): el {pedido.day} de {MESES[pedido.month - 1]}"
+        f" de {pedido.year} queda fuera."
+    )
 
 
 def _respuesta_explicacion(explicacion: Explicacion, contexto: Contexto) -> Respuesta:
@@ -996,8 +1082,14 @@ def _estudiante(
                 Candidato(id=i, nombre=contexto.nombres.get(i, "Estudiante")) for i in candidatos
             ],
         )
+    if contexto.visibles is not None:
+        # Quien no ve a todos recibe el mismo texto haya escrito un nombre de otra aula, uno que
+        # no existe o ninguno: así no se entera de quién estudia fuera de sus aulas (hallazgo 12).
+        return None, Respuesta(
+            tipo="elegir_estudiante", intencion=intencion, texto=DE_QUE_ESTUDIANTE
+        )
     texto = (
-        "No encontré a ese estudiante entre los que puedes ver. Revisa el nombre o búscalo."
+        "No encontré a ese estudiante. Revisa el nombre o búscalo."
         if filtrada.menciona_estudiante
         else "¿De qué estudiante? Búscalo por su nombre."
     )
@@ -2167,7 +2259,8 @@ def _nombre_fila(fila: FilaRelacion) -> str:
     return f"{fila.apellidos}, {fila.nombres} — {fila.aula}"
 
 
-_VINIERON = frozenset({"PUNTUAL", "TARDANZA", "TARDANZA_JUSTIFICADA"})
+_VINIERON = frozenset({"PUNTUAL", "TARDANZA", "TARDANZA_JUSTIFICADA", "PENDIENTE"})
+_CON_TARDANZA = frozenset({"TARDANZA", "TARDANZA_JUSTIFICADA"})
 
 
 def _del_dia(
@@ -2191,7 +2284,11 @@ def _del_dia(
     abiertas = [a.aula for a in relacion.aulas if a.lectivo and not a.cerrada]
     aviso = (
         f" El día no está cerrado en {_cuantas(len(abiertas), 'aula')}:"
-        f" {len(sin_registro)} sin registro todavía no cuentan como falta."
+        + (
+            f" {len(sin_registro)} sin registro todavía no cuentan como falta."
+            if intencion is not Intencion.FALTAS_CUANTAS
+            else " los que están sin registro todavía no cuentan como falta."
+        )
         if sin_registro and abiertas
         else ""
     )
@@ -2211,12 +2308,20 @@ def _del_dia(
                 clave = fila.aula if grado is not None else f"{fila.grado}.º"
                 por[clave] = por.get(clave, 0) + 1
             lineas = [f"{clave}: {n}" for clave, n in sorted(por.items())]
+        # Las cifras cuadran con el total (hallazgo 23, 12-12-2026): «vinieron» incluye a quien
+        # vino sin puntualidad calculada (PENDIENTE, decisión de la responsable) y se dicen
+        # también las faltas justificadas y los que siguen sin registro.
         vinieron = [f for f in relacion.filas if f.estado in _VINIERON]
-        llegaron_tarde = sum(1 for f in vinieron if f.estado != "PUNTUAL")
+        llegaron_tarde = sum(1 for f in vinieron if f.estado in _CON_TARDANZA)
+        justificadas = sum(1 for f in relacion.filas if f.estado == "JUSTIFICADA")
+        total = sum(1 for f in relacion.filas if f.estado != "NO_LECTIVO")
         con_tardanza = f" ({llegaron_tarde} con tardanza)" if llegaron_tarde else ""
+        con_justificadas = f" (y {justificadas} con falta justificada)" if justificadas else ""
+        sin_registrar = f" ({len(sin_registro)} sin registro)" if sin_registro else ""
         texto = (
             f"{donde}, {cuando}: {'por ahora ' if aviso else ''}vinieron {len(vinieron)}"
-            f"{con_tardanza} y faltaron {len(faltas)}.{aviso}"
+            f"{con_tardanza} y faltaron {len(faltas)}{con_justificadas},"
+            f" de {_cuantas(total, 'estudiante')}{sin_registrar}.{aviso}"
         )
         return Respuesta(
             tipo="respuesta", intencion=intencion, texto=texto, lineas=lineas, atajos=atajos
@@ -2659,9 +2764,13 @@ async def _meses_general(
     propias: bool,
 ) -> Respuesta:
     alcance: Alcance = "AULA" if aula else "GRADO" if grado else "SECUNDARIA"
+    # Desde el mes en que empezó el año escolar, no desde enero: antes eran hasta 12 consultas
+    # de estadísticas, dos o tres de ellas de meses sin clases (hallazgo 24, 12-12-2026).
+    limites = await consultas.anio_escolar()
+    primero = limites[0].month if limites and limites[0].year == hoy.year else 1
     periodos = [
         (m, date(hoy.year, m, 1), min(hoy, date(hoy.year, m, monthrange(hoy.year, m)[1])))
-        for m in range(1, hoy.month + 1)
+        for m in range(primero, hoy.month + 1)
     ]
     datos = await asyncio.gather(
         *(

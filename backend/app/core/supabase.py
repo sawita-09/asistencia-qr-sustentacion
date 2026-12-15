@@ -31,8 +31,22 @@ def _sesion_invalida() -> ApiError:
     return ApiError(401, "sesion_invalida", "La sesión no es válida. Inicia sesión nuevamente.")
 
 
-def _servicio_no_disponible() -> ApiError:
-    return ApiError(
+class BaseSaturadaError(ApiError):
+    """La base o la API de datos no dieron abasto: tiempo de espera agotado (57014), sin
+    conexiones libres (53300, PGRST000-003), 429, 503 o 504, o el pedido no recibió respuesta a
+    tiempo. Para el resto de la API es el mismo error de siempre (mismo estado y código); el
+    asistente lo distingue para decir «hay muchas consultas» (hallazgo 24, 12-12-2026)."""
+
+
+# Estados HTTP y códigos de PostgreSQL / PostgREST que indican saturación, no un fallo de la
+# consulta: statement_timeout, demasiadas conexiones y el pool de PostgREST agotado.
+_ESTADOS_SATURACION = frozenset({429, 503, 504})
+_CODIGOS_SATURACION = frozenset({"57014", "53300", "PGRST000", "PGRST001", "PGRST002", "PGRST003"})
+
+
+def _servicio_no_disponible(saturado: bool = False) -> ApiError:
+    clase = BaseSaturadaError if saturado else ApiError
+    return clase(
         503,
         "servicio_no_disponible",
         "El servicio de datos no responde. Intenta nuevamente en unos segundos.",
@@ -78,9 +92,9 @@ def error_desde_postgrest(respuesta: httpx.Response, request_id: str) -> ApiErro
         respuesta.status_code,
         codigo_pg,
     )
-    return ApiError(
-        502, "error_base_datos", "No se pudo completar la operación. Intenta nuevamente."
-    )
+    saturada = respuesta.status_code in _ESTADOS_SATURACION or codigo_pg in _CODIGOS_SATURACION
+    clase = BaseSaturadaError if saturada else ApiError
+    return clase(502, "error_base_datos", "No se pudo completar la operación. Intenta nuevamente.")
 
 
 class SupabaseClient:
@@ -115,7 +129,7 @@ class SupabaseClient:
             logger.warning(
                 "Supabase no respondió (request_id=%s): %s", request_id, type(exc).__name__
             )
-            raise _servicio_no_disponible() from exc
+            raise _servicio_no_disponible(isinstance(exc, httpx.TimeoutException)) from exc
 
         if respuesta.is_success:
             return respuesta.json() if respuesta.content else None

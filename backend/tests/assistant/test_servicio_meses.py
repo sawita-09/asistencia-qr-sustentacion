@@ -53,9 +53,10 @@ async def test_mes_con_mas_faltas_de_la_secundaria() -> None:
         resultado.texto
         == "Secundaria, en lo que va del año: el mes con más faltas fue octubre (9)."
     )
-    # Un mes por consulta, de enero a hoy; los meses sin días evaluados no se listan.
+    # Un mes por consulta, desde el inicio del año escolar (marzo) hasta hoy, no desde enero
+    # (hallazgo 24); los meses sin días evaluados no se listan.
     meses = [ll[1].month for ll in consultas.llamadas if ll[0] == "estadisticas"]
-    assert sorted(meses) == list(range(1, 13))
+    assert sorted(meses) == list(range(3, 13))
     assert resultado.lineas[0] == "Marzo: 2 faltas"
     assert "Enero: 0 faltas" not in resultado.lineas
     # Diciembre llega solo hasta hoy.

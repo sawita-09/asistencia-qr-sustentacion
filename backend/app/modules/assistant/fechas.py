@@ -112,7 +112,20 @@ def resolver(
         return _mes(anio, mes, hoy - timedelta(days=hoy.day) if futuro else hoy)
     if tipo == "fecha":
         dia_texto, _, mes_texto = valor.partition("-")
+        mes_texto, _, anio_texto = mes_texto.partition("-")
         numero = int(dia_texto)
+        if anio_texto:
+            # Con el año escrito («8/11/2025») se usa ese año, aunque no sea el actual: quien
+            # responde decide si está dentro del año escolar (hallazgo 19, 12-12-2026).
+            mes = int(mes_texto)
+            escrita = date_valida(int(anio_texto), mes, numero)
+            if escrita is None:
+                raise FechaInvalidaError(
+                    f"El {dia_texto} de {MESES[mes - 1]} de {anio_texto} no existe."
+                )
+            sufijo = "" if escrita.year == hoy.year else f" de {escrita.year}"
+            prefijo = "hoy, " if escrita == hoy else ""
+            return Periodo(escrita, escrita, f"{prefijo}{fecha_larga(escrita)}{sufijo}")
         if dia_semana is not None:
             # Si el mes del modelo no da ese día de la semana, se busca el que sí lo da.
             pedida = date_valida(hoy.year, int(mes_texto), numero) if mes_texto else None
@@ -127,8 +140,10 @@ def resolver(
                 raise FechaInvalidaError(f"No hay un día {numero} en los meses cercanos.")
             return _dia(elegido, "hoy, " if elegido == hoy else "")
         mes = int(mes_texto)
+        # Sin año, como en «mes:»: un mes posterior a hoy es del año pasado (salvo el calendario).
+        anio = hoy.year if futuro or mes <= hoy.month else hoy.year - 1
         try:
-            dia = date(hoy.year, mes, numero)
+            dia = date(anio, mes, numero)
         except ValueError as error:
             raise FechaInvalidaError(f"El {dia_texto} de {MESES[mes - 1]} no existe.") from error
         return _dia(dia, "hoy, " if dia == hoy else "")

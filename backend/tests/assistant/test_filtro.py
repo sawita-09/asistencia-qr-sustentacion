@@ -107,9 +107,11 @@ def test_tapa_tambien_a_quien_la_persona_no_puede_ver() -> None:
 
 
 def test_el_nombre_completo_manda_sobre_las_coincidencias_sueltas() -> None:
-    # «Rosa Garcia» es Rosa; si no es visible, no se ofrece a Juan García en su lugar.
+    # «Rosa Garcia» es Rosa: no se elige a Juan García en su lugar. Si Rosa no es visible, a
+    # Juan solo se le ofrece como parecido, igual que si no existiera ninguna Rosa (hallazgo 12).
     filtrada = filtrar("Rosa Garcia vino?", INDICE, visibles=frozenset({JUAN.id}))
-    assert filtrada.candidatos == ()
+    assert filtrada.candidatos == (JUAN.id,)
+    assert not filtrada.completo
 
 
 def test_sabe_si_alguien_reune_el_nombre_completo() -> None:

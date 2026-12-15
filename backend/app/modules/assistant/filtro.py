@@ -13,6 +13,7 @@ import re
 import unicodedata
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from datetime import date
 from uuid import UUID
 
 MARCA_ESTUDIANTE = "[ESTUDIANTE]"
@@ -20,6 +21,44 @@ MARCA_DOCUMENTO = "[DOCUMENTO]"
 
 # 8 o más dígitos, aunque vengan separados por espacios, puntos o guiones.
 _DOCUMENTO = re.compile(r"(?<!\d)(?:\d[ .-]?){7,}\d(?!\d)")
+# Una fecha con año («08-11-2026», «08.11.2026», «8/11/2026», «2026-11-08»): no es un documento.
+# Antes se tapaba y el asistente respondía por hoy sin avisar (hallazgo 19, 12-12-2026).
+_FECHA_CON_ANIO = re.compile(
+    r"(?<![\d.\-/])(?:"
+    r"(?P<d>[0-3]?\d)(?P<s1>[-./])(?P<m>[01]?\d)(?P=s1)(?P<a>\d{4})"
+    r"|(?P<a2>\d{4})(?P<s2>[-./])(?P<m2>[01]?\d)(?P=s2)(?P<d2>[0-3]?\d)"
+    r")(?![\d]|[.\-/]\d)"
+)
+
+
+def _es_fecha(coincide: re.Match[str]) -> bool:
+    if coincide.group("a"):
+        anio, mes, dia = coincide.group("a", "m", "d")
+    else:
+        anio, mes, dia = coincide.group("a2", "m2", "d2")
+    try:
+        date(int(anio), int(mes), int(dia))
+    except ValueError:
+        return False
+    return True
+
+
+def tapar_documentos(frase: str) -> str:
+    """Tapa los números de 8 o más dígitos, salvo las fechas válidas: un DNI de 8 dígitos
+    seguidos sigue tapándose, «08-11-2026» no."""
+    fechas: list[str] = []
+
+    def guardar(coincide: re.Match[str]) -> str:
+        if not _es_fecha(coincide):
+            return coincide.group(0)
+        fechas.append(coincide.group(0))
+        return f"{chr(0xE100 + len(fechas) - 1)}"
+
+    protegido = _FECHA_CON_ANIO.sub(guardar, frase)
+    tapado = _DOCUMENTO.sub(MARCA_DOCUMENTO, protegido)
+    return re.sub("(.)", lambda m: fechas[ord(m.group(1)) - 0xE100], tapado)
+
+
 _PALABRA = re.compile(r"[^\W\d_]+(?:'[^\W\d_]+)?")
 # Partículas de los nombres compuestos («De la Cruz»): no identifican por sí solas.
 _PARTICULAS = frozenset({"de", "del", "la", "las", "los", "y", "e", "da", "di", "san", "santa"})
@@ -187,7 +226,7 @@ def filtrar(
     frase: str, indice: IndiceNombres, visibles: frozenset[UUID] | None = None
 ) -> FraseFiltrada:
     """visibles: estudiantes que la persona puede ver (None = todos, administrador)."""
-    texto = _DOCUMENTO.sub(MARCA_DOCUMENTO, frase)
+    texto = tapar_documentos(frase)
     palabras = [
         p for p in _PALABRA.finditer(texto) if texto[max(0, p.start() - 1) : p.start()] != "["
     ]
@@ -235,16 +274,72 @@ def filtrar(
         ultimo = encontrada.end()
     partes.append(texto[ultimo:])
     filtrado = _UNION.sub(MARCA_ESTUDIANTE, "".join(partes))
-    # Primero se busca entre todos: «Camila Navarro» es UNA estudiante aunque haya otras Camilas
-    # y otros Navarro. Si quien coincide no es visible, no se ofrece a nadie en su lugar.
-    candidatos, completo = _candidatos(list(tapadas.values()))
+    # Se tapan los nombres de todos, pero quien no ve a todos (docente) recibe la MISMA respuesta
+    # exista o no el nombre fuera de sus aulas (hallazgo 12, 12-12-2026): los candidatos y los
+    # «parecidos» se buscan solo entre los que ve, y una palabra que solo es de estudiantes que
+    # no ve cuenta como una palabra que no es de nadie.
+    menciones = list(tapadas.values())
     if visibles is not None:
-        candidatos = tuple(c for c in candidatos if c in visibles)
+        # Una palabra que solo es de estudiantes que no ve cuenta como una del nombre que no
+        # coincide con nadie (vacía), igual que una palabra con mayúscula que no es de nadie
+        # junto al nombre («Rosa García» con Rosa en otra aula o sin ninguna Rosa): en los dos
+        # casos se ofrecen los parecidos que sí ve, o nada.
+        menciones = [ids & visibles for ids in menciones]
+        menciones += [
+            set()
+            for posicion, original in enumerate(palabras)
+            if posicion not in tapadas
+            and any(v in tapadas for v in _vecinas(posicion, normales))
+            and _otra_parte_del_nombre(original.group(0), normales[posicion])
+        ]
+    candidatos, completo = _candidatos(menciones)
     return FraseFiltrada(
         texto=filtrado,
         candidatos=candidatos,
         completo=completo,
-        nombre_desconocido=not tapadas and _parece_un_nombre([p.group(0) for p in palabras]),
+        nombre_desconocido=not any(menciones) and _parece_un_nombre([p.group(0) for p in palabras]),
+    )
+
+
+# Verbos y muletillas con que suele empezar una pregunta («Dime García…»): no son un nombre.
+_NO_SON_NOMBRE = frozenset(
+    {
+        "dime",
+        "oye",
+        "revisa",
+        "busca",
+        "buscame",
+        "muestrame",
+        "ensename",
+        "necesito",
+        "quisiera",
+        "podrias",
+        "puedes",
+        "sabes",
+        "consulta",
+        "verifica",
+        "cuentame",
+        "mira",
+        "porfa",
+        "favor",
+        "profe",
+    }
+)
+
+
+def _otra_parte_del_nombre(original: str, palabra: str) -> bool:
+    """Una palabra con mayúscula que no es de nadie, junto a un nombre reconocido: parte de un
+    nombre que no coincide (no un verbo ni una palabra del dominio mal escrita)."""
+    return (
+        original[:1].isupper()
+        and _desconocida(palabra)
+        and palabra not in _ANTES_DE_ESTUDIANTE
+        and palabra not in _NO_SON_NOMBRE
+        and not any(
+            _parecida(palabra, comun)
+            for comun in VOCABULARIO
+            if abs(len(comun) - len(palabra)) <= 2
+        )
     )
 
 
@@ -318,12 +413,12 @@ def _vecinas(posicion: int, normales: Sequence[str]) -> list[int]:
 def _candidatos(menciones: Sequence[set[UUID]]) -> tuple[tuple[UUID, ...], bool]:
     """Quienes reúnen más palabras escritas («Ana Quispe» → Ana Quispe, no toda Ana) y si
     alguno las reúne todas."""
-    if not menciones:
-        return (), True
     cuenta: dict[UUID, int] = {}
     for ids in menciones:
         for estudiante_id in ids:
             cuenta[estudiante_id] = cuenta.get(estudiante_id, 0) + 1
+    if not cuenta:
+        return (), True
     mejor = max(cuenta.values())
     elegidos = tuple(sorted((i for i, n in cuenta.items() if n == mejor), key=str))
     return elegidos, mejor >= len(menciones)

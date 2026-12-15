@@ -13,6 +13,7 @@ from app.modules.assistant.filtro import EstudianteNombre, IndiceNombres
 from app.modules.assistant.intenciones import Interpretacion
 from app.modules.assistant.modelo import ModeloNoDisponibleError
 from app.modules.assistant.servicio import (
+    DE_QUE_ESTUDIANTE,
     Alcance,
     Asistente,
     AulaVisible,
@@ -121,6 +122,10 @@ class ConsultasFalsas:
         self.prohibido = prohibido
         self.sin_personal = False
         self.dias_sin_cerrar = 0
+        self.anio: tuple[date, date] | None = (date(2026, 3, 9), date(2026, 12, 18))
+
+    async def anio_escolar(self) -> tuple[date, date] | None:
+        return self.anio
 
     def _revisar(self) -> None:
         if self.prohibido:
@@ -785,9 +790,8 @@ async def test_cuantos_faltaron_hoy_por_grado_y_avisa_lo_no_cerrado() -> None:
     # Ana y Rosa faltaron; Juan vino tarde; Luis aún sin registro.
     assert r.texto.startswith(
         "Secundaria, hoy, martes 1 de diciembre: por ahora vinieron 1 (1 con tardanza) y "
-        "faltaron 2. El día no está cerrado en 1 aula:"
+        "faltaron 2, de 4 estudiantes (1 sin registro). El día no está cerrado en 1 aula:"
     )
-    assert "1 sin registro" in r.texto
     assert r.lineas == ["4.º: 1", "5.º: 1"]
     assert r.atajos[0].ruta == "/asistencia/relacion?fecha=2026-12-01"
 
@@ -886,7 +890,7 @@ async def test_no_responde_sobre_un_estudiante_que_no_puede_ver() -> None:
     )
     assert modelo.frases == ["[ESTUDIANTE] vino?"]  # el nombre tampoco sale
     assert r.tipo == "elegir_estudiante"
-    assert "No encontré a ese estudiante" in r.texto
+    assert r.texto == DE_QUE_ESTUDIANTE
     assert consultas.llamadas == []
     r, _, _ = await preguntar(
         "vino hoy?", {"intencion": "estudiante_dia"}, visibles={LUIS.id}, estudiante_id=ANA.id
@@ -1024,13 +1028,15 @@ async def test_el_docente_ve_tus_aulas_y_no_secundaria() -> None:
     assert r.texto.startswith("Tus aulas, hoy")
 
 
-async def test_el_nombre_completo_de_otra_aula_no_ofrece_a_otros() -> None:
-    # Rosa García no es visible: no se ofrece a Juan García (otro García) en su lugar.
+async def test_el_nombre_completo_de_otra_aula_no_elige_a_otro() -> None:
+    # Rosa García no es visible: no se responde por Juan García (otro García); solo se le ofrece
+    # como parecido, igual que si no existiera ninguna Rosa (hallazgo 12).
     r, _, consultas = await preguntar(
         "Rosa Garcia vino?", {"intencion": "estudiante_dia"}, visibles={JUAN.id, ANA.id}
     )
     assert r.tipo == "elegir_estudiante"
-    assert r.candidatos == []
+    assert [c.id for c in r.candidatos] == [JUAN.id]
+    assert "parecido" in r.texto
     assert consultas.llamadas == []
 
 
