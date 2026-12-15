@@ -35,7 +35,9 @@ create function pg_temp.periodo(p_aula uuid, p_fecha date) returns void language
   select app.periodo_abierto_o_error(p_aula, p_fecha); $$;
 
 select (date_trunc('month', pg_temp.hoy()) - interval '1 month')::date as mes1 \gset
-select (pg_temp.hoy() - 1) as fin \gset
+-- api.anio_crear exige el mismo año calendario: en enero (mes anterior = diciembre del año
+-- pasado) el año de la prueba termina el 31-12 en vez de ayer.
+select least(pg_temp.hoy() - 1, make_date(extract(year from :'mes1'::date)::int, 12, 31)) as fin \gset
 select (select d::date from generate_series(:'mes1'::date, :'mes1'::date + 6, interval '1 day') d where extract(isodow from d) <= 5 order by d offset 1 limit 1) as d2 \gset
 select (select d::date from generate_series(:'mes1'::date, :'mes1'::date + 6, interval '1 day') d where extract(isodow from d) <= 5 order by d offset 2 limit 1) as d3 \gset
 

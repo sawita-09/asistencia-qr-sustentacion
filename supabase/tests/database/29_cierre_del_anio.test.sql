@@ -1,6 +1,7 @@
 -- Cerrar y reabrir el año escolar (RF-ANO-01, §7.9; E-19).
 -- El año va del primer día del mes anterior hasta ayer: el mes actual se
--- considera terminado (termina el año) aunque el mes calendario no.
+-- considera terminado (termina el año) aunque el mes calendario no. Si ayer cae en enero,
+-- el año es noviembre-diciembre del año pasado.
 begin;
 create extension if not exists pgtap with schema extensions;
 \ir ../ayudantes/autenticacion.psql
@@ -24,9 +25,14 @@ end; $$;
 create function pg_temp.cerrar_mes(p_mes date, p_aula uuid) returns text language sql as $$
   select api.cierre_mensual_ejecutar(gen_random_uuid(), p_mes, 'AULA', p_aula) -> 'aulas' -> 0 ->> 'estado'; $$;
 
-select (date_trunc('month', pg_temp.hoy() - 1) - interval '1 month')::date as mes1 \gset
-select date_trunc('month', pg_temp.hoy() - 1)::date as mes2 \gset
-select (pg_temp.hoy() - 1) as fin \gset
+-- api.anio_crear exige que el año empiece y termine en el mismo año calendario: si ayer cae en
+-- enero, el mes anterior es del año pasado, así que se usan noviembre y diciembre del año pasado
+-- (el año ya terminó; el resto de la prueba no cambia).
+select case when extract(month from pg_temp.hoy() - 1) = 1
+            then make_date(extract(year from pg_temp.hoy() - 1)::int - 1, 12, 31)
+            else pg_temp.hoy() - 1 end as fin \gset
+select date_trunc('month', :'fin'::date)::date as mes2 \gset
+select (:'mes2'::date - interval '1 month')::date as mes1 \gset
 select (select d::date from generate_series(:'mes1'::date, :'mes1'::date + 6, interval '1 day') d where extract(isodow from d) <= 5 limit 1) as d1 \gset
 
 select pg_temp.actuar_como(:'admin', :'s_admin');
