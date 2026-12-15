@@ -140,9 +140,10 @@ export function AsistenteIAPage() {
       >
         <TituloSeccion titulo="Enseñar al asistente" />
         <p className="text-texto-suave">
-          Cada corrección se usa enseguida: si alguien pregunta algo muy parecido, el asistente
-          responde con lo que marcaste. Para que el modelo aprenda de forma permanente, descarga las
-          frases corregidas y reentrénalo en la PC (el archivo no se sube a ningún lado).
+          Cada corrección (de 3 palabras o más) se usa enseguida: si alguien pregunta algo muy
+          parecido, el asistente responde con lo que marcaste. «Está bien» solo marca la pregunta
+          como revisada: no le enseña nada. Para que el modelo aprenda de forma permanente, descarga
+          las frases corregidas y reentrénalo en la PC (el archivo no se sube a ningún lado).
         </p>
         <div>
           <Boton variante="secundario" cargando={descargando} onClick={descargarFrases}>
@@ -207,11 +208,15 @@ function FilaPregunta({
     setGuardando(true)
     setError(null)
     try {
-      await servicioAsistente.corregir(pregunta.id, elegida)
+      const resultado = await servicioAsistente.corregir(pregunta.id, elegida)
+      // «Está bien» solo la marca como revisada; el asistente aprende solo de las correcciones
+      // de 3 palabras o más (hallazgo 20).
       alCorregir(
         elegida === pregunta.intencion
           ? 'Marcada como bien entendida.'
-          : `Corregida: «${etiqueta(elegida)}». El asistente ya la usa.`,
+          : resultado.ensena === false
+            ? `Corregida: «${etiqueta(elegida)}». Es muy corta para enseñarle al asistente (menos de 3 palabras).`
+            : `Corregida: «${etiqueta(elegida)}». El asistente ya la usa.`,
       )
     } catch (e) {
       setError(e instanceof ErrorApi ? e.message : 'No se pudo guardar la corrección.')

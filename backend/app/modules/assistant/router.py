@@ -2,7 +2,8 @@
 
 Quién puede usarlo, y qué ve, lo decide la base: el contexto y cada consulta van con el JWT de
 la persona. Se registra la intención, sus parámetros, el perfil y la frase YA FILTRADA (sin
-nombres de estudiantes), que la base borra a los 90 días (RF-ASE-13, N-242). Las rutas
+nombres de estudiantes, del personal ni de los apoderados, sin correos ni documentos), que la
+base borra a los 90 días (RF-ASE-13, N-242). Las rutas
 /asistente/admin/… solo responden al administrador (lo comprueba la base).
 """
 
@@ -21,12 +22,13 @@ from app.core.config import get_settings
 from app.core.errors import ApiError
 from app.core.security import RequestId, Token
 from app.core.supabase import SupabaseClient, get_supabase
-from app.modules.assistant.filtro import filtrar
+from app.modules.assistant.filtro import frase_para_guardar
 from app.modules.assistant.frecuentes import frase_de, frecuentes
 from app.modules.assistant.fuentes import (
     ConsultasSupabase,
     EjemplosEnMemoria,
     NombresEnMemoria,
+    PersonasEnMemoria,
     construir_contexto,
 )
 from app.modules.assistant.intenciones import Intencion, Interpretacion
@@ -102,6 +104,11 @@ def obtener_nombres() -> NombresEnMemoria:
 
 
 @lru_cache
+def obtener_personas() -> PersonasEnMemoria:
+    return PersonasEnMemoria()
+
+
+@lru_cache
 def obtener_ejemplos() -> EjemplosEnMemoria:
     return EjemplosEnMemoria()
 
@@ -134,6 +141,7 @@ def obtener_limite() -> _Limite:
 AsistenteDep = Annotated[Asistente, Depends(obtener_asistente)]
 NombresDep = Annotated[NombresEnMemoria, Depends(obtener_nombres)]
 EjemplosDep = Annotated[EjemplosEnMemoria, Depends(obtener_ejemplos)]
+PersonasDep = Annotated[PersonasEnMemoria, Depends(obtener_personas)]
 LimiteDep = Annotated[_Limite, Depends(obtener_limite)]
 
 
@@ -147,6 +155,7 @@ async def preguntar(
     nombres: NombresDep,
     limite: LimiteDep,
     ejemplos: EjemplosDep,
+    personas: PersonasDep,
 ) -> RespuestaAsistente:
     inicio = time.monotonic()
     # El contexto va primero: sin sesión de personal válida, la base responde 401/403.
@@ -175,6 +184,22 @@ async def preguntar(
     resultado = RespuestaAsistente(**respuesta.model_dump())
     entendida = respuesta.tipo not in ("no_entendida", "sin_servicio")
     intencion = respuesta.intencion.value if respuesta.intencion else respuesta.tipo
+    # RF-ASE-13: lo que se guarda va sin nombres de estudiantes, del personal ni de los
+    # apoderados, sin correos ni números de 7 cifras (hallazgo 22). El reconocimiento del
+    # personal en la respuesta ya se hizo con la frase original. Si no se pueden leer los
+    # nombres de las cuentas, la pregunta se registra SIN la frase (nunca sin tapar).
+    frase_guardada: str | None
+    try:
+        frase_guardada = frase_para_guardar(
+            datos.frase, contexto.indice, await personas.obtener(cliente, request_id)
+        )
+    except ApiError as error:
+        frase_guardada = None
+        logger.warning(
+            "Sin nombres de cuentas para tapar la frase (request_id=%s): %s",
+            request_id,
+            error.codigo,
+        )
     try:
         uso = await cliente.rpc(
             "asistente_registrar",
@@ -183,9 +208,8 @@ async def preguntar(
                 "p_parametros": respuesta.parametros,
                 "p_entendida": entendida,
                 "p_tiempo_ms": int((time.monotonic() - inicio) * 1000),
-                # Con los nombres de estudiantes tapados (RF-ASE-13); la base descarta la frase
-                # si trae un número de 8 cifras o más.
-                "p_frase": filtrar(datos.frase, contexto.indice, contexto.visibles).texto,
+                # La base, además, descarta la frase si trae un correo o 7 cifras seguidas.
+                "p_frase": frase_guardada,
             },
             token,
             request_id,

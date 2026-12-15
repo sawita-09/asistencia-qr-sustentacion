@@ -30,6 +30,8 @@ def preparar(frase: str, con_estudiante: bool = False) -> str:
     con_estudiante: la persona ya eligió a uno (ficha abierta); se antepone «xestudiante» como si
     lo hubiera nombrado."""
     texto = normalizar(frase).replace("[estudiante]", f" {ESTUDIANTE} ")
+    # [PERSONA] solo aparece en las frases guardadas (ejemplos corregidos): no aporta rasgos.
+    texto = texto.replace("[persona]", " ")
     texto = re.sub(r"[¿?¡!.,;:()\"]", " ", texto)
     texto = tapar_aula_y_grado(texto)
     texto = re.sub(r"\d+", "0", texto)

@@ -3,6 +3,8 @@
 - El contexto de quien pregunta, con SU sesión (api.asistente_contexto).
 - Los nombres de TODOS los estudiantes, con la clave secreta del backend
   (api.asistente_nombres): solo para taparlos en la frase; nunca se devuelven a nadie.
+- Los nombres de todas las cuentas (personal y apoderados), también con la clave secreta
+  (api.asistente_nombres_personas): solo para taparlos en la frase que se guarda.
 - Las consultas de datos, siempre con el JWT de la persona (ADR-04).
 """
 
@@ -93,6 +95,20 @@ class NombresEnMemoria:
         nombres = [_Nombre.model_validate(n) for n in crudos or []]
         self._guardado = (time.monotonic(), nombres)
         return nombres
+
+
+class PersonasEnMemoria:
+    """Nombres y apellidos de todas las cuentas (personal y apoderados), para taparlos en la frase
+    que se guarda (hallazgo 22). Como los de los estudiantes, se leen en CADA pregunta: una
+    cuenta recién creada también se tapa. Solo la clave secreta los lee."""
+
+    async def obtener(self, cliente: SupabaseClient, request_id: str) -> IndiceNombres:
+        crudos = await cliente.rpc_servicio("asistente_nombres_personas", {}, request_id)
+        return IndiceNombres.de_personas(
+            (str(p.get("nombres") or ""), str(p.get("apellidos") or ""))
+            for p in crudos or []
+            if isinstance(p, dict)
+        )
 
 
 class EjemplosEnMemoria:

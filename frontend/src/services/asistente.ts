@@ -44,7 +44,7 @@ export const servicioAsistente = {
       senal,
     }),
   corregir: (usoId: string, intencion: string) =>
-    solicitar<{ id: string; intencion_correcta: string }>(
+    solicitar<{ id: string; intencion_correcta: string; ensena?: boolean }>(
       'POST',
       `/asistente/admin/preguntas/${encodeURIComponent(usoId)}/correccion`,
       { cuerpo: { intencion } },

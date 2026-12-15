@@ -5,10 +5,13 @@ from uuid import UUID
 import pytest
 
 from app.modules.assistant.filtro import (
+    MARCA_CORREO,
     MARCA_DOCUMENTO,
+    MARCA_PERSONA,
     EstudianteNombre,
     IndiceNombres,
     filtrar,
+    frase_para_guardar,
 )
 
 ANA = EstudianteNombre(UUID(int=1), "Quispe Rojas", "Ana Lucía")
@@ -141,3 +144,70 @@ def test_sabe_si_alguien_reune_el_nombre_completo() -> None:
 )
 def test_avisa_si_parece_un_nombre_que_no_es_de_nadie(frase: str, desconocido: bool) -> None:
     assert filtrar(frase, INDICE).nombre_desconocido is desconocido
+
+
+# ---------------------------------------------------------------- hallazgo 22 (15-12-2026)
+@pytest.mark.parametrize(
+    ("frase", "esperado"),
+    [
+        ("el dni 4123456 vino?", f"el dni {MARCA_DOCUMENTO} vino?"),
+        ("llama al 412 3456", f"llama al {MARCA_DOCUMENTO}"),
+        ("el 123456 no es documento", "el 123456 no es documento"),
+        ("escribe a ana.lopez@correo.pe hoy", f"escribe a {MARCA_CORREO} hoy"),
+        ("su correo es r_torres90@gmail.com", f"su correo es {MARCA_CORREO}"),
+        # Las fechas con año siguen siendo fechas (hallazgo 19), aunque tengan 7 u 8 cifras.
+        ("cuantos faltaron el 08-11-2026", "cuantos faltaron el 08-11-2026"),
+        ("cuantos faltaron el 8-11-2026", "cuantos faltaron el 8-11-2026"),
+        ("faltas del 08.11.2026", "faltas del 08.11.2026"),
+        ("faltas del 2026-11-08", "faltas del 2026-11-08"),
+        ("faltas del 8/11/2026", "faltas del 8/11/2026"),
+    ],
+)
+def test_tapa_correos_y_numeros_de_siete_cifras(frase: str, esperado: str) -> None:
+    assert filtrar(frase, INDICE).texto == esperado
+
+
+# Cuentas ficticias del personal y de los apoderados (solo nombre y apellidos).
+PERSONAS = IndiceNombres.de_personas(
+    [
+        ("Carmen", "Salazar Ugaz"),
+        ("Ramiro", "Gutiérrez Paredes"),
+        ("Ana Lucía", "Quispe Rojas"),  # se llama igual que una estudiante
+        ("Marco", "Benites Lara"),
+    ]
+)
+
+
+@pytest.mark.parametrize(
+    ("frase", "esperado"),
+    [
+        ("faltas de la mamá Carmen Salazar", f"faltas de la mamá {MARCA_PERSONA}"),
+        ("que aulas tiene el profe Ramiro Gutierrez", f"que aulas tiene el profe {MARCA_PERSONA}"),
+        # Con un error de tipeo, como los estudiantes.
+        ("que aulas tiene el profe Gutierres", f"que aulas tiene el profe {MARCA_PERSONA}"),
+        # Un nombre que es de una estudiante sigue siendo [ESTUDIANTE].
+        ("Ana Quispe vino hoy?", "[ESTUDIANTE] vino hoy?"),
+        # Junto a un estudiante, cada uno con su marca.
+        (
+            "la mama Carmen Salazar justifico a Luis Mamani",
+            f"la mama {MARCA_PERSONA} justifico a [ESTUDIANTE]",
+        ),
+        # Las palabras comunes no se tapan («marco» sin otro nombre al lado).
+        ("cuantos marco asistencia hoy", "cuantos marco asistencia hoy"),
+        ("Marco Benites registro hoy?", f"{MARCA_PERSONA} registro hoy?"),
+        # Todo junto: correo, documento y nombres.
+        (
+            "el profe Ramiro (ramiro@colegio.pe, dni 4123456) y Ana Quispe",
+            f"el profe {MARCA_PERSONA} ({MARCA_CORREO}, dni {MARCA_DOCUMENTO}) y [ESTUDIANTE]",
+        ),
+    ],
+)
+def test_la_frase_guardada_tapa_al_personal_y_a_los_apoderados(frase: str, esperado: str) -> None:
+    assert frase_para_guardar(frase, INDICE, PERSONAS) == esperado
+
+
+def test_lo_que_ve_el_modelo_no_tapa_al_personal() -> None:
+    # Las preguntas sobre el personal necesitan el nombre; solo la frase GUARDADA lo tapa.
+    assert filtrar("aulas del profe Ramiro Gutierrez", INDICE).texto == (
+        "aulas del profe Ramiro Gutierrez"
+    )

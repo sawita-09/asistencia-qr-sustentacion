@@ -4,9 +4,15 @@ El personal escribe el nombre del estudiante en la pregunta. Aquí se reconoce, 
 sistema**, y se reemplaza por [ESTUDIANTE]: se tapan los nombres de **todos** los estudiantes de
 la institución (aunque la persona no pueda verlos, no deben salir), pero solo se ofrecen como
 candidatos los que ella puede ver. Los
-números de 8 o más dígitos, por [DOCUMENTO]. Tolera tildes, mayúsculas y un error de tipeo por
-palabra (dos en palabras largas). Las palabras del dominio («tarde», «falta», «quinto»…) nunca
-se tapan, aunque un estudiante se llame así: no identifican a nadie y el modelo las necesita.
+números de 7 o más dígitos, por [DOCUMENTO], y los correos, por [CORREO]. Tolera tildes,
+mayúsculas y un error de tipeo por palabra (dos en palabras largas). Las palabras del dominio
+(«tarde», «falta», «quinto»…) nunca se tapan, aunque un estudiante se llame así: no identifican a
+nadie y el modelo las necesita.
+
+La frase que se GUARDA (90 días, RF-ASE-13) tapa además los nombres del personal y de los
+apoderados con [PERSONA] (frase_para_guardar; hallazgo 22, 15-12-2026). El modelo los sigue
+recibiendo: las preguntas sobre el personal («¿qué aulas tiene el profe Ramírez?») los necesitan
+y el modelo propio no saca la frase del sistema.
 """
 
 import re
@@ -18,9 +24,13 @@ from uuid import UUID
 
 MARCA_ESTUDIANTE = "[ESTUDIANTE]"
 MARCA_DOCUMENTO = "[DOCUMENTO]"
+MARCA_CORREO = "[CORREO]"
+MARCA_PERSONA = "[PERSONA]"
 
-# 8 o más dígitos, aunque vengan separados por espacios, puntos o guiones.
-_DOCUMENTO = re.compile(r"(?<!\d)(?:\d[ .-]?){7,}\d(?!\d)")
+# 7 o más dígitos (DNI antiguos, teléfonos fijos), aunque vengan separados por espacios, puntos
+# o guiones. Las fechas con año se protegen antes (_FECHA_CON_ANIO).
+_DOCUMENTO = re.compile(r"(?<!\d)(?:\d[ .-]?){6,}\d(?!\d)")
+_CORREO = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 # Una fecha con año («08-11-2026», «08.11.2026», «8/11/2026», «2026-11-08»): no es un documento.
 # Antes se tapaba y el asistente respondía por hoy sin avisar (hallazgo 19, 12-12-2026).
 _FECHA_CON_ANIO = re.compile(
@@ -44,8 +54,9 @@ def _es_fecha(coincide: re.Match[str]) -> bool:
 
 
 def tapar_documentos(frase: str) -> str:
-    """Tapa los números de 8 o más dígitos, salvo las fechas válidas: un DNI de 8 dígitos
-    seguidos sigue tapándose, «08-11-2026» no."""
+    """Tapa los correos y los números de 7 o más dígitos, salvo las fechas válidas: un DNI de
+    7 u 8 dígitos seguidos sigue tapándose, «08-11-2026» no."""
+    frase = _CORREO.sub(MARCA_CORREO, frase)
     fechas: list[str] = []
 
     def guardar(coincide: re.Match[str]) -> str:
@@ -62,15 +73,23 @@ def tapar_documentos(frase: str) -> str:
 _PALABRA = re.compile(r"[^\W\d_]+(?:'[^\W\d_]+)?")
 # Partículas de los nombres compuestos («De la Cruz»): no identifican por sí solas.
 _PARTICULAS = frozenset({"de", "del", "la", "las", "los", "y", "e", "da", "di", "san", "santa"})
-_UNION = re.compile(
-    re.escape(MARCA_ESTUDIANTE)
-    + r"(?:[\s,]+(?:(?:"
-    + "|".join(sorted(_PARTICULAS))
-    + r")\s+)*"
-    + re.escape(MARCA_ESTUDIANTE)
-    + r")+",
-    re.IGNORECASE,
-)
+
+
+def _union(marca: str) -> re.Pattern[str]:
+    """Marcas seguidas del mismo tipo («[ESTUDIANTE] de la [ESTUDIANTE]») se juntan en una."""
+    return re.compile(
+        re.escape(marca)
+        + r"(?:[\s,]+(?:(?:"
+        + "|".join(sorted(_PARTICULAS))
+        + r")\s+)*"
+        + re.escape(marca)
+        + r")+",
+        re.IGNORECASE,
+    )
+
+
+_UNION = _union(MARCA_ESTUDIANTE)
+_UNION_PERSONA = _union(MARCA_PERSONA)
 
 # Palabras del dominio y de uso común en las preguntas: no se tapan nunca.
 _VOCABULARIO_TEXTO = """
@@ -170,7 +189,8 @@ def _palabras_de(estudiante: EstudianteNombre) -> set[str]:
 
 
 class IndiceNombres:
-    """Nombres y apellidos de los estudiantes que una persona puede ver, para buscar rápido."""
+    """Nombres y apellidos de los estudiantes que una persona puede ver, para buscar rápido.
+    También sirve para las cuentas del personal y de los apoderados (de_personas)."""
 
     def __init__(self, estudiantes: Iterable[EstudianteNombre]) -> None:
         self._por_palabra: dict[str, set[UUID]] = {}
@@ -180,6 +200,14 @@ class IndiceNombres:
             self._palabras[estudiante.id] = palabras
             for palabra in palabras:
                 self._por_palabra.setdefault(palabra, set()).add(estudiante.id)
+
+    @classmethod
+    def de_personas(cls, personas: Iterable[tuple[str, str]]) -> "IndiceNombres":
+        """(nombres, apellidos) de las cuentas, sin id: se numeran aquí solo para agruparlas."""
+        return cls(
+            EstudianteNombre(UUID(int=i), apellidos, nombres)
+            for i, (nombres, apellidos) in enumerate(personas, start=1)
+        )
 
     def junto_a(self, palabra: str, ids: set[UUID]) -> set[UUID]:
         """Junto a un nombre ya reconocido, otra palabra con hasta 2 errores («Dekgadi Galvez»),
@@ -222,11 +250,11 @@ class IndiceNombres:
         return encontrados
 
 
-def filtrar(
-    frase: str, indice: IndiceNombres, visibles: frozenset[UUID] | None = None
-) -> FraseFiltrada:
-    """visibles: estudiantes que la persona puede ver (None = todos, administrador)."""
-    texto = tapar_documentos(frase)
+def _reconocer(
+    texto: str, indice: IndiceNombres
+) -> tuple[list[re.Match[str]], list[str], dict[int, set[UUID]]]:
+    """Las palabras de la frase (sin las marcas ya puestas), normalizadas, y cuáles son parte de
+    un nombre del índice, con a quiénes corresponden."""
     palabras = [
         p for p in _PALABRA.finditer(texto) if texto[max(0, p.start() - 1) : p.start()] != "["
     ]
@@ -266,14 +294,29 @@ def filtrar(
                 usadas |= {(normales[posicion], i) for i in comunes}
                 del debiles[posicion]
                 cambio = True
+    return palabras, normales, tapadas
+
+
+def _marcar(
+    texto: str, palabras: Sequence[re.Match[str]], posiciones: Iterable[int], marca: str
+) -> str:
     partes: list[str] = []
     ultimo = 0
-    for posicion in sorted(tapadas):
+    for posicion in sorted(posiciones):
         encontrada = palabras[posicion]
-        partes += [texto[ultimo : encontrada.start()], MARCA_ESTUDIANTE]
+        partes += [texto[ultimo : encontrada.start()], marca]
         ultimo = encontrada.end()
     partes.append(texto[ultimo:])
-    filtrado = _UNION.sub(MARCA_ESTUDIANTE, "".join(partes))
+    return "".join(partes)
+
+
+def filtrar(
+    frase: str, indice: IndiceNombres, visibles: frozenset[UUID] | None = None
+) -> FraseFiltrada:
+    """visibles: estudiantes que la persona puede ver (None = todos, administrador)."""
+    texto = tapar_documentos(frase)
+    palabras, normales, tapadas = _reconocer(texto, indice)
+    filtrado = _UNION.sub(MARCA_ESTUDIANTE, _marcar(texto, palabras, tapadas, MARCA_ESTUDIANTE))
     # Se tapan los nombres de todos, pero quien no ve a todos (docente) recibe la MISMA respuesta
     # exista o no el nombre fuera de sus aulas (hallazgo 12, 12-12-2026): los candidatos y los
     # «parecidos» se buscan solo entre los que ve, y una palabra que solo es de estudiantes que
@@ -299,6 +342,22 @@ def filtrar(
         completo=completo,
         nombre_desconocido=not any(menciones) and _parece_un_nombre([p.group(0) for p in palabras]),
     )
+
+
+def tapar_personas(texto: str, personas: IndiceNombres) -> str:
+    """Tapa con [PERSONA] los nombres del personal y de los apoderados que queden en la frase,
+    con la misma tolerancia que los de los estudiantes. Lo ya tapado no se toca: un nombre que
+    también es de un estudiante sigue siendo [ESTUDIANTE]."""
+    palabras, _, tapadas = _reconocer(texto, personas)
+    if not tapadas:
+        return texto
+    return _UNION_PERSONA.sub(MARCA_PERSONA, _marcar(texto, palabras, tapadas, MARCA_PERSONA))
+
+
+def frase_para_guardar(frase: str, indice: IndiceNombres, personas: IndiceNombres) -> str:
+    """La frase que se guarda 90 días (RF-ASE-13): sin nombres de estudiantes, del personal ni de
+    los apoderados, sin correos ni números de 7 cifras o más (hallazgo 22, 15-12-2026)."""
+    return tapar_personas(filtrar(frase, indice).texto, personas)
 
 
 # Verbos y muletillas con que suele empezar una pregunta («Dime García…»): no son un nombre.

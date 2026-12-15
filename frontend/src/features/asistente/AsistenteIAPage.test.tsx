@@ -114,6 +114,28 @@ describe('AsistenteIAPage', () => {
     expect(consultar).toHaveBeenCalledTimes(2)
   })
 
+  test('una corrección muy corta se guarda pero avisa que no enseña', async () => {
+    const usuario = userEvent.setup()
+    vi.spyOn(servicioAsistente, 'preguntas').mockResolvedValue(lista([pregunta({})]))
+    vi.spyOn(servicioAsistente, 'recomendadas').mockResolvedValue({
+      perfil: 'AUXILIAR',
+      preguntas: [],
+    })
+    vi.spyOn(servicioAsistente, 'corregir').mockResolvedValue({
+      id: 'uso-1',
+      intencion_correcta: 'faltas_cuantas',
+      ensena: false,
+    })
+    abrir()
+    await usuario.selectOptions(await screen.findByLabelText('Debió entender'), 'faltas_cuantas')
+    await usuario.click(screen.getByRole('button', { name: 'Corregir' }))
+    expect(
+      await screen.findByText(
+        'Corregida: «Cuántos faltaron». Es muy corta para enseñarle al asistente (menos de 3 palabras).',
+      ),
+    ).toBeInTheDocument()
+  })
+
   test('confirmar que estaba bien y el error de la base', async () => {
     const usuario = userEvent.setup()
     vi.spyOn(servicioAsistente, 'preguntas').mockResolvedValue(lista([pregunta({})]))

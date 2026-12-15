@@ -57,6 +57,7 @@ sus aulas. Si preguntas algo que tu rol no permite, el asistente te lo dice.
 
 En **Reportes → Asistente IA** la administración ve las preguntas de los últimos 90 días, con
 quién y qué perfil la hizo, qué entendió el asistente y si le sirvió. En **Debió entender** elige
-la respuesta correcta y toca **Corregir** (o **Está bien**): el asistente la usa enseguida para
-las preguntas parecidas. **Descargar frases corregidas** sirve para reentrenar el modelo en la PC;
+la respuesta correcta y toca **Corregir**: si la pregunta tiene 3 palabras o más, el asistente la
+usa enseguida para las preguntas parecidas. **Está bien** solo marca la pregunta como revisada:
+no le enseña nada. **Descargar frases corregidas** sirve para reentrenar el modelo en la PC;
 ese archivo no se sube a ningún lado. Cada corrección y cada descarga quedan en la auditoría.
