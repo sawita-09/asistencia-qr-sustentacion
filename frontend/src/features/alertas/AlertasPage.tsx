@@ -483,9 +483,10 @@ function ComoSeCalcula({ configuracion: c }: { configuracion: Record<string, num
           {c.eventos_nivel_alta} o más.
         </li>
         <li>
-          Racha: {c.racha_minima} o más días evaluables seguidos con falta sin justificar. Aula: sus
-          últimos {c.aula_ventana_reciente} días cerrados frente a la media y la desviación de los{' '}
-          {c.aula_ventana_base} anteriores.
+          Racha: {c.racha_minima} o más días evaluables seguidos con falta sin justificar; si se
+          marcó revisada, vuelve a avisar cada día que crece y termina cuando el estudiante asiste.
+          Aula: sus últimos {c.aula_ventana_reciente} días cerrados frente a la media y la
+          desviación de los {c.aula_ventana_base} anteriores.
         </li>
         {c.patron_ventana_dias ? (
           <li>

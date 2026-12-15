@@ -431,13 +431,15 @@
    "¿Por qué no aparece un estudiante que falta seguido?",
    "¿Y si después se registra una justificación?",
    "¿Qué días cuentan?",
-   "¿Se vuelve a abrir una alerta ya revisada?"
+   "¿Se vuelve a abrir una alerta ya revisada?",
+   "¿Por qué ya no veo una alerta que revisé?"
   ],
   "respuestas": [
    "Si siempre faltó igual, no hay un cambio; la alerta compara con su propio ritmo y con el de su aula. Para ver niveles, usa Estadísticas.",
    "La alerta caduca sola en el siguiente cálculo; no hace falta descartarla.",
    "Solo los lectivos con el día cerrado, sin suspensión y sin justificar; tampoco cuentan los días en que faltó gran parte del aula (día atípico).",
-   "Solo cuando pasa un periodo nuevo sin superponerse con el revisado (unas dos semanas)."
+   "Solo cuando pasa un periodo nuevo sin superponerse con el revisado (unas dos semanas). La racha es distinta: si la marcaste revisada y el estudiante sigue sin venir, vuelve a avisar cada día que crece (3, 4, 5 días…) y termina cuando el estudiante asiste. Una racha descartada ya no avisa.",
+   "La bandeja oculta las alertas revisadas o descartadas hace más de 30 días. No se borran: siguen en la ficha del estudiante."
   ],
   "recorrido": false
  },

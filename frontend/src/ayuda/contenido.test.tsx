@@ -15,6 +15,14 @@ describe('contenido de los capítulos', () => {
     }
   })
 
+  test('alertas explica la racha que crece y la bandeja de 30 días (N-247)', () => {
+    const texto = contenidoDeCapitulo('alertas')
+    expect(texto).toMatch(/vuelve a avisar cada día que crece/)
+    expect(texto).toMatch(/termina cuando el estudiante asiste/)
+    expect(texto).toMatch(/hace más de 30 días/)
+    expect(texto).toMatch(/siguen en la \*\*ficha del estudiante\*\*/)
+  })
+
   test('un identificador desconocido lanza un error claro', () => {
     expect(() => contenidoDeCapitulo('no-existe')).toThrow(/no-existe/)
   })

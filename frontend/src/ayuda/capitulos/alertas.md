@@ -58,4 +58,8 @@ recientes. Son de nivel **Media** y sirven para conversar con el estudiante y su
 - **¿Qué días cuentan?** Solo los lectivos con el día cerrado, sin suspensión y sin justificar;
   tampoco cuentan los días en que faltó gran parte del aula (día atípico).
 - **¿Se vuelve a abrir una alerta ya revisada?** Solo cuando pasa un periodo nuevo sin
-  superponerse con el revisado (unas dos semanas).
+  superponerse con el revisado (unas dos semanas). La **racha** es distinta: si la marcaste
+  revisada y el estudiante sigue sin venir, vuelve a avisar cada día que crece (3, 4, 5 días…) y
+  termina cuando el estudiante asiste. Una racha **descartada** ya no avisa.
+- **¿Por qué ya no veo una alerta que revisé?** La bandeja oculta las alertas revisadas o
+  descartadas hace más de 30 días. No se borran: siguen en la **ficha del estudiante**.
