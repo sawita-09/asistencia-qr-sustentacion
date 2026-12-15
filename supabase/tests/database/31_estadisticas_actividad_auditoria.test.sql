@@ -32,12 +32,21 @@ end; $$;
 create function pg_temp.aula(j jsonb, nombre text) returns jsonb language sql as $$
   select a from jsonb_array_elements(j -> 'aulas') a where a ->> 'aula' = nombre; $$;
 
-select (date_trunc('month', pg_temp.hoy()) - interval '1 month')::date as desde \gset
+-- Los 16 días ficticios van antes de hoy y en el mismo año escolar que hoy (el tutor y la actividad
+-- se consultan con la fecha de hoy), y api.anio_crear exige un solo año calendario: el año es el
+-- calendario entero y el tramo empieza el 1 del mes anterior, o el 01-01 en enero y febrero. Del 01-01
+-- al 16-01 no caben 16 días antes de hoy en el año: la prueba se salta (vacaciones; antes fallaba
+-- todo enero y febrero, revisión del 12-12-2026).
+select extract(month from pg_temp.hoy()) = 1 and extract(day from pg_temp.hoy()) <= 16 as sin_tramo \gset
+\if :sin_tramo
+select skip('Del 01-01 al 16-01 no caben 16 días antes de hoy dentro del mismo año escolar', 27);
+\else
+select greatest(date_trunc('month', pg_temp.hoy()) - interval '1 month', date_trunc('year', pg_temp.hoy()))::date as desde \gset
 select (pg_temp.hoy() - 1) as hasta \gset
 
 select pg_temp.actuar_como(:'admin', :'s_admin');
 select extract(year from pg_temp.hoy())::int as y \gset
-select api.anio_crear(gen_random_uuid(), :y, make_date(:y, 1, 2), make_date(:y, 12, 30)) ->> 'id' as anio \gset
+select api.anio_crear(gen_random_uuid(), :y, make_date(:y, 1, 1), make_date(:y, 12, 31)) ->> 'id' as anio \gset
 select api.anio_activar(gen_random_uuid(), :'anio');
 select api.aula_crear(gen_random_uuid(), :'anio', 1, 'A') ->> 'id' as a1a \gset
 select api.aula_crear(gen_random_uuid(), :'anio', 1, 'B') ->> 'id' as a1b \gset
@@ -59,7 +68,7 @@ values (time '00:00', time '00:00', 0, time '23:58', time '23:58', time '23:59',
 -- clases, porque las estadísticas solo cuentan días lectivos (hallazgo 34).
 insert into app.calendario_excepcion (anio_id, fecha, alcance, tipo, motivo)
 select :'anio', d::date, 'INSTITUCION', 'JORNADA_ESPECIAL', 'Prueba: fin de semana con clases'
-  from generate_series(:'desde'::date, :'desde'::date + 20, interval '1 day') d where extract(isodow from d) > 5;
+  from generate_series(:'desde'::date, least(:'desde'::date + 20, :'hasta'::date), interval '1 day') d where extract(isodow from d) > 5;
 select pg_temp.actuar_como(:'admin', :'s_admin');
 select api.calendario_excepcion_crear(gen_random_uuid(), :'anio', pg_temp.hoy(), 'INSTITUCION', null, null, 'JORNADA_ESPECIAL', null, 'Prueba');
 
@@ -140,6 +149,7 @@ select ok((select f ?& array['accion', 'actor', 'entidad', 'despues', 'ocurrido_
              from jsonb_array_elements(api.auditoria_consultar(pg_temp.hoy(), pg_temp.hoy(), array['asistencia']) -> 'filas') f
             where f ->> 'accion' = 'asistencia.ingreso_manual'),
   'cada fila trae acción, actor, entidad, cambios, instante y request_id');
+\endif
 
 select * from finish();
 rollback;

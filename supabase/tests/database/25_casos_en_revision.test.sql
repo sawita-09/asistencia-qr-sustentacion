@@ -29,8 +29,9 @@ create function pg_temp.caso(p uuid) returns app.caso_revision language sql secu
   select * from app.caso_revision where id = p; $$;
 
 select pg_temp.actuar_como(:'admin', :'s_admin');
+-- El año escolar cubre el año calendario entero: la prueba registra «hoy», también el 01-01 y el 31-12.
 select extract(year from pg_temp.hoy())::int as y \gset
-select api.anio_crear(gen_random_uuid(), :y, make_date(:y, 1, 2), make_date(:y, 12, 30)) as anio_json \gset
+select api.anio_crear(gen_random_uuid(), :y, make_date(:y, 1, 1), make_date(:y, 12, 31)) as anio_json \gset
 select (:'anio_json'::jsonb) ->> 'id' as anio \gset
 select ((:'anio_json'::jsonb) ->> 'inicio')::date as inicio \gset
 select api.anio_activar(gen_random_uuid(), :'anio');

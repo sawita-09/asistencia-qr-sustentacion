@@ -5,7 +5,8 @@
 --   · Riesgo: lo ve la tutora del aula vigente.
 --   · La bandeja oculta las revisadas o descartadas hace más de 30 días, salvo al pedir las de un
 --     estudiante (ficha → «Ver todas sus alertas»). Las abiertas y las caducadas no se ocultan.
--- Año en curso: Movido estuvo en 3.º A desde el 1 de enero y pasa a 3.º B hoy (no corre el 1 de enero).
+-- Año en curso: Movido estuvo en 3.º A desde el 1 de enero y pasa a 3.º B hoy. El 1 de enero no hay un
+-- «ayer» en el mismo año escolar (api.anio_crear exige un solo año calendario): ese día se salta.
 begin;
 create extension if not exists pgtap with schema extensions;
 \ir ../ayudantes/autenticacion.psql
@@ -20,6 +21,10 @@ select pg_temp.crear_sesion(:'tut_b') as s_tut_b \gset
 
 create function pg_temp.hoy() returns date language sql security definer set search_path = '' as $$ select app.fecha_escolar(); $$;
 
+select to_char(pg_temp.hoy(), 'MM-DD') = '01-01' as primero_de_enero \gset
+\if :primero_de_enero
+select skip('El 1 de enero no hay un día anterior dentro del mismo año escolar', 33);
+\else
 select pg_temp.actuar_como(:'admin', :'s_admin');
 select pg_temp.hoy() as hoy \gset
 select extract(year from pg_temp.hoy())::int as y \gset
@@ -139,6 +144,7 @@ select is((api.riesgo_listar(false, :'a3b') ->> 'total')::int, 1, 'el filtro por
 select pg_temp.actuar_como(:'tut_a', :'s_tut_a');
 select is((api.riesgo_listar() ->> 'total')::int, 0, 'la tutora anterior ya no lo ve en la lista');
 select throws_ok(format($$ select api.riesgo_estudiante(%L) $$, :'mov'), 'PT404', null, 'ni en la ficha');
+\endif
 
 select * from finish();
 rollback;
