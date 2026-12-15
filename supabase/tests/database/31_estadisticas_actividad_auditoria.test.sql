@@ -55,6 +55,11 @@ select pg_temp.estados(:'e2', :'desde', array['PUNTUAL', 'FALTA']);
 select pg_temp.estados(:'e3', :'desde', array['JUSTIFICADA', 'JUSTIFICADA']);
 insert into app.horario_version (apertura, entrada, tolerancia_minutos, limite_qr, salida_regular, fin_salida, motivo)
 values (time '00:00', time '00:00', 0, time '23:58', time '23:58', time '23:59', 'Prueba');
+-- Los estados ficticios caen en días seguidos: los sábados y domingos del tramo se declaran con
+-- clases, porque las estadísticas solo cuentan días lectivos (hallazgo 34).
+insert into app.calendario_excepcion (anio_id, fecha, alcance, tipo, motivo)
+select :'anio', d::date, 'INSTITUCION', 'JORNADA_ESPECIAL', 'Prueba: fin de semana con clases'
+  from generate_series(:'desde'::date, :'desde'::date + 20, interval '1 day') d where extract(isodow from d) > 5;
 select pg_temp.actuar_como(:'admin', :'s_admin');
 select api.calendario_excepcion_crear(gen_random_uuid(), :'anio', pg_temp.hoy(), 'INSTITUCION', null, null, 'JORNADA_ESPECIAL', null, 'Prueba');
 

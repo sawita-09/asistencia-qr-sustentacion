@@ -43,6 +43,10 @@ select pg_temp.actuar_como(:'aux', :'s_aux');
 select pg_temp.registrar('Aguilar', '74000001', :'a1a', :'inicio') as e1 \gset
 select pg_temp.registrar('Benites', '74000002', :'a1b', :'inicio') as e2 \gset
 select pg_temp.registrar('Cruz', '74000003', :'a2a', :'inicio') as e3 \gset
+-- Tres compañeros de 1.º A sin ingreso: con 1 de 4 (menos de un tercio) el día todavía se puede
+-- declarar sin clases y abre el caso (hallazgo 34: desde un tercio se rechaza; ver la 94).
+select pg_temp.registrar(a, d, :'a1a', :'inicio') from (values ('Dávila', '74000004'), ('Espinoza', '74000005'),
+  ('Flores', '74000006')) v(a, d);
 
 -- Sin registros, cambiar el calendario no abre casos ---------------------------------------------------------------
 select is(pg_temp.excepcion(:'anio', 'INSTITUCION', null, null, 'JORNADA_ESPECIAL') ->> 'caso_revision_id', null,
