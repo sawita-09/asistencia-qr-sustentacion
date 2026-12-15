@@ -34,14 +34,6 @@ begin
 end; $$;
 create function pg_temp.vp(p_mes date, p_aula uuid) returns jsonb language sql as $$
   select api.cierre_mensual_vista_previa(p_mes, 'AULA', p_aula) -> 'aulas' -> 0; $$;
-create function pg_temp.celda(p_cierre uuid, p_est uuid, p_dia int) returns text language sql security definer set search_path = '' as $$
-  select coalesce(nullif(celdas -> (p_dia - 1) ->> 's', ''), celdas -> (p_dia - 1) ->> 'z', '')
-    from app.cierre_mensual_fila where cierre_id = p_cierre and estudiante_id = p_est; $$;
-
-select (date_trunc('month', pg_temp.hoy()) - interval '1 month')::date as mes \gset
-select pg_temp.lectivo(:'mes', 1) as d1, pg_temp.lectivo(:'mes', 2) as d2, pg_temp.lectivo(:'mes', 3) as d3,
-       pg_temp.lectivo(:'mes', 4) as d4, pg_temp.lectivo(:'mes', 5) as d5, pg_temp.lectivo(:'mes', 8) as d8 \gset
-select (select d::date from generate_series(:'mes'::date, :'mes'::date + 6, interval '1 day') d where extract(isodow from d) = 6) as sabado \gset
 
 create function pg_temp.estado(p uuid, f date) returns text language sql security definer set search_path = '' as $$
   select coalesce((select e.origen || '/' || e.clasificacion_final || '/' || app.nombre_aula(a.grado, a.seccion)
@@ -69,8 +61,10 @@ select (select max(d::date) from generate_series(:'mes'::date, (:'mes'::date + i
          where extract(isodow from d) <= 5) as ultimo \gset
 
 select pg_temp.actuar_como(:'admin', :'s_admin');
-select extract(year from pg_temp.hoy())::int as y \gset
-select api.anio_crear(gen_random_uuid(), :y, make_date(:y, 1, 2), make_date(:y, 12, 30)) ->> 'id' as anio \gset
+-- El año escolar es el año calendario del mes anterior (no el de hoy): así lo contiene también en
+-- enero (mes anterior = diciembre del año pasado) y en febrero (mes anterior = 1 de enero).
+select extract(year from :'mes'::date)::int as y \gset
+select api.anio_crear(gen_random_uuid(), :y, make_date(:y, 1, 1), make_date(:y, 12, 31)) ->> 'id' as anio \gset
 select api.anio_activar(gen_random_uuid(), :'anio');
 select api.aula_crear(gen_random_uuid(), :'anio', 1, 'A') ->> 'id' as a1a \gset
 select api.aula_crear(gen_random_uuid(), :'anio', 1, 'B') ->> 'id' as a1b \gset
