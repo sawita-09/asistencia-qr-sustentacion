@@ -98,14 +98,25 @@ def objetivo(futuro: Sequence[Dia]) -> bool | None:
 
 
 def tasa_aula_otros(
-    secuencias: Mapping[str, Sequence[Dia]], aula_de: Mapping[str, str], clave: str, hasta: date
+    secuencias: Mapping[str, Sequence[Dia]],
+    aula_de: Mapping[str, str],
+    clave: str,
+    hasta: date,
+    aula_vigente: Mapping[str, str] | None = None,
 ) -> float:
     """Faltas de los demás estudiantes del aula en sus últimos 20 días evaluables hasta `hasta`,
-    por estudiante-día. Cero si no hay nadie más."""
+    por estudiante-día. Cero si no hay nadie más.
+
+    `aula_de[clave]` es el aula del estudiante (la de su último día evaluable). Solo cuentan los
+    que **siguen** en esa aula en `hasta`: `aula_vigente` da el aula de la asignación vigente de
+    cada estudiante en esa fecha, y quien no aparece (retirado) no cuenta en ninguna (hallazgo 43,
+    igual que en SQL). Con `None` se supone que todos siguen en `aula_de` (la simulación, que no
+    tiene retiros ni cambios de aula)."""
+    vigente = aula_de if aula_vigente is None else aula_vigente
     n = 0
     f = 0
     for otro, dias in secuencias.items():
-        if otro == clave or aula_de[otro] != aula_de[clave]:
+        if otro == clave or vigente.get(otro) != aula_de[clave]:
             continue
         ventana = [d for d in dias if d.fecha <= hasta][-20:]
         n += len(ventana)

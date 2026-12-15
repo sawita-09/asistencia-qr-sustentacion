@@ -79,6 +79,24 @@ def test_tasa_del_aula_sin_contarse() -> None:
     assert tasa_aula_otros(secuencias, aula_de, "1B-01", hasta) == 0.0
 
 
+def test_tasa_del_aula_solo_con_quienes_siguen() -> None:
+    """Hallazgo 43: el retirado y el trasladado no cuentan en el aula que dejaron."""
+    hasta = date(2026, 6, 1)
+    secuencias = {
+        "base": _dias("P" * 30),
+        "compa": _dias("P" * 28 + "FF"),
+        "retirado": _dias("F" * 30),
+        "trasladado": _dias("F" * 30),
+        "be": _dias("P" * 30),
+    }
+    aula_de = {"base": "1A", "compa": "1A", "retirado": "1A", "trasladado": "1A", "be": "1B"}
+    vigente = {"base": "1A", "compa": "1A", "trasladado": "1B", "be": "1B"}  # sin el retirado
+    assert tasa_aula_otros(secuencias, aula_de, "base", hasta, vigente) == pytest.approx(2 / 20)
+    assert tasa_aula_otros(secuencias, aula_de, "be", hasta, vigente) == pytest.approx(20 / 20)
+    # Sin asignaciones (la simulación): todos siguen en su aula.
+    assert tasa_aula_otros(secuencias, aula_de, "base", hasta) == pytest.approx(42 / 60)
+
+
 def test_probabilidad_y_regla_simple() -> None:
     x = dict.fromkeys(NOMBRES, 0.0)
     assert probabilidad(x, 0.0, dict.fromkeys(NOMBRES, 0.0)) == 0.5

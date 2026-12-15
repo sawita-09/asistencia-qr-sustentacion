@@ -56,6 +56,12 @@ def main() -> int:
         for estudiante, aula, fecha, clasif in cur.fetchall():
             secuencias[estudiante].append(Dia(fecha, clasif))
             aula_de[estudiante] = aula  # la del último día (orden por fecha)
+        cur.execute(
+            """select estudiante_id::text, aula_id::text from app.asignacion_estudiante
+                where anio_id = %s and vigencia @> %s::date""",
+            (anio_id, args.hasta),
+        )
+        aula_vigente: dict[str, str] = dict(cur.fetchall())
         cur.execute("select intercepto, coeficientes from app.prediccion_modelo where activo")
         intercepto, coeficientes = cur.fetchone()
         cur.execute(
@@ -68,7 +74,8 @@ def main() -> int:
     diferencias = 0
     comparados = 0
     for clave, dias in secuencias.items():
-        x = caracteristicas(dias, tasa_aula_otros(secuencias, aula_de, clave, args.hasta))
+        tasa = tasa_aula_otros(secuencias, aula_de, clave, args.hasta, aula_vigente)
+        x = caracteristicas(dias, tasa)
         if x is None:
             if clave in sql:
                 print(f"{clave}: SQL puntúa con menos de 40 días")
