@@ -337,6 +337,57 @@ describe('useEscaneo', () => {
     })
     expect(result.current.escaneos[0]!.estado.fase).toBe('rechazado')
     expect(leerCola(CUENTA)).toEqual([])
+    // Y queda en «Lecturas rechazadas» con su código: la tarjeta se pierde entre las 12 últimas.
+    expect(result.current.rechazadas).toHaveLength(1)
+    expect(leerRechazadas(CUENTA)[0]).toMatchObject({
+      token: TOKEN,
+      modo: 'INGRESO',
+      mensaje: 'Fuera.',
+      codigo: 'fuera_de_ventana',
+    })
+  })
+
+  test('«ya estaba registrado» en el primer intento no se anota como rechazada', async () => {
+    const duplicado = { ...OK, resultado: 'DUPLICADO' } as ResultadoAsistencia
+    vi.spyOn(servicioAsistencia, 'ingresoQr').mockResolvedValue(duplicado)
+    const { result } = renderHook(() => useEscaneo('INGRESO', CUENTA))
+    await act(async () => {
+      result.current.escanear(TOKEN, 1_000)
+    })
+    expect(result.current.escaneos[0]!.estado).toEqual({ fase: 'ok', resultado: duplicado })
+    expect(result.current.rechazadas).toEqual([])
+    expect(leerRechazadas(CUENTA)).toEqual([])
+  })
+
+  test('una rechazada por la hora del equipo no se reintenta: solo se descarta', async () => {
+    enLinea(false)
+    const ingreso = vi.spyOn(servicioAsistencia, 'ingresoQr')
+    const { result } = renderHook(() => useEscaneo('INGRESO', CUENTA))
+    await act(async () => {
+      result.current.escanear(TOKEN, 1_000)
+    })
+    const clave = leerCola(CUENTA)[0]!.id
+    enLinea(true)
+    ingreso.mockRejectedValueOnce(
+      new ErrorApi({ tipo: 'http', estado: 422, codigo: 'hora_no_creible', mensaje: 'Hora.' }),
+    )
+    await act(async () => {
+      await result.current.enviarAhora()
+    })
+    expect(leerRechazadas(CUENTA)[0]).toMatchObject({ codigo: 'hora_no_creible' })
+
+    // Reintentar enviaría la misma hora mal puesta: no hace nada.
+    await act(async () => {
+      result.current.reintentarRechazo(clave)
+    })
+    expect(ingreso).toHaveBeenCalledTimes(1)
+    expect(leerCola(CUENTA)).toEqual([])
+    expect(result.current.rechazadas).toHaveLength(1)
+
+    await act(async () => {
+      result.current.descartarRechazada(clave)
+    })
+    expect(result.current.rechazadas).toEqual([])
   })
 
   test('un 403 que no viene de la API (sin código) no es un rechazo: la lectura se conserva', async () => {

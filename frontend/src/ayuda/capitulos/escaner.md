@@ -41,6 +41,18 @@ Administrador y auxiliar.
   hora del equipo y queda marcada así en la relación diaria y en Corregir asistencia.
 - **«El código leído no es un carnet del sistema»**: es otro QR; revisa el carnet.
 
+## Lecturas rechazadas y lecturas sin enviar
+
+- Si el sistema **no aceptó** una lectura, queda en el recuadro rojo **Lecturas rechazadas**,
+  con el motivo. Ese estudiante **no quedó registrado**: regístralo en **Registro manual** y
+  pulsa **Descartar**. Si ya se arregló la causa (por ejemplo, se quitó un bloqueo), pulsa
+  **Reintentar**.
+- Si el motivo es que **la hora del equipo no era correcta**, no hay «Reintentar»: si el
+  estudiante sí llegó o salió, regístralo en **Registro manual** y descarta la lectura.
+- Si quedan lecturas **sin enviar** o **rechazadas** y estás en otra pantalla, arriba aparece un
+  aviso con **Abrir el escáner**. Las lecturas pendientes se envían solas desde cualquier
+  pantalla cuando vuelve la red.
+
 ## Preguntas frecuentes
 
 - **Se cayó la red, ¿sigo escaneando?** Sí. Arriba aparece «Sin conexión» y cuántas lecturas

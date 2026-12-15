@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { servicioAsistencia } from '../../services/asistencia'
 import { servicioOrganizacion } from '../../services/organizacion'
 import { ADMIN, renderizarAutenticado, VERSION_1 } from '../organizacion/pruebas'
-import { EscanerPage } from './EscanerPage'
+import { EscanerPage, MENSAJE_HORA_EQUIPO } from './EscanerPage'
 import * as camara from './useCamara'
 
 // La cámara real (zxing) no existe en las pruebas: se observa qué se le pide.
@@ -149,5 +149,43 @@ describe('EscanerPage sin conexión (N-195 a N-197)', () => {
     expect(ingreso).toHaveBeenCalledWith('op-h', TOKEN, expect.any(String))
     expect(screen.getByText(/Registrado sin conexión/)).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Lecturas sin conexión' })).toBeNull()
+  })
+
+  test('una rechazada por la hora del equipo no ofrece «Reintentar»: lleva a Registro manual', async () => {
+    const hora = new Date().toISOString()
+    localStorage.setItem(
+      'escaner.rechazadas.admin-1',
+      JSON.stringify([
+        {
+          id: 'op-r',
+          token: TOKEN,
+          modo: 'INGRESO',
+          hora,
+          fecha: HOY,
+          mensaje: 'La hora del equipo no es creíble para esta lectura.',
+          codigo: 'hora_no_creible',
+        },
+        // Guardada antes de anotar el código: sigue con «Reintentar».
+        { id: 'op-b', token: TOKEN, modo: 'SALIDA', hora, fecha: HOY, mensaje: 'Bloqueado.' },
+      ]),
+    )
+    renderizarAutenticado(<EscanerPage />, AUXILIAR)
+
+    const lista = await screen.findByRole('region', { name: 'Lecturas rechazadas' })
+    expect(lista).toHaveTextContent('2 lecturas no se registraron')
+    const [porHora, bloqueada] = within(lista).getAllByRole('listitem')
+    expect(porHora).toHaveTextContent(MENSAJE_HORA_EQUIPO)
+    expect(within(porHora!).queryByRole('button', { name: 'Reintentar' })).toBeNull()
+    expect(within(porHora!).getByRole('button', { name: 'Descartar' })).toBeInTheDocument()
+    expect(within(porHora!).getByRole('link', { name: 'Abrir Registro manual' })).toHaveAttribute(
+      'href',
+      '/asistencia/manual',
+    )
+    expect(within(bloqueada!).getByRole('button', { name: 'Reintentar' })).toBeInTheDocument()
+
+    await userEvent.click(within(porHora!).getByRole('button', { name: 'Descartar' }))
+    expect(screen.getByRole('region', { name: 'Lecturas rechazadas' })).toHaveTextContent(
+      '1 lectura no se registró',
+    )
   })
 })

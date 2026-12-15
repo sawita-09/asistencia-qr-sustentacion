@@ -128,7 +128,7 @@ export async function enviarCola(cuentaId: string): Promise<void> {
         fallosSeguidos = 0
       } catch (error) {
         if (esRechazoDefinitivo(error)) {
-          anotarRechazada(cuentaId, elemento, error.message)
+          anotarRechazada(cuentaId, elemento, error.message, error.codigo)
           quitarDeCola(cuentaId, elemento.id)
           avisar({ tipo: 'rechazado', elemento, mensaje: error.message })
           continue

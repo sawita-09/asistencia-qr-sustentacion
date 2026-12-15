@@ -1,11 +1,15 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import {
+  anotarRechazada,
   encolar,
+  esRechazoPorHora,
   fechaEscolar,
   leerCola,
+  leerRechazadas,
   pendientesDeOtrasCuentas,
   quitarDeCola,
+  reintentarRechazada,
   separarVencidos,
   type ElementoCola,
 } from './colaEscaner'
@@ -78,6 +82,50 @@ describe('cola local del escáner (N-195, N-197)', () => {
     localStorage.setItem('escaner.cola.cuenta-1', '{no es json')
     expect(leerCola('cuenta-1')).toEqual([])
     localStorage.setItem('escaner.cola.cuenta-1', JSON.stringify([{ id: 1 }, UNO]))
+    expect(leerCola('cuenta-1')).toEqual([UNO])
+  })
+
+  test('la rechazada guarda el código; por la hora del equipo no vuelve a la cola', () => {
+    anotarRechazada('cuenta-1', UNO, 'Hora no creíble.', 'hora_no_creible')
+    anotarRechazada('cuenta-1', { ...UNO, id: 'op-2' }, 'Bloqueado.', 'operacion_bloqueada')
+    const [porHora, bloqueada] = leerRechazadas('cuenta-1')
+    expect(porHora).toMatchObject({ id: 'op-1', codigo: 'hora_no_creible' })
+    expect(esRechazoPorHora(porHora!)).toBe(true)
+    expect(esRechazoPorHora(bloqueada!)).toBe(false)
+
+    reintentarRechazada('cuenta-1', 'op-1')
+    expect(leerCola('cuenta-1')).toEqual([])
+    expect(leerRechazadas('cuenta-1').map((e) => e.id)).toEqual(['op-1', 'op-2'])
+
+    reintentarRechazada('cuenta-1', 'op-2')
+    expect(leerCola('cuenta-1').map((e) => e.id)).toEqual(['op-2'])
+    expect(leerRechazadas('cuenta-1').map((e) => e.id)).toEqual(['op-1'])
+  })
+
+  test('las rechazadas guardadas antes, sin código, siguen leyéndose', () => {
+    localStorage.setItem(
+      'escaner.rechazadas.cuenta-1',
+      JSON.stringify([
+        { ...UNO, mensaje: 'Bloqueado.' },
+        {
+          ...UNO,
+          id: 'op-2',
+          mensaje:
+            'La hora del equipo no es creíble para esta lectura (otro día, en el futuro o antes de la apertura). Regístrala en Registro manual.',
+        },
+        { ...UNO, id: 'op-3', mensaje: 'x', codigo: 5 },
+      ]),
+    )
+    const [vieja, viejaPorHora, ...resto] = leerRechazadas('cuenta-1')
+    expect(resto).toEqual([])
+    expect(vieja!.codigo).toBeUndefined()
+    expect(esRechazoPorHora(vieja!)).toBe(false)
+    // Sin código, el rechazo por la hora se reconoce por el mensaje del servidor.
+    expect(esRechazoPorHora(viejaPorHora!)).toBe(true)
+
+    reintentarRechazada('cuenta-1', 'op-2')
+    expect(leerCola('cuenta-1')).toEqual([])
+    reintentarRechazada('cuenta-1', UNO.id)
     expect(leerCola('cuenta-1')).toEqual([UNO])
   })
 })

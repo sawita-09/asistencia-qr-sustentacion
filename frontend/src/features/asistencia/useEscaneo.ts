@@ -13,6 +13,7 @@ import { servicioOperaciones } from '../../services/operaciones'
 import type { ModoEscaner, ResultadoAsistencia } from '../../types/asistencia'
 import {
   alCambiarCola,
+  anotarRechazada,
   encolar,
   fechaEscolar,
   leerCola,
@@ -133,6 +134,11 @@ export function useEscaneo(modo: ModoEscaner | null, cuentaId: string) {
         // Solo un rechazo del servidor es definitivo. Un fallo de red, de plazo o no previsto no
         // demuestra nada: el escaneo pudo confirmarse (invariante 12).
         if (esRechazoDefinitivo(error)) {
+          // También queda en «Lecturas rechazadas» (antes solo se pintaba en la tarjeta, que se
+          // pierde entre las 12 últimas): ese estudiante NO quedó registrado. «Ya estaba
+          // registrado» (DUPLICADO), «ya registrado manualmente» y la suspensión no llegan
+          // aquí: son respuestas, no errores, y no hay nada que atender.
+          anotarRechazada(cuentaId, elementoDe(escaneo), error.message, error.codigo)
           quitarDeCola(cuentaId, escaneo.id)
           actualizar(escaneo.id, { fase: 'rechazado', mensaje: error.message })
           return

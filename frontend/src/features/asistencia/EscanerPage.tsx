@@ -12,6 +12,7 @@ import {
   Usb,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
 
 import { useCuenta } from '../../auth/contexto'
 import { Aviso } from '../../components/Aviso'
@@ -32,7 +33,7 @@ import {
   tonoDeResultado,
 } from './escaneo'
 import { useCamara, useCamarasDisponibles, type LadoCamara } from './useCamara'
-import type { ElementoCola, LecturaRechazada } from './colaEscaner'
+import { esRechazoPorHora, type ElementoCola, type LecturaRechazada } from './colaEscaner'
 import { useEnLinea } from './useEnLinea'
 import { useEscaneo, type Escaneo } from './useEscaneo'
 
@@ -53,6 +54,9 @@ function sumarMinutos(hora: string, minutos: number): string {
   return `${String(Math.floor(total / 60) % 24).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
 }
 export const MENSAJE_CODIGO_AJENO = 'El código leído no es un carnet del sistema.'
+/** Rechazo por la hora del equipo (N-244: frase simple, sin «Reintentar»). */
+export const MENSAJE_HORA_EQUIPO =
+  'La hora del equipo no era correcta. Si el estudiante sí llegó o salió, regístralo en Registro manual.'
 
 /**
  * Escaneo continuo con modo Ingreso o Salida explícito (RF-ASI-01). Entrada por
@@ -433,8 +437,10 @@ function EstadoSinConexion({
 }
 
 /**
- * Lecturas guardadas sin conexión que el servidor no aceptó al enviarlas. Quedan aquí hasta que
- * la persona las reintenta o las descarta: el rechazo puede llegar cuando ya nadie mira la tarjeta.
+ * Lecturas que el servidor no aceptó (al enviarlas desde la cola o en el primer envío). Quedan
+ * aquí hasta que la persona las reintenta o las descarta: el rechazo puede llegar cuando ya nadie
+ * mira la tarjeta. Las rechazadas por la hora del equipo no se reintentan (se enviaría la misma
+ * hora): se registran a mano.
  */
 function LecturasRechazadas({
   rechazadas,
@@ -451,41 +457,57 @@ function LecturasRechazadas({
       className="flex flex-col gap-2 rounded-lg border border-peligro bg-superficie p-4 text-sm"
     >
       <p className="font-semibold text-texto">
-        {plural(
-          rechazadas.length,
-          'lectura guardada sin conexión no se registró',
-          'lecturas guardadas sin conexión no se registraron',
-        )}
+        {plural(rechazadas.length, 'lectura no se registró', 'lecturas no se registraron')}
       </p>
       <p className="text-xs text-texto-suave">
-        El sistema las rechazó al enviarlas. Vuelve a pasar el carnet de esos estudiantes o
-        regístralos en Registro manual. Si ya se arregló la causa, pulsa «Reintentar».
+        El sistema no las aceptó. Vuelve a pasar el carnet de esos estudiantes o regístralos en{' '}
+        <Link to="/asistencia/manual" className="font-medium text-primario hover:underline">
+          Registro manual
+        </Link>
+        . Si ya se arregló la causa, pulsa «Reintentar».
       </p>
       <ul className="divide-y divide-borde">
-        {rechazadas.map((e) => (
-          <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 py-1">
-            <span>
-              {e.modo === 'INGRESO' ? 'Ingreso' : 'Salida'} · {HORA.format(new Date(e.hora))} ·{' '}
-              <span className="text-texto-suave">{e.mensaje}</span>
-            </span>
-            <span className="flex gap-1">
-              <Boton
-                variante="texto"
-                className="min-h-8 px-2 text-xs"
-                onClick={() => alReintentar(e.id)}
-              >
-                Reintentar
-              </Boton>
-              <Boton
-                variante="texto"
-                className="min-h-8 px-2 text-xs"
-                onClick={() => alDescartar(e.id)}
-              >
-                Descartar
-              </Boton>
-            </span>
-          </li>
-        ))}
+        {rechazadas.map((e) => {
+          const porHora = esRechazoPorHora(e)
+          return (
+            <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 py-1">
+              <span>
+                {e.modo === 'INGRESO' ? 'Ingreso' : 'Salida'} · {HORA.format(new Date(e.hora))} ·{' '}
+                {porHora ? (
+                  <span className="text-texto">
+                    {MENSAJE_HORA_EQUIPO}{' '}
+                    <Link
+                      to="/asistencia/manual"
+                      className="font-medium text-primario hover:underline"
+                    >
+                      Abrir Registro manual
+                    </Link>
+                  </span>
+                ) : (
+                  <span className="text-texto-suave">{e.mensaje}</span>
+                )}
+              </span>
+              <span className="flex gap-1">
+                {porHora ? null : (
+                  <Boton
+                    variante="texto"
+                    className="min-h-8 px-2 text-xs"
+                    onClick={() => alReintentar(e.id)}
+                  >
+                    Reintentar
+                  </Boton>
+                )}
+                <Boton
+                  variante="texto"
+                  className="min-h-8 px-2 text-xs"
+                  onClick={() => alDescartar(e.id)}
+                >
+                  Descartar
+                </Boton>
+              </span>
+            </li>
+          )
+        })}
       </ul>
     </section>
   )

@@ -20,11 +20,28 @@ export type ElementoCola = {
 }
 
 /**
- * Lectura de la cola que el servidor rechazó al enviarla (reloj del equipo mal puesto, bloqueo,
- * sin horario…). No se borra: queda anotada en el equipo hasta que la persona la reintente o la
- * descarte, para que un rechazo que llega cuando ya nadie mira la pantalla no se pierda.
+ * Lectura que el servidor rechazó (reloj del equipo mal puesto, bloqueo, sin horario, carnet
+ * anulado…), al enviarla desde la cola o en el primer envío con red. No se borra: queda anotada
+ * en el equipo hasta que la persona la reintente o la descarte, para que un rechazo que llega
+ * cuando ya nadie mira la pantalla no se pierda. `codigo` es el código de error de la API; las
+ * anotadas antes de guardarlo no lo tienen.
  */
-export type LecturaRechazada = ElementoCola & { mensaje: string }
+export type LecturaRechazada = ElementoCola & { mensaje: string; codigo?: string }
+
+/** Rechazo por la hora del equipo (adelantada, de otro día o antes de la apertura). */
+export const CODIGO_HORA_NO_CREIBLE = 'hora_no_creible'
+
+/** Inicio del mensaje del servidor para ese rechazo (para las anotadas sin código). */
+const MENSAJE_HORA_NO_CREIBLE = 'La hora del equipo no es creíble'
+
+/**
+ * Rechazo por la hora del equipo: reintentar enviaría la misma hora (se guarda con la lectura) y
+ * podría acabar aceptando una tardanza indebida; esa lectura se registra a mano.
+ */
+export function esRechazoPorHora(rechazada: LecturaRechazada): boolean {
+  if (rechazada.codigo !== undefined) return rechazada.codigo === CODIGO_HORA_NO_CREIBLE
+  return rechazada.mensaje.startsWith(MENSAJE_HORA_NO_CREIBLE)
+}
 
 const PREFIJO = 'escaner.cola.'
 const PREFIJO_RECHAZADAS = 'escaner.rechazadas.'
@@ -148,7 +165,9 @@ export function pendientesDeOtrasCuentas(cuentaId: string): number {
 }
 
 function esRechazada(valor: unknown): valor is LecturaRechazada {
-  return esElemento(valor) && typeof (valor as Record<string, unknown>).mensaje === 'string'
+  if (!esElemento(valor)) return false
+  const e = valor as Record<string, unknown>
+  return typeof e.mensaje === 'string' && (e.codigo === undefined || typeof e.codigo === 'string')
 }
 
 export function leerRechazadas(cuentaId: string): LecturaRechazada[] {
@@ -170,11 +189,17 @@ function guardarRechazadas(cuentaId: string, lista: LecturaRechazada[]) {
   avisarCambio()
 }
 
-/** Anota el rechazo (una vez por lectura) con el motivo que dio el servidor. */
-export function anotarRechazada(cuentaId: string, elemento: ElementoCola, mensaje: string): void {
+/** Anota el rechazo (una vez por lectura) con el motivo y el código que dio el servidor. */
+export function anotarRechazada(
+  cuentaId: string,
+  elemento: ElementoCola,
+  mensaje: string,
+  codigo?: string,
+): void {
   const lista = leerRechazadas(cuentaId)
   if (lista.some((e) => e.id === elemento.id)) return
-  guardarRechazadas(cuentaId, [...lista, { ...elemento, mensaje }])
+  const { id, token, modo, hora, fecha } = elemento
+  guardarRechazadas(cuentaId, [...lista, { id, token, modo, hora, fecha, mensaje, codigo }])
 }
 
 export function quitarRechazada(cuentaId: string, id: string): void {
@@ -187,10 +212,11 @@ export function quitarRechazada(cuentaId: string, id: string): void {
 /**
  * Devuelve una lectura rechazada a la cola para enviarla otra vez (sirve si la causa ya se
  * arregló: se quitó el bloqueo, se creó el horario). Conserva su clave: el servidor no duplica.
+ * Un rechazo por la hora del equipo no se reintenta (ver `esRechazoPorHora`): solo se descarta.
  */
 export function reintentarRechazada(cuentaId: string, id: string): void {
   const rechazada = leerRechazadas(cuentaId).find((e) => e.id === id)
-  if (!rechazada) return
+  if (!rechazada || esRechazoPorHora(rechazada)) return
   const { id: clave, token, modo, hora, fecha } = rechazada
   quitarRechazada(cuentaId, id)
   encolar(cuentaId, { id: clave, token, modo, hora, fecha })
