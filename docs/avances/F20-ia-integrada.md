@@ -330,3 +330,31 @@ pgTAP en 92 archivos**, lint SQL y concurrencia; lint, formato, tipos, build y V
 mutaciones SQL 4/4; el recálculo de días ya guardados se comprobó a mano en la base de pruebas
 (2 días). No se probó en el navegador. También pasa en producción: va con los arreglos de base
 de los grupos 1, 4, 6 y 7 en un PR a `main` después del 21-12.
+
+### Décimo grupo: escáner, asistente, riesgo e intentos de las familias (15-12-2026)
+
+Hallazgos sin decisión pendiente de la usuaria, más los posibles fallos que vieron los agentes al
+poner al día el mapa del código (P1 a P4), todos comprobados antes en el código:
+
+- **Escáner (P2, P3):** una lectura rechazada guarda el código de la API; las rechazadas por la
+  hora del equipo (`hora_no_creible`) ya no ofrecen «Reintentar» (reintentaban con la misma hora
+  y podían dejar una tardanza que no fue): se descartan y se remiten a Registro manual. Un rechazo
+  en el primer envío con red también queda en «Lecturas rechazadas». La ayuda del escáner lo explica.
+- **Nueva contraseña (P4):** si la contraseña se guardó pero falla el ingreso, la página lo dice
+  («Tu contraseña ya se guardó. Ingresa con ella.»), también al recargar.
+- **Asistente (19, 12, 23, 24):** fechas con año en cualquier forma (`08-11-2026`, `08.11.2026`,
+  `2026-11-08`) y aviso si caen fuera del año escolar; el docente recibe el mismo texto exista o
+  no el nombre en otra aula; «vinieron y faltaron» cuadra con el total (la pendiente cuenta como
+  vino); como máximo 4 consultas a la base a la vez por pregunta y aviso si la base está saturada.
+- **Riesgo (43), migración `20261217100000`:** «faltas del resto del aula» solo con quienes siguen
+  en el aula (también en Python; el modelo no cambia porque el simulador no tiene retiros).
+- **Familias (10), migración `20261217100100`:** candado por conexión (registro) y por cuenta
+  (vínculo) antes de contar los fallidos; prueba de concurrencia nueva.
+- **pgTAP 91 (P1)** ya no falla en enero ni febrero (comprobado simulando la fecha). Las pgTAP 29
+  y 32 tienen el mismo problema en enero (sin corregir).
+
+Verificado: batería SQL **2531 pgTAP en 93 archivos**, lint y concurrencia 17/17; pytest 855,
+ruff, mypy; Vitest 755, lint, formato, tipos y build; bancos del asistente sin cambio (1635/1659);
+mutaciones 9/9 frontend, 14/14 asistente, SQL 2/2 y Python 1/1. Playwright no se corrió; no se
+probó en el navegador. Las dos migraciones pasan también en producción (PR a `main` después del
+21-12).
