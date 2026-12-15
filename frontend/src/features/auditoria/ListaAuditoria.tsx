@@ -114,8 +114,10 @@ function ListaCambios({ cambios, comparar }: { cambios: readonly Cambio[]; compa
       aria-label="Cambios"
       className="mt-1 flex flex-col gap-0.5 rounded bg-fondo px-3 py-2 text-texto"
     >
-      {cambios.map((c) => (
-        <li key={c.campo} aria-label={c.campo}>
+      {/* Dos campos pueden tener la misma etiqueta («inicio» y «desde» → «Desde»): la posición
+          desempata la clave (la lista no se reordena). */}
+      {cambios.map((c, i) => (
+        <li key={`${i}-${c.campo}`} aria-label={c.campo}>
           <span className="font-medium">{c.campo}:</span>{' '}
           {comparar ? (
             <>

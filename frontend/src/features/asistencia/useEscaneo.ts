@@ -55,6 +55,10 @@ export type Escaneo = {
 export const MENSAJE_PENDIENTE =
   'Sigue escaneando: se enviará sola al volver la conexión. Todavía no está registrada.'
 
+/** Se leyó otra vez un carnet cuya lectura ya esperaba en este equipo. */
+export const MENSAJE_YA_EN_ESPERA =
+  'Este carnet ya estaba en espera en este equipo: se enviará una sola vez.'
+
 /** El equipo no dejó guardar (navegación privada estricta, sin espacio): no prometer el envío. */
 export const MENSAJE_SIN_GUARDAR =
   'No se pudo enviar ni guardar en este equipo. Vuelve a leer el carnet o regístralo a mano.'
@@ -216,13 +220,18 @@ export function useEscaneo(modo: ModoEscaner | null, cuentaId: string) {
       ultimos.current.set(token, ahora)
       // Ese carnet ya espera en la cola con este modo: no se abre otra operación (su tarjeta
       // quedaba «pendiente» para siempre); se muestra la que hay y, con red, se intenta enviar.
+      // La tarjeta de esa lectura sube arriba y lo dice (antes no se veía nada al releerlo y
+      // parecía que el carnet no se había leído); si ya se está enviando, conserva su estado.
       const previa = pendienteDe(cuentaId, token, modo, fechaEscolar(new Date()))
       if (previa) {
-        setEscaneos((lista) =>
-          lista.some((e) => e.id === previa.id)
-            ? lista
-            : [desdeCola(previa), ...lista].slice(0, 12),
-        )
+        setEscaneos((lista) => {
+          const actual = lista.find((e) => e.id === previa.id) ?? desdeCola(previa)
+          const estado: Escaneo['estado'] =
+            actual.estado.fase === 'pendiente'
+              ? { fase: 'pendiente', mensaje: MENSAJE_YA_EN_ESPERA }
+              : actual.estado
+          return [{ ...actual, estado }, ...lista.filter((e) => e.id !== previa.id)].slice(0, 12)
+        })
         if (enLinea()) void enviarCola()
         return true
       }

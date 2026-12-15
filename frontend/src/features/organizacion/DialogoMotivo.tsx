@@ -68,8 +68,11 @@ export function DialogoMotivo<TResultado>({
       return
     }
     if (requiereMotivo && motivo.trim().length < 3) {
+      // Sin artículo para las otras etiquetas: «Resultado» es masculino y «Resolución» femenino.
       setError(
-        `Indica ${etiquetaMotivo === 'Motivo' ? 'el motivo' : `la ${etiquetaMotivo.toLowerCase()}`} (al menos 3 caracteres).`,
+        etiquetaMotivo === 'Motivo'
+          ? 'Indica el motivo (al menos 3 caracteres).'
+          : `Completa el campo «${etiquetaMotivo}» (al menos 3 caracteres).`,
       )
       return
     }

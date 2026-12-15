@@ -44,16 +44,23 @@ export function DialogoIncidencia({ incidencia, alCerrar, alCompletar }: Props) 
   )
   const [error, setError] = useState<string | null>(null)
 
-  const opciones = useConsulta(`incidencia-opciones:${fecha}`, (senal) =>
-    fecha ? servicioIncidencias.opciones(fecha, senal) : Promise.resolve(null),
+  // Solo las opciones de la fecha elegida: con las de la fecha anterior se podía enviar a
+  // estudiantes que ya no figuran en el aula ese día (revisión del 12-12-2026).
+  const opciones = useConsulta(
+    `incidencia-opciones:${fecha}`,
+    (senal) => (fecha ? servicioIncidencias.opciones(fecha, senal) : Promise.resolve(null)),
+    { soloDeEstaClave: true },
   )
   const aula = opciones.datos?.aulas.find((a) => a.id === aulaId)
   const estudiantes = aula?.estudiantes ?? []
-  const clave = [...elegidos].sort().join(',')
+  // Al cambiar la fecha, los marcados que no están en la lista de ese día dejan de contar (no
+  // se ven, no se cuentan ni se envían).
+  const elegidosVigentes = elegidos.filter((id) => estudiantes.some((e) => e.estudiante_id === id))
+  const clave = [...elegidosVigentes].sort().join(',')
   const duplicados = useConsulta(`incidencia-duplicados:${aulaId}|${fecha}|${clave}`, (senal) =>
-    aulaId && fecha && elegidos.length > 0
+    aulaId && fecha && elegidosVigentes.length > 0
       ? servicioIncidencias.duplicados(
-          { aula_id: aulaId, fecha, estudiantes: elegidos, incidencia_id: incidencia?.id },
+          { aula_id: aulaId, fecha, estudiantes: elegidosVigentes, incidencia_id: incidencia?.id },
           senal,
         )
       : Promise.resolve(null),
@@ -78,7 +85,7 @@ export function DialogoIncidencia({ incidencia, alCerrar, alCompletar }: Props) 
   async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
     const caso: CasoIncidencia = {
-      estudiantes: elegidos,
+      estudiantes: elegidosVigentes,
       curso: curso.trim(),
       fecha,
       hora,
@@ -164,7 +171,7 @@ export function DialogoIncidencia({ incidencia, alCerrar, alCompletar }: Props) 
         {aulaId ? (
           <fieldset className="flex flex-col gap-2">
             <legend className="text-sm font-medium text-texto">
-              Estudiantes ({plural(elegidos.length, 'elegido', 'elegidos')})
+              Estudiantes ({plural(elegidosVigentes.length, 'elegido', 'elegidos')})
             </legend>
             {opciones.datos && estudiantes.length === 0 ? (
               <p className="text-xs text-texto-suave">
@@ -178,8 +185,8 @@ export function DialogoIncidencia({ incidencia, alCerrar, alCompletar }: Props) 
                     <label className="flex items-center gap-2 py-0.5">
                       <input
                         type="checkbox"
-                        checked={elegidos.includes(e.estudiante_id)}
-                        onChange={() => setElegidos((l) => alternar(l, e.estudiante_id))}
+                        checked={elegidosVigentes.includes(e.estudiante_id)}
+                        onChange={() => setElegidos(alternar(elegidosVigentes, e.estudiante_id))}
                         className="accent-primario"
                       />
                       {e.apellidos}, {e.nombres}

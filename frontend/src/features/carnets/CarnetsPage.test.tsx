@@ -3,7 +3,9 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import * as archivos from '../../lib/archivos'
+import { ErrorApi } from '../../services/api'
 import { servicioCarnets } from '../../services/carnets'
+import { servicioOperaciones } from '../../services/operaciones'
 import { servicioOrganizacion } from '../../services/organizacion'
 import type { FilaCarnets } from '../../types/carnets'
 import type { AsignacionDocente } from '../../types/organizacion'
@@ -174,5 +176,73 @@ describe('CarnetsPage', () => {
       reposicion: true,
       motivo: 'Cambio de diseño del carnet',
     })
+  })
+  test('tras una emisión incierta se puede reintentar con la misma operación (12-12-2026)', async () => {
+    preparar()
+    const otra: FilaCarnets = { ...SIN, estudiante_id: 'e-3', apellidos: 'Salas', nombres: 'Rosa' }
+    vi.spyOn(servicioCarnets, 'listar').mockResolvedValue({
+      aula_id: AULA_1A.id,
+      fecha: '2026-10-20',
+      filas: [SIN, CON, otra],
+    })
+    vi.spyOn(servicioOperaciones, 'consultar').mockResolvedValue({
+      confirmada: false,
+      resultado: null,
+    })
+    const red = new ErrorApi({ tipo: 'red', codigo: 'sin_red', mensaje: 'Sin conexión.' })
+    const pdf = { blob: new Blob(['%PDF']), nombre: 'carnets.pdf', carnets: 1 }
+    const emitir = vi
+      .spyOn(servicioCarnets, 'emitir')
+      .mockRejectedValueOnce(red)
+      .mockResolvedValueOnce(pdf)
+      .mockRejectedValueOnce(red)
+      .mockResolvedValueOnce(pdf)
+    renderizarAutenticado(<CarnetsPage />)
+
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Seleccionar a Ana Quispe' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Emitir carnets (1)' }))
+    expect(await screen.findByText(/No se pudo confirmar si se guardó/)).toBeInTheDocument()
+
+    // Mismo intento: la misma operación (el servidor no duplica).
+    await userEvent.click(screen.getByRole('button', { name: 'Emitir carnets (1)' }))
+    await screen.findByText(new RegExp(AVISO_PDF.slice(0, 20)))
+    expect(emitir.mock.calls[1]![0]).toBe(emitir.mock.calls[0]![0])
+
+    // Un intento nuevo que queda incierto y luego otra selección: operación nueva.
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Seleccionar a Rosa Salas' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Emitir carnets (1)' }))
+    expect(await screen.findByText(/No se pudo confirmar si se guardó/)).toBeInTheDocument()
+    expect(emitir.mock.calls[2]![0]).not.toBe(emitir.mock.calls[0]![0])
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Seleccionar a Ana Quispe' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Emitir carnets (2)' }))
+    await vi.waitFor(() => expect(emitir).toHaveBeenCalledTimes(4))
+    expect(emitir.mock.calls[3]![0]).not.toBe(emitir.mock.calls[2]![0])
+    expect(emitir.mock.calls[3]![1]).toEqual({
+      estudiantes: ['e-1', 'e-3'],
+      reposicion: false,
+    })
+  })
+
+  test('tras «ya se había registrado» el siguiente «Emitir» usa una operación nueva (12-12-2026)', async () => {
+    preparar()
+    const emitir = vi
+      .spyOn(servicioCarnets, 'emitir')
+      .mockRejectedValueOnce(
+        new ErrorApi({
+          tipo: 'http',
+          estado: 409,
+          codigo: 'emision_sin_pdf',
+          mensaje: 'Esta emisión ya se había registrado.',
+        }),
+      )
+      .mockResolvedValueOnce({ blob: new Blob(['%PDF']), nombre: 'carnets.pdf', carnets: 1 })
+    renderizarAutenticado(<CarnetsPage />)
+
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Seleccionar a Ana Quispe' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Emitir carnets (1)' }))
+    expect(await screen.findByText('Esta emisión ya se había registrado.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Emitir carnets (1)' }))
+    await screen.findByText(new RegExp(AVISO_PDF.slice(0, 20)))
+    expect(emitir.mock.calls[1]![0]).not.toBe(emitir.mock.calls[0]![0])
   })
 })

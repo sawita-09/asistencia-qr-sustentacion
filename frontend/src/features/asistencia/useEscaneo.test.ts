@@ -6,7 +6,12 @@ import { servicioAsistencia } from '../../services/asistencia'
 import { servicioOperaciones } from '../../services/operaciones'
 import type { ResultadoAsistencia } from '../../types/asistencia'
 import { leerCola, leerRechazadas } from './colaEscaner'
-import { MENSAJE_PENDIENTE, MENSAJE_SIN_GUARDAR, useEscaneo } from './useEscaneo'
+import {
+  MENSAJE_PENDIENTE,
+  MENSAJE_SIN_GUARDAR,
+  MENSAJE_YA_EN_ESPERA,
+  useEscaneo,
+} from './useEscaneo'
 
 const TOKEN = 'ABCDEFGHIJKLMNOPQRSTUVWXY'
 const CUENTA = 'cuenta-1'
@@ -480,6 +485,11 @@ describe('useEscaneo', () => {
     expect(leerCola(CUENTA)).toHaveLength(1)
     expect(result.current.escaneos).toHaveLength(1)
     expect(result.current.escaneos[0]!.id).toBe(leerCola(CUENTA)[0]!.id)
+    // La tarjeta dice que ya esperaba (12-12-2026).
+    expect(result.current.escaneos[0]!.estado).toEqual({
+      fase: 'pendiente',
+      mensaje: MENSAJE_YA_EN_ESPERA,
+    })
     // Con red, volver a leerlo dispara el envío de la que esperaba.
     enLinea(true)
     const ingreso = vi.spyOn(servicioAsistencia, 'ingresoQr').mockResolvedValue(OK)
@@ -490,6 +500,32 @@ describe('useEscaneo', () => {
     expect(ingreso.mock.calls[0]![0]).toBe(result.current.escaneos[0]!.id)
     expect(result.current.escaneos[0]!.estado.fase).toBe('ok')
     expect(leerCola(CUENTA)).toEqual([])
+  })
+
+  test('releído sin conexión tras otro carnet, su tarjeta sube arriba y cambia al enviarse (12-12-2026)', async () => {
+    enLinea(false)
+    const { result } = renderHook(() => useEscaneo('INGRESO', CUENTA))
+    await act(async () => {
+      result.current.escanear(TOKEN, 1_000)
+      result.current.escanear('OTRO' + TOKEN, 2_000)
+      result.current.escanear(TOKEN, 60_000)
+    })
+    const idPrimera = leerCola(CUENTA)[0]!.id
+    expect(leerCola(CUENTA)).toHaveLength(2)
+    expect(result.current.escaneos.map((e) => e.id)).toEqual([idPrimera, leerCola(CUENTA)[1]!.id])
+    expect(result.current.escaneos[0]!.estado).toEqual({
+      fase: 'pendiente',
+      mensaje: MENSAJE_YA_EN_ESPERA,
+    })
+    // Al volver la red se envía una sola vez y la tarjeta deja de estar «pendiente».
+    enLinea(true)
+    const ingreso = vi.spyOn(servicioAsistencia, 'ingresoQr').mockResolvedValue(OK)
+    await act(async () => {
+      await result.current.enviarAhora()
+    })
+    expect(ingreso).toHaveBeenCalledTimes(2)
+    expect(ingreso.mock.calls.filter((c) => c[1] === TOKEN)).toHaveLength(1)
+    expect(result.current.escaneos.every((e) => e.estado.fase === 'ok')).toBe(true)
   })
 
   test('sin conexión y sin poder guardar en el equipo, no promete que se enviará', async () => {

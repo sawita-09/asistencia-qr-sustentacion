@@ -1,5 +1,5 @@
 import { ArrowLeft, FileUp } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 
 import { tieneAlgunRol, useCuenta } from '../../auth/contexto'
@@ -52,8 +52,18 @@ export function ImportarNominaPage() {
   const [error, setError] = useState<string | null>(null)
   const [vista, setVista] = useState<VistaPrevia | null>(null)
   const [resultado, setResultado] = useState<ResultadoImportacion | null>(null)
+  /**
+   * Cuenta las lecturas. Sirve de clave de la vista previa: releer el mismo PDF (misma huella)
+   * tras «Vuelve a cargar la vista previa» la dibuja de nuevo, sin las filas marcadas que ya no
+   * son válidas; y descarta la respuesta de una lectura que ya no corresponde (revisión del
+   * 12-12-2026).
+   */
+  const lectura = useRef(0)
+  const [numeroLectura, setNumeroLectura] = useState(0)
 
   function reiniciar() {
+    lectura.current += 1
+    setLeyendo(false)
     setVista(null)
     setResultado(null)
     setError(null)
@@ -71,12 +81,17 @@ export function ImportarNominaPage() {
     }
     setError(null)
     setLeyendo(true)
+    const esta = ++lectura.current
     try {
-      setVista(await servicioImportaciones.previsualizar(aulaId, archivo))
+      const nueva = await servicioImportaciones.previsualizar(aulaId, archivo)
+      if (esta !== lectura.current) return
+      setVista(nueva)
+      setNumeroLectura(esta)
     } catch (problema) {
+      if (esta !== lectura.current) return
       setError(problema instanceof ErrorApi ? problema.message : 'No se pudo leer la nómina.')
     } finally {
-      setLeyendo(false)
+      if (esta === lectura.current) setLeyendo(false)
     }
   }
 
@@ -136,6 +151,7 @@ export function ImportarNominaPage() {
             <Selector
               etiqueta="Aula"
               value={aulaId}
+              disabled={leyendo}
               onChange={(e) => {
                 setAulaId(e.target.value)
                 reiniciar()
@@ -158,9 +174,12 @@ export function ImportarNominaPage() {
                 id="archivo-nomina"
                 type="file"
                 accept="application/pdf,.pdf"
+                disabled={leyendo}
                 onChange={(e) => {
                   setArchivo(e.target.files?.[0] ?? null)
                   reiniciar()
+                  // Así elegir otra vez el mismo archivo también avisa del cambio.
+                  e.target.value = ''
                 }}
                 className="peer sr-only"
               />
@@ -187,7 +206,7 @@ export function ImportarNominaPage() {
           {error ? <Aviso tipo="error">{error}</Aviso> : null}
           {vista && archivo ? (
             <Previsualizacion
-              key={vista.huella}
+              key={`${vista.huella}#${numeroLectura}`}
               vista={vista}
               archivo={archivo}
               alImportar={setResultado}

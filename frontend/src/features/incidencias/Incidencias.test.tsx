@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { afterEach, describe, expect, test, vi } from 'vitest'
@@ -15,6 +15,7 @@ import type {
 import { hoyIso } from '../organizacion/formato'
 import { ADMIN, renderizarAutenticado } from '../organizacion/pruebas'
 import { DetalleIncidenciaPage } from './DetalleIncidenciaPage'
+import { restarDias } from './reglas'
 import { IncidenciasPage } from './IncidenciasPage'
 
 const HOY = hoyIso()
@@ -142,6 +143,51 @@ describe('IncidenciasPage', () => {
 
     expect(within(dialogo).getByRole('alert')).toHaveTextContent('Elige al menos un estudiante.')
     expect(crear).not.toHaveBeenCalled()
+  })
+
+  test('al cambiar la fecha no se envía a quien ya no figura en el aula ese día (12-12-2026)', async () => {
+    const AYER = restarDias(HOY, 1)
+    vi.spyOn(servicioIncidencias, 'listar').mockResolvedValue({ vista: 'PROPIAS', incidencias: [] })
+    vi.spyOn(servicioIncidencias, 'opciones').mockImplementation(async (fecha) =>
+      fecha === HOY
+        ? OPCIONES
+        : {
+            ...OPCIONES,
+            fecha,
+            aulas: [{ ...OPCIONES.aulas[0]!, estudiantes: [OPCIONES.aulas[0]!.estudiantes[0]!] }],
+          },
+    )
+    vi.spyOn(servicioIncidencias, 'duplicados').mockResolvedValue({ advertencias: [] })
+    const crear = vi
+      .spyOn(servicioIncidencias, 'crear')
+      .mockResolvedValue({ incidencia: INCIDENCIA, advertencias: [] })
+    renderizarAutenticado(<IncidenciasPage />, como(['DOCENTE']))
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Reportar incidencia' }))
+    const dialogo = screen.getByRole('dialog', { name: 'Reportar incidencia' })
+    await userEvent.selectOptions(await within(dialogo).findByLabelText('Aula'), 'a-1')
+    await userEvent.click(within(dialogo).getByLabelText(/Rojas, Luis/))
+    expect(within(dialogo).getByText('Estudiantes (1 elegido)')).toBeInTheDocument()
+
+    fireEvent.change(within(dialogo).getByLabelText('Fecha de la situación'), {
+      target: { value: AYER },
+    })
+    expect(await within(dialogo).findByLabelText(/Quispe, Ana/)).toBeInTheDocument()
+    expect(within(dialogo).queryByLabelText(/Rojas, Luis/)).toBeNull()
+    expect(within(dialogo).getByText('Estudiantes (0 elegidos)')).toBeInTheDocument()
+
+    await userEvent.type(within(dialogo).getByLabelText('Curso'), 'Arte')
+    await userEvent.type(within(dialogo).getByLabelText('Observación'), 'Llegó sin útiles')
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Enviar reporte' }))
+    expect(within(dialogo).getByRole('alert')).toHaveTextContent('Elige al menos un estudiante.')
+
+    await userEvent.click(within(dialogo).getByLabelText(/Quispe, Ana/))
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Enviar reporte' }))
+    expect(crear).toHaveBeenCalledWith(
+      expect.any(String),
+      'a-1',
+      expect.objectContaining({ estudiantes: ['e-1'], fecha: AYER }),
+    )
   })
 
   test('el auxiliar asume desde la bandeja de recibidas', async () => {

@@ -1,5 +1,5 @@
 import { CheckCheck, IdCard, ListChecks, Printer, RefreshCw, X } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { tieneAlgunRol, useCuenta } from '../../auth/contexto'
 import { Aviso } from '../../components/Aviso'
@@ -74,6 +74,8 @@ export function CarnetsPage() {
   const emision = useComando((operationId: string, datos: DatosEmision) =>
     servicioCarnets.emitir(operationId, datos),
   )
+  /** Estudiantes del último intento de «Emitir» (para saber si un reintento es el mismo). */
+  const intentoPendiente = useRef<string | null>(null)
 
   /** El resultado normal es el PDF; tras un fallo de red puede llegar solo el lote confirmado. */
   function terminar(resultado: unknown) {
@@ -94,12 +96,22 @@ export function CarnetsPage() {
   }
 
   async function emitir() {
-    terminar(
-      await emision.enviar({
-        estudiantes: sinCarnet.map((f) => f.estudiante_id),
-        reposicion: false,
-      }),
-    )
+    const estudiantes = sinCarnet.map((f) => f.estudiante_id)
+    const clave = [...estudiantes].sort().join(',')
+    // Solo se reintenta con la misma operación si el intento anterior quedó incierto y con la
+    // misma selección: así el servidor no duplica. En cualquier otro caso (otra selección, o un
+    // rechazo definitivo como «ya se había registrado») se empieza una operación nueva; antes la
+    // vieja quedaba pegada y «Emitir» respondía «ya se usó con otros datos» hasta recargar
+    // (revisión del 12-12-2026).
+    if (!(emision.pendiente && intentoPendiente.current === clave)) emision.reiniciar()
+    intentoPendiente.current = clave
+    const resultado = await emision.enviar({ estudiantes, reposicion: false })
+    if (resultado === null) {
+      // Si la emisión sí se registró, la lista muestra ahora sus carnets.
+      listado.recargar()
+      return
+    }
+    terminar(resultado)
   }
 
   function alternar(id: string) {

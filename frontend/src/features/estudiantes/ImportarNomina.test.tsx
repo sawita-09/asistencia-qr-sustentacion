@@ -152,4 +152,85 @@ describe('ImportarNominaPage', () => {
     expect(await screen.findByText(/el «Resumen» indica 34/)).toBeInTheDocument()
     expect(screen.queryByRole('table')).toBeNull()
   })
+  test('tras «Vuelve a cargar la vista previa», releer el mismo PDF empieza sin filas marcadas (12-12-2026)', async () => {
+    preparar()
+    const cambiada: VistaPrevia = {
+      ...VISTA,
+      filas: [
+        fila(1, { clasificacion: 'EN_CONFLICTO', accion: null, mensaje: 'Ya tiene otra aula.' }),
+        VISTA.filas[1]!,
+        fila(3),
+      ],
+      conteos: { VALIDA: 1, EN_CONFLICTO: 2 },
+    }
+    const previsualizar = vi
+      .spyOn(servicioImportaciones, 'previsualizar')
+      .mockResolvedValueOnce(VISTA)
+      .mockResolvedValueOnce(cambiada)
+    const confirmar = vi.spyOn(servicioImportaciones, 'confirmar').mockRejectedValueOnce(
+      new ErrorApi({
+        tipo: 'http',
+        estado: 409,
+        codigo: 'importacion_cambio',
+        mensaje: 'La fila 1 ya no se puede importar. Vuelve a cargar la vista previa.',
+      }),
+    )
+    const usuario = userEvent.setup()
+    const archivo = new File(['%PDF-1.4'], 'nomina.pdf', { type: 'application/pdf' })
+    renderizarAutenticado(<ImportarNominaPage />)
+
+    await leerNomina(usuario, archivo)
+    await usuario.click(await screen.findByRole('button', { name: /Marcar todas las válidas/ }))
+    await usuario.click(screen.getByLabelText(/Revisé las filas elegidas/))
+    await usuario.click(screen.getByRole('button', { name: /Importar 2 fila/ }))
+    expect(await screen.findByText(/Vuelve a cargar la vista previa/)).toBeInTheDocument()
+
+    // Mismo archivo, misma huella: la vista se dibuja de nuevo, sin la fila 1 marcada.
+    await usuario.click(screen.getByRole('button', { name: /Leer nómina/ }))
+    await vi.waitFor(() => expect(previsualizar).toHaveBeenCalledTimes(2))
+    expect(await screen.findByRole('button', { name: /Importar 0 fila/ })).toBeInTheDocument()
+    expect(screen.queryByText(/Vuelve a cargar la vista previa/)).toBeNull()
+    expect(confirmar).toHaveBeenCalledTimes(1)
+  })
+
+  test('mientras se lee la nómina no se puede cambiar el aula ni el archivo (12-12-2026)', async () => {
+    preparar()
+    let responder: (vista: VistaPrevia) => void = () => {}
+    vi.spyOn(servicioImportaciones, 'previsualizar').mockReturnValue(
+      new Promise((resolver) => {
+        responder = resolver
+      }),
+    )
+    const usuario = userEvent.setup()
+    renderizarAutenticado(<ImportarNominaPage />)
+
+    await leerNomina(usuario, new File(['%PDF-1.4'], 'nomina.pdf', { type: 'application/pdf' }))
+    expect(screen.getByLabelText('Archivo PDF')).toBeDisabled()
+    expect(screen.getByLabelText('Aula')).toBeDisabled()
+
+    responder(VISTA)
+    expect(await screen.findByRole('table')).toBeInTheDocument()
+    expect(screen.getByLabelText('Archivo PDF')).toBeEnabled()
+    expect(screen.getByLabelText('Aula')).toBeEnabled()
+  })
+
+  test('una lectura que ya no corresponde (se cambió de año) no se muestra (12-12-2026)', async () => {
+    const OTRO_ANIO = { ...ANIO_2026, id: 'anio-2027', anio: 2027 }
+    vi.spyOn(servicioOrganizacion, 'listarAnios').mockResolvedValue([ANIO_2026, OTRO_ANIO])
+    vi.spyOn(servicioOrganizacion, 'listarAulas').mockResolvedValue([AULA_5A])
+    let responder: (vista: VistaPrevia) => void = () => {}
+    vi.spyOn(servicioImportaciones, 'previsualizar').mockReturnValue(
+      new Promise((resolver) => {
+        responder = resolver
+      }),
+    )
+    const usuario = userEvent.setup()
+    renderizarAutenticado(<ImportarNominaPage />)
+
+    await leerNomina(usuario, new File(['%PDF-1.4'], 'nomina.pdf', { type: 'application/pdf' }))
+    await usuario.selectOptions(screen.getByLabelText('Año escolar'), 'anio-2027')
+    responder(VISTA)
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByRole('table')).toBeNull()
+  })
 })

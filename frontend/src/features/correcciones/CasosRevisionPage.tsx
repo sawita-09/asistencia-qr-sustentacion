@@ -52,6 +52,10 @@ export function CasosRevisionPage() {
     servicioCorrecciones.casos(filtros, senal),
   )
   const total = bandeja.datos?.total ?? 0
+  // Una página que no es la primera puede quedar vacía (otra persona cerró sus casos): se ofrece
+  // volver a la primera en vez de decir que no hay casos.
+  const paginaVacia =
+    pagina > 0 && !bandeja.cargando && bandeja.datos !== null && bandeja.datos.filas.length === 0
 
   return (
     <div className="mx-auto flex max-w-pagina flex-col gap-5">
@@ -114,7 +118,15 @@ export function CasosRevisionPage() {
       {mensaje ? <Aviso tipo="exito">{mensaje}</Aviso> : null}
       {bandeja.error ? <Aviso tipo="error">{bandeja.error}</Aviso> : null}
       {bandeja.cargando && !bandeja.datos ? <Cargando texto="Cargando casos…" /> : null}
-      {bandeja.datos && bandeja.datos.filas.length === 0 ? (
+      {paginaVacia ? (
+        <p className="flex flex-wrap items-center gap-3 rounded-lg border border-borde bg-superficie p-4 text-sm text-texto-suave">
+          No quedan casos en esta página.
+          <Boton variante="secundario" onClick={() => setPagina(0)}>
+            Ir a la primera página
+          </Boton>
+        </p>
+      ) : null}
+      {bandeja.datos && bandeja.datos.filas.length === 0 && !paginaVacia ? (
         <p className="rounded-lg border border-borde bg-superficie p-4 text-sm text-texto-suave">
           {estado === 'ABIERTO' ? 'No hay casos pendientes de revisión.' : 'No hay casos.'}
         </p>
@@ -197,7 +209,12 @@ export function CasosRevisionPage() {
           alCerrar={() => setResolviendo(null)}
           alCompletar={(c) => {
             setMensaje(`Caso ${ETIQUETA_ESTADO_CASO[c.estado].toLowerCase()}.`)
-            bandeja.recargar()
+            // Era el último caso de una página que no es la primera: con el filtro «Abiertos» esa
+            // página queda vacía, así que se pasa a la anterior (antes decía «No hay casos
+            // pendientes» aunque quedaran otros; revisión del 12-12-2026).
+            if (estado === 'ABIERTO' && pagina > 0 && bandeja.datos?.filas.length === 1)
+              setPagina((p) => p - 1)
+            else bandeja.recargar()
           }}
         />
       ) : null}

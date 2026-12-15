@@ -93,4 +93,52 @@ describe('CasosRevisionPage', () => {
     expect(casos.mock.lastCall![0].estado).toBe('RESUELTO')
     expect(screen.queryByRole('button', { name: 'Cerrar caso' })).toBeNull()
   })
+  test('al cerrar el último caso de la página 2 vuelve a la página con casos (12-12-2026)', async () => {
+    const primeros = Array.from({ length: 20 }, (_, i) => ({ ...CASO, id: `c-${i + 10}` }))
+    let cerrado = false
+    const casos = vi.spyOn(servicioCorrecciones, 'casos').mockImplementation(async (filtros) => {
+      const total = cerrado ? 20 : 21
+      const filas =
+        filtros.desplazamiento === 0 ? primeros : cerrado ? [] : [{ ...CASO, id: 'c-ultimo' }]
+      return { total, abiertos: total, limite: 20, desplazamiento: filtros.desplazamiento, filas }
+    })
+    vi.spyOn(servicioCorrecciones, 'resolverCaso').mockImplementation(async () => {
+      cerrado = true
+      return { ...CASO, id: 'c-ultimo', estado: 'RESUELTO' }
+    })
+    renderizarAutenticado(<CasosRevisionPage />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Siguiente' }))
+    expect(await screen.findByText('Página 2 de 2')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar caso' }))
+    const dialogo = screen.getByRole('dialog', { name: 'Cerrar el caso' })
+    await userEvent.click(within(dialogo).getByRole('radio', { name: /Resuelto/ }))
+    await userEvent.type(within(dialogo).getByLabelText('Resolución'), 'Revisado con el tutor.')
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Cerrar caso' }))
+
+    expect(await screen.findByText('Caso resuelto.')).toBeInTheDocument()
+    await vi.waitFor(() =>
+      expect(screen.getAllByRole('button', { name: 'Cerrar caso' })).toHaveLength(20),
+    )
+    expect(screen.queryByText('No hay casos pendientes de revisión.')).toBeNull()
+    expect(casos.mock.lastCall![0].desplazamiento).toBe(0)
+  })
+  test('si otra persona vació la página, ofrece volver a la primera (12-12-2026)', async () => {
+    let vacia = false
+    const casos = vi.spyOn(servicioCorrecciones, 'casos').mockImplementation(async (filtros) => {
+      const filas =
+        filtros.desplazamiento === 0
+          ? Array.from({ length: 20 }, (_, i) => ({ ...CASO, id: `c-${i + 10}` }))
+          : vacia
+            ? []
+            : [{ ...CASO, id: 'c-ultimo' }]
+      return { total: 21, abiertos: 21, limite: 20, desplazamiento: filtros.desplazamiento, filas }
+    })
+    renderizarAutenticado(<CasosRevisionPage />)
+    vacia = true
+    await userEvent.click(await screen.findByRole('button', { name: 'Siguiente' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Ir a la primera página' }))
+    expect(screen.queryByText('No hay casos pendientes de revisión.')).toBeNull()
+    expect(casos.mock.lastCall![0].desplazamiento).toBe(0)
+  })
 })
