@@ -12,6 +12,7 @@ import { BotonAyuda } from '../ayuda/BotonAyuda'
 import { Aviso } from '../components/Aviso'
 import { Boton } from '../components/Boton'
 import { Dialogo } from '../components/Dialogo'
+import { LimiteError } from '../components/LimiteError'
 import { enviarCola, vigentesDe } from '../features/asistencia/envioCola'
 import { usePendientesEscaner } from '../features/asistencia/usePendientesEscaner'
 import { plural } from '../lib/plural'
@@ -385,7 +386,9 @@ export function LayoutAutenticado() {
                 </Aviso>
               </div>
             ) : null}
-            <Outlet />
+            <LimiteError inicio="/">
+              <Outlet />
+            </LimiteError>
           </main>
           <Dialogo
             abierto={avisoPendientes !== null}

@@ -8,6 +8,7 @@ import { BotonAyuda } from '../../ayuda/BotonAyuda'
 import { TamanoLetra } from '../../components/TamanoLetra'
 import { RecorridosDeCuenta } from '../../ayuda/RecorridosDeCuenta'
 import { Escudo } from '../../components/Escudo'
+import { LimiteError } from '../../components/LimiteError'
 
 /**
  * Marco de la cuenta de familia: solo su pantalla, sin el menú del personal. Pensado
@@ -50,7 +51,9 @@ export function LayoutFamilia() {
         </button>
       </header>
       <main className="min-w-0 flex-1 p-4 md:p-8">
-        <Outlet />
+        <LimiteError inicio="/familia">
+          <Outlet />
+        </LimiteError>
       </main>
       <RecorridosDeCuenta cuenta={cuenta} rutaInicio="/familia" />
       <footer className="border-t border-borde px-4 py-3 text-xs text-texto-suave md:px-8">

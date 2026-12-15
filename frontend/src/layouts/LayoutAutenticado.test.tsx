@@ -59,6 +59,35 @@ describe('LayoutAutenticado', () => {
     localStorage.clear()
   })
 
+  test('si una pantalla falla al dibujarse, el menú sigue y se ofrece volver a intentar (12-12-2026)', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    function Rota(): never {
+      throw new Error('fallo de prueba')
+    }
+    render(
+      <ContextoSesion.Provider
+        value={{
+          sesion: { estado: 'autenticado', cuenta: { ...ADMIN, roles: ['ADMIN'] } },
+          ingresar: vi.fn(),
+          completarIngreso: vi.fn(),
+          cerrarSesion: vi.fn(),
+          reintentar: vi.fn(),
+        }}
+      >
+        <MemoryRouter initialEntries={['/estudiantes']}>
+          <Routes>
+            <Route element={<LayoutAutenticado />}>
+              <Route path="*" element={<Rota />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </ContextoSesion.Provider>,
+    )
+    expect(screen.getByText('Algo salió mal al mostrar esta pantalla.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Volver a intentar' })).toBeInTheDocument()
+    expect(menu().getByRole('link', { name: 'Inicio' })).toBeInTheDocument()
+  })
+
   test('el administrador ve todos los grupos del menú, agrupados en submenús (W15)', () => {
     como(['ADMIN'])
 
