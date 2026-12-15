@@ -358,3 +358,28 @@ ruff, mypy; Vitest 755, lint, formato, tipos y build; bancos del asistente sin c
 mutaciones 9/9 frontend, 14/14 asistente, SQL 2/2 y Python 1/1. Playwright no se corrió; no se
 probó en el navegador. Las dos migraciones pasan también en producción (PR a `main` después del
 21-12).
+
+### Undécimo grupo: decisiones de la responsable sobre la revisión (15-12-2026)
+
+Con las decisiones N-246 a N-248 (Base v2.77). Migraciones `20261218100000` a `20261218100300`,
+`20261218200000`, `20261218300000` y `20261218300100`:
+
+- **Salida manual (33):** sin horas futuras ni anteriores a la llegada (pgTAP 93).
+- **Día sin clases (34):** no se declara si marcó un tercio del aula o más; las estadísticas, el
+  ranking, la familia y la ficha no cuentan días no lectivos (pgTAP 94).
+- **Horario especial con ingresos (36):** caso «horario especial con ingresos» con los afectados, sin
+  reclasificar (pgTAP 95).
+- **Anular asignación docente (9):** botón «Anular» en «Docentes y sus aulas» (pgTAP 96).
+- **Alertas (42, 45):** la racha revisada vuelve a avisar cada día que crece; riesgo y alertas abiertas
+  con el aula vigente; la bandeja oculta las revisadas de más de 30 días (siguen en la ficha) (pgTAP 97
+  y 98).
+- **Calendario en vacaciones (37):** muestra el último mes del año escolar.
+- **Asistente (20, 22):** solo «Corregir» enseña (3 palabras o más); la frase guardada tapa correos,
+  números de 7 cifras y nombres del personal y apoderados (pgTAP 99).
+- Las pgTAP 29 y 32 ya no fallan en enero.
+
+Verificado: batería SQL **2669 pgTAP en 100 archivos**, lint y concurrencia 17/17; pytest 878, ruff,
+mypy; Vitest 760, lint, formato, tipos y build; bancos del asistente sin cambio (1635/1659);
+mutaciones SQL 23/23, frontend 5/5, Python 5/5. No se probó en el navegador. Quedan sin corregir: las
+pgTAP 25 y 31 fallan del 01-01 al 28-02 (año del 02-01), la 98 el 01-01; con el año ya cerrado la
+familia no ve su calendario; la ayuda de alertas no menciona la racha que crece ni los 30 días.
