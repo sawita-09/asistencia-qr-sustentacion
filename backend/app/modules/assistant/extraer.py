@@ -271,13 +271,16 @@ def corregir_fechas(texto: str) -> str:
 
 _MES_PALABRA = r"(" + "|".join(list(MESES) + list(_MES_ABREV)) + r")"
 # Una fecha dentro de un rango: «03-05», «3/5», «3 de mayo», «3 mayo» o solo «3» (toma el mes
-# de la otra punta: «del 3 al 9 de noviembre»).
+# de la otra punta: «del 3 al 9 de noviembre»), con el año si se escribe («03-05-2025»,
+# «3 de mayo de 2025»; antes se leía y se descartaba). Grupos: día, mes, año | día, mes, año |
+# día.
 _PUNTA = (
     r"(?:el\s+|dia\s+|el\s+dia\s+)?"
-    r"(?:([0-3]?\d)\s*[/\-]\s*(1[0-2]|0?[1-9])(?:\s*[/\-]\s*\d{2,4})?"
-    r"|([0-3]?\d)\s+(?:de\s+|d\s+|del\s+)?" + _MES_PALABRA + r"\b"
+    r"(?:([0-3]?\d)\s*[/\-]\s*(1[0-2]|0?[1-9])(?:\s*[/\-]\s*(\d{4}|\d{2})(?!\d))?"
+    r"|([0-3]?\d)\s+(?:de\s+|d\s+|del\s+)?" + _MES_PALABRA + r"\b(?:\s+(?:de\s+|del\s+)?(\d{4})\b)?"
     r"|([0-3]?\d)\b(?!\s*(?:[/\-:%]|[a-h]\b|ro\b|do\b|er\b|to\b|grado|ano)))"
 )
+_GRUPOS_PUNTA = 7
 _RANGO_FECHAS = re.compile(
     r"\b(?:desde|del|de|entre)\s+" + _PUNTA + r"\s*(?:hasta|al|a|y)\s+" + _PUNTA
 )
@@ -306,28 +309,35 @@ _RANGO_MESES = re.compile(
 )
 
 
-def _punta(grupos: tuple[str | None, ...]) -> tuple[int, int | None] | None:
-    """(día, mes o None) de una punta del rango."""
-    d1, m1, d2, m2, d3 = grupos
+def _punta(grupos: tuple[str | None, ...]) -> tuple[int, int | None, int | None] | None:
+    """(día, mes o None, año o None) de una punta del rango."""
+    d1, m1, a1, d2, m2, a2, d3 = grupos
     if d1 and m1:
-        return int(d1), int(m1)
+        return int(d1), int(m1), _anio(a1)
     if d2 and m2:
-        return int(d2), _mes_de(m2)
+        return int(d2), _mes_de(m2), _anio(a2)
     if d3:
-        return int(d3), None
+        return int(d3), None, None
     return None
 
 
+def _punta_texto(dia: int, mes: int, anio: int | None) -> str:
+    return f"{dia}-{mes}" + (f"-{anio}" if anio else "")
+
+
 def rango(texto: str) -> str | None:
-    """«desde el 03-05 hasta el 09-11» → «rango:3-5:9-11»; «de mayo a noviembre» →
-    «rango:1-5:u-11» (u = último día del mes). None si la frase no da un rango."""
+    """«desde el 03-05 hasta el 09-11» → «rango:3-5:9-11»; con año, «del 03-05-2025 al
+    09-11-2025» → «rango:3-5-2025:9-11-2025»; «de mayo a noviembre» → «rango:1-5:u-11» (u =
+    último día del mes). None si la frase no da un rango."""
     hasta_hoy = _DESDE_HASTA_HOY.search(texto)
     if hasta_hoy:
         grupos = hasta_hoy.groups()
-        punta = _punta(grupos[:5])
-        if punta is not None and punta[1] is not None and 1 <= punta[0] <= 31:
-            return f"rango:{punta[0]}-{punta[1]}:h"
-        if grupos[5] and (mes := _mes_de(grupos[5])):
+        punta = _punta(grupos[:_GRUPOS_PUNTA])
+        if punta is not None:
+            dia, mes_punta, anio = punta
+            if mes_punta is not None and 1 <= dia <= 31:
+                return f"rango:{_punta_texto(dia, mes_punta, anio)}:h"
+        if grupos[_GRUPOS_PUNTA] and (mes := _mes_de(grupos[_GRUPOS_PUNTA])):
             return f"rango:1-{mes}:h"
     meses = _RANGO_MESES.search(texto)
     if meses:
@@ -339,17 +349,28 @@ def rango(texto: str) -> str | None:
     if not coincide:
         return None
     grupos = coincide.groups()
-    desde, hasta = _punta(grupos[:5]), _punta(grupos[5:])
+    desde, hasta = _punta(grupos[:_GRUPOS_PUNTA]), _punta(grupos[_GRUPOS_PUNTA:])
     if desde is None or hasta is None:
         return None
-    (dia_desde, mes_desde), (dia_hasta, mes_hasta) = desde, hasta
+    (dia_desde, mes_desde, anio_desde), (dia_hasta, mes_hasta, anio_hasta) = desde, hasta
     if mes_desde is None and mes_hasta is None:
         return None  # «del 3 al 9» sin mes: no se adivina
     mes_desde = mes_desde or mes_hasta
     mes_hasta = mes_hasta or mes_desde
+    if mes_desde is None or mes_hasta is None:
+        return None
     if not (1 <= dia_desde <= 31 and 1 <= dia_hasta <= 31):
         return None
-    return f"rango:{dia_desde}-{mes_desde}:{dia_hasta}-{mes_hasta}"
+    # Con el año en una sola punta («del 3 de mayo al 9 de noviembre de 2025») vale para las
+    # dos; si así el inicio quedara después del fin, el inicio es del año anterior.
+    if anio_desde is None and anio_hasta is not None:
+        anio_desde = anio_hasta - ((mes_desde, dia_desde) > (mes_hasta, dia_hasta))
+    elif anio_hasta is None and anio_desde is not None:
+        anio_hasta = anio_desde + ((mes_desde, dia_desde) > (mes_hasta, dia_hasta))
+    return (
+        f"rango:{_punta_texto(dia_desde, mes_desde, anio_desde)}"
+        f":{_punta_texto(dia_hasta, mes_hasta, anio_hasta)}"
+    )
 
 
 def cuando(texto: str) -> str | None:

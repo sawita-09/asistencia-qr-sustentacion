@@ -53,7 +53,7 @@ def _cuando(valor: object) -> str:
         return f" el {_dia(dia_mes)}" + (f" de {anio}" if anio.isdigit() else "")
     if tipo == "rango":
         desde, _, hasta = resto.partition(":")
-        inicio, fin = _dia(desde), _dia(hasta)
+        inicio, fin = _dia_con_anio(desde), _dia_con_anio(hasta)
         if desde.startswith("1-") and hasta.startswith("u-") and inicio and fin:
             return f" de {inicio.split(' de ')[1]} a {fin.split(' de ')[1]}"
         if inicio and hasta == "h":
@@ -61,6 +61,14 @@ def _cuando(valor: object) -> str:
         if inicio and fin:
             return f" del {inicio} al {fin}"
     return ""
+
+
+def _dia_con_anio(texto: str) -> str:
+    """Como `_dia`, con el año si la punta lo trae: «3-5-2025» → «3 de mayo de 2025»."""
+    if texto.count("-") == 2:
+        dia_mes, _, anio = texto.rpartition("-")
+        return f"{_dia(dia_mes)} de {anio}" if _dia(dia_mes) and anio.isdigit() else ""
+    return _dia(texto)
 
 
 def _dia(texto: str) -> str:

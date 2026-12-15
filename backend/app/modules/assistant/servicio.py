@@ -684,7 +684,8 @@ class Asistente:
             raise
 
 
-_CON_ANIO = re.compile(r"^fecha:\d+-\d+-\d{4}$")
+# Fecha o rango con el año escrito («fecha:8-11-2025», «rango:3-5-2025:9-11-2025»).
+_CON_ANIO = re.compile(r"^(?:fecha:\d+-\d+-\d{4}|rango:.*\b\d{4}\b.*)$")
 
 
 async def _fuera_del_anio_escolar(periodo: Periodo, consultas: Consultas) -> str | None:
@@ -702,11 +703,24 @@ async def _fuera_del_anio_escolar(periodo: Periodo, consultas: Consultas) -> str
     inicio, fin = limites
     if inicio <= periodo.desde and periodo.hasta <= fin:
         return None
-    pedido = periodo.desde
-    return (
+    anio_escolar = (
         f"Solo se consulta el año escolar actual (del {fecha_larga(inicio)} al"
-        f" {fecha_larga(fin)} de {fin.year}): el {pedido.day} de {MESES[pedido.month - 1]}"
-        f" de {pedido.year} queda fuera."
+        f" {fecha_larga(fin)} de {fin.year})"
+    )
+
+    def corta(dia: date) -> str:
+        return f"{dia.day} de {MESES[dia.month - 1]} de {dia.year}"
+
+    if periodo.desde == periodo.hasta:
+        return f"{anio_escolar}: el {corta(periodo.desde)} queda fuera."
+    # Un rango con el año escrito (15-12-2026): se avisa igual que con un día; si solo una
+    # parte queda fuera, se dice desde y hasta cuándo se puede preguntar.
+    pedido = f"del {corta(periodo.desde)} al {corta(periodo.hasta)}"
+    if periodo.hasta < inicio or periodo.desde > fin:
+        return f"{anio_escolar}: el periodo {pedido} queda fuera."
+    return (
+        f"{anio_escolar}: el periodo {pedido} queda fuera en parte. Pregunta por fechas"
+        f" entre el {corta(inicio)} y el {corta(fin)}."
     )
 
 
