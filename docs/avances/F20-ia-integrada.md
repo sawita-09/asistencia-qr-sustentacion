@@ -383,3 +383,25 @@ mypy; Vitest 760, lint, formato, tipos y build; bancos del asistente sin cambio 
 mutaciones SQL 23/23, frontend 5/5, Python 5/5. No se probó en el navegador. Quedan sin corregir: las
 pgTAP 25 y 31 fallan del 01-01 al 28-02 (año del 02-01), la 98 el 01-01; con el año ya cerrado la
 familia no ve su calendario; la ayuda de alertas no menciona la racha que crece ni los 30 días.
+
+### Duodécimo grupo: hallazgos menores (15-12-2026)
+
+- **Marco:** límite de error con «Algo salió mal al mostrar esta pantalla.», «Volver a intentar» e
+  «Ir a Inicio» (antes, página en blanco).
+- **Pantallas:** reintentar «Emitir» carnets tras una emisión incierta; tarjeta del carnet que ya
+  espera en la cola; «Registros por revisar» al cerrar el último caso de una página; releer el mismo
+  PDF en Importar nómina; incidencias con los marcados de la fecha elegida; textos y claves.
+- **Ayuda de alertas:** la racha que crece y las revisadas de más de 30 días (reexportada al asistente).
+- **Importación:** un PDF raro da 422 y no 500; tope de 5 MiB antes de recibir el archivo (413) y sin
+  temporal en disco.
+- **Asistente:** los rangos de fechas leen el año escrito.
+- **Base:** el aviso de almacenamiento solo llega a administradores vigentes (migración
+  `20261219100000`, pgTAP 100); las pgTAP 25, 31 y 98 ya no fallan en enero.
+- `react-router` 8.5.1 (`npm audit` sin vulnerabilidades).
+
+Verificado: batería SQL **2676 pgTAP en 101 archivos**, lint y concurrencia 17/17; pytest 902; Vitest
+778, lint, formato, tipos y build; bancos sin cambio; **Playwright 89/89**; mutaciones 11/11 frontend,
+14/14 backend y 2/2 SQL. Quedan de la revisión, por decidir: lo que no borra «Limpiar año»
+(avisos internos, operaciones idempotentes, predicciones), la exportación verificada que atestigua
+el cliente, la protección de `nube_vaciar.sh`/`nube_sembrar.sh` cuando exista el proyecto del
+colegio, el reintento de la exportación del año (409), y los cortes de 8 s de la demo grande.
