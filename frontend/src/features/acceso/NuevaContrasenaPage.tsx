@@ -43,9 +43,19 @@ const TEXTOS: Record<
  */
 const MARCA_CANJE = 'acceso.enlace-canjeado:'
 
+/**
+ * Marca, solo en esta pestaña, de que la contraseña nueva ya se guardó pero el ingreso no llegó
+ * a completarse (sin red, API dormida). Al recargar se dice que la contraseña ya sirve, en vez
+ * de pedir un enlace que ya no hace falta.
+ */
+const MARCA_GUARDADA = 'acceso.contrasena-guardada:'
+
+export const MENSAJE_CONTRASENA_GUARDADA = 'Tu contraseña ya se guardó. Ingresa con ella.'
+
 function recordarCanje(variante: Variante) {
   try {
     sessionStorage.setItem(MARCA_CANJE + variante, '1')
+    sessionStorage.removeItem(MARCA_GUARDADA + variante)
   } catch {
     // Sin almacenamiento: al recargar habrá que pedir un enlace nuevo.
   }
@@ -66,6 +76,40 @@ function olvidarCanje(variante: Variante) {
     // Nada que olvidar.
   }
 }
+
+/** La contraseña quedó guardada: el enlace ya no da paso al formulario, pero sí a este aviso. */
+function recordarGuardada(variante: Variante) {
+  olvidarCanje(variante)
+  try {
+    sessionStorage.setItem(MARCA_GUARDADA + variante, '1')
+  } catch {
+    // Sin almacenamiento: al recargar se verá el aviso de abrir el enlace.
+  }
+}
+
+function huboGuardada(variante: Variante): boolean {
+  try {
+    return sessionStorage.getItem(MARCA_GUARDADA + variante) === '1'
+  } catch {
+    return false
+  }
+}
+
+function olvidarGuardada(variante: Variante) {
+  try {
+    sessionStorage.removeItem(MARCA_GUARDADA + variante)
+  } catch {
+    // Nada que olvidar.
+  }
+}
+
+/** Errores de Auth con los que la sesión del enlace ya no sirve: hace falta un enlace nuevo. */
+const SESION_DEL_ENLACE_VENCIDA = new Set([
+  'session_not_found',
+  'session_expired',
+  'refresh_token_not_found',
+  'refresh_token_already_used',
+])
 
 /** Canjea el código del enlace por una sesión; null si se canjeó, 'sin-enlace' si no había código. */
 async function canjearEnlace(variante: Variante): Promise<string | null | 'sin-enlace'> {
@@ -108,6 +152,8 @@ export function NuevaContrasenaPage({ variante }: { variante: Variante }) {
   const [confirmacion, setConfirmacion] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
+  // La contraseña ya se guardó (ahora o antes en esta pestaña) pero el ingreso no se completó.
+  const [guardada, setGuardada] = useState(() => huboGuardada(variante))
 
   useEffect(() => {
     let vigente = true
@@ -119,6 +165,10 @@ export function NuevaContrasenaPage({ variante }: { variante: Variante }) {
           setHayEnlace(false)
         }
         return
+      }
+      // Un enlace nuevo recién canjeado vuelve a dar paso al formulario.
+      if (resultado === null && vigente) {
+        setGuardada(false)
       }
       // Canjeado ahora, o antes en esta misma pestaña (recarga de la página): vale la sesión
       // guardada. Una sesión abierta sin haber canjeado un enlace aquí no da paso.
@@ -149,23 +199,51 @@ export function NuevaContrasenaPage({ variante }: { variante: Variante }) {
     const { error: errorAuth } = await supabase.auth.updateUser({ password: contrasena })
     if (errorAuth) {
       setEnviando(false)
+      // El enlace solo «venció» si Auth lo dice: un corte de red no gasta la marca del canje y
+      // el formulario sigue sirviendo.
+      const enlaceVencido =
+        (errorAuth.code !== undefined && SESION_DEL_ENLACE_VENCIDA.has(errorAuth.code)) ||
+        !huboCanje(variante)
       setError(
         errorAuth.code === 'weak_password'
           ? 'La contraseña es muy débil: usa al menos 8 caracteres con letras y números.'
           : errorAuth.code === 'same_password'
             ? 'La contraseña nueva debe ser distinta de la anterior.'
-            : 'No se pudo guardar la contraseña. Solicita un enlace nuevo.',
+            : enlaceVencido
+              ? 'No se pudo guardar la contraseña. Solicita un enlace nuevo.'
+              : 'No se pudo guardar la contraseña. Revisa tu conexión e inténtalo de nuevo.',
       )
       return
     }
-    olvidarCanje(variante)
+    // La contraseña ya está guardada: el enlace no vuelve a dar paso al formulario, y si lo que
+    // sigue falla, al menos se sabe que la contraseña nueva sirve.
+    recordarGuardada(variante)
     try {
       await completarIngreso()
+      olvidarGuardada(variante)
       navegar('/', { replace: true })
-    } catch (e) {
+    } catch {
       setEnviando(false)
-      setError(e instanceof Error ? e.message : 'No se pudo completar el ingreso.')
+      setGuardada(true)
     }
+  }
+
+  if (guardada) {
+    return (
+      <PantallaAcceso titulo={textos.titulo}>
+        <div className="flex flex-col gap-4">
+          <Aviso tipo="exito">{MENSAJE_CONTRASENA_GUARDADA}</Aviso>
+          <Boton
+            onClick={() => {
+              olvidarGuardada(variante)
+              navegar('/ingresar', { replace: true })
+            }}
+          >
+            Ir a ingresar
+          </Boton>
+        </div>
+      </PantallaAcceso>
+    )
   }
 
   if (hayEnlace === null) {
