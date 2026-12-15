@@ -66,6 +66,7 @@ TipoCaso = Literal[
     "CAMBIO_CALENDARIO",
     "SALIDA_AUTOMATICA_INCIERTA",
     "CONFLICTO_CIERRE",
+    "CAMBIO_HORARIO",
 ]
 
 

@@ -150,6 +150,7 @@ export type TipoCaso =
   | 'CAMBIO_CALENDARIO'
   | 'SALIDA_AUTOMATICA_INCIERTA'
   | 'CONFLICTO_CIERRE'
+  | 'CAMBIO_HORARIO'
 
 export const ETIQUETA_TIPO_CASO: Record<TipoCaso, string> = {
   INCORPORACION_RETROACTIVA: 'Incorporación con fecha anterior',
@@ -157,6 +158,7 @@ export const ETIQUETA_TIPO_CASO: Record<TipoCaso, string> = {
   CAMBIO_CALENDARIO: 'Cambio de calendario sobre días con registros',
   SALIDA_AUTOMATICA_INCIERTA: 'Salida automática incierta',
   CONFLICTO_CIERRE: 'Conflicto de cierre',
+  CAMBIO_HORARIO: 'Horario especial sobre un día con ingresos',
 }
 
 export const ETIQUETA_ESTADO_CASO: Record<EstadoCaso, string> = {

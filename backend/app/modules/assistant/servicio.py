@@ -2872,6 +2872,7 @@ _TIPO_CASO = {
     "CAMBIO_CALENDARIO": "cambio de calendario",
     "SALIDA_AUTOMATICA_INCIERTA": "salida automática dudosa",
     "CONFLICTO_CIERRE": "conflicto con un cierre",
+    "CAMBIO_HORARIO": "horario especial con ingresos ya registrados",
 }
 
 

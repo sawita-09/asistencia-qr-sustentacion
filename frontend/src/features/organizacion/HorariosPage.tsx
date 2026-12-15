@@ -248,7 +248,15 @@ export function HorariosPage() {
           inicial={vigente}
           aulas={aulas.datos ?? []}
           alCerrar={() => setDialogo(null)}
-          alCompletar={(e) => completado(`Horario del ${fechaLegible(e.fecha)} registrado.`)}
+          alCompletar={(e) =>
+            completado(
+              `Horario del ${fechaLegible(e.fecha)} registrado.${
+                e.caso_revision_id
+                  ? ' Ese día ya había ingresos: no se cambió su puntualidad y se abrió un caso en «Registros por revisar» con la lista.'
+                  : ''
+              }`,
+            )
+          }
         />
       ) : null}
       <DialogoMotivo

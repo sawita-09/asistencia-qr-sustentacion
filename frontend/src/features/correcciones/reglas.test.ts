@@ -199,3 +199,41 @@ test('describirCaso explica cada tipo con sus referencias', () => {
     describirCaso({ ...base, tipo: 'SALIDA_AUTOMATICA_INCIERTA', referencias: {} }, legible),
   ).toMatch(/^No se le registró la salida automática del 10-01\. Revisa/)
 })
+
+test('describirCaso del horario especial dice a quiénes revisar (hallazgo 36)', () => {
+  const caso = {
+    id: 'c',
+    estado: 'ABIERTO' as const,
+    estudiante: null,
+    aula_id: null,
+    aula: null,
+    desde: '2026-10-20',
+    hasta: '2026-10-20',
+    creado_en: '2026-10-20T15:00:00Z',
+    creado_por: null,
+    resuelto_en: null,
+    resuelto_por: null,
+    resolucion: null,
+    tipo: 'CAMBIO_HORARIO' as const,
+    referencias: {
+      horario: { entrada: '07:00:00', tolerancia_minutos: 10 },
+      estudiantes: [
+        { apellidos: 'Aguilar', nombres: 'Ana', aula: '1.º A', hora: '07:20:00' },
+        { apellidos: 'Benites', nombres: 'Luis', aula: '1.º B', hora: null },
+      ],
+    },
+  }
+  const legible = (f: string) => f.slice(5)
+  expect(describirCaso(caso, legible)).toBe(
+    'Se registró un horario especial para el 10-20 (entrada 07:00 con 10 min de tolerancia) cuando ya había 2 ingresos. No se cambió su puntualidad: revisa si hay que corregirla. Afectados: Aguilar, Ana (1.º A, llegó 07:20); Benites, Luis (1.º B).',
+  )
+  const muchos = Array.from({ length: 12 }, (_, i) => ({
+    apellidos: `Apellido${i}`,
+    nombres: 'X',
+    aula: '1.º A',
+  }))
+  const texto = describirCaso({ ...caso, referencias: { estudiantes: muchos } }, legible)
+  expect(texto).toContain('cuando ya había 12 ingresos')
+  expect(texto).toMatch(/Apellido9, X \(1\.º A\) y 2 más\.$/)
+  expect(texto).not.toContain('Apellido10')
+})

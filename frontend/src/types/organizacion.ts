@@ -170,6 +170,8 @@ export type ExcepcionHorario = ValoresHorario & {
   aula: string | null
   motivo: string
   creada_en: string
+  /** Solo al crear: caso abierto si ese día ya había ingresos (no se reclasifican). */
+  caso_revision_id?: string | null
 }
 
 export type HorarioEfectivo = Partial<ValoresHorario> & {

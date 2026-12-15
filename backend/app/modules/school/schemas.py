@@ -212,6 +212,8 @@ class ExcepcionHorario(_ValoresHorario):
     aula: str | None
     motivo: str
     creada_en: datetime
+    # Solo al crear: caso abierto si ese día ya había ingresos (no se reclasifican; hallazgo 36).
+    caso_revision_id: UUID | None = None
 
 
 class ExcepcionHorarioEntrada(_Entrada):

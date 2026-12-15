@@ -144,6 +144,30 @@ export function describirCaso(caso: CasoRevision, legible: (f: string) => string
       const tipo = TIPO_EXCEPCION[excepcion.tipo ?? ''] ?? excepcion.tipo ?? 'una excepción'
       return `${accion} «${tipo}» para el ${excepcion.fecha ? legible(excepcion.fecha) : '—'} y ya había registros en ${aulas.map((a) => a.aula).join(', ')}. No se recalculó nada.`
     }
+    case 'CAMBIO_HORARIO': {
+      // Hallazgo 36: el horario especial no reclasifica lo ya registrado; quien revisa necesita
+      // saber a quiénes mirar.
+      const estudiantes = Array.isArray(ref.estudiantes)
+        ? (ref.estudiantes as {
+            apellidos: string
+            nombres: string
+            aula: string
+            hora?: string | null
+          }[])
+        : []
+      const horario = (ref.horario ?? {}) as { entrada?: string; tolerancia_minutos?: number }
+      const entrada = horario.entrada
+        ? ` (entrada ${horario.entrada.slice(0, 5)}${horario.tolerancia_minutos ? ` con ${horario.tolerancia_minutos} min de tolerancia` : ''})`
+        : ''
+      const nombres = estudiantes
+        .slice(0, 10)
+        .map(
+          (e) =>
+            `${e.apellidos}, ${e.nombres} (${e.aula}${e.hora ? `, llegó ${e.hora.slice(0, 5)}` : ''})`,
+        )
+      const mas = estudiantes.length > 10 ? ` y ${estudiantes.length - 10} más` : ''
+      return `Se registró un horario especial para el ${caso.desde ? legible(caso.desde) : '—'}${entrada} cuando ya había ${estudiantes.length === 1 ? '1 ingreso' : `${estudiantes.length} ingresos`}. No se cambió su puntualidad: revisa si hay que corregirla. Afectados: ${nombres.join('; ')}${mas}.`
+    }
     case 'SALIDA_AUTOMATICA_INCIERTA': {
       // Sin el día y el motivo, quien revisa no sabe qué mirar (revisión del 12-12-2026).
       const motivo = typeof ref.motivo === 'string' ? ` ${ref.motivo}` : ''
